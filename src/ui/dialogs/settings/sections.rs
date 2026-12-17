@@ -85,7 +85,7 @@ impl Page {
                 "meu conta nome exibicao apelido avatar jogador usuario identidade perfil foto icone imagem nickname"
             }
             Self::Mic => {
-                "audio entrada voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente vento mouse ventilador dispositivo headset padrao windows"
+                "audio entrada volume voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente vento mouse ventilador dispositivo headset padrao windows"
             }
             Self::Voice => {
                 "voz perfil focada entrada direta personalizado filtros cancelamento cancelar eco retorno alto falantes ganho automatico agc aec isolamento ruido ruidos microfone processamento adaptar"
@@ -123,6 +123,10 @@ impl Page {
 
     // Prefer the intended page over incidental words such as 'microfone' in Shortcuts.
     pub fn first(query: &str) -> Option<Self> {
+        // "Volume da voz" has always selected the participant playback mix.
+        if query.split_whitespace().any(|word| word == "volume") && Self::Output.matches(query) {
+            return Some(Self::Output);
+        }
         Self::ALL
             .into_iter()
             .filter(|page| page.matches(query))
@@ -175,6 +179,8 @@ mod tests {
             ("microfone", Page::Mic),
             ("testar áudio", Page::Mic),
             ("voz volume", Page::Output),
+            ("volume de entrada", Page::Mic),
+            ("volume de saída", Page::Output),
             ("exibição", Page::Profile),
             ("H.264", Page::Video),
             ("60 FPS", Page::Video),

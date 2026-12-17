@@ -10,8 +10,10 @@ impl Settings {
     pub(super) fn local_media(&self, base: &Self, old: &MediaOptions) -> MediaOptions {
         MediaOptions {
             microphone: choice(&self.microphone, &base.microphone, &old.microphone),
+            input_volume: choice(&self.input_volume, &base.input_volume, &old.input_volume),
             voice: choice(&self.voice, &base.voice, &old.voice),
             output: choice(&self.output, &base.output, &old.output),
+            output_volume: choice(&self.output_volume, &base.output_volume, &old.output_volume),
             voice_volume: choice(&self.voice_volume, &base.voice_volume, &old.voice_volume),
             game_volume: choice(&self.game_volume, &base.game_volume, &old.game_volume),
             quality: choice(&self.quality, &base.quality, &old.quality),
@@ -36,6 +38,8 @@ impl Settings {
             self.output = output;
         }
         self.voice = saved.voice.unwrap_or(self.voice);
+        self.input_volume = saved.input_volume.unwrap_or(self.input_volume);
+        self.output_volume = saved.output_volume.unwrap_or(self.output_volume);
         self.voice_volume = saved.voice_volume.unwrap_or(self.voice_volume);
         self.game_volume = saved.game_volume.unwrap_or(self.game_volume);
         self.quality = saved.quality.unwrap_or(self.quality);
@@ -57,6 +61,32 @@ mod tests {
         fn media_overrides(&self, base: &Self) -> MediaOptions {
             self.local_media(base, &MediaOptions::default())
         }
+    }
+
+    #[test]
+    fn master_volumes_migrate_independently_and_never_replace_the_mix() {
+        let mut base: Settings =
+            serde_json::from_str(r#"{"voice_volume":0.6,"game_volume":0.3}"#).unwrap();
+        assert_eq!((base.input_volume, base.output_volume), (1., 1.));
+        let mut local = base.clone();
+        local.input_volume = 0.;
+        assert_eq!(local.volume(), base.volume());
+        let saved = local.media_overrides(&base);
+        assert_eq!(saved.input_volume, Some(0.));
+        assert_eq!(saved.output_volume, None);
+        base.input_volume = 1.5;
+        base.output_volume = 2.;
+        local.inherit_media(&base, &saved);
+        assert_eq!((local.input_volume, local.output_volume), (0., 2.));
+        assert_eq!((local.volume().voice, local.volume().game), (1.2, 0.6));
+        local.input_volume = 2.;
+        local.output_volume = 0.;
+        let saved = serde_json::to_vec(&local.media_overrides(&base)).unwrap();
+        let mut reopened = base.clone();
+        reopened.apply_media(serde_json::from_slice(&saved).unwrap());
+        assert_eq!((reopened.input_volume, reopened.output_volume), (2., 0.));
+        assert_eq!((reopened.volume().voice, reopened.volume().game), (0., 0.));
+        assert_eq!((reopened.voice_volume, reopened.game_volume), (0.6, 0.3));
     }
 
     #[test]

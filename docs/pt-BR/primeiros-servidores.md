@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.7.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.8.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -45,6 +45,22 @@ O Moxim salva as alterações automaticamente. Em **Meu perfil**, pressione **En
 - Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio** e **Transmissão**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
 - **Atalhos** e **Atualizações** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
 
+### Use as setas do microfone e do fone
+
+Na barra da chamada ou ao lado do seu perfil, clique na **seta** para abrir o menu. Você também pode clicar com o botão direito no ícone. Um clique normal no microfone continua servindo para silenciar ou voltar a falar. No fone, ele desliga ou liga o som da chamada.
+
+**Na seta do microfone**, escolha o **Dispositivo de entrada** e o **Perfil de entrada**. Ajuste o **Volume de entrada** e observe o **Nível de entrada** enquanto fala. O medidor mostra o sinal depois dos filtros. Abrir o menu mantém o microfone silenciado se ele já estava desligado.
+
+![Menu do microfone com a entrada selecionada, o perfil Entrada direta, o volume em 100% e o nível de entrada.](/microfone.png)
+
+**Na seta do fone**, escolha o **Dispositivo de saída** e ajuste o **Volume de saída**. Isso muda o que você ouve e preserva o equilíbrio entre as vozes e o jogo. Seus amigos continuam ouvindo sua voz e a transmissão no mesmo volume.
+
+![Menu do fone com a saída padrão do Windows, o volume em 100% e o acesso às configurações de voz.](/fone.png)
+
+Os dois volumes são independentes. Cada um começa em **100%** e vai de **0% a 200%**. Comece baixo e suba aos poucos. Depois de clicar na barra, use as setas para a esquerda e para a direita para ajustar um ponto por vez. **Clique duas vezes** na barra para voltar a 100%. Em 0%, o sinal fica em silêncio e o dispositivo continua ativo. Para desligar a captura, clique no ícone do microfone.
+
+Em qualquer menu, **Configurações de voz** abre a seção correspondente. Pressione **Esc** para voltar ou fechar o menu.
+
 ### Ajuste o áudio e o vídeo durante a chamada
 
 Em **Microfone**, selecione uma entrada. Em **Saída de áudio**, escolha onde ouvir a chamada e ajuste os volumes de voz e jogo separadamente. **Padrão do Windows** acompanha o dispositivo que o sistema usa. Para manter o mesmo fone, escolha o nome dele na lista.
@@ -58,7 +74,7 @@ Em **Transmissão**, ajuste a resolução, a taxa de quadros, o codificador e a 
 Abra **Configurações → Perfil de voz** na engrenagem ao lado do fone. Escute o resultado em **Testar microfone**. Os filtros funcionam neste computador.
 
 - **Voz focada** é o padrão. O isolamento reduz o som do ambiente. O **Cancelamento de eco** reduz o retorno das vozes e do áudio que você ouve pelo Moxim nos alto-falantes. O **Ganho automático** equilibra o volume da sua voz sem mudar o nível do Windows.
-- **Entrada direta** transmite o sinal do microfone sem esses três filtros. Se você desativou o isolamento na versão anterior, o Moxim começa nesse perfil.
+- **Entrada direta** transmite o sinal do microfone sem esses três filtros.
 - **Personalizado** permite mudar cada filtro. Quando você altera um controle, o Moxim seleciona esse perfil e guarda sua combinação. Você pode voltar a ela depois de testar os outros dois.
 
 ![Perfil Personalizado com isolamento ligado e os controles de eco e ganho desligados.](/voz.png)
@@ -79,12 +95,12 @@ Em Voz focada, o isolamento vem ativado. O Moxim processa o microfone neste PC p
 
 Para ouvir a diferença com a sua voz, siga estes passos.
 
-1. Silencie o microfone da chamada e deixe o som ativo. Clique na seta junto ao microfone ou abra **Configurações → Microfone**.
+1. Silencie o microfone da chamada e deixe o som ativo. Na seta junto ao microfone, escolha **Configurações de voz** ou abra **Configurações → Microfone** pela engrenagem.
 2. Clique em **Testar**, fale e observe a barra de nível. Faça uma pausa e digite algumas palavras para testar o teclado. Clique em **Concluir** ou aguarde oito segundos.
 3. Clique em **Ouvir** e alterne **Isolamento de ruídos** durante a reprodução. Você pode ouvir a mesma frase quantas vezes quiser. Só você ouve a amostra. Ela fica na memória do PC e não é enviada à sala.
 4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da seção também a apaga. O Moxim mantém a última opção de isolamento que você escolher.
 
-Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** em **Microfone** restaura a entrada e o perfil de voz gerais. Para restaurar só os filtros, use o mesmo botão em **Perfil de voz**.
+Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** em **Microfone** restaura o dispositivo, o volume de entrada e o perfil de voz gerais. Para restaurar só os filtros, use o mesmo botão em **Perfil de voz**.
 
 ### Conexão
 

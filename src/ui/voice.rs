@@ -326,9 +326,10 @@ impl App {
             (4, ic::PHONE_DISCONNECT, "Desconectar da voz   Ctrl+Shift+H"),
         ] {
             let offset = match i {
-                0 => -20.,
-                4 => 22.,
-                _ => 9.,
+                0 => -35.,
+                1 => -6.,
+                4 => 35.,
+                _ => 23.,
             };
             let center = c + vec2((i as f32 - 2.) * delta + offset, 0.);
             let rr = square(center, size);
@@ -352,19 +353,17 @@ impl App {
             } else {
                 glyph(ui, center, ico, 22., if active { CORAL } else { FG });
             }
-            if i == 0 {
-                let button_area = rect(rr.right() + 4., center.y - 15., 24., 30.);
-                let change = icon_btn(
+            if i < 2 {
+                self.audio_arrow(
                     ui,
-                    button_area,
-                    "call-input",
-                    ic::CARET_UP,
-                    "Microfone e isolamento de ruídos",
-                    LILAC,
+                    rect(rr.right() + 5., center.y - 15., 29., 30.),
+                    if i == 0 {
+                        dialogs::AudioButton::CallMic
+                    } else {
+                        dialogs::AudioButton::CallHeadphones
+                    },
+                    a.secondary_clicked(),
                 );
-                if change || a.secondary_clicked() {
-                    self.microphone_dialog();
-                }
             }
             if tip(a, title).clicked() {
                 match i {

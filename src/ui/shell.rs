@@ -555,8 +555,8 @@ impl App {
         let (x, y) = (r.left(), r.center().y);
         let compact = r.width() < 230.;
         let c = pos2(x + if compact { 22. } else { 26. }, y);
-        let left = c.x + 24.;
-        let limit = r.right() - if self.other_call { 44. } else { 126. };
+        let left = c.x + if compact { 19. } else { 24. };
+        let limit = r.right() - if self.other_call { 44. } else { 132. };
         let a = action(ui, rect(x + 5., y - 24., limit - x - 5., 48.), "profile");
         if a.hovered() {
             bg(ui, a.rect, 8, FIELD);
@@ -597,7 +597,7 @@ impl App {
         }
         if icon_btn(
             ui,
-            square(pos2(r.right() - 22., y), 32.),
+            square(pos2(r.right() - 18., y), 30.),
             "group-settings",
             ic::GEAR_SIX,
             "Configurações deste servidor",
@@ -608,7 +608,7 @@ impl App {
         if self.other_call {
             return;
         }
-        let m = square(pos2(r.right() - 110., y), 30.);
+        let m = square(pos2(r.right() - 118., y), 26.);
         let mic = action(ui, m, "mic-bar");
         if mic.hovered() {
             bg(ui, m, 7, OVER);
@@ -628,35 +628,45 @@ impl App {
         if mic.clicked() {
             self.toggle_mic();
         }
-        let change = icon_btn(
+        self.audio_arrow(
             ui,
-            rect(r.right() - 95., y - 15., 22., 30.),
-            "choose-input",
-            ic::CARET_UP,
-            "Microfone e isolamento de ruídos",
-            LILAC,
+            rect(r.right() - 105., y - 15., 20., 30.),
+            dialogs::AudioButton::BarMic,
+            mic.secondary_clicked(),
         );
-        if change || mic.secondary_clicked() {
-            self.microphone_dialog();
+        let deaf = self.deaf();
+        let sound = action(ui, square(pos2(r.right() - 70., y), 26.), "deaf-bar");
+        if sound.hovered() {
+            bg(ui, sound.rect, 7, OVER);
         }
-        if icon_btn(
+        glyph(
             ui,
-            square(pos2(r.right() - 56., y), 32.),
-            "deaf-bar",
-            if self.deaf() {
+            sound.rect.center(),
+            if deaf {
                 ic::SPEAKER_SLASH
             } else {
                 ic::HEADPHONES
             },
-            if self.deaf() {
+            20.,
+            if deaf { CORAL } else { SUB },
+        );
+        let sound = tip(
+            sound,
+            if deaf {
                 "Ativar som   Ctrl+Shift+D"
             } else {
                 "Ensurdecer   Ctrl+Shift+D"
             },
-            if self.deaf() { CORAL } else { SUB },
-        ) {
+        );
+        if sound.clicked() {
             self.toggle_deaf();
         }
+        self.audio_arrow(
+            ui,
+            rect(r.right() - 57., y - 15., 20., 30.),
+            dialogs::AudioButton::BarHeadphones,
+            sound.secondary_clicked(),
+        );
     }
     fn channel_header(&mut self, ui: &Ui, r: Rect, is_text: bool) {
         let Some(channel) = self.channel(self.focus).cloned() else {
@@ -922,7 +932,7 @@ impl App {
         if !self.fullscreen && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::K)) {
             self.open_inbox(None);
         }
-        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+        if self.quick_audio.is_none() && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.fullscreen {
                 self.fullscreen(ctx, false);
             } else if self.search.is_some() {

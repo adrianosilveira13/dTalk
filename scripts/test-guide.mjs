@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-moxim-version"];
-    assert.equal(version, "1.7.0");
+    assert.equal(version, "1.8.0");
     assert.ok((await page.title()).endsWith("Moxim " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -75,14 +75,15 @@ try {
       assert.match(help, /Isolamento de ruídos/);
       for (const title of ["botão direito", "engrenagem ao lado do fone", "Perfil de voz",
           "Voz focada", "Entrada direta", "Personalizado", "Cancelamento de eco",
-          "Ganho automático", "Apertar para falar", "F6"]) {
+          "Ganho automático", "Apertar para falar", "F6", "Volume de entrada", "Nível de entrada",
+          "Volume de saída", "0% a 200%", "Configurações de voz"]) {
         assert.ok(help.includes(title), title);
       }
       assert.match(help, /Ouvir.*durante a reprodução/);
       assert.match(help, /memória do PC e não é enviada à sala/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),
-        ["/janela.png", "/criar.png", "/configuracoes.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/qualidade.png"]);
+        ["/janela.png", "/criar.png", "/configuracoes.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/qualidade.png"]);
     }
     if (path === "/medicoes") assert.equal(await $(".book img").count(), 1);
     const ids = await page.locator("[id]").evaluateAll(items => items.map(n => n.id));

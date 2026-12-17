@@ -1,6 +1,7 @@
 //! Select input and output by WASAPI ID. The private test has no access
 //! to the call transmission queue.
 use super::*;
+pub(super) mod quick;
 use crossbeam_channel::{Receiver, TryRecvError};
 
 pub(super) struct AudioPanel {
@@ -162,46 +163,7 @@ impl DeviceList {
         self.list.get(id).is_some()
     }
 
-    fn show(&mut self, ui: &mut Ui, r: Rect, draft: &mut Settings, mic_status: Option<&str>) {
-        let (x, y, w) = (r.left(), r.top(), r.width());
-        self.poll(ui.ctx());
-        caption(
-            ui,
-            x,
-            y + 14.,
-            if self.output {
-                "DISPOSITIVO DE SAÍDA"
-            } else {
-                "DISPOSITIVO DE ENTRADA"
-            },
-        );
-        let (id, playback) = if self.output {
-            (&mut draft.output, "")
-        } else {
-            (&mut draft.microphone, draft.output.as_str())
-        };
-        if button(
-            ui,
-            rect(r.right() - 114., y, 114., 29.),
-            "mic-reload",
-            ic::ARROWS_CLOCKWISE,
-            "Atualizar",
-            Btn::Ghost,
-        ) {
-            self.stop();
-            self.error = None;
-            self.reveal = true;
-            self.refresh();
-        }
-        let card = rect(
-            x,
-            y + 40.,
-            w,
-            r.height() - if self.output { 221. } else { 234. },
-        );
-        bg(ui, card, 11, BASE);
-        border(ui, card, 11, LINE);
-        let inset = card.shrink(5.);
+    fn options(&mut self, ui: &mut Ui, inset: Rect, id: &str) -> Option<String> {
         let mut child = ui.new_child(
             UiBuilder::new()
                 .max_rect(inset)
@@ -236,7 +198,7 @@ impl DeviceList {
                     let (_, b) = ui.allocate_space(size);
                     let b = b.shrink2(vec2(0., 0.5));
                     let a = action(ui, b, ("audio-device", self.output, key));
-                    let selected = key == id.as_str();
+                    let selected = key == id;
                     if selected {
                         bg(ui, b, 7, SELECT);
                         if self.reveal {
@@ -274,7 +236,9 @@ impl DeviceList {
                     }
                 }
                 if rows == 1 {
-                    let msg = if self.loading.is_some() {
+                    let msg = if self.error.is_some() {
+                        "Falha na consulta. Clique em Atualizar."
+                    } else if self.loading.is_some() {
                         "Procurando dispositivos…"
                     } else if self.output {
                         "Nenhuma saída ativa. Conecte um fone de ouvido."
@@ -287,6 +251,49 @@ impl DeviceList {
         if self.loading.is_none() {
             self.reveal = false;
         }
+        pick
+    }
+
+    fn show(&mut self, ui: &mut Ui, r: Rect, draft: &mut Settings, mic_status: Option<&str>) {
+        let (x, y, w) = (r.left(), r.top(), r.width());
+        self.poll(ui.ctx());
+        caption(
+            ui,
+            x,
+            y + 14.,
+            if self.output {
+                "DISPOSITIVO DE SAÍDA"
+            } else {
+                "DISPOSITIVO DE ENTRADA"
+            },
+        );
+        let (id, playback) = if self.output {
+            (&mut draft.output, "")
+        } else {
+            (&mut draft.microphone, draft.output.as_str())
+        };
+        if button(
+            ui,
+            rect(r.right() - 114., y, 114., 29.),
+            "mic-reload",
+            ic::ARROWS_CLOCKWISE,
+            "Atualizar",
+            Btn::Ghost,
+        ) {
+            self.stop();
+            self.error = None;
+            self.reveal = true;
+            self.refresh();
+        }
+        let card = rect(
+            x,
+            y + 40.,
+            w,
+            r.height() - if self.output { 257. } else { 234. },
+        );
+        bg(ui, card, 11, BASE);
+        border(ui, card, 11, LINE);
+        let pick = self.options(ui, card.shrink(5.), id);
         if let Some(next) = pick
             && next != *id
         {
@@ -303,12 +310,11 @@ impl DeviceList {
                 &mut isolation,
             );
             draft.voice.set_isolation(isolation);
-            label(
+            settings::master_slider(
                 ui,
-                pos2(x, card.bottom() + 54.),
-                "Reduz o ruído de vento, ventilador, teclado e mouse.",
-                12.5,
-                SUB,
+                rect(x, card.bottom() + 50., w, 48.),
+                false,
+                &mut draft.input_volume,
             );
         }
         let area = rect(
@@ -348,9 +354,18 @@ impl DeviceList {
                 SUB,
             );
         } else {
+            if let Some(test) = &self.meter {
+                test.set_volumes(draft.input_volume, draft.output_volume);
+            }
             self.test_control(ui, area, id, playback, draft.voice.processing());
         }
         if self.output {
+            settings::master_slider(
+                ui,
+                rect(x, card.bottom() + 35., w, 48.),
+                true,
+                &mut draft.output_volume,
+            );
             for (index, (title, volume)) in [
                 ("Voz dos participantes", &mut draft.voice_volume),
                 ("Som do jogo", &mut draft.game_volume),
@@ -360,18 +375,11 @@ impl DeviceList {
             {
                 settings::slider(
                     ui,
-                    rect(x, card.bottom() + 51. + index as f32 * 67., w, 52.),
+                    rect(x, card.bottom() + 87. + index as f32 * 67., w, 52.),
                     title,
                     volume,
                 );
             }
-        } else {
-            line(
-                ui,
-                pos2(x, card.bottom() + 80.),
-                pos2(r.right(), card.bottom() + 80.),
-                LINE,
-            );
         }
     }
 

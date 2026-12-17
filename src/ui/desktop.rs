@@ -283,6 +283,7 @@ impl eframe::App for Desktop {
         self.call_shortcuts(&ctx);
         self.current_mut().other_call = self.call().is_some_and(|key| Some(key) != self.active);
         self.content(ui, root);
+        self.current_mut().show_quick_audio(&ctx);
         if self.purge.is_some() {
             Modal::new(Id::unique("purging-reports")).show(&ctx, |ui| {
                 ui.horizontal(|ui| {

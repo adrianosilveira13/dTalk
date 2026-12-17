@@ -11,7 +11,7 @@ use std::{
     collections::VecDeque,
     sync::{
         Arc,
-        atomic::{AtomicU8, Ordering::Relaxed},
+        atomic::{AtomicU8, AtomicU32, Ordering::Relaxed},
     },
     time::{Duration, Instant},
 };
@@ -50,24 +50,42 @@ impl Processing {
 // that processes the samples owns all DSP state, including during a preview.
 #[derive(Clone)]
 pub struct VoiceControl {
-    flags: Arc<AtomicU8>,
+    current: Arc<CaptureSettings>,
     pub reference: Reference,
+}
+
+struct CaptureSettings {
+    flags: AtomicU8,
+    volume: AtomicU32,
 }
 
 impl VoiceControl {
     pub fn new(settings: Processing, reference: Reference) -> Self {
         Self {
-            flags: Arc::new(AtomicU8::new(settings.bits())),
+            current: Arc::new(CaptureSettings {
+                flags: AtomicU8::new(settings.bits()),
+                volume: AtomicU32::new(1f32.to_bits()),
+            }),
             reference,
         }
     }
 
     pub fn set(&self, settings: Processing) {
-        self.flags.store(settings.bits(), Relaxed);
+        self.current.flags.store(settings.bits(), Relaxed);
+    }
+
+    pub fn set_volume(&self, gain: f32) {
+        self.current
+            .volume
+            .store(super::bounded_gain(gain).to_bits(), Relaxed);
+    }
+
+    pub(crate) fn volume(&self) -> f32 {
+        f32::from_bits(self.current.volume.load(Relaxed))
     }
 
     fn settings(&self) -> Processing {
-        let flags = self.flags.load(Relaxed);
+        let flags = self.current.flags.load(Relaxed);
         Processing {
             isolation: flags & 1 != 0,
             echo: flags & 2 != 0,
@@ -314,6 +332,11 @@ impl Pipeline {
             std::mem::swap(&mut block, &mut self.delay);
         }
         self.gain.apply(&mut block, settings.gain);
+        // Manual level comes last so AGC cannot compensate for the user's choice.
+        let volume = self.control.volume();
+        for sample in &mut block {
+            *sample = (*sample * volume).clamp(-1., 1.);
+        }
         emit(&block, &dry);
     }
 }

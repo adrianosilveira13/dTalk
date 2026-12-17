@@ -12,6 +12,7 @@ use super::sources::Target;
 use crate::core::{Audio, Id};
 use anyhow::{Result, ensure};
 use crossbeam_channel::{Receiver, Sender, bounded};
+use parking_lot::Mutex;
 pub use preview::{MicTest, TestPhase};
 use std::{
     collections::{HashMap, VecDeque},
@@ -300,9 +301,9 @@ fn record(
     if !active() {
         return Ok(());
     }
-    #[cfg(test)]
+    #[cfg(any(debug_assertions, test))]
     if let Input::Mic(id, filters) = &input
-        && id == "moxim-test-tone"
+        && (id == "moxim-test-tone" || id.starts_with("moxim-test-tone:"))
     {
         // Exercise the real capture, packet and generation gates, without
         // allowing these tests to touch a recording endpoint.
@@ -411,7 +412,15 @@ pub fn peak(packet: &Audio) -> f32 {
         / 32768.
 }
 
-#[derive(Clone, Copy)]
+fn bounded_gain(value: f32) -> f32 {
+    if value.is_finite() {
+        value.clamp(0., 2.)
+    } else {
+        0.
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Volume {
     pub game: f32,
     pub voice: f32,
@@ -424,13 +433,22 @@ impl Default for Volume {
         }
     }
 }
-enum Mix {
-    Packet(Audio, f32),
-    Volume(Volume),
+impl Volume {
+    /// Combine the local playback level with the existing track balance.
+    pub fn with_output(self, level: f32) -> Self {
+        let gain = bounded_gain(level);
+        Self {
+            game: self.game * gain,
+            voice: self.voice * gain,
+        }
+    }
 }
+
 pub struct Output {
     pub generation: u64,
-    tx: Sender<Mix>,
+    tx: Sender<(Audio, f32)>,
+    // A full packet queue must never discard a volume change, especially 0%.
+    volume: Arc<Mutex<Volume>>,
     reference: Reference,
 }
 impl Drop for Output {
@@ -442,12 +460,14 @@ impl Output {
     pub fn start(id: String, vol: Volume, notify: Sender<Event>, reference: Reference) -> Self {
         let generation = crate::core::random_id();
         let (tx, rx) = bounded(96);
+        let volume = Arc::new(Mutex::new(vol));
+        let playback = volume.clone();
         reference.connect(generation);
         let tap = reference.clone();
         thread::spawn(move || {
             if play(
                 &id,
-                vol,
+                &playback,
                 rx,
                 |mix| tap.push(generation, mix),
                 || {
@@ -461,15 +481,16 @@ impl Output {
         });
         Self {
             tx,
+            volume,
             generation,
             reference,
         }
     }
     pub fn push(&self, p: Audio, gain: f32) {
-        let _ = self.tx.try_send(Mix::Packet(p, gain));
+        let _ = self.tx.try_send((p, gain));
     }
     pub fn volume(&self, v: Volume) {
-        let _ = self.tx.try_send(Mix::Volume(v));
+        *self.volume.lock() = v;
     }
 }
 
@@ -514,8 +535,8 @@ impl Track {
 }
 fn play(
     id: &str,
-    mut vol: Volume,
-    rx: Receiver<Mix>,
+    volume: &Mutex<Volume>,
+    rx: Receiver<(Audio, f32)>,
     mut played: impl FnMut(&[[f32; 2]]),
     ready: impl FnOnce(),
 ) -> Result<()> {
@@ -523,12 +544,11 @@ fn play(
     render(id, ready, |mix| {
         loop {
             match rx.try_recv() {
-                Ok(Mix::Packet(p, gain)) => {
+                Ok((p, gain)) => {
                     let track = tracks.entry((p.user, p.stream)).or_default();
                     track.gain = gain;
                     track.push(p);
                 }
-                Ok(Mix::Volume(v)) => vol = v,
                 Err(crossbeam_channel::TryRecvError::Disconnected) => return false,
                 Err(_) => break,
             }
@@ -536,6 +556,7 @@ fn play(
         if mix.is_empty() {
             return true;
         }
+        let vol = *volume.lock();
         tracks.retain(|&(_, stream), t| {
             t.mix(
                 &mut *mix,
@@ -623,6 +644,56 @@ mod tests {
             vec![0, 64, 0, 192]
         };
         Audio::pcm(7, stream, sample.repeat(FRAMES).into())
+    }
+
+    #[test]
+    fn mic_level_scales_the_next_block_in_place_without_clipping_or_touching_stereo() {
+        let control = VoiceControl::new(Processing::DIRECT, Reference::default());
+        let mut blocks = Blocks::new(Some(control.clone()));
+        let raw = 0.2f32.to_le_bytes().repeat(FRAMES);
+        blocks.feed(&raw, Default::default(), |_, _| {});
+        for (gain, expected) in [(0., 0.), (1., 0.2), (2., 0.4), (0.5, 0.1), (f32::NAN, 0.)] {
+            control.set_volume(gain);
+            let mut count = 0;
+            blocks.feed(&raw, Default::default(), |adjusted, dry| {
+                assert!(adjusted.iter().all(|s| *s == expected));
+                assert!(dry.iter().all(|s| *s == 0.2));
+                count += 1;
+            });
+            assert_eq!(count, 1);
+        }
+        control.set_volume(2.);
+        let loud = (-0.9f32).to_le_bytes().repeat(FRAMES);
+        blocks.feed(&loud, Default::default(), |_, _| {});
+        blocks.feed(&loud, Default::default(), |adjusted, _| {
+            assert!(adjusted.iter().all(|s| *s == -1.));
+        });
+    }
+
+    #[test]
+    fn master_output_scales_both_tracks_without_changing_the_balance() {
+        let balance = Volume {
+            voice: 0.5,
+            game: 0.25,
+        };
+        assert_eq!(balance.with_output(1.), balance);
+        for gain in [0., 0.2, 1., 2.] {
+            let vol = balance.with_output(gain);
+            let mut mix = [[0.; 2]; FRAMES];
+            for (stream, level) in [(0, vol.voice), (1, vol.game)] {
+                let mut track = Track::default();
+                track.push(block(stream));
+                track.push(block(stream));
+                track.mix(&mut mix, level);
+            }
+            // The test voice is +0.5 mono, the game is (+0.5, -0.5).
+            for [left, right] in mix {
+                assert!((left - 0.375 * gain).abs() < 0.00001);
+                assert!((right - 0.125 * gain).abs() < 0.00001);
+            }
+        }
+        assert_eq!(balance.with_output(3.), balance.with_output(2.));
+        assert_eq!(balance.with_output(-1.), balance.with_output(0.));
     }
 
     #[test]

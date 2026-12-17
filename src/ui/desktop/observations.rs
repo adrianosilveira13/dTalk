@@ -44,6 +44,15 @@ impl Desktop {
             "modal":page.dialog.is_some(),"messages":page.messages.len(),
             "drafts":page.drafts.values().filter(|s|!s.is_empty()).count(),
         });
+        let (menu, level) = page
+            .quick_audio
+            .as_ref()
+            .map_or(("closed", false), |q| q.checkpoint());
+        state["quickAudio"] = menu.into();
+        state["inputLevel"] = level.into();
+        state["inputVolume"] = ((page.prefs.input_volume * 100.).round() as i32).into();
+        state["outputVolume"] = ((page.prefs.output_volume * 100.).round() as i32).into();
+        state["deaf"] = page.deaf().into();
         state["pushToTalk"] = page.prefs.talk.enabled.into();
         state["talkChanged"] = (page.prefs.talk.key != TalkKey::default()).into();
         if let Ok(mut file) = std::fs::OpenOptions::new()

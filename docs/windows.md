@@ -23,7 +23,7 @@ One voice call can be active at a time. Switching calls ends your outgoing strea
 
 ## Settings
 
-Moxim 1.7.0 displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
+Moxim displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
 
 Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
 
@@ -36,6 +36,22 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 - **Atalhos** and **Atualizações** apply across servers on this computer.
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
+
+## Quick audio controls
+
+Use the arrows beside the microphone and headphones in the call controls or the profile bar. You can also right-click either icon. Clicking the icon itself still toggles the microphone or deafens the call. With push-to-talk enabled, the microphone button pauses or resumes the key.
+
+**Microphone.** Choose **Dispositivo de entrada**, change **Perfil de entrada** or adjust **Volume de entrada**. **Nível de entrada** shows the outgoing microphone signal after voice processing and manual gain. The meter stays idle while muted. Opening the menu does not start a recording.
+
+![Microphone menu with a device, input profile, volume slider and live level meter](pt-BR/guide/microfone.png)
+
+**Headphones.** Choose **Dispositivo de saída** and adjust **Volume de saída**. This changes local playback while preserving the relative voice, game and participant levels. It leaves your outgoing microphone and shared game audio unchanged.
+
+![Headphone menu with the output selector and volume slider](pt-BR/guide/fone.png)
+
+Each level starts at **100%**, including on upgrade. Drag from **0% to 200%**, or click the slider and use the left and right arrows for one-point steps. Double-click the slider to reset it to 100%. At 0% the corresponding signal is silent, but the device stays active. Use the microphone button to stop capture. Start low and raise the level gradually to avoid distortion.
+
+Select **Configurações de voz** to open the matching settings section. From **Início**, set the defaults. In a server, **Usar padrão do Moxim** restores the current section.
 
 ## Voice profiles
 
@@ -57,9 +73,9 @@ During an active call, the media worker checks just the selected button independ
 
 ## Microphone noise isolation
 
-Use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Moxim** in the server's **Microfone** panel to restore both the input device and voice profile. Use that command under **Perfil de voz** to reset processing alone.
+Use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Moxim** in the server's **Microfone** panel to restore the input device, input level and voice profile. Use that command under **Perfil de voz** to reset processing alone.
 
-Mute the microphone and keep sound on. Open the arrow next to the microphone, click **Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
+Mute the microphone and keep sound on. Click the arrow next to the microphone, select **Configurações de voz → Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
 
 The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The noise stage keeps its input and bypass paths aligned by delaying them one 10 ms frame. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. The game audio, incoming voices and dTalk wire format are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
 
@@ -87,7 +103,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.7.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.7.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.8.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.8.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -109,7 +125,7 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
-Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search at 930 × 610, live media edits and persistence after reopening. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
 
 The Windows library suite includes a two-peer push-to-talk test with synthetic microphone input. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
 

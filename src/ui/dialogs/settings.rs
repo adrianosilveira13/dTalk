@@ -26,9 +26,14 @@ impl Preferences {
     fn can_restore(&self, choices: &platform::peers::MediaOptions) -> bool {
         match self.page {
             Page::Voice => choices.voice.is_some(),
-            Page::Mic => choices.microphone.is_some() || choices.voice.is_some(),
+            Page::Mic => {
+                choices.microphone.is_some()
+                    || choices.voice.is_some()
+                    || choices.input_volume.is_some()
+            }
             Page::Output => {
                 choices.output.is_some()
+                    || choices.output_volume.is_some()
                     || choices.voice_volume.is_some()
                     || choices.game_volume.is_some()
             }
@@ -53,10 +58,12 @@ impl Preferences {
             Page::Mic => {
                 self.audio.stop();
                 options.microphone = None;
+                options.input_volume = None;
                 options.voice = None;
             }
             Page::Output => {
                 options.output = None;
+                options.output_volume = None;
                 options.game_volume = None;
                 options.voice_volume = None;
             }
@@ -81,6 +88,9 @@ impl App {
     }
     pub(in crate::ui) fn microphone_dialog(&mut self) {
         self.open_preferences(Page::Mic);
+    }
+    pub(super) fn output_dialog(&mut self) {
+        self.open_preferences(Page::Output);
     }
     pub(in crate::ui) fn updates_dialog(&mut self) {
         self.open_preferences(Page::Updates);
@@ -124,7 +134,7 @@ impl App {
         })));
     }
 
-    fn apply_preferences(&mut self, next: Settings, dragging: bool) {
+    pub(super) fn apply_preferences(&mut self, next: Settings, dragging: bool) {
         if self.prefs == next {
             // The release frame can have the same value as the last drag frame.
             if !dragging {
@@ -158,6 +168,7 @@ impl App {
     }
 
     pub(in crate::ui) fn finish_preferences(&mut self) {
+        self.quick_audio = None;
         if let Some(Dialog::Preferences(mut form)) = self.dialog.take() {
             self.finish_panel(&mut form);
         }
@@ -299,7 +310,8 @@ impl App {
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
         }
-        let dragging = form.page == Page::Output && ui.input(|i| i.pointer.primary_down());
+        let dragging =
+            matches!(form.page, Page::Mic | Page::Output) && ui.input(|i| i.pointer.primary_down());
         self.apply_preferences(next, dragging);
         if let Some(base) = &self.media_defaults
             && form.can_restore(&self.overrides)
@@ -563,21 +575,72 @@ impl App {
 }
 pub(super) fn slider(ui: &Ui, r: Rect, title: &str, value: &mut f32) -> bool {
     let v = rect(r.left() + 7., r.top() + 38., r.width() - 14., 5.);
+    slider_range(ui, r, v, title, value, 1.)
+}
+
+pub(super) fn master_slider(ui: &Ui, r: Rect, output: bool, value: &mut f32) {
+    let title = if output {
+        "Volume de saída"
+    } else {
+        "Volume de entrada"
+    };
+    let track = rect(r.left() + 5., r.top() + 30., r.width() - 10., 4.);
+    slider_range(ui, r, track, title, value, 2.);
+}
+
+fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f32) -> bool {
     let a = ui
         .interact(
             v.expand2(vec2(7., 10.)),
-            Id::unique(("slider", title)),
+            ui.scope_id().with(("slider", title)),
             Sense::click_and_drag(),
         )
         .on_hover_cursor(CursorIcon::PointingHand);
     let before = *value;
-    if (a.is_pointer_button_down_on() || a.clicked())
+    if a.clicked() || a.drag_started() {
+        a.request_focus();
+    }
+    if a.double_clicked() && max == 2. {
+        *value = 1.;
+    } else if (a.is_pointer_button_down_on() || a.clicked())
         && let Some(p) = a.interact_pointer_pos()
     {
-        *value = ((p.x - v.left()) / v.width()).clamp(0., 1.);
+        *value = (((p.x - v.left()) / v.width()).clamp(0., 1.) * max * 100.).round() / 100.;
     }
-    let pos = v.left() + *value * v.width();
-    strong(ui, pos2(r.left(), r.top() + 11.), title, 13.5, SUB);
+    if ui.memory(|m| m.has_focus(a.id)) {
+        // Keep horizontal arrows on this slider for consecutive key presses.
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                a.id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    ..Default::default()
+                },
+            );
+        });
+        ui.input_mut(|input| {
+            if input.consume_key(Modifiers::NONE, Key::ArrowLeft) {
+                *value -= 0.01;
+            } else if input.consume_key(Modifiers::NONE, Key::ArrowRight) {
+                *value += 0.01;
+            } else if input.consume_key(Modifiers::NONE, Key::Home) {
+                *value = 0.;
+            } else if input.consume_key(Modifiers::NONE, Key::End) {
+                *value = max;
+            } else {
+                return;
+            }
+            *value = (value.clamp(0., max) * 100.).round() / 100.;
+        });
+    }
+    let pos = v.left() + *value / max * v.width();
+    strong(
+        ui,
+        pos2(r.left(), r.top() + 11.),
+        title,
+        13.5,
+        if max == 2. { FG } else { SUB },
+    );
     text(
         ui,
         pos2(r.right(), r.top() + 11.),
@@ -587,17 +650,23 @@ pub(super) fn slider(ui: &Ui, r: Rect, title: &str, value: &mut f32) -> bool {
         13.,
         LILAC,
     );
-    bg(ui, v, 3, BASE);
+    bg(ui, v, 3, if max == 2. { rgb(0x505164) } else { BASE });
     bg(
         ui,
         rect(v.left(), v.top(), pos - v.left(), v.height()),
         3,
         VIOLET,
     );
+    let center = pos2(pos, v.center().y);
+    let radius = if a.hovered() || a.dragged() { 7. } else { 6. };
     ui.painter().circle_filled(
-        pos2(pos, v.center().y),
-        if a.hovered() { 8. } else { 7. },
-        FG,
+        center,
+        radius + 2.,
+        if a.has_focus() { LILAC } else { BASE },
     );
+    ui.painter().circle_filled(center, radius, FG);
+    if max == 2. {
+        tip(a, "0% a 200% · Clique duas vezes para voltar a 100%");
+    }
     before != *value
 }

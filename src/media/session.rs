@@ -23,7 +23,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -40,6 +40,7 @@ pub enum Action {
     ToggleSound,
     StopOwnStream,
     InputDevice(String),
+    InputVolume(f32),
     Processing(audio::Processing),
     PushToTalk(Option<TalkKey>),
     OutputDevice(String),
@@ -88,6 +89,7 @@ pub struct Session {
     pub updates: Receiver<Update>,
     pub latest: Latest,
     pub reference: audio::Reference,
+    input_peak: Arc<AtomicU32>,
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
@@ -99,6 +101,8 @@ impl Session {
         let (audio_tx, audio_rx) = bounded(96);
         let frames = latest.clone();
         let reference = audio::Reference::default();
+        let input_peak = Arc::new(AtomicU32::new(0));
+        let meter = input_peak.clone();
         let filters = audio::VoiceControl::new(audio::Processing::FOCUSED, reference.clone());
         let worker = thread::Builder::new()
             .name("moxim-midia".into())
@@ -120,6 +124,7 @@ impl Session {
                     test_button: None,
                     out: output::Speakers::new(filters.reference.clone()),
                     filters,
+                    input_peak: meter,
                     game: None,
                     vol,
                     speaking: HashMap::new(),
@@ -149,6 +154,7 @@ impl Session {
                 updates,
                 latest,
                 reference,
+                input_peak,
                 worker: Some(worker),
             },
             control,
@@ -156,6 +162,11 @@ impl Session {
     }
     pub fn act(&self, a: Action) {
         let _ = self.actions.send(a);
+    }
+    /// Peak of the active microphone since the previous read, without a
+    /// second capture stream or retaining audio in the UI.
+    pub fn take_input_peak(&self) -> f32 {
+        f32::from_bits(self.input_peak.swap(0, Ordering::Relaxed))
     }
     pub fn control(&self) -> impl Fn(Action) + Send + 'static {
         let tx = self.actions.clone();
@@ -271,6 +282,7 @@ struct Worker {
     #[cfg(test)]
     test_button: Option<bool>,
     filters: audio::VoiceControl,
+    input_peak: Arc<AtomicU32>,
     game: Option<Recorder>,
     vol: Volume,
     out: output::Speakers,
@@ -426,6 +438,7 @@ impl Worker {
                 }
             }
             Action::Processing(settings) => self.filters.set(settings),
+            Action::InputVolume(gain) => self.filters.set_volume(gain),
             Action::PushToTalk(key) => {
                 if key != self.talk.key {
                     let was_live = self.mic.live.is_some();
@@ -904,8 +917,14 @@ impl Worker {
         }
     }
     fn level(&mut self, id: Id, p: &Audio) {
-        if p.stream == 0
-            && audio::peak(p) > 0.023
+        if p.stream != 0 {
+            return;
+        }
+        let peak = audio::peak(p);
+        if id == self.me {
+            self.input_peak.fetch_max(peak.to_bits(), Ordering::Relaxed);
+        }
+        if peak > 0.023
             && self
                 .speaking
                 .get(&id)
@@ -953,6 +972,10 @@ impl Worker {
                     &self.game
                 };
                 if source.as_ref().is_some_and(|s| s.generation == generation) {
+                    // Drop already queued microphone packets on a move to zero.
+                    if packet.stream == 0 && self.filters.volume() == 0. {
+                        return;
+                    }
                     self.level(self.me, &packet);
                     let _ = self.link.tx.try_send(Packet::Audio(packet));
                 }

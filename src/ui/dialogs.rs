@@ -1,6 +1,7 @@
 use super::*;
 use crate::platform::Network;
 mod devices;
+pub(super) use devices::quick::{AudioButton, QuickAudio};
 mod invites;
 mod manage;
 mod peers;

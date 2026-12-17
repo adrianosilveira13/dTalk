@@ -80,7 +80,8 @@ pub(super) fn voice() -> Vec<(f32, Step)> {
         (3.00, Click(864., 492.)),
         (3.35, Shot("audio-direto")),
         (3.65, Hit(Key::Escape)),
-        (4.00, Click(226., 825.)),
+        (4.00, Click(215., 825.)),
+        (4.18, Click(207., 766.)),
         (4.40, Shot("audio-microfone")),
         (4.70, Click(551., 589.)),
         (5.35, Shot("audio-gravando")),
@@ -106,7 +107,8 @@ pub(super) fn voice_saved() -> Vec<(f32, Step)> {
     vec![
         (0.70, Click(36., 129.)),
         (1.32, Await(Await::Ready)),
-        (1.60, Click(226., 825.)),
+        (1.60, Click(215., 825.)),
+        (1.78, Click(207., 766.)),
         (1.95, Shot("audio-reaberto")),
         (2.25, Click(899., 695.)),
         (2.56, Click(1065., 695.)),
@@ -175,6 +177,7 @@ pub(super) fn manage() -> Vec<(f32, Step)> {
 pub(super) fn join() -> Vec<(f32, Step)> {
     vec![
         (0.6, Click(36., 728.)),
+        (0.86, Click(600., 417.)),
         (1.05, PasteOffer(Some(false))),
         (1.38, Click(841., 543.)),
         (1.83, Shot("conferir-convite")),
@@ -187,6 +190,7 @@ pub(super) fn join() -> Vec<(f32, Step)> {
         (4.20, Click(789., 525.)),
         (4.88, Shot("cancelou-convite")),
         (5.15, Click(36., 728.)),
+        (5.34, Click(600., 417.)),
         (5.48, PasteOffer(Some(true))),
         (5.88, Click(844., 543.)),
         (6.24, Click(919., 659.)),
@@ -194,6 +198,7 @@ pub(super) fn join() -> Vec<(f32, Step)> {
         (7.35, Shot("entrou-convite")),
         (7.66, Click(36., 64.)),
         (7.99, Click(36., 728.)),
+        (8.19, Click(600., 417.)),
         (8.38, PasteOffer(None)),
         (8.74, Click(840., 543.)),
         (9.27, Shot("convite-repetido")),

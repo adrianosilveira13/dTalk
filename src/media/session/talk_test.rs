@@ -63,6 +63,36 @@ fn voice(node: &Node) -> Result<()> {
 }
 
 #[test]
+fn live_input_gain_and_the_local_meter_follow_the_outgoing_voice_only() -> Result<()> {
+    let (session, peer) = call(true)?;
+    session.act(Action::TestButton(false));
+    thread::sleep(Duration::from_millis(60));
+    session.act(Action::TestButton(true));
+    voice(&peer)?;
+    for (input, output) in [(0., 2.), (1., 0.), (2., 0.5), (0., 1.)] {
+        session.act(Action::Volume(Volume::default().with_output(output)));
+        session.act(Action::InputVolume(input));
+        thread::sleep(Duration::from_millis(150));
+        nonzero_frames(&peer);
+        session.take_input_peak();
+        if input == 0. {
+            silence(&peer)?;
+        } else {
+            voice(&peer)?;
+        }
+        let level = session.take_input_peak();
+        ensure!(
+            (level - 0.2 * input).abs() < 0.001,
+            "input={input} peak={level}"
+        );
+        ensure!(session.take_input_peak() <= 0.2 * input);
+    }
+    session.act(Action::TestButton(false));
+    peer.control.shutdown();
+    Ok(())
+}
+
+#[test]
 fn key_release_pause_deafen_and_rebinding_stop_the_remote_voice() -> Result<()> {
     let (session, peer) = call(true)?;
     let press = || {

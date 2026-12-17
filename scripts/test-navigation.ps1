@@ -41,7 +41,11 @@ function Invoke-MoximNavigation([string]$Teste, [string]$Extra = '') {
             Where-Object { $_.pid -eq $Processo.Id })
         if (!$Linhas.Count) { throw "Use o executavel de desenvolvimento em $Teste" }
         foreach ($Fase in $Linhas) {
-            if ($Fase.mics -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
+            # Only the quick-menu trial enables its synthetic tone.
+            if (($Fase.mics -and $Teste -ne 'quick') -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
+            if ($Teste -eq 'quick' -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+                throw "Chamada interrompida em $($Fase.tag)"
+            }
             $Cenarios[$Fase.tag] = $Fase
         }
         if ([IO.File]::ReadAllText($Inalterado) -cne 'legacy sentinel') { throw 'O arquivo antigo foi alterado' }
@@ -107,6 +111,36 @@ Assert-MoximState tecla-outro @{active=2;calling=1;pushToTalk=$true;talkChanged=
 Invoke-MoximNavigation 'talk-saved' '--qa-save-media'
 Assert-MoximState tecla-salva @{settings='keys';pushToTalk=$true;talkChanged=$true}
 Assert-MoximState tecla-desligada @{settings='keys';pushToTalk=$false;talkChanged=$false}
+Invoke-MoximNavigation 'quick' '--qa-save-media --size=930x610'
+Assert-MoximState rapido-barra @{mics=0;deaf=$false;quickAudio='closed'}
+Assert-MoximState rapido-entrada @{quickAudio='input';inputVolume=100;outputVolume=100;inputLevel=$false;mics=0;modal=$false}
+Assert-MoximState rapido-dispositivos @{quickAudio='inputs';mics=0}
+Assert-MoximState rapido-perfis @{quickAudio='profiles';mics=0;inputSelected=$true}
+Assert-MoximState rapido-direto @{quickAudio='input';voiceMode='Direct';mics=0}
+Assert-MoximState rapido-nivel @{quickAudio='input';inputLevel=$true;mics=1}
+Assert-MoximState rapido-entrada-zero @{inputVolume=0;outputVolume=100;mics=1;inputLevel=$false}
+Assert-MoximState rapido-entrada-dupla @{inputVolume=200;outputVolume=100;mics=1;inputLevel=$true}
+Assert-MoximState rapido-entrada-meio @{inputVolume=100;outputVolume=100;mics=1}
+Assert-MoximState rapido-trocou-ativo @{quickAudio='input';inputSelected=$false;mics=1;inputLevel=$true}
+Assert-MoximState rapido-saida @{quickAudio='output';mics=1;inputSelected=$true;deaf=$false}
+Assert-MoximState rapido-saidas @{quickAudio='outputs';outputSelected=$false}
+Assert-MoximState rapido-saida-zero @{quickAudio='output';inputVolume=100;outputVolume=0;mics=1;deaf=$false;outputSelected=$true}
+Assert-MoximState rapido-saida-dupla @{inputVolume=100;outputVolume=200;mics=1;voiceVolume=100;gameVolume=80}
+Assert-MoximState rapido-saida-meio @{inputVolume=100;outputVolume=100;mics=1}
+Assert-MoximState rapido-painel-saida @{settings='output';quickAudio='closed';outputVolume=50;mics=1}
+Assert-MoximState rapido-sem-som @{deaf=$true;mics=0;outputVolume=50;quickAudio='closed'}
+Assert-MoximState rapido-perfil-mic @{quickAudio='input';deaf=$false;mics=1;inputLevel=$true}
+Assert-MoximState rapido-painel-mic @{settings='mic';quickAudio='closed';mics=1}
+Assert-MoximState rapido-perfil-fone @{quickAudio='output';outputVolume=50;inputVolume=200;mics=0}
+Assert-MoximState rapido-perfil-entrada @{quickAudio='input';inputLevel=$false;mics=0}
+Assert-MoximState rapido-duplo-clique @{quickAudio='input';inputVolume=100;outputVolume=50}
+Assert-MoximState rapido-teclado @{quickAudio='input';inputVolume=101;outputVolume=50}
+Assert-MoximState rapido-inicio @{quickAudio='input';inputVolume=0;outputVolume=50}
+Assert-MoximState rapido-fechado @{quickAudio='closed';inputVolume=200;outputVolume=50;mics=0}
+Invoke-MoximNavigation 'quick-saved' '--qa-save-media --size=930x610'
+Assert-MoximState rapido-reaberto @{inputVolume=200;outputVolume=50;voiceMode='Direct';inputSelected=$true;outputSelected=$true}
+Assert-MoximState rapido-restaurou-entrada @{inputVolume=100;outputVolume=50;inputSelected=$false;outputSelected=$true;voiceMode='Focused'}
+Assert-MoximState rapido-restaurou-saida @{inputVolume=100;outputVolume=100;inputSelected=$false;outputSelected=$false}
 Invoke-MoximNavigation 'voice' '--qa-save-media'
 Assert-MoximState audio-chamada @{calling=1;modal=$true;isolation=$true}
 Assert-MoximState audio-direto @{calling=1;modal=$true;isolation=$false}
@@ -128,6 +162,7 @@ foreach ($Tag in @('ajustes-ao-vivo','entrada-ao-vivo','saida-ao-vivo','video-ao
     Assert-MoximState $Tag @{calling=1;voices=1;broadcasts=1;reconnects=0;mics=0}
 }
 Assert-MoximState ajustes-ao-vivo @{liveHeight=1080;liveFps=60}
+Assert-MoximState rapido-transmitindo @{quickAudio='input';calling=1;broadcasts=1;reconnects=0;mics=0}
 Assert-MoximState entrada-ao-vivo @{settings="mic";isolation=$false;inputSelected=$true}
 Assert-MoximState saida-ao-vivo @{settings="output";outputSelected=$true;voiceVolume=50}
 Assert-MoximState video-ao-vivo @{settings="video";liveHeight=720;liveFps=30}

@@ -65,9 +65,11 @@ struct Settings {
     quality: Quality,
     codec: Codec,
     microphone: String,
+    input_volume: f32,
     #[serde(alias = "noise_isolation")]
     voice: audio::VoiceProfile,
     output: String,
+    output_volume: f32,
     game_volume: f32,
     voice_volume: f32,
     cursor: bool,
@@ -85,8 +87,10 @@ impl Default for Settings {
             quality: Quality::default(),
             codec: Codec::Auto,
             microphone: String::new(),
+            input_volume: 1.,
             voice: audio::VoiceProfile::default(),
             output: String::new(),
+            output_volume: 1.,
             game_volume: 0.8,
             voice_volume: 1.,
             cursor: true,
@@ -102,6 +106,7 @@ impl Settings {
             game: self.game_volume,
             voice: self.voice_volume,
         }
+        .with_output(self.output_volume)
     }
 }
 
@@ -157,6 +162,7 @@ pub struct App {
     preview_on: bool,
     capture: Option<Capture>,
     stats: Stats,
+    quick_audio: Option<Box<dialogs::QuickAudio>>,
     dialog: Option<Dialog>,
     toast: Option<(String, Instant)>,
     last_motion: Instant,
@@ -185,6 +191,8 @@ impl App {
         prefs.profile.avatar %= moxim::core::AVATARS;
         prefs.game_volume = prefs.game_volume.clamp(0., 1.);
         prefs.voice_volume = prefs.voice_volume.clamp(0., 1.);
+        prefs.input_volume = prefs.input_volume.clamp(0., 2.);
+        prefs.output_volume = prefs.output_volume.clamp(0., 2.);
         let renderer = renderer::Renderer::create(
             cc.gl
                 .as_deref()
@@ -261,14 +269,27 @@ impl App {
         if previous.is_none_or(|old| old.voice.processing() != next.voice.processing()) {
             self.act(Action::Processing(next.voice.processing()));
         }
+        if previous.is_none_or(|old| old.input_volume != next.input_volume) {
+            self.act(Action::InputVolume(next.input_volume));
+        }
         if previous.is_none_or(|old| old.microphone != next.microphone) {
-            self.act(Action::InputDevice(next.microphone.clone()));
+            let device = next.microphone.clone();
+            // Even the default input is synthetic in the isolated UI trials.
+            #[cfg(debug_assertions)]
+            let device = if self.qa {
+                format!("moxim-test-tone:{device}")
+            } else {
+                device
+            };
+            self.act(Action::InputDevice(device));
         }
         if previous.is_none_or(|old| old.output != next.output) {
             self.act(Action::OutputDevice(next.output.clone()));
         }
         if previous.is_none_or(|old| {
-            old.voice_volume != next.voice_volume || old.game_volume != next.game_volume
+            old.output_volume != next.output_volume
+                || old.voice_volume != next.voice_volume
+                || old.game_volume != next.game_volume
         }) {
             self.act(Action::Volume(next.volume()));
         }
@@ -354,6 +375,7 @@ impl App {
             capture: None,
             preview_on: true,
             stats: Stats::default(),
+            quick_audio: None,
             dialog: None,
             toast: None,
             last_motion: Instant::now(),
@@ -459,7 +481,8 @@ impl App {
         }
     }
     fn toggle_mic(&self) {
-        if self.qa {
+        #[cfg(debug_assertions)]
+        if self.qa && !self.checks.synthetic_mic() {
             return;
         }
         self.act(Action::ToggleMic);

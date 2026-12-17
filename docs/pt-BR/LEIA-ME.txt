@@ -1,4 +1,4 @@
-Moxim 1.7.0  •  Windows 11 x64
+Moxim 1.8.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -116,12 +116,23 @@ Em Transmissão, você pode mudar a resolução, a taxa de quadros, o
 codificador e o cursor durante a chamada. O vídeo pode pausar por
 um instante. A voz continua e a fonte compartilhada permanece a mesma.
 
+MENUS RÁPIDOS DE ÁUDIO
+Use as setas da barra da chamada ou da barra do perfil. O clique no
+ícone continua servindo para silenciar o microfone ou ensurdecer.
+• Na seta do microfone, escolha o dispositivo, o perfil de entrada e
+  o volume da sua voz. O medidor acompanha sua voz enquanto você fala.
+• Na seta do fone, escolha a saída e ajuste o volume que você escuta.
+  A proporção entre voz e jogo continua a mesma.
+• Cada controle começa em 100% e vai de 0% a 200%. Comece baixo e suba
+  aos poucos. Para voltar a 100%, clique duas vezes na barra de volume.
+• Configurações de voz abre a seção correspondente. As mudanças valem
+  para este servidor. No Início, você pode definir os padrões gerais.
+
 PERFIL DE VOZ
 Em Configurações → Perfil de voz, escolha uma opção.
 • Voz focada ativa o isolamento, o cancelamento do eco do som do Moxim
   nos alto-falantes e o ganho automático para equilibrar sua voz.
-• Entrada direta desativa os três filtros. Quem usava o isolamento
-  desligado na versão anterior começa nesse perfil.
+• Entrada direta desativa os três filtros.
 • Personalizado guarda sua combinação. Mudar um filtro ativa esse perfil.
 
 APERTAR PARA FALAR
@@ -142,7 +153,8 @@ Em Áudio da chamada, alterne Isolamento de ruídos. A mudança vale na hora
 para esse servidor. Essa opção não liga nem desliga o microfone.
 
 ESCOLHER E TESTAR O MICROFONE
-1. Clique na seta ao lado do microfone ou em Configurações → Microfone.
+1. Na seta do microfone, clique em Configurações de voz. Você também
+   pode abrir Configurações → Microfone pela engrenagem.
    Selecione o dispositivo pelo nome. Para manter a mesma entrada mesmo
    quando o padrão do Windows mudar, escolha a linha do dispositivo.
 2. Com o microfone da chamada desligado e o som ativo, clique em Testar.

@@ -38,6 +38,7 @@ struct Control {
     alive: AtomicBool,
     stop: AtomicBool,
     isolation: AtomicBool,
+    volumes: parking_lot::Mutex<(f32, f32)>,
     peak: AtomicU32,
     position: AtomicUsize,
 }
@@ -48,8 +49,20 @@ impl Control {
     }
 
     fn meter(&self, peak: f32, position: usize) {
-        self.peak.fetch_max(peak.abs().min(1.).to_bits(), Relaxed);
+        let input = self.volumes.lock().0;
+        self.peak
+            .fetch_max((peak.abs() * input).min(1.).to_bits(), Relaxed);
         self.position.store(position, Relaxed);
+    }
+
+    // Keep a single unscaled A/B sample. The level display measures input
+    // only. Headphone volume affects playback, never the stored voice.
+    fn adjust_playback(&self, mix: &mut [[f32; 2]]) {
+        let (input, output) = *self.volumes.lock();
+        for frame in mix {
+            let mic = (frame[0] * input).clamp(-1., 1.);
+            *frame = [(mic * output).clamp(-1., 1.); 2];
+        }
     }
 }
 
@@ -92,6 +105,7 @@ impl MicTest {
             alive: AtomicBool::new(true),
             stop: AtomicBool::new(false),
             isolation: AtomicBool::new(isolation),
+            volumes: parking_lot::Mutex::new((1., 1.)),
             peak: AtomicU32::new(0),
             position: AtomicUsize::new(0),
         });
@@ -185,6 +199,10 @@ impl MicTest {
         let level = f32::from_bits(self.control.peak.swap(0, Relaxed));
         let seconds = self.control.position.load(Relaxed) as f32 / RATE as f32;
         Ok((self.phase, level, seconds))
+    }
+
+    pub fn set_volumes(&self, input: f32, output: f32) {
+        *self.control.volumes.lock() = (super::bounded_gain(input), super::bounded_gain(output));
     }
 
     pub fn finish_or_listen(&mut self) {
@@ -292,6 +310,7 @@ impl Sample {
                 }
                 let enabled = control.isolation.load(Relaxed);
                 let peak = self.fill(mix, &mut pos, &mut blend, enabled);
+                control.adjust_playback(mix);
                 control.meter(peak, pos);
                 if pos + FRAMES >= self.0.len() {
                     // Let the endpoint finish its last buffer before closing.
@@ -441,6 +460,31 @@ mod tests {
             }
             assert!(locked);
             assert_eq!(test.control.position.load(Relaxed), 24 * FRAMES);
+        }
+    }
+
+    #[test]
+    fn preview_meter_is_independent_of_playback_and_keeps_the_original_sample() {
+        let mut test = MicTest::spawn(false, |_, _| Ok(()), |_, _| Ok(()));
+        let mut sample = Sample::new();
+        sample.append(&[0.75; FRAMES], &[0.25; FRAMES]);
+        sample.append(&[0.75; FRAMES], &[0.25; FRAMES]);
+        for (filtered, input, output, expected_peak, expected_output) in [
+            (true, 0., 2., 0., 0.),
+            (true, 1., 0., 0.25, 0.),
+            (true, 2., 0.5, 0.5, 0.25),
+            (true, 2., 2., 0.5, 1.),
+            (false, 2., 0.5, 1., 0.5),
+            (true, 1., 1., 0.25, 0.25),
+        ] {
+            test.set_volumes(input, output);
+            let mut mix = [[0.; 2]; FRAMES];
+            let mut blend = f32::from(filtered);
+            let peak = sample.fill(&mut mix, &mut 0, &mut blend, filtered);
+            test.control.adjust_playback(&mut mix);
+            test.control.meter(peak, FRAMES);
+            assert_eq!(test.poll(filtered).unwrap().1, expected_peak);
+            assert!(mix.iter().all(|frame| *frame == [expected_output; 2]));
         }
     }
 

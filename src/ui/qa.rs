@@ -6,6 +6,7 @@ use std::io::Write;
 mod background;
 mod invitation;
 mod navigation;
+mod quick;
 mod settings;
 #[derive(Clone, Copy)]
 enum Await {
@@ -57,6 +58,10 @@ pub struct Checks {
     owner: Option<invitation::Owner>,
 }
 impl Checks {
+    pub(super) fn synthetic_mic(&self) -> bool {
+        self.test == "p2p-quick"
+    }
+
     pub fn new() -> Self {
         let test = std::env::args()
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
@@ -83,6 +88,8 @@ impl Checks {
             ],
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-rail" => navigation::rail(),
+            "p2p-quick" => quick::menus(),
+            "p2p-quick-saved" => quick::saved(),
             "p2p-filters" => settings::filters(),
             "p2p-talk" => settings::talk(),
             "p2p-talk-saved" => settings::talk_saved(),
@@ -139,11 +146,13 @@ impl Checks {
                 (17.9, Shot("p2p-reconectar")),
                 (18.25, Hit(Key::Escape)),
                 (18.58, Hit(Key::Escape)),
-                (18.91, Click(226., 826.)),
+                (18.91, Click(215., 826.)),
+                (19.09, Click(207., 766.)),
                 (19.31, Click(610., 385.)),
                 (19.71, Shot("p2p-mic-troca")),
                 (20.05, Click(876., 647.)),
-                (20.4, Click(226., 826.)),
+                (20.4, Click(215., 826.)),
+                (20.58, Click(207., 766.)),
                 (20.8, Shot("p2p-mic-salvo")),
                 (21.2, Click(739., 316.)),
                 (21.64, Shot("p2p-mic-herdado")),
@@ -152,7 +161,8 @@ impl Checks {
                 (22.7, Click(610., 385.)),
                 (23.06, Shot("p2p-saida-escolha")),
                 (23.4, Click(876., 647.)),
-                (23.79, Click(226., 826.)),
+                (23.79, Click(215., 826.)),
+                (23.97, Click(207., 766.)),
                 (24.15, Shot("p2p-mic-preservado")),
                 (24.45, Click(590., 312.)),
                 (24.87, Shot("p2p-saida-salva")),
@@ -333,7 +343,10 @@ impl Checks {
             Type(s) => raw.events.push(Event::Text(s.to_owned())),
             PasteOffer(online) => {
                 if let Some(online) = online {
-                    self.owner = invitation::Owner::new(online).ok();
+                    self.owner = Some(
+                        invitation::Owner::new(online)
+                            .expect("Could not start the local invitation fixture"),
+                    );
                 }
                 if let Some(owner) = &self.owner {
                     raw.events.push(Event::Paste(owner.code.clone()));

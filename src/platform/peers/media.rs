@@ -10,9 +10,13 @@ use serde::{Deserialize, Serialize};
 #[serde(default, deny_unknown_fields)]
 pub struct MediaOptions {
     pub microphone: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_volume: Option<f32>,
     #[serde(alias = "noise_isolation", skip_serializing_if = "Option::is_none")]
     pub voice: Option<VoiceProfile>,
     pub output: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_volume: Option<f32>,
     pub voice_volume: Option<f32>,
     pub game_volume: Option<f32>,
     pub quality: Option<Quality>,
@@ -29,6 +33,10 @@ impl MediaOptions {
                 .flatten()
                 .all(|s| s.len() <= 4096 && !s.contains('\0'))
                 && self.quality.is_none_or(|q| q.valid())
+                && [self.input_volume, self.output_volume]
+                    .into_iter()
+                    .flatten()
+                    .all(|v| (0.0..=2.0).contains(&v))
                 && [self.voice_volume, self.game_volume]
                     .into_iter()
                     .flatten()
@@ -113,6 +121,8 @@ mod tests {
         let (x, y) = (a.public_key(), b.public_key());
         let mut prefs = MediaOptions {
             microphone: Some("test-input".into()),
+            input_volume: Some(2.),
+            output_volume: Some(0.),
             voice: Some(serde_json::from_str("false")?),
             output: Some("headset".into()),
             game_volume: Some(0.5),
@@ -131,6 +141,18 @@ mod tests {
         assert!(vault.media_options(y).is_err());
         vault.save_media_options(y, &MediaOptions::default())?;
         assert!(!vault.media_file(y).exists());
+        for invalid in [-0.01, 2.01, f32::NAN, f32::INFINITY] {
+            for input in [true, false] {
+                let mut broken = prefs.clone();
+                if input {
+                    broken.input_volume = Some(invalid);
+                } else {
+                    broken.output_volume = Some(invalid);
+                }
+                assert!(vault.save_media_options(x, &broken).is_err());
+                assert!(vault.media_options(x)? == prefs);
+            }
+        }
         prefs.voice_volume = Some(1.5);
         assert!(vault.save_media_options(x, &prefs).is_err());
         assert_eq!(vault.media_options(x)?.voice_volume, None);
