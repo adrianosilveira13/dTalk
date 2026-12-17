@@ -299,6 +299,23 @@ fn image(r: &Release, data: Vec<u8>) -> (String, Vec<u8>) {
     (format!("download/v{}/{}", r.version, r.asset()), data)
 }
 
+/// Exercise the published assets with the real HTTP client, without running the installer.
+#[test]
+#[ignore = "contacts GitHub and downloads the latest stable Windows installer"]
+fn published_release_matches_this_build() -> Result<()> {
+    let folder = Folder::create();
+    let channel = Channel::embedded()?.context("Missing release key")?;
+    let feed = Feed::github(&channel)?;
+    let staged = channel
+        .stage(&folder.0, "0.0.0", &feed, |_, _| true)?
+        .context("Missing stable update")?;
+    assert_eq!(staged.version(), CURRENT);
+    staged.verify("0.0.0")?;
+    assert!(channel.check(&folder.0, |_, _| true)?.is_none());
+    assert!(!folder.0.join(PAYLOAD).exists());
+    Ok(())
+}
+
 #[test]
 fn local_https_stages_reuses_rechecks_and_cleans_up_after_upgrade() -> Result<()> {
     let folder = Folder::create();

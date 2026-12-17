@@ -2,7 +2,7 @@
 
 Moxim, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
 
-**Distribution status.** The [channel configuration](../installer/update-channel.json) ships with `public_key` set to `null` until the project owner provisions a signing key. An unconfigured build never contacts GitHub for updates. A commit on `main` only changes source code. Look for published builds in [Windows releases](https://github.com/adrianosilveira13/dTalk-releases/releases).
+**Stable channel.** The [channel configuration](../installer/update-channel.json) contains the public verification key for [Moxim releases](https://github.com/adrianosilveira13/dTalk-releases/releases). Install the official Windows build once to get updates through this channel. Fluxo and early development builds without this key need a manual upgrade. Source commits alone do not trigger updates.
 
 ## What users see
 
@@ -64,7 +64,7 @@ The fixture generator creates a fresh key in memory. The harness uses loopback H
 
 ## Set up a channel
 
-The publisher uses the Linux or WSL build path. A fork should set its own `repository` and `product` in the channel configuration and `package.repository` in `Cargo.toml`. Also change the Windows installation identity, storage paths, shortcuts and branding before distributing a separate client. Keep file names in the signer, client and installer consistent. Never share signing keys across independent forks.
+The publisher uses the Linux or WSL build path. For a fork, first set `public_key` to `null` to disable checks. Replace the upstream `repository` and `product` in the channel configuration and set `package.repository` in `Cargo.toml` to your fork. Also change the Windows installation identity, storage paths, shortcuts and branding before distributing a separate client. Keep file names in the signer, client and installer consistent. Never share signing keys across independent forks.
 
 Generate the key once on a trusted machine. Use a location outside the checkout and a strong, unique passphrase. The command writes an encrypted PKCS#8 file and prints only the public key.
 
@@ -88,7 +88,15 @@ python scripts/release.py verify
 4. **Only when ready for public distribution**, authenticate the GitHub CLI as the release repository owner. The following command creates a real draft, uploads the installer and signed manifest, downloads both for verification, then publishes the draft as the latest stable release. Use `--gh` to select an account-specific CLI wrapper when needed.
 
 ```sh
-python scripts/release.py publish --notes "$HOME/windows-release-notes.md"
+python scripts/release.py publish --notes "$HOME/windows-release-notes.md" --ffmpeg-source /path/to/FFmpeg-8.1.2-source.zip
 ```
 
-If verification fails, investigate the draft before retrying. Never replace a published installer in place. Ship corrections under a higher version. Signed metadata lasts 90 days. Plan the next release before expiry to keep checks available to older installations. An expired manifest cannot authorize a new installation.
+The FFmpeg archive contains the matching sources, dependency notices, build script and checksums. The publisher downloads it from the draft and checks it before making the release public. If verification fails, investigate the draft before retrying. Never replace a published installer in place. Ship corrections under a higher version. Signed metadata lasts 90 days. Plan the next release before expiry to keep checks available to older installations. An expired manifest cannot authorize a new installation.
+
+## Check the live channel
+
+After publication, run this opt-in check from the matching source revision. It contacts GitHub, simulates a client with an older version, verifies the signed installer in a temporary directory, then checks that this version is up to date. It never launches the installer.
+
+```sh
+cargo test --locked -p moxim --lib updates::tests::published_release_matches_this_build -- --ignored --exact
+```

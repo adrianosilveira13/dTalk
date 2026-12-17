@@ -133,7 +133,7 @@ def setup_name(version):
     return f"Moxim-Setup-{version}-x64.exe"
 
 
-def prepare(config, key_path, ffmpeg):
+def prepare(config, key_path, ffmpeg, *, read_password=getpass.getpass):
     check_channel(config)
     head = revision()
     ffmpeg = ffmpeg.resolve(strict=True)
@@ -150,7 +150,7 @@ def prepare(config, key_path, ffmpeg):
         subprocess.run(cmd, cwd=ROOT, check=True)
     require(revision() == head, "Source changed while building")
     installer = DIST / setup_name(VERSION)
-    prompt = getpass.getpass("Release key passphrase: ").encode()
+    prompt = read_password("Release key passphrase: ").encode()
     key = serialization.load_pem_private_key(key_path.read_bytes(), password=prompt)
     require(isinstance(key, Ed25519PrivateKey), "Expected an Ed25519 key")
     stamp = int(time.time())
@@ -161,7 +161,7 @@ def prepare(config, key_path, ffmpeg):
     print(f"Prepared Windows {VERSION} at {head}. No upload was made.")
 
 
-def publish(config, cli, notes):
+def publish(config, cli, notes, ffmpeg_source=None):
     """Publish only after checking the exact local assets and the server's draft copies."""
     check_channel(config)
     head = revision()
@@ -193,14 +193,25 @@ def publish(config, cli, notes):
                     "Refusing to publish an older release")
     body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · Windows 11 x64\n\n"
             f"SHA-256 of `{installer.name}`\n\n`{release['sha256']}`\n")
-    gh("release", "create", version_tag, str(installer), str(signed), "--repo", repo, "--draft",
+    assets = [installer, signed]
+    if ffmpeg_source is not None:
+        require(ffmpeg_source.is_file() and not ffmpeg_source.is_symlink()
+                and re.fullmatch(r"FFmpeg-[0-9]+(?:\.[0-9]+){1,2}-source\.zip", ffmpeg_source.name),
+                "Expected a corresponding FFmpeg-X.Y[.Z]-source.zip archive")
+        source_digest = digest(ffmpeg_source)
+        body += f"\nSHA-256 of `{ffmpeg_source.name}`\n\n`{source_digest}`\n"
+        assets.append(ffmpeg_source.resolve())
+    gh("release", "create", version_tag, *map(str, assets), "--repo", repo, "--draft",
        "--title", f"Moxim {VERSION} for Windows", "--notes", body)
     with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
         gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
-           "--pattern", installer.name, "--pattern", MANIFEST)
+           *(arg for asset in assets for arg in ("--pattern", asset.name)))
         downloaded = (Path(folder) / MANIFEST).read_bytes()
         require(downloaded == signed.read_bytes(), "The draft manifest changed")
         verify(config, VERSION, Path(folder) / installer.name, downloaded, int(time.time()))
+        if ffmpeg_source is not None:
+            require(digest(Path(folder) / ffmpeg_source.name) == source_digest,
+                    "The draft FFmpeg source archive changed")
     print(gh("release", "edit", version_tag, "--repo", repo, "--draft=false", "--latest"))
 
 
@@ -216,6 +227,7 @@ def main():
     upload = actions.add_parser("publish", help="Upload, re-download, verify and publish a signed build")
     upload.add_argument("--gh", default="gh", help="GitHub CLI or an account-specific wrapper")
     upload.add_argument("--notes", required=True, type=Path, help="English release notes in Markdown")
+    upload.add_argument("--ffmpeg-source", type=Path, help="Also upload and verify the matching FFmpeg source ZIP")
     args = parser.parse_args()
     config = json.loads(CHANNEL.read_bytes(), object_pairs_hook=unique_fields)
     if args.action == "keygen":
@@ -229,7 +241,7 @@ def main():
         verify(config, VERSION, DIST / setup_name(VERSION), (DIST / MANIFEST).read_bytes(), int(time.time()))
         print(f"Verified Windows {VERSION}")
     else:
-        publish(config, args.gh, args.notes.read_text(encoding="utf-8"))
+        publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source)
 
 
 if __name__ == "__main__":

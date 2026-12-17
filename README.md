@@ -2,7 +2,7 @@
 
 **dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, [Moxim for Windows](docs/windows.md) and a second implementation of the isolated profile in Python.
 
-[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Windows releases](https://github.com/adrianosilveira13/dTalk-releases/releases)
+[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Moxim for Windows](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
 **Draft 1 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
@@ -67,7 +67,7 @@ See the [Windows build and usage guide](docs/windows.md) for FFmpeg requirements
 
 ## Windows updates
 
-Moxim supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. The [release repository](https://github.com/adrianosilveira13/dTalk-releases) is reserved for distribution. Publishing source here does not ship an installer.
+Moxim supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. Get the installer from [Moxim releases](https://github.com/adrianosilveira13/dTalk-releases/releases/latest). Install it once to upgrade from Fluxo or an early build without the public key. Choose **Ativar atualizações** to enable automatic updates.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 

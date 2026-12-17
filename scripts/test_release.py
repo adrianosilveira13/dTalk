@@ -98,9 +98,12 @@ class Signing(unittest.TestCase):
             release.publish({**self.config, "public_key": None}, "gh", "Example")
         run.assert_not_called()
 
-    def dry_publish(self, damage_draft):
+    def dry_publish(self, damage_draft=False, with_source=False, damage_source=False):
         calls = []
         sha = "0" * 40
+        source = self.dir / "FFmpeg-8.1.2-source.zip" if with_source else None
+        if source:
+            source.write_bytes(b"synthetic source")
         (self.dir / "release-commit.txt").write_text(sha, encoding="ascii")
         (self.dir / release.MANIFEST).write_bytes(self.data)
 
@@ -116,24 +119,34 @@ class Signing(unittest.TestCase):
                 target = Path(argv[argv.index("--dir") + 1])
                 (target / release.MANIFEST).write_bytes(self.data)
                 (target / self.file.name).write_bytes(b"MZ wrong" if damage_draft else self.file.read_bytes())
+                if source:
+                    self.assertIn(source.name, argv)
+                    (target / source.name).write_bytes(b"wrong source" if damage_source else source.read_bytes())
             return ""
 
         with patch.object(release, "DIST", self.dir), patch.object(release, "revision", return_value=sha), \
                 patch.object(release.time, "time", return_value=self.now), \
                 patch.object(release.subprocess, "check_output", side_effect=fake):
-            if damage_draft:
+            if damage_draft or damage_source:
                 with self.assertRaises(ValueError):
-                    release.publish(self.config, "no-network", "Test")
+                    release.publish(self.config, "no-network", "Test", source)
             else:
-                release.publish(self.config, "no-network", "Test")
+                release.publish(self.config, "no-network", "Test", source)
         draft = next(c for c in calls if c[1:3] == ["release", "create"])
         self.assertEqual(draft[draft.index("--title") + 1], f"Moxim {release.VERSION} for Windows")
         self.assertIn(str(self.dir / f"Moxim-Setup-{release.VERSION}-x64.exe"), draft)
+        if source:
+            self.assertIn(str(source.resolve()), draft)
+            self.assertIn(release.digest(source), draft[draft.index("--notes") + 1])
         return [c[2] for c in calls if c[1] == "release"]
 
     def test_only_a_verified_draft_can_be_published(self):
         self.assertEqual(self.dry_publish(True), ["create", "download"])
         self.assertEqual(self.dry_publish(False), ["create", "download", "edit"])
+
+    def test_source_is_verified_before_publication(self):
+        self.assertEqual(self.dry_publish(with_source=True, damage_source=True), ["create", "download"])
+        self.assertEqual(self.dry_publish(with_source=True), ["create", "download", "edit"])
 
 
 if __name__ == "__main__":

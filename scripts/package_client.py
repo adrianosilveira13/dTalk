@@ -90,7 +90,7 @@ def write_hashes(destination: Path, *packages: Path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("ffmpeg", type=Path, help="ffmpeg.exe from the full Gyan distribution")
+    parser.add_argument("ffmpeg", type=Path, help="Path to bin/ffmpeg.exe with README.txt and LICENSE in its parent distribution")
     parser.add_argument("--output", "--destino", type=Path, default=ROOT / "dist")
     parser.add_argument("--target", "--alvo", choices=["x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"],
                         default="x86_64-pc-windows-gnu")

@@ -45,7 +45,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. The reference build used FFmpeg 8.1.2 with `gfxcapture`, H.264 and libx264. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.4.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.4.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ## Test
 
@@ -61,7 +61,7 @@ To exercise a migration, pass `-VersaoAnterior` with a path to a previous build 
 
 ## Package a Windows build
 
-The packaging path below uses a clean Git checkout, Python 3.11+, NSIS 3, Rust with its documentation component, MinGW-w64 and a full FFmpeg distribution with its original notices. Install the Python dependency in a virtual environment. Run the Windows build first, then use the same checkout.
+The packaging path below uses a clean Git checkout, Python 3.11+, NSIS 3, Rust with its documentation component, MinGW-w64 and an FFmpeg build with its matching `README.txt` and `LICENSE` alongside the `bin` directory. Install the Python dependency in a virtual environment. Run the Windows build first, then use the same checkout.
 
 ```sh
 python3 -m venv .venv

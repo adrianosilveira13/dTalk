@@ -146,5 +146,7 @@ SE PRECISAR
   proprietário que abra o servidor. Use o modo Isolado apenas se os
   computadores conseguirem se alcançar pela mesma rede privada.
 
-O vídeo é processado pelo FFmpeg 8.1.2 full de Gyan em processos locais.
+O vídeo é processado pelo FFmpeg 8.1.2 em processos locais.
+O código-fonte do FFmpeg e as instruções de compilação estão no arquivo
+FFmpeg-8.1.2-source.zip da mesma versão no GitHub.
 Os avisos e as licenças dos componentes estão na pasta licencas.
