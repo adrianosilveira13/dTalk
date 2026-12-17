@@ -63,7 +63,7 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Moxim 1.6.0 adds a [searchable settings panel](docs/windows.md#settings) with automatic saving. Change audio devices and broadcast quality during a call. When a download is ready, **Reiniciar e atualizar** ends the call and broadcast, installs the update and reopens Moxim.
+Moxim 1.7.0 adds [voice profiles](docs/windows.md#voice-profiles), echo cancellation, automatic gain and opt-in [push-to-talk](docs/windows.md#push-to-talk). The left sidebar now shows server initials. Hover to identify a server, right-click for options and use the gear beside the headphones to open [settings](docs/windows.md#settings).
 
 Moxim reduces background noise on the sending device before Opus encoding. [Compare your microphone with and without isolation](docs/windows.md#microphone-noise-isolation) using a private eight-second sample. The [Windows build and usage guide](docs/windows.md) covers the voice model, FFmpeg requirements, cross-compilation, testing and packaging.
 

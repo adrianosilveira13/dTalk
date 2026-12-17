@@ -109,7 +109,7 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     // Both endpoints stay muted. An audio edit must not turn on a microphone.
     source.act(Action::InputDevice("synthetic input".into()));
     source.act(Action::OutputDevice("synthetic output".into()));
-    source.act(Action::NoiseIsolation(false));
+    source.act(Action::Processing(audio::Processing::DIRECT));
     source.act(Action::Volume(Volume {
         game: 0.25,
         voice: 0.5,

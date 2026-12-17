@@ -553,49 +553,62 @@ impl App {
         bg(ui, r, 0, rgb(0x14151a));
         line(ui, r.left_top(), r.right_top(), LINE);
         let (x, y) = (r.left(), r.center().y);
-        let c = pos2(x + 30., y);
-        let reserve = if self.other_call { 57. } else { 110. };
-        let a = action(
-            ui,
-            rect(x + 7., y - 24., r.width() - reserve, 48.),
-            "profile",
-        );
+        let compact = r.width() < 230.;
+        let c = pos2(x + if compact { 22. } else { 26. }, y);
+        let left = c.x + 24.;
+        let limit = r.right() - if self.other_call { 44. } else { 126. };
+        let a = action(ui, rect(x + 5., y - 24., limit - x - 5., 48.), "profile");
         if a.hovered() {
             bg(ui, a.rect, 8, FIELD);
         }
-        avatar(ui, c, 35., self.prefs.profile.avatar);
+        avatar(
+            ui,
+            c,
+            if compact { 31. } else { 35. },
+            self.prefs.profile.avatar,
+        );
         status_dot(ui, c + vec2(12., 12.), rgb(0x14151a));
         strong(
             ui,
-            pos2(x + 57., y - 7.),
-            &fit(
-                ui,
-                &self.prefs.profile.name,
-                r.width() - reserve - 49.,
-                BOLD,
-                13.5,
-            ),
+            pos2(left, y - 8.),
+            &fit(ui, &self.prefs.profile.name, limit - left - 2., BOLD, 13.5),
             13.5,
             FG,
         );
-        label(ui, pos2(x + 57., y + 10.), "Online", 11.5, MUTED);
-        if tip(a, "Editar perfil").clicked() {
+        let talk = self.prefs.talk;
+        let (status, color) = if self.voice == 0 || !talk.enabled {
+            ("Online", MUTED)
+        } else if self.talk_paused || self.deaf() {
+            ("Pausa", CORAL)
+        } else if self.mic() {
+            ("Falando", GREEN)
+        } else {
+            (talk.key.name(), LILAC)
+        };
+        label(
+            ui,
+            pos2(left, y + 10.),
+            &fit(ui, status, limit - left, NORMAL, 11.5),
+            11.5,
+            color,
+        );
+        if tip(a, &format!("{} · Editar perfil", self.prefs.profile.name)).clicked() {
+            self.settings_dialog();
+        }
+        if icon_btn(
+            ui,
+            square(pos2(r.right() - 22., y), 32.),
+            "group-settings",
+            ic::GEAR_SIX,
+            "Configurações deste servidor",
+            SUB,
+        ) {
             self.settings_dialog();
         }
         if self.other_call {
-            if icon_btn(
-                ui,
-                square(pos2(r.right() - 25., y), 32.),
-                "group-settings",
-                ic::GEAR_SIX,
-                "Configurações deste servidor",
-                SUB,
-            ) {
-                self.settings_dialog();
-            }
             return;
         }
-        let m = square(pos2(r.right() - 80., y), 31.);
+        let m = square(pos2(r.right() - 110., y), 30.);
         let mic = action(ui, m, "mic-bar");
         if mic.hovered() {
             bg(ui, m, 7, OVER);
@@ -611,20 +624,13 @@ impl App {
             20.,
             if self.mic() { SUB } else { CORAL },
         );
-        let mic = tip(
-            mic,
-            if self.mic() {
-                "Silenciar   Ctrl+Shift+M"
-            } else {
-                "Ativar microfone   Ctrl+Shift+M"
-            },
-        );
+        let mic = tip(mic, &self.mic_tip());
         if mic.clicked() {
             self.toggle_mic();
         }
         let change = icon_btn(
             ui,
-            rect(r.right() - 64., y - 15., 22., 30.),
+            rect(r.right() - 95., y - 15., 22., 30.),
             "choose-input",
             ic::CARET_UP,
             "Microfone e isolamento de ruídos",
@@ -635,7 +641,7 @@ impl App {
         }
         if icon_btn(
             ui,
-            square(pos2(r.right() - 24., y), 32.),
+            square(pos2(r.right() - 56., y), 32.),
             "deaf-bar",
             if self.deaf() {
                 ic::SPEAKER_SLASH

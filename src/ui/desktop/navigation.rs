@@ -17,7 +17,27 @@ fn initials(name: &str) -> String {
         .collect()
 }
 
-fn tile(ui: &Ui, c: Pos2, info: &Summary, on: bool) {
+const WIDTH: f32 = 72.;
+
+fn marker(ui: &Ui, c: Pos2, on: bool, hover: bool, unread: bool) {
+    let height = if on {
+        34.
+    } else if hover {
+        18.
+    } else if unread {
+        8.
+    } else {
+        return;
+    };
+    bg(
+        ui,
+        rect(c.x - 36., c.y - height * 0.5, 4., height),
+        2,
+        if on { LILAC } else { FG },
+    );
+}
+
+fn tile(ui: &Ui, c: Pos2, info: &Summary, on: bool, hover: bool) {
     let colors = [
         (0x433666, 0xe1d6ff),
         (0x244548, 0xb3f7e5),
@@ -27,10 +47,19 @@ fn tile(ui: &Ui, c: Pos2, info: &Summary, on: bool) {
         (0x30395e, 0xd1d6ff),
     ];
     let (base, ink) = colors[usize::from(info.server.as_bytes()[0]) % colors.len()];
-    let b = square(c, 36.);
-    bg(ui, b, 11, if on { VIOLET } else { rgb(base) });
-    let letters = fit(ui, &initials(&info.name), 32., HEAVY, 13.);
-    middle(ui, c, &letters, HEAVY, 13., if on { FG } else { rgb(ink) });
+    let selected = on || hover;
+    let b = square(c, 44.);
+    bg(
+        ui,
+        b,
+        if selected { 14 } else { 22 },
+        if on { VIOLET } else { rgb(base) },
+    );
+    if hover && !on {
+        border(ui, b, 14, LILAC);
+    }
+    let letters = fit(ui, &initials(&info.name), 36., HEAVY, 15.);
+    middle(ui, c, &letters, HEAVY, 15., if on { FG } else { rgb(ink) });
 }
 
 enum Hit {
@@ -44,76 +73,39 @@ impl Desktop {
         if page.compact && page.connected && !page.guilds.is_empty() {
             return body;
         }
-        let narrow = self.active.is_some()
-            && body.width() < 1080.
-            && page.chat_open
-            && page
-                .channel(page.focus)
-                .is_some_and(|c| c.kind == Kind::Voice)
-            && self.call().is_none_or(|id| self.active == Some(id));
-        let w = if narrow {
-            68.
-        } else if self.active.is_none() {
-            (body.width() * 0.213).clamp(238., 284.)
-        } else {
-            (body.width() * 0.16).clamp(198., 238.)
-        };
-        let r = rect(body.left(), body.top(), w, body.height());
-        let (x, top, end) = (r.left(), r.top(), r.bottom());
+        let r = rect(body.left(), body.top(), WIDTH, body.height());
+        let (x, top, mid) = (r.left(), r.top(), r.center().x);
         bg(ui, r, 0, BASE);
-        let home = rect(x + 9., top + 6., w - 18., 46.);
-        let hit = action(ui, home, "desktop-home");
-        if self.active.is_none() || hit.hovered() {
-            bg(
-                ui,
-                home,
-                11,
-                if self.active.is_none() { SELECT } else { FIELD },
-            );
-        }
-        let c = pos2(x + 34., home.center().y);
-        art(ui, &self.home.logo, square(c, 31.), 10, full_uv());
-        if !narrow {
-            strong(ui, c + vec2(29., 0.), "Início", 15., FG);
-            if self.active.is_none() {
-                glyph(
-                    ui,
-                    home.right_center() - vec2(21., 0.),
-                    ic::HOUSE,
-                    17.,
-                    LILAC,
-                );
-            }
-        }
-        if tip(hit, "Início").clicked() {
+
+        let c = pos2(mid, top + 30.);
+        let home = action(ui, square(c, 48.), "desktop-home");
+        let on = self.active.is_none();
+        marker(ui, c, on, home.hovered(), false);
+        bg(
+            ui,
+            square(c, 44.),
+            if on || home.hovered() { 14 } else { 22 },
+            if on { SELECT } else { FIELD },
+        );
+        art(ui, &self.home.logo, square(c, 32.), 9, full_uv());
+        if tip(home, "Início").clicked() {
             self.current_mut().nav = Some(Nav::Home);
         }
         line(
             ui,
-            pos2(x + 14., top + 63.),
-            pos2(r.right() - 14., top + 63.),
+            pos2(mid - 18., top + 63.),
+            pos2(mid + 18., top + 63.),
             LINE,
         );
-        let y = top + 88.;
-        if !narrow {
-            text(
-                ui,
-                pos2(x + 18., y),
-                Align2::LEFT_CENTER,
-                "SERVIDORES",
-                HEAVY,
-                11.,
-                MUTED,
-            );
+
+        let mut bottom = r.bottom() - 8.;
+        if self.active.is_none() {
+            self.home_profile(ui, pos2(mid, bottom - 26.));
+            bottom -= 62.;
         }
-        let x_reload = if narrow {
-            r.center().x
-        } else {
-            r.right() - 26.
-        };
         if icon_btn(
             ui,
-            square(pos2(x_reload, y), 28.),
+            square(pos2(mid, bottom - 17.), 32.),
             "reload-saved",
             ic::ARROW_CLOCKWISE,
             "Atualizar servidores deste PC",
@@ -121,32 +113,24 @@ impl Desktop {
         ) {
             self.current_mut().nav = Some(Nav::Refresh);
         }
-        let mut bottom = end - 12.;
-        if self.active.is_none() {
-            bottom -= 60.;
-            self.home_profile(ui, rect(x + 9., bottom + 3., w - 18., 56.));
-            bottom -= 14.;
-        }
-        let bg_call = self.call().filter(|id| Some(*id) != self.active);
-        if let Some(id) = bg_call {
-            bottom -= 113.;
-            self.call_bar(ui, rect(x + 10., bottom, w - 20., 103.), id);
-        }
-        for (i, ico, title) in [
-            (1, ic::SIGN_IN, "Entrar com convite"),
-            (0, ic::PLUS, "Criar servidor"),
+        bottom -= 40.;
+        for (i, ico, title, color) in [
+            (1, ic::SIGN_IN, "Entrar com convite", GREEN),
+            (0, ic::PLUS, "Criar servidor", LILAC),
         ] {
-            bottom -= 43.;
-            let b = rect(x + 10., bottom, w - 20., 38.);
-            let hit = action(ui, b, ("rail-action", i));
-            let col = if i == 0 { LILAC } else { SUB };
-            if hit.hovered() {
-                bg(ui, b, 9, FIELD);
-            }
-            glyph(ui, pos2(x + 34., b.center().y), ico, 20., col);
-            if !narrow {
-                strong(ui, pos2(x + 54., b.center().y), title, 13.4, col);
-            }
+            let c = pos2(mid, bottom - 22.);
+            let hit = action(ui, square(c, 44.), ("rail-action", i));
+            bg(
+                ui,
+                square(c, 42.),
+                if hit.hovered() { 14 } else { 21 },
+                if hit.hovered() {
+                    if i == 0 { SELECT } else { rgb(0x244548) }
+                } else {
+                    PANEL
+                },
+            );
+            glyph(ui, c, ico, 23., color);
             if tip(hit, title).clicked() {
                 if i == 0 {
                     self.current_mut().create_peer();
@@ -154,41 +138,29 @@ impl Desktop {
                     self.current_mut().join_dialog();
                 }
             }
+            bottom -= 50.;
         }
-        bottom -= 10.;
-        line(
-            ui,
-            pos2(x + 14., bottom),
-            pos2(r.right() - 14., bottom),
-            LINE,
-        );
+        bottom -= 5.;
+        line(ui, pos2(mid - 18., bottom), pos2(mid + 18., bottom), LINE);
+        if let Some(id) = self.call().filter(|id| Some(*id) != self.active) {
+            bottom -= 166.;
+            self.call_bar(ui, rect(x + 10., bottom, WIDTH - 20., 156.), id);
+        }
         if self.unreadable > 0 {
-            bottom -= if narrow { 35. } else { 52. };
-            let msg = format!("{} acesso(s) ilegível(is) neste PC.", self.unreadable);
-            let b = rect(x + 12., bottom, w - 24., 32.);
+            bottom -= 34.;
+            let c = pos2(mid, bottom + 17.);
             tip(
-                ui.interact(b, ui.scope_id().with("unreadable"), Sense::hover()),
-                &msg,
+                ui.interact(
+                    square(c, 30.),
+                    ui.scope_id().with("unreadable"),
+                    Sense::hover(),
+                ),
+                &format!("{} acesso(s) ilegível(is) neste PC.", self.unreadable),
             );
-            glyph(
-                ui,
-                pos2(x + 32., bottom + 18.),
-                ic::WARNING_CIRCLE,
-                19.,
-                GOLD,
-            );
-            if !narrow {
-                paragraph(
-                    ui,
-                    rect(x + 50., bottom + 4., w - 62., 43.),
-                    &msg,
-                    12.5,
-                    GOLD,
-                );
-            }
+            glyph(ui, c, ic::WARNING_CIRCLE, 19., GOLD);
         }
-        let area = rect(x + 7., top + 109., w - 14., bottom - top - 117.);
-        if let Some(result) = self.servers(ui, area, narrow) {
+        let area = rect(x, top + 68., WIDTH, (bottom - top - 75.).max(0.));
+        if let Some(result) = self.servers(ui, area) {
             match result {
                 Hit::Select(key) => self.current_mut().nav = Some(Nav::Select(key)),
                 Hit::Options(index) => {
@@ -214,37 +186,29 @@ impl Desktop {
                 FG,
             );
         }
-        rect(r.right(), top, body.width() - w, body.height())
+        rect(r.right(), top, body.width() - WIDTH, body.height())
     }
 
-    fn home_profile(&mut self, ui: &Ui, r: Rect) {
-        let hit = action(ui, r, "home-settings");
+    fn home_profile(&mut self, ui: &Ui, c: Pos2) {
+        let hit = action(ui, square(c, 50.), "home-settings");
+        avatar(ui, c, 40., self.home.prefs.profile.avatar);
         if hit.hovered() {
-            bg(ui, r, 10, FIELD);
+            ui.painter().circle_stroke(c, 22., Stroke::new(2., LILAC));
         }
-        let c = r.left_center() + vec2(25., 0.);
-        avatar(ui, c, 36., self.home.prefs.profile.avatar);
-        strong(
-            ui,
-            c + vec2(28., -9.),
-            &fit(
-                ui,
-                &self.home.prefs.profile.name,
-                r.width() - 107.,
-                BOLD,
-                14.,
-            ),
-            14.,
-            FG,
-        );
-        label(ui, c + vec2(28., 10.), "Configurações", 12., MUTED);
-        glyph(ui, r.right_center() - vec2(22., 0.), ic::GEAR_SIX, 21., SUB);
-        if hit.clicked() {
+        let gear = c + vec2(14., 14.);
+        ui.painter().circle_filled(gear, 11., BASE);
+        glyph(ui, gear, ic::GEAR_SIX, 18., FG);
+        if tip(
+            hit,
+            &format!("{} · Configurações do Moxim", self.home.prefs.profile.name),
+        )
+        .clicked()
+        {
             self.home.settings_dialog();
         }
     }
 
-    fn servers(&mut self, ui: &mut Ui, area: Rect, narrow: bool) -> Option<Hit> {
+    fn servers(&mut self, ui: &mut Ui, area: Rect) -> Option<Hit> {
         // Until a signed grant arrives, a join can be revisited or cancelled,
         // but never appears among the saved identities or their settings.
         let waiting: Vec<Summary> = self
@@ -257,19 +221,12 @@ impl Desktop {
                 Some(page.mesh.as_ref()?.view().info)
             })
             .collect();
-        if self.saved.is_empty() && waiting.is_empty() && !narrow {
-            let hint = rect(area.left() + 10., area.top() + 5., area.width() - 20., 70.);
-            paragraph(
-                ui,
-                hint,
-                "Crie um servidor ou use um convite. O acesso fica salvo aqui.",
-                13.,
-                MUTED,
-            );
+        if self.saved.is_empty() && waiting.is_empty() {
             return None;
         }
         let mut column = ui.new_child(UiBuilder::new().id_salt("server-column").max_rect(area));
         column.set_clip_rect(area);
+        column.spacing_mut().item_spacing.y = 0.;
         let mut click = None;
         let reveal = self.reveal.take();
         ScrollArea::vertical()
@@ -280,38 +237,18 @@ impl Desktop {
                     let saved = i < self.saved.len();
                     let key = info.server;
                     let (slot, _) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), 59.), Sense::hover());
+                        ui.allocate_exact_size(vec2(ui.available_width(), 54.), Sense::hover());
                     if Some(key) == reveal {
                         ui.scroll_to_rect(slot, None);
                     }
                     if !slot.intersects(area) {
                         continue;
                     }
-                    let row = slot.shrink2(vec2(1., 2.5));
                     let on = self.active == Some(key);
-                    let mut main = row;
-                    if !narrow && saved {
-                        main.max.x -= 31.;
-                    }
-                    let hit = action(ui, main, ("server", key));
-                    let hover = ui.rect_contains_pointer(row);
-                    if on || hover {
-                        bg(ui, row, 11, if on { SELECT } else { FIELD });
-                    }
-                    if on {
-                        bg(
-                            ui,
-                            rect(row.left() + 1., row.center().y - 11., 3., 22.),
-                            2,
-                            LILAC,
-                        );
-                    }
-                    let c = if narrow {
-                        row.center()
-                    } else {
-                        row.left_center() + vec2(27., 0.)
-                    };
-                    tile(ui, c, info, on);
+                    let c = pos2(area.center().x, slot.center().y);
+                    let hit = action(ui, square(c, 48.), ("server", key));
+                    let hover = hit.hovered();
+                    tile(ui, c, info, on, hover);
                     let page = self.open.get(&key);
                     let pending = self.opening.as_ref().and_then(|loading| loading.id) == Some(key);
                     let (status, color) = match page {
@@ -330,71 +267,26 @@ impl Desktop {
                             .values()
                             .fold(p.direct_unread(), |n, v| n.saturating_add(*v))
                     });
+                    marker(ui, c, on, hover, count > 0);
                     if page.is_some() || pending {
-                        let dot = c + vec2(13., 13.);
-                        ui.painter()
-                            .circle_filled(dot, 6.5, if on { SELECT } else { BASE });
-                        ui.painter().circle_filled(dot, 4., color);
+                        let dot = c + vec2(16., 16.);
+                        ui.painter().circle_filled(dot, 7.5, BASE);
+                        ui.painter().circle_filled(dot, 5., color);
+                    }
+                    if count > 0 {
+                        inbox::unread_dot(ui, c + vec2(14., -15.), count);
                     }
                     let short = &key.to_string()[..6];
-                    let duplicate = self
-                        .saved
-                        .iter()
-                        .any(|s| s.server != key && s.name.eq_ignore_ascii_case(&info.name));
-                    let subtitle = if duplicate {
-                        format!("ID {short}")
+                    let help = if saved {
+                        "\nBotão direito para ver as opções"
                     } else {
-                        status.to_owned()
+                        ""
                     };
-                    let mut options = false;
-                    if !narrow {
-                        let max = row.width() - 85.;
-                        strong(
-                            ui,
-                            c + vec2(28., -9.),
-                            &fit(ui, &info.name, max, BOLD, 14.),
-                            14.,
-                            FG,
-                        );
-                        label(
-                            ui,
-                            c + vec2(28., 11.),
-                            &fit(ui, &subtitle, max, NORMAL, 11.7),
-                            11.7,
-                            color,
-                        );
-                        if !saved {
-                            glyph(
-                                ui,
-                                row.right_center() - vec2(16., 0.),
-                                ic::ARROW_RIGHT,
-                                17.,
-                                SUB,
-                            );
-                        } else {
-                            let more = square(row.right_center() - vec2(16., 0.), 29.);
-                            let menu = action(ui, more, ("server-actions", key));
-                            if count > 0 && !hover {
-                                inbox::unread_dot(ui, more.center(), count);
-                            } else {
-                                glyph(
-                                    ui,
-                                    more.center(),
-                                    ic::DOTS_THREE,
-                                    19.,
-                                    if menu.hovered() { FG } else { SUB },
-                                );
-                            }
-                            options = tip(menu, "Opções do servidor").clicked();
-                        }
-                    } else if count > 0 {
-                        inbox::unread_dot(ui, c + vec2(13., -12.), count);
-                    }
                     let hit = tip(
                         hit,
-                        &format!("{}  ·  {}  ·  ID {}", info.name, status, short),
+                        &format!("{}  ·  {}  ·  ID {}{}", info.name, status, short, help),
                     );
-                    if saved && (options || hit.secondary_clicked()) {
+                    if saved && hit.secondary_clicked() {
                         click = Some(Hit::Options(i));
                     } else if hit.clicked() {
                         click = Some(Hit::Select(key));
@@ -410,45 +302,34 @@ impl Desktop {
         let live = page.on_air();
         bg(ui, r, 11, rgb(0x1a2828));
         border(ui, r, 11, rgb(0x28413b));
-        let go = action(ui, rect(r.left(), r.top(), r.width(), 58.), "back-to-call");
-        let x = r.left() + 12.;
-        let y = r.top() + 19.;
-        strong(
+        let c = pos2(r.center().x, r.top() + 23.);
+        let go = icon_btn(
             ui,
-            pos2(x, y),
-            if live { "Transmitindo" } else { "Em chamada" },
-            13.5,
+            square(c, 36.),
+            "back-to-call",
+            if live { ic::BROADCAST } else { ic::PHONE_CALL },
+            &format!("Voltar à chamada · {title}"),
             if live { CORAL } else { GREEN },
-        );
-        glyph(ui, pos2(r.right() - 19., y), ic::ARROW_UP_RIGHT, 16., GREEN);
-        label(
-            ui,
-            pos2(x, y + 21.),
-            &fit(ui, title, r.width() - 24., NORMAL, 12.5),
-            12.5,
-            SUB,
         );
         let mic = page.mic();
         let deaf = page.deaf();
-        let y = r.bottom() - 25.;
-        let left = pos2(r.center().x - 52., y);
         if icon_btn(
             ui,
-            square(left, 34.),
+            square(c + vec2(0., 37.), 34.),
             "background-mic",
             if mic {
                 ic::MICROPHONE
             } else {
                 ic::MICROPHONE_SLASH
             },
-            "Microfone da chamada",
+            &page.mic_tip(),
             if mic { FG } else { CORAL },
         ) {
             page.toggle_mic();
         }
         if icon_btn(
             ui,
-            square(left + vec2(52., 0.), 34.),
+            square(c + vec2(0., 74.), 34.),
             "background-sound",
             if deaf {
                 ic::SPEAKER_SLASH
@@ -462,13 +343,13 @@ impl Desktop {
         }
         let leave = icon_btn(
             ui,
-            square(left + vec2(104., 0.), 34.),
+            square(c + vec2(0., 111.), 34.),
             "background-disconnect",
             ic::PHONE_DISCONNECT,
             "Sair da chamada",
             CORAL,
         );
-        if tip(go, "Voltar à chamada").clicked() {
+        if go {
             self.current_mut().nav = Some(Nav::ReturnToCall);
         }
         if leave {

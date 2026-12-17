@@ -1,10 +1,10 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Moxim e clique no nome dele na barra esquerda. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
+**Já criou ou entrou em um servidor?** Abra o Moxim e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
 
 ![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.6.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.7.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -22,40 +22,58 @@ Versões antigas sem o atualizador precisam de uma instalação manual inicial. 
 
 ## 2. Crie um servidor
 
-1. Clique em **Criar servidor** na barra esquerda ou no Início.
+1. Clique no **+** na barra esquerda ou em **Criar servidor** no Início.
 2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
-3. Clique em **Criar e abrir**. O nome do grupo aparece na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
+3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
 4. Abra **Gameplay**. Use a seta junto ao microfone para escolher a entrada. Quando estiver pronto para falar, clique no microfone ou use **Ctrl + Shift + M**.
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
 
-Você pode abrir outro servidor sem sair da chamada. O cartão verde na barra permite silenciar o microfone, desligar o som ou sair. Clique no cartão para voltar à chamada. Se escolher a voz de outro servidor, o Moxim pede confirmação antes de encerrar a chamada e a transmissão atuais.
+Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Moxim pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
 ### Encontre um ajuste e escolha onde ele vale
 
-Clique na engrenagem junto ao seu nome para abrir **Configurações**. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Saída de áudio**, **Transmissão**, **Atalhos** ou **Atualizações**.
+Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Atalhos** ou **Atualizações**.
 
-![O painel de configurações mostra as seis seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
+![O painel de configurações mostra as sete seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
 O Moxim salva as alterações automaticamente. Em **Meu perfil**, pressione **Enter** ou saia do campo para confirmar um nome válido. O rodapé da barra lateral indica onde o ajuste vale.
 
 - No **Início**, você define o perfil para novos servidores e o padrão de áudio e vídeo. Alterar esse padrão também afeta uma chamada que usa a opção geral.
-- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Saída de áudio** e **Transmissão**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
+- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio** e **Transmissão**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
 - **Atalhos** e **Atualizações** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
 
 ### Ajuste o áudio e o vídeo durante a chamada
 
 Em **Microfone**, selecione uma entrada. Em **Saída de áudio**, escolha onde ouvir a chamada e ajuste os volumes de voz e jogo separadamente. **Padrão do Windows** acompanha o dispositivo que o sistema usa. Para manter o mesmo fone, escolha o nome dele na lista.
 
-A troca de dispositivo mantém a chamada e o estado do microfone. O som pode pausar enquanto o Windows abre o novo dispositivo. Se ele não aparecer, reconecte-o e clique em **Atualizar**.
+A troca de dispositivo mantém a chamada e respeita o microfone silenciado. Se estiver segurando a tecla de fala ao trocar a entrada, solte e pressione de novo. O som pode pausar enquanto o Windows abre o novo dispositivo. Se ele não aparecer, reconecte-o e clique em **Atualizar**.
 
 Em **Transmissão**, ajuste a resolução, a taxa de quadros, o codificador e a exibição do cursor. Ao aplicar uma mudança, o vídeo pode pausar por um instante. A voz continua e o Moxim mantém a janela ou tela que você escolheu.
 
+### Escolha seu perfil de voz
+
+Abra **Configurações → Perfil de voz** na engrenagem ao lado do fone. Escute o resultado em **Testar microfone**. Os filtros funcionam neste computador.
+
+- **Voz focada** é o padrão. O isolamento reduz o som do ambiente. O **Cancelamento de eco** reduz o retorno das vozes e do áudio que você ouve pelo Moxim nos alto-falantes. O **Ganho automático** equilibra o volume da sua voz sem mudar o nível do Windows.
+- **Entrada direta** transmite o sinal do microfone sem esses três filtros. Se você desativou o isolamento na versão anterior, o Moxim começa nesse perfil.
+- **Personalizado** permite mudar cada filtro. Quando você altera um controle, o Moxim seleciona esse perfil e guarda sua combinação. Você pode voltar a ela depois de testar os outros dois.
+
+![Perfil Personalizado com isolamento ligado e os controles de eco e ganho desligados.](/voz.png)
+
+### Apertar para falar
+
+Em **Configurações → Atalhos**, escolha a tecla nas setas e ative **Apertar para falar**. A opção começa desligada. Você pode usar F2, F3, F5, F6, F7, F12 ou os botões laterais Mouse 4 e Mouse 5. Prefira uma tecla livre no jogo.
+
+Por padrão, segure **F6** para falar e solte para silenciar. A tecla funciona com o jogo em foco ou com o Moxim minimizado, mesmo com os demais atalhos de jogo desligados. O botão do microfone e **Ctrl + Shift + M** passam a pausar ou retomar a tecla. Ao trocar de canal, encerrar um teste de voz ou reativar o som, solte a tecla antes de usá-la de novo. Desligar o recurso mantém o microfone silenciado até você ligá-lo.
+
+![Atalhos com a tecla F7 selecionada para falar durante o jogo.](/atalhos.png)
+
 ### Isolamento de ruídos
 
-O isolamento vem ativado. O Moxim processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
+Em Voz focada, o isolamento vem ativado. O Moxim processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
 
 **Durante a chamada**, abra o botão de ajustes ao lado do botão vermelho e alterne **Isolamento de ruídos** em **Áudio da chamada**. A mudança vale na hora para esse servidor e mantém o estado do microfone.
 
@@ -66,13 +84,13 @@ Para ouvir a diferença com a sua voz, siga estes passos.
 3. Clique em **Ouvir** e alterne **Isolamento de ruídos** durante a reprodução. Você pode ouvir a mesma frase quantas vezes quiser. Só você ouve a amostra. Ela fica na memória do PC e não é enviada à sala.
 4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da seção também a apaga. O Moxim mantém a última opção de isolamento que você escolher.
 
-Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** em **Microfone** restaura a entrada e o isolamento gerais.
+Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** em **Microfone** restaura a entrada e o perfil de voz gerais. Para restaurar só os filtros, use o mesmo botão em **Perfil de voz**.
 
 ### Conexão
 
 Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Moxim usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
 
-**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Moxim lembra a escolha para esse servidor. Para mudar depois, clique em **… → Desconectar servidor**, volte a **… → Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
+**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Moxim lembra a escolha para esse servidor. Para mudar depois, clique em **Desconectar servidor**, clique com o botão direito nas iniciais e abra **Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
 
 O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
 
@@ -85,8 +103,8 @@ Se o grupo preferir operar a própria retransmissão, o responsável encontra o 
 1. Dentro do servidor, clique em **Convidar** ou abra **Painel P2P → Convites**. Em **Acesso**, escolha **Servidor inteiro** ou apenas **Gameplay**.
 2. Deixe a validade em **1 hora** e **Uso único, para um dispositivo** ligado. Clique em **Gerar convite** e depois **Copiar convite**.
 3. Envie o código iniciado por `P2P1-` a apenas uma pessoa. Gere outro para a próxima. Fique online até que cada uma conclua a primeira entrada.
-4. O amigo escolhe **Entrar com convite**, cola o código com **Ctrl + V** e clica em **Continuar**. Ele confere o nome do grupo, escolhe o apelido e pode revisar os detalhes em **Opções avançadas**. Se tiver dúvida, comparem a chave pública completa por outro canal confiável.
-5. O amigo clica em **Entrar** e depois em **Gameplay**. Assim que a entrada é autorizada, o servidor fica salvo na barra dele. Enquanto aparece **Conectando…**, clicar no nome retoma a tela de entrada. É possível cancelar nessa tela.
+4. O amigo clica na seta verde abaixo do **+** ou escolhe **Entrar com convite** no Início, cola o código com **Ctrl + V** e clica em **Continuar**. Ele confere o nome do grupo, escolhe o apelido e pode revisar os detalhes em **Opções avançadas**. Se tiver dúvida, comparem a chave pública completa por outro canal confiável.
+5. O amigo clica em **Entrar** e depois em **Gameplay**. Assim que a entrada é autorizada, o servidor fica salvo na barra dele. Enquanto aparece **Conectando…**, clicar no ícone retoma a tela de entrada. É possível cancelar nessa tela.
 
 O convite é uma credencial. Ele pode permanecer no histórico da área de transferência do Windows. A validade limita a primeira entrada. Quem já recebeu autorização pode voltar mesmo depois do vencimento.
 
@@ -102,7 +120,7 @@ Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando 
 
 ![Consulta com dois convidados em rotas diretas no mesmo computador. O Moxim recebeu os dois relatos de contato.](/rotas.png)
 
-Agora o proprietário pode usar **… → Desconectar servidor** ou fechar o Moxim. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
+Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou fechar o Moxim. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
 
 Se a pessoa que transmite sair, o vídeo dela acaba. Outra pessoa pode começar a transmitir. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
 
@@ -132,7 +150,7 @@ Use **F11** para ampliar, **Esc** para voltar e **Ctrl + Shift + S** para abrir 
 | **Híbrido** | Internet, com rotas diretas e apoio do Iroh | Espectadores que optarem por ajudar |
 | **Comunitário** | Internet, com o mesmo transporte do Híbrido | Também aceita voluntários do canal que estejam sem assistir |
 
-Para criar um segundo grupo, clique em **Criar servidor** na barra esquerda. Abra **Opções avançadas** se quiser escolher outra política. Quando estiver dentro de um servidor, pode copiar a estrutura dos canais dele. Cada grupo tem chaves, conversas e permissões próprias. Os membros de um grupo não recebem a lista dos demais.
+Para criar um segundo grupo, clique no **+** da barra esquerda. Abra **Opções avançadas** se quiser escolher outra política. Quando estiver dentro de um servidor, pode copiar a estrutura dos canais dele. Cada grupo tem chaves, conversas e permissões próprias. Os membros de um grupo não recebem a lista dos demais.
 
 **Isolado** é indicado para uma LAN em que os computadores conseguem se alcançar diretamente. Selecione o adaptador certo em cada PC. A opção **Somente neste PC** limita a conexão ao próprio computador. Uma rede virtual pode depender de serviços próprios. Alterar a política de um servidor existente exige criar outro e convidar os membros novamente.
 
@@ -148,14 +166,14 @@ Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um 
 
 ## Volte sem outro convite
 
-Use o mesmo usuário do Windows e clique no servidor na barra da esquerda. **Seu servidor** identifica os grupos que você criou. **Salvo neste PC** identifica os grupos em que entrou. O Moxim abre no Início e espera sua escolha antes de conectar. Para um grupo com nome repetido, confira o trecho do ID sob o nome ou passe o mouse sobre o ícone.
+Entre com o mesmo usuário do Windows e clique nas iniciais do servidor na barra esquerda. Passe o mouse sobre cada ícone para conferir o nome, o estado e o início do ID. O ID ajuda a distinguir grupos com nomes iguais. Use o botão direito no ícone para abrir as opções do servidor.
 
 - **Início** mantém as conexões abertas, inclusive a chamada.
-- **… → Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
-- **Fechar o Moxim** encerra todas as suas conexões nesse PC. Ao reabrir, clique no nome do servidor e depois no canal de voz.
-- **… → Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
+- **Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
+- **Fechar o Moxim** encerra todas as suas conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
+- **Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
 
-Se o grupo não aparecer, clique na seta circular ao lado de **Servidores** e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
+Se o grupo não aparecer, clique na seta circular na parte inferior da barra esquerda e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
 
 Se todos estavam offline e os endereços mudaram, duas pessoas já autorizadas podem restabelecer o contato.
 
@@ -171,7 +189,7 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 - **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
 - **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Conexão → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
-- Para esquecer um servidor, desconecte-o, abra **… → Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Moxim não tem uma central de recuperação.
+- Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Moxim não tem uma central de recuperação.
 - O Moxim guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
 
 ## Resolva problemas frequentes

@@ -1,14 +1,17 @@
 //! Keep native media preferences out of identity snapshots and wire messages.
 use super::*;
-use moxim::{core::Quality, media::video::Codec};
+use moxim::{
+    core::Quality,
+    media::{audio::VoiceProfile, video::Codec},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct MediaOptions {
     pub microphone: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub noise_isolation: Option<bool>,
+    #[serde(alias = "noise_isolation", skip_serializing_if = "Option::is_none")]
+    pub voice: Option<VoiceProfile>,
     pub output: Option<String>,
     pub voice_volume: Option<f32>,
     pub game_volume: Option<f32>,
@@ -110,7 +113,7 @@ mod tests {
         let (x, y) = (a.public_key(), b.public_key());
         let mut prefs = MediaOptions {
             microphone: Some("test-input".into()),
-            noise_isolation: Some(false),
+            voice: Some(serde_json::from_str("false")?),
             output: Some("headset".into()),
             game_volume: Some(0.5),
             ..Default::default()

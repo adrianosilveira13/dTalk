@@ -1,9 +1,7 @@
 //! Loopback only. Feed synthetic input to the actual microphone pipeline
 //! and measure the decoded Opus signal on another device in the same room.
 use super::*;
-#[path = "../../../mesh/tests/common/mod.rs"]
-mod common;
-use common::{command, converge, create, invite, profile};
+use crate::media::call_test_utils::{command, converge, create, invite, profile};
 use peer_rooms::{Channel, Device, Ephemeral, Policy, model::*};
 use std::time::{Duration, Instant};
 
@@ -41,12 +39,15 @@ fn transmit(smoothing: f32) -> Result<()> {
             deaf: false,
         },
     )?;
-    let enabled = Arc::new(AtomicBool::new(false));
+    let enabled = VoiceControl::new(Processing::DIRECT, Reference::default());
     let mut frames = Blocks::new(Some(enabled.clone()));
     let mut packets = Packets::new(0);
     let mut energy = [0_f64; 3];
     for (phase, isolate) in [false, true, false].into_iter().enumerate() {
-        enabled.store(isolate, Ordering::Relaxed);
+        enabled.set(Processing {
+            isolation: isolate,
+            ..Processing::DIRECT
+        });
         let mut seed = 1_u32;
         let mut sample = 0_f32;
         let start = Instant::now();

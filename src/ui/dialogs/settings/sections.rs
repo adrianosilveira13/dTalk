@@ -6,6 +6,7 @@ use super::*;
 pub(super) enum Page {
     Profile,
     Mic,
+    Voice,
     Output,
     Video,
     Keys,
@@ -13,9 +14,10 @@ pub(super) enum Page {
 }
 
 impl Page {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Profile,
         Self::Mic,
+        Self::Voice,
         Self::Output,
         Self::Video,
         Self::Keys,
@@ -26,6 +28,7 @@ impl Page {
         match self {
             Self::Profile => "Meu perfil",
             Self::Mic => "Microfone",
+            Self::Voice => "Perfil de voz",
             Self::Output => "Saída de áudio",
             Self::Video => "Transmissão",
             Self::Keys => "Atalhos",
@@ -37,6 +40,7 @@ impl Page {
         match self {
             Self::Profile => ic::USER_CIRCLE,
             Self::Mic => ic::MICROPHONE,
+            Self::Voice => ic::WAVEFORM,
             Self::Output => ic::HEADPHONES,
             Self::Video => ic::MONITOR_PLAY,
             Self::Keys => ic::KEYBOARD,
@@ -62,6 +66,9 @@ impl Page {
             Self::Profile if room => "Este é o perfil que os participantes deste servidor veem.",
             Self::Profile => "Novos servidores e convites usarão este nome e avatar.",
             Self::Mic => "Escolha a entrada e ouça como sua voz vai soar.",
+            Self::Voice => {
+                "Os filtros atuam só no seu microfone. O som compartilhado do jogo não muda."
+            }
             Self::Output => "Escolha onde ouvir a chamada e ajuste os volumes.",
             Self::Video if live => {
                 "O vídeo pode pausar por um instante ao aplicar as mudanças. A voz continua."
@@ -80,6 +87,9 @@ impl Page {
             Self::Mic => {
                 "audio entrada voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente vento mouse ventilador dispositivo headset padrao windows"
             }
+            Self::Voice => {
+                "voz perfil focada entrada direta personalizado filtros cancelamento cancelar eco retorno alto falantes ganho automatico agc aec isolamento ruido ruidos microfone processamento adaptar"
+            }
             Self::Output => {
                 "audio saida som voz participantes conversa ouvir controle volume jogo jogos game gameplay fones ouvido alto falantes caixa headset dispositivo windows padrao mixer"
             }
@@ -87,7 +97,7 @@ impl Page {
                 "video tela compartilhar compartilhamento transmitir transmissao resolucao qualidade 720p 1080p 1440p 30 60 fps taxa quadros codificador codec h264 h 264 amd amf nvidia nvenc intel qsv cpu x264 cursor mouse ponteiro chat conversa mensagens"
             }
             Self::Keys => {
-                "atalhos teclado teclas jogo foco microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
+                "atalhos teclado teclas jogo foco apertar segurar pressionar falar voz ptt push to talk f2 f3 f5 f6 f7 f12 mouse 4 5 microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
             }
             Self::Updates => {
                 "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"
@@ -156,6 +166,10 @@ mod tests {
             ("isolamento de Ruídos", Page::Mic),
             ("cancelamento de ruído", Page::Mic),
             ("fones de ouvido", Page::Output),
+            ("cancelamento de eco", Page::Voice),
+            ("ganho automático", Page::Voice),
+            ("voz focada", Page::Voice),
+            ("entrada direta", Page::Voice),
             ("compartilhamento de tela", Page::Video),
             ("som do jogo", Page::Output),
             ("microfone", Page::Mic),
@@ -165,6 +179,8 @@ mod tests {
             ("H.264", Page::Video),
             ("60 FPS", Page::Video),
             ("atalhos", Page::Keys),
+            ("Apertar para falar", Page::Keys),
+            ("Push to talk", Page::Keys),
             ("teclado", Page::Keys),
             ("Ctrl + Shift + F9", Page::Keys),
             ("ATUALIZAÇÕES", Page::Updates),

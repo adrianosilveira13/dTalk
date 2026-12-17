@@ -10,11 +10,7 @@ impl Settings {
     pub(super) fn local_media(&self, base: &Self, old: &MediaOptions) -> MediaOptions {
         MediaOptions {
             microphone: choice(&self.microphone, &base.microphone, &old.microphone),
-            noise_isolation: choice(
-                &self.noise_isolation,
-                &base.noise_isolation,
-                &old.noise_isolation,
-            ),
+            voice: choice(&self.voice, &base.voice, &old.voice),
             output: choice(&self.output, &base.output, &old.output),
             voice_volume: choice(&self.voice_volume, &base.voice_volume, &old.voice_volume),
             game_volume: choice(&self.game_volume, &base.game_volume, &old.game_volume),
@@ -39,7 +35,7 @@ impl Settings {
         if let Some(output) = saved.output {
             self.output = output;
         }
-        self.noise_isolation = saved.noise_isolation.unwrap_or(self.noise_isolation);
+        self.voice = saved.voice.unwrap_or(self.voice);
         self.voice_volume = saved.voice_volume.unwrap_or(self.voice_volume);
         self.game_volume = saved.game_volume.unwrap_or(self.game_volume);
         self.quality = saved.quality.unwrap_or(self.quality);
@@ -52,7 +48,10 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::Quality;
+    use crate::ui::{
+        Quality,
+        audio::{Processing, VoiceMode, VoiceProfile},
+    };
 
     impl Settings {
         fn media_overrides(&self, base: &Self) -> MediaOptions {
@@ -65,19 +64,19 @@ mod tests {
         let mut defaults = Settings::default();
         let mut room = defaults.clone();
         room.microphone = "headset".into();
-        room.noise_isolation = false;
+        room.voice.mode = VoiceMode::Direct;
         let saved = room.media_overrides(&defaults);
         defaults.microphone = "headset".into();
-        defaults.noise_isolation = false;
+        defaults.voice.mode = VoiceMode::Direct;
         room.inherit_media(&defaults, &saved);
         room.game_volume = 0.25;
         let saved = room.local_media(&defaults, &saved);
         defaults.microphone.clear();
-        defaults.noise_isolation = true;
+        defaults.voice.mode = VoiceMode::Focused;
         defaults.voice_volume = 0.3;
         room.inherit_media(&defaults, &saved);
         assert_eq!(room.microphone, "headset");
-        assert!(!room.noise_isolation);
+        assert_eq!(room.voice.processing(), Processing::DIRECT);
         assert_eq!(room.game_volume, 0.25);
         assert_eq!(room.voice_volume, 0.3);
     }
@@ -85,25 +84,42 @@ mod tests {
     #[test]
     fn isolation_defaults_on_and_survives_upgrading_and_room_changes() {
         let old: Settings = serde_json::from_str(r#"{"microphone":"USB"}"#).unwrap();
-        assert!(old.noise_isolation);
+        assert_eq!(old.voice.processing(), Processing::FOCUSED);
         let saved: MediaOptions = serde_json::from_str(r#"{"game_volume":0.5}"#).unwrap();
-        assert_eq!(saved.noise_isolation, None);
+        assert_eq!(saved.voice, None);
         let mut room = old.clone();
         room.apply_media(saved);
-        room.noise_isolation = false;
+        room.voice.mode = VoiceMode::Direct;
         let diff = room.media_overrides(&old);
-        assert_eq!(diff.noise_isolation, Some(false));
+        assert_eq!(diff.voice, Some(room.voice));
         let mut reopened = old.clone();
         reopened.apply_media(serde_json::from_str(&serde_json::to_string(&diff).unwrap()).unwrap());
-        assert!(!reopened.noise_isolation);
+        assert_eq!(reopened.voice.processing(), Processing::DIRECT);
         assert_eq!(reopened.microphone, "USB");
         assert_eq!(reopened.game_volume, 0.5);
-        reopened.noise_isolation = true;
-        assert_eq!(reopened.media_overrides(&old).noise_isolation, None);
+        reopened.voice.mode = VoiceMode::Focused;
+        assert_eq!(reopened.media_overrides(&old).voice, None);
         let mut new_defaults = old.clone();
-        new_defaults.noise_isolation = false;
+        new_defaults.voice.mode = VoiceMode::Direct;
         reopened.inherit_media(&new_defaults, &reopened.media_overrides(&old));
-        assert!(!reopened.noise_isolation);
+        assert_eq!(reopened.voice.processing(), Processing::DIRECT);
+    }
+
+    #[test]
+    fn both_legacy_profile_files_migrate_without_enabling_unwanted_filters() {
+        for (value, expected) in [(true, Processing::FOCUSED), (false, Processing::DIRECT)] {
+            let json = serde_json::json!({"noise_isolation":value});
+            let home: Settings = serde_json::from_value(json.clone()).unwrap();
+            let media: MediaOptions = serde_json::from_value(json).unwrap();
+            assert_eq!(home.voice.processing(), expected);
+            assert_eq!(media.voice, Some(home.voice));
+            let saved = serde_json::to_value(media).unwrap();
+            assert!(saved.get("noise_isolation").is_none());
+            assert_eq!(
+                serde_json::from_value::<VoiceProfile>(saved["voice"].clone()).unwrap(),
+                home.voice
+            );
+        }
     }
 
     #[test]

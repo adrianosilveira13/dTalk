@@ -9,9 +9,12 @@ pub(super) struct AudioPanel {
 }
 
 impl AudioPanel {
-    pub(super) fn new(qa: bool) -> Self {
+    pub(super) fn new(qa: bool, reference: audio::Reference) -> Self {
         Self {
-            inputs: DeviceList::new(qa, false),
+            inputs: DeviceList {
+                reference,
+                ..DeviceList::new(qa, false)
+            },
             outputs: DeviceList::new(qa, true),
         }
     }
@@ -58,6 +61,7 @@ struct DeviceList {
     next_scan: Instant,
     error: Option<String>,
     meter: Option<audio::MicTest>,
+    reference: audio::Reference,
     level: f32,
     reveal: bool,
     qa: bool,
@@ -72,6 +76,7 @@ impl DeviceList {
             next_scan: Instant::now(),
             error: None,
             meter: None,
+            reference: audio::Reference::default(),
             level: 0.,
             reveal: true,
             qa,
@@ -290,12 +295,14 @@ impl DeviceList {
             *id = next;
         }
         if !self.output {
+            let mut isolation = draft.voice.processing().isolation;
             row_switch(
                 ui,
                 rect(x, card.bottom() + 13., w, 32.),
                 "Isolamento de ruídos",
-                &mut draft.noise_isolation,
+                &mut isolation,
             );
+            draft.voice.set_isolation(isolation);
             label(
                 ui,
                 pos2(x, card.bottom() + 54.),
@@ -341,7 +348,7 @@ impl DeviceList {
                 SUB,
             );
         } else {
-            self.test_control(ui, area, id, playback, draft.noise_isolation);
+            self.test_control(ui, area, id, playback, draft.voice.processing());
         }
         if self.output {
             for (index, (title, volume)) in [
@@ -368,7 +375,15 @@ impl DeviceList {
         }
     }
 
-    fn test_control(&mut self, ui: &Ui, r: Rect, id: &str, output: &str, isolation: bool) {
+    fn test_control(
+        &mut self,
+        ui: &Ui,
+        r: Rect,
+        id: &str,
+        output: &str,
+        settings: audio::Processing,
+    ) {
+        let isolation = settings.isolation;
         use audio::TestPhase::{Playing, Ready, Recording};
         let (x, y) = (r.left(), r.center().y);
         let status = match self.meter.as_mut().map(|t| t.poll(isolation)) {
@@ -399,11 +414,16 @@ impl DeviceList {
             } else if self.qa {
                 #[cfg(debug_assertions)]
                 {
-                    self.meter = Some(audio::MicTest::synthetic(isolation));
+                    self.meter = Some(audio::MicTest::synthetic(settings));
                 }
             } else {
                 self.error = None;
-                self.meter = Some(audio::MicTest::start(id.into(), output.into(), isolation));
+                self.meter = Some(audio::MicTest::start(
+                    id.into(),
+                    output.into(),
+                    settings,
+                    self.reference.clone(),
+                ));
             }
             ui.ctx().request_repaint();
         }
@@ -489,21 +509,19 @@ mod tests {
 
     #[test]
     fn isolation_works_without_reopening_an_unplugged_device() {
-        let panel = AudioPanel::new(true);
+        let panel = AudioPanel::new(true, Default::default());
         let base = Settings {
             microphone: "offline".into(),
             ..Default::default()
         };
-        let draft = Settings {
-            noise_isolation: false,
-            ..base.clone()
-        };
+        let mut draft = base.clone();
+        draft.voice.set_isolation(false);
         assert!(panel.validate(&base, &draft).is_ok());
     }
 
     #[test]
     fn changing_one_endpoint_preserves_the_other_even_if_unplugged() {
-        let mut panel = AudioPanel::new(true);
+        let mut panel = AudioPanel::new(true, Default::default());
         panel.inputs.refresh();
         panel.outputs.refresh();
         let mut current = Settings {

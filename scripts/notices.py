@@ -46,6 +46,13 @@ def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Moxi
     version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
     docs = [f"{product} {version} • Rust dependencies", command("rustc", "--version"), target, ""]
     for name, (item, files) in sorted(items.items()):
+        # The aec3 archive omits the shared workspace LICENSE. Both crates
+        # were published from Sonora 1632d47c1e77d0857f9145bd175134b348541e11.
+        if (name == "sonora-aec3 0.3.0" and not files
+                and item["repository"] == "https://github.com/dignifiedquire/sonora"
+                and item["license"] == "BSD-3-Clause"):
+            parent, _ = items["sonora 0.3.0"]
+            files.append(Path(parent["manifest_path"]).parent / "LICENSE")
         if not any(p.name.lower().startswith(("license", "copying", "unlicense")) for p in files):
             key = next((k for k in default if k in item["license"]), None)
             if key is None:

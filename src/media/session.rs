@@ -7,6 +7,9 @@ mod adaptive_test;
 mod output;
 mod playback;
 mod preferences;
+mod talk;
+#[cfg(test)]
+mod talk_test;
 use super::{
     audio::{self, Input, Output, Recorder, Volume},
     sources::Target,
@@ -25,16 +28,20 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+pub use talk::TalkKey;
 
 pub enum Action {
     #[cfg(test)]
     DemoCapacity(u32),
+    #[cfg(test)]
+    TestButton(bool),
     Send(Client),
     ToggleMic,
     ToggleSound,
     StopOwnStream,
     InputDevice(String),
-    NoiseIsolation(bool),
+    Processing(audio::Processing),
+    PushToTalk(Option<TalkKey>),
     OutputDevice(String),
     VideoPreferences {
         stream: u64,
@@ -72,6 +79,7 @@ pub enum Update {
     Notice(String),
     Stats(Stats),
     Speaking(Id),
+    TalkPaused(bool),
     Closed,
 }
 
@@ -79,6 +87,7 @@ pub struct Session {
     actions: Sender<Action>,
     pub updates: Receiver<Update>,
     pub latest: Latest,
+    pub reference: audio::Reference,
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
@@ -89,6 +98,8 @@ impl Session {
         let latest = Latest::default();
         let (audio_tx, audio_rx) = bounded(96);
         let frames = latest.clone();
+        let reference = audio::Reference::default();
+        let filters = audio::VoiceControl::new(audio::Processing::FOCUSED, reference.clone());
         let worker = thread::Builder::new()
             .name("moxim-midia".into())
             .spawn(move || {
@@ -104,10 +115,13 @@ impl Session {
                     voice: 0,
                     deaf: false,
                     mic: Microphone::muted(),
-                    isolation: Arc::new(AtomicBool::new(true)),
+                    talk: talk::Talk::default(),
+                    #[cfg(test)]
+                    test_button: None,
+                    out: output::Speakers::new(filters.reference.clone()),
+                    filters,
                     game: None,
                     vol,
-                    out: Default::default(),
                     speaking: HashMap::new(),
                     voice_gains: HashMap::new(),
                     ffmpeg: video::ffmpeg(),
@@ -134,6 +148,7 @@ impl Session {
                 actions,
                 updates,
                 latest,
+                reference,
                 worker: Some(worker),
             },
             control,
@@ -212,13 +227,13 @@ impl<T> Microphone<T> {
         }
     }
 }
-fn start_mic(id: &str, isolation: &Arc<AtomicBool>, tx: &Sender<audio::Event>) -> Recorder {
-    Recorder::start(Input::Mic(id.to_owned(), isolation.clone()), 0, tx.clone())
+fn start_mic(id: &str, filters: &audio::VoiceControl, tx: &Sender<audio::Event>) -> Recorder {
+    Recorder::start(Input::Mic(id.to_owned(), filters.clone()), 0, tx.clone())
 }
 impl Microphone<Recorder> {
-    fn enable(&mut self, isolation: &Arc<AtomicBool>, tx: &Sender<audio::Event>) {
+    fn enable(&mut self, filters: &audio::VoiceControl, tx: &Sender<audio::Event>) {
         self.resume_after_deafen = false;
-        self.live = Some(start_mic(&self.input, isolation, tx));
+        self.live = Some(start_mic(&self.input, filters, tx));
     }
 }
 
@@ -252,7 +267,10 @@ struct Worker {
     voice: Id,
     deaf: bool,
     mic: Microphone<Recorder>,
-    isolation: Arc<AtomicBool>,
+    talk: talk::Talk,
+    #[cfg(test)]
+    test_button: Option<bool>,
+    filters: audio::VoiceControl,
     game: Option<Recorder>,
     vol: Volume,
     out: output::Speakers,
@@ -297,7 +315,14 @@ impl Worker {
         let ping = tick(Duration::from_secs(2));
         let no_frames = never();
         let no_start = never();
+        let keys = tick(Duration::from_millis(8));
+        let no_keys = never();
         loop {
+            let key_events = if self.talk.listening(self.voice != 0, self.deaf) {
+                &keys
+            } else {
+                &no_keys
+            };
             let opening = self
                 .preparing
                 .as_ref()
@@ -325,6 +350,7 @@ impl Worker {
                     Err(_)=>self.encoder_failed(),
                 },
                 recv(self.audio_rx)->event=>if let Ok(e)=event{self.sound(e);},
+                recv(key_events)->_=>self.poll_talk(),
                 recv(check)->_=>self.update(),
                 recv(ping)->_=>self.send(Client::Ping{time:now()}),
             }
@@ -335,8 +361,25 @@ impl Worker {
         self.emit(Update::Closed);
     }
 
+    fn poll_talk(&mut self) {
+        #[cfg(test)]
+        let pressed = |key: TalkKey| self.test_button.unwrap_or_else(|| key.pressed());
+        #[cfg(not(test))]
+        let pressed = TalkKey::pressed;
+        if let Some(open) = self.talk.poll(audio::testing(), pressed) {
+            if open {
+                self.mic.enable(&self.filters, &self.audio_tx);
+            } else {
+                self.mic.mute();
+            }
+            self.set_status();
+        }
+    }
+
     fn act(&mut self, action: Action) {
         match action {
+            #[cfg(test)]
+            Action::TestButton(down) => self.test_button = Some(down),
             #[cfg(test)]
             Action::DemoCapacity(admitted_kbps) => {
                 if let Some(live) = self.live.as_ref().filter(|b| b.demo) {
@@ -351,14 +394,18 @@ impl Worker {
                     self.notice("Entre em um canal de voz para usar o microfone.");
                     return;
                 }
-                if self.mic.live.is_some() {
+                if self.talk.key.is_some() {
+                    self.talk.toggle_pause();
+                    self.mic.mute();
+                    self.emit(Update::TalkPaused(self.talk.paused));
+                } else if self.mic.live.is_some() {
                     self.mic.mute();
                 } else if audio::testing() {
                     self.notice("Encerre o teste de microfone antes de falar na chamada.");
                     return;
                 } else {
                     self.deaf = false;
-                    self.mic.enable(&self.isolation, &self.audio_tx);
+                    self.mic.enable(&self.filters, &self.audio_tx);
                 }
                 self.set_status();
             }
@@ -378,11 +425,29 @@ impl Worker {
                     self.act(Action::Send(Client::Stop { stream: s.stream }));
                 }
             }
-            Action::NoiseIsolation(enabled) => self.isolation.store(enabled, Ordering::Relaxed),
+            Action::Processing(settings) => self.filters.set(settings),
+            Action::PushToTalk(key) => {
+                if key != self.talk.key {
+                    let was_live = self.mic.live.is_some();
+                    self.mic.mute();
+                    self.talk.configure(key);
+                    self.emit(Update::TalkPaused(self.talk.paused));
+                    if was_live {
+                        self.set_status();
+                    }
+                }
+            }
             Action::InputDevice(device) => {
+                if self.talk.key.is_some() && self.mic.input != device {
+                    self.talk.reset();
+                    if self.mic.live.is_some() {
+                        self.mic.mute();
+                        self.set_status();
+                    }
+                }
                 let source = &self.audio_tx;
                 self.mic
-                    .select(device, |id| start_mic(id, &self.isolation, source));
+                    .select(device, |id| start_mic(id, &self.filters, source));
             }
             Action::OutputDevice(id) => self.out.select(id),
             Action::VideoPreferences {
@@ -411,10 +476,15 @@ impl Worker {
             Action::Deafen(on) => {
                 if !self.deaf && on {
                     self.out.stop();
-                    self.mic.suspend();
+                    if self.talk.key.is_some() {
+                        self.talk.reset();
+                        self.mic.mute();
+                    } else {
+                        self.mic.suspend();
+                    }
                 } else if !on && self.voice != 0 {
                     let source = &self.audio_tx;
-                    self.mic.resume(|id| start_mic(id, &self.isolation, source));
+                    self.mic.resume(|id| start_mic(id, &self.filters, source));
                 }
                 self.deaf = on;
                 self.set_status();
@@ -500,6 +570,7 @@ impl Worker {
                 if self.voice != *room {
                     self.pending = None;
                     self.voice = *room;
+                    self.talk.reset();
                     self.mic.mute();
                     self.out.stop();
                     self.speaking.clear();
@@ -871,6 +942,11 @@ impl Worker {
     fn sound(&mut self, e: audio::Event) {
         match e {
             audio::Event::Data { generation, packet } => {
+                // A queued audio event may win select! just after key-up.
+                // Re-check before forwarding any microphone packet.
+                if packet.stream == 0 && self.mic.live.is_some() && self.talk.key.is_some() {
+                    self.poll_talk();
+                }
                 let source = if packet.stream == 0 {
                     &self.mic.live
                 } else {
@@ -891,6 +967,7 @@ impl Worker {
                     .is_some_and(|r| r.generation == generation) =>
             {
                 self.mic.mute();
+                self.talk.reset();
                 self.set_status();
                 self.notice(
                     "Microfone indisponível. Verifique a entrada e a permissão do Windows.",

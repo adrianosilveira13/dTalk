@@ -84,6 +84,29 @@ Assert-MoximState convites @{modal=$true}
 Assert-MoximState entrar @{modal=$true}
 $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Moxim' }
+Invoke-MoximNavigation 'filters' '--qa-save-media --size=930x610'
+foreach ($Tag in @('voz-focada','voz-direta','voz-sem-eco','voz-sem-ganho','voz-padrao','voz-personalizada','voz-teste','voz-mantida')) {
+    Assert-MoximState $Tag @{calling=1;voices=1;reconnects=0;mics=0}
+}
+Assert-MoximState voz-focada @{settings='voice';voiceMode='Focused';isolation=$true;echo=$true;gain=$true}
+Assert-MoximState voz-direta @{voiceMode='Direct';isolation=$false;echo=$false;gain=$false}
+Assert-MoximState voz-sem-eco @{voiceMode='Custom';isolation=$true;echo=$false;gain=$true}
+Assert-MoximState voz-sem-ganho @{voiceMode='Custom';isolation=$true;echo=$false;gain=$false}
+Assert-MoximState voz-padrao @{voiceMode='Focused';isolation=$true;echo=$true;gain=$true}
+Assert-MoximState voz-personalizada @{voiceMode='Custom';isolation=$true;echo=$false;gain=$false}
+Assert-MoximState voz-teste @{settings='mic';preview='Idle'}
+Assert-MoximState voz-mantida @{modal=$false}
+Invoke-MoximNavigation 'filters-saved' '--qa-save-media --size=930x610'
+Assert-MoximState voz-salva @{settings='voice';voiceMode='Custom';isolation=$true;echo=$false;gain=$false}
+Assert-MoximState voz-restaurada @{voiceMode='Focused';isolation=$true;echo=$true;gain=$true}
+Invoke-MoximNavigation 'talk' '--qa-save-media --size=930x610'
+Assert-MoximState tecla-inicio @{settings='keys';calling=1;pushToTalk=$false;talkChanged=$false;gameKeys=$false}
+Assert-MoximState tecla-ativa @{settings='keys';calling=1;pushToTalk=$true;talkChanged=$true;gameKeys=$false}
+Assert-MoximState tecla-chamada @{calling=1;pushToTalk=$true;talkChanged=$true;modal=$false;reconnects=0}
+Assert-MoximState tecla-outro @{active=2;calling=1;pushToTalk=$true;talkChanged=$true;reconnects=0}
+Invoke-MoximNavigation 'talk-saved' '--qa-save-media'
+Assert-MoximState tecla-salva @{settings='keys';pushToTalk=$true;talkChanged=$true}
+Assert-MoximState tecla-desligada @{settings='keys';pushToTalk=$false;talkChanged=$false}
 Invoke-MoximNavigation 'voice' '--qa-save-media'
 Assert-MoximState audio-chamada @{calling=1;modal=$true;isolation=$true}
 Assert-MoximState audio-direto @{calling=1;modal=$true;isolation=$false}
@@ -140,6 +163,19 @@ Assert-MoximState busca-anterior @{settings="output"}
 Assert-MoximState editando-ao-sair @{settings="profile";testAlias=$true}
 $Perfil = [IO.File]::ReadAllText((Join-Path $Lab "perfil.json")) | ConvertFrom-Json
 if ($Perfil.profile.name -cne 'Alex Lima QA') { throw 'Nome pendente nao persistiu ao fechar a janela' }
+Invoke-MoximNavigation 'rail' '--size=930x610'
+Assert-MoximState barra-nome @{active=0;saved=2}
+foreach ($Tag in @('barra-voz','barra-engrenagem','barra-microfone','barra-de-volta','barra-trocou','barra-opcoes','barra-retomou','barra-criar','barra-convite')) {
+    Assert-MoximState $Tag @{calling=1;voices=1;reconnects=0;mics=0}
+}
+Assert-MoximState barra-engrenagem @{active=1;settings="profile"}
+Assert-MoximState barra-microfone @{active=1;settings="mic"}
+Assert-MoximState barra-de-volta @{active=1;modal=$false}
+Assert-MoximState barra-trocou @{active=2;modal=$false}
+Assert-MoximState barra-opcoes @{active=2;modal=$true}
+Assert-MoximState barra-retomou @{active=1;modal=$false}
+Assert-MoximState barra-criar @{active=1;modal=$true}
+Assert-MoximState barra-convite @{active=1;modal=$true}
 Invoke-MoximNavigation 'small' '--size=930x610'
 Assert-MoximState compacto-chat @{active=1;messages=1}
 Assert-MoximState compacto-voz @{active=1;calling=1}

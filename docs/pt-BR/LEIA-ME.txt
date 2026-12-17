@@ -1,4 +1,4 @@
-Moxim 1.6.0  •  Windows 11 x64
+Moxim 1.7.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -25,14 +25,15 @@ atualização e abre de novo.
 Versões portáteis e compilações sem chave precisam de atualização manual.
 
 COMO VOLTAR AO SEU SERVIDOR
-Abra o Moxim. Na barra esquerda, clique no nome do grupo que está salvo
-neste usuário do Windows. O Início também mostra o último servidor usado.
+Na barra esquerda, passe o mouse sobre as iniciais para conferir o nome do
+servidor. Clique para entrar ou use o botão direito para ver as opções.
+O Início também mostra o último servidor usado.
 Entre em Gameplay quando quiser falar. O microfone começa desligado.
 
 PRIMEIRO SERVIDOR
 1. Quem ainda não tem o aplicativo precisa instalá-lo de uma fonte
    confiável. Quem já o instalou pode conferir Início → Atualizações.
-2. Clique em Criar servidor, dê um nome, confira seu apelido e escolha
+2. Clique em + (Criar servidor), dê um nome, confira o apelido e escolha
    Criar e abrir. Para casas diferentes, mantenha o padrão Híbrido.
    Use Opções avançadas se quiser escolher outra política.
 3. Clique em Convidar. Escolha Servidor inteiro ou um canal e gere um
@@ -45,12 +46,13 @@ PRIMEIRO SERVIDOR
    depois que o proprietário sair. O vídeo de quem sair termina.
 
 UMA JANELA PARA TODOS OS GRUPOS
-• Clique em outro grupo ou em Início. A chamada continua e o cartão verde
-  permite voltar, ajustar o som, silenciar o microfone ou sair.
+• Clique em outro grupo ou em Início. A chamada continua. Na barra, use
+  o telefone para voltar e os botões abaixo para controlar a chamada.
 • Entrar em voz em outro servidor pede confirmação. A troca encerra a
   transmissão anterior e o microfone começa desligado.
-• No botão … ao lado de cada nome, Desconectar servidor mantém o acesso.
-  Para mudar a rota, desconecte e use … → Ajustar conexão e apelido.
+• Clique com o botão direito no ícone do grupo e escolha Desconectar
+  servidor para manter o acesso. Para mudar a rota, desconecte e escolha
+  Ajustar conexão e apelido.
 • Esquecer neste PC apaga seu acesso, histórico e ajustes locais do grupo.
   Se for proprietário, você pode perder a única chave administrativa.
 • Os acessos P2P da versão 1.2.0 continuam disponíveis. Grupos que usavam
@@ -100,7 +102,7 @@ para evitar o efeito de espelho. Para testar sem mostrar a tela, use
 Vídeo de teste → Iniciar teste e peça a um amigo que confira a imagem.
 
 CONFIGURAÇÕES
-Clique na engrenagem ao lado do seu nome. Escolha uma seção na barra
+Clique na engrenagem ao lado do fone. Escolha uma seção na barra
 lateral ou pressione Ctrl+F e procure por volume, ruído ou resolução.
 Use as setas e Enter para abrir um resultado. Esc limpa a pesquisa.
 
@@ -114,8 +116,23 @@ Em Transmissão, você pode mudar a resolução, a taxa de quadros, o
 codificador e o cursor durante a chamada. O vídeo pode pausar por
 um instante. A voz continua e a fonte compartilhada permanece a mesma.
 
+PERFIL DE VOZ
+Em Configurações → Perfil de voz, escolha uma opção.
+• Voz focada ativa o isolamento, o cancelamento do eco do som do Moxim
+  nos alto-falantes e o ganho automático para equilibrar sua voz.
+• Entrada direta desativa os três filtros. Quem usava o isolamento
+  desligado na versão anterior começa nesse perfil.
+• Personalizado guarda sua combinação. Mudar um filtro ativa esse perfil.
+
+APERTAR PARA FALAR
+Ative em Configurações → Atalhos. O recurso começa desligado. Use as setas
+para escolher uma tecla livre ou um dos botões laterais do mouse.
+Segure a tecla (F6 por padrão) para falar e solte para silenciar, mesmo
+no jogo. O botão do microfone e Ctrl+Shift+M pausam ou retomam a tecla.
+Depois de trocar de canal ou testar o microfone, solte e pressione de novo.
+
 ISOLAMENTO DE RUÍDOS
-O isolamento vem ativado. O Moxim processa o microfone neste PC para
+Em Voz focada, o isolamento vem ativado. O Moxim processa o microfone neste PC para
 reduzir o barulho de vento, ventilador, teclado e mouse. O volume do jogo
 e as vozes recebidas continuam independentes. Outras vozes, como as da
 TV, ainda podem passar. Use fones de ouvido para evitar eco.
@@ -134,7 +151,7 @@ ESCOLHER E TESTAR O MICROFONE
    comparar a mesma frase. A amostra fica na memória deste PC e não vai
    para a sala. Descartar, mudar de entrada ou sair da seção apaga a amostra.
 3. A troca de entrada mantém a chamada. Se o microfone estava desligado,
-   ele permanece assim. Clique no microfone quando quiser falar.
+   ele permanece assim. Com a tecla de fala ativa, segure-a para falar.
 4. Se o dispositivo não aparecer, reconecte-o e clique em Atualizar.
 5. Em Configurações → Saída de áudio, escolha onde ouvir a chamada e
    ajuste os volumes de voz e jogo. Padrão do Windows acompanha a escolha

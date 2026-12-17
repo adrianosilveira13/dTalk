@@ -8,7 +8,7 @@ Se você já opera um relay, mantenha a pasta de dados original e use apenas o c
 
 ## Teste no mesmo PC com Windows
 
-Extraia `dTalk-Relay-Draft-1-v1.6.0-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
+Extraia `dTalk-Relay-Draft-1-v1.7.0-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
 
 ```powershell
 $Pasta = Join-Path $env:LOCALAPPDATA 'dTalk-Relay-Teste'
@@ -62,7 +62,7 @@ Se o relay ficar indisponível, conexões diretas já estabelecidas podem contin
 
 Pare o relay com **Ctrl + C**. Na mesma pasta do pacote, execute `rotate` com o diretório de dados. Por exemplo, no PowerShell, use `.\Windows-x64\room-relay.exe rotate $Pasta`. No Linux, use `./Linux-x64/room-relay rotate "$pasta"`. Repita `check` e `serve` com os parâmetros originais.
 
-Distribua o novo `network.txt` aos participantes autorizados. Cada pessoa deve importá-lo de novo em **Relay próprio**, clicar em **Atualizar código** e usar **… → Desconectar servidor** antes de abri-lo novamente pela barra lateral. O código anterior perde o acesso ao relay reiniciado. Endereço, certificado, identificador de rede e chaves das salas permanecem os mesmos. Bloqueie também no servidor um dispositivo que deva perder o acesso à conversa.
+Distribua o novo `network.txt` aos participantes autorizados. Cada pessoa deve importá-lo de novo em **Relay próprio**, clicar em **Atualizar código** e clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** antes de abri-lo novamente pela barra lateral. O código anterior perde o acesso ao relay reiniciado. Endereço, certificado, identificador de rede e chaves das salas permanecem os mesmos. Bloqueie também no servidor um dispositivo que deva perder o acesso à conversa.
 
 Se a chave privada do operador vazar ou for perdida, crie outra rede e outro servidor. Trocar apenas o código de acesso mantém a mesma chave privada.
 

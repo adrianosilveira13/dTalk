@@ -266,6 +266,22 @@ impl App {
         let size = if r.height() < 78. { 42. } else { 48. };
         let delta = size + 10.;
         let mic = self.mic();
+        let mic_tip = self.mic_tip();
+        if self.prefs.talk.enabled {
+            let (text, color) = if self.talk_paused || self.deaf() {
+                ("Tecla pausada".to_owned(), CORAL)
+            } else if mic {
+                ("Falando".to_owned(), GREEN)
+            } else {
+                (format!("Segure {}", self.prefs.talk.key.name()), LILAC)
+            };
+            let width = c.x - 2. * delta - size / 2. - 36. - r.left();
+            if width >= 116. {
+                let tag = rect(r.left() + (width - 110.) * 0.5, c.y - 15., 110., 30.);
+                bg(ui, tag, 8, FIELD);
+                middle(ui, tag.center(), &text, BOLD, 12., color);
+            }
+        }
         let deaf = self.deaf();
         let live = self.on_air();
         for (i, ico, title) in [
@@ -276,11 +292,7 @@ impl App {
                 } else {
                     ic::MICROPHONE_SLASH
                 },
-                if mic {
-                    "Silenciar   Ctrl+Shift+M"
-                } else {
-                    "Ativar microfone   Ctrl+Shift+M"
-                },
+                mic_tip.as_str(),
             ),
             (
                 1,

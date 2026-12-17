@@ -26,7 +26,7 @@ use moxim::{
     },
     media::{
         audio::{self, Volume},
-        session::{Action, Session, Stats, Update},
+        session::{Action, Session, Stats, TalkKey, Update},
         sources::{self, Target},
         video::{Capture, Codec, Rate},
     },
@@ -51,6 +51,13 @@ fn qa_preferences(_dir: &std::path::Path) -> bool {
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+struct PushToTalk {
+    enabled: bool,
+    key: TalkKey,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
@@ -58,13 +65,15 @@ struct Settings {
     quality: Quality,
     codec: Codec,
     microphone: String,
-    noise_isolation: bool,
+    #[serde(alias = "noise_isolation")]
+    voice: audio::VoiceProfile,
     output: String,
     game_volume: f32,
     voice_volume: f32,
     cursor: bool,
     chat: bool,
     game_keys: bool,
+    talk: PushToTalk,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -76,13 +85,14 @@ impl Default for Settings {
             quality: Quality::default(),
             codec: Codec::Auto,
             microphone: String::new(),
-            noise_isolation: true,
+            voice: audio::VoiceProfile::default(),
             output: String::new(),
             game_volume: 0.8,
             voice_volume: 1.,
             cursor: true,
             chat: true,
             game_keys: false,
+            talk: PushToTalk::default(),
         }
     }
 }
@@ -122,6 +132,7 @@ pub struct App {
     voice: Uid,
     joining: bool,
     other_call: bool,
+    talk_paused: bool,
     focus: Uid,
     guilds: Vec<Guild>,
     rooms: Vec<Room>,
@@ -235,10 +246,20 @@ impl App {
         }
     }
 
+    fn apply_talk(&self) {
+        if !self.qa {
+            let talk = self.prefs.talk;
+            self.act(Action::PushToTalk(talk.enabled.then_some(talk.key)));
+        }
+    }
+
     fn apply_media_changes(&mut self, previous: Option<&Settings>) {
         let next = &self.prefs;
-        if previous.is_none_or(|old| old.noise_isolation != next.noise_isolation) {
-            self.act(Action::NoiseIsolation(next.noise_isolation));
+        if previous.is_none_or(|old| old.talk != next.talk) {
+            self.apply_talk();
+        }
+        if previous.is_none_or(|old| old.voice.processing() != next.voice.processing()) {
+            self.act(Action::Processing(next.voice.processing()));
         }
         if previous.is_none_or(|old| old.microphone != next.microphone) {
             self.act(Action::InputDevice(next.microphone.clone()));
@@ -308,6 +329,7 @@ impl App {
             voice: 0,
             joining: false,
             other_call: false,
+            talk_paused: false,
             focus: 0,
             guilds: vec![],
             rooms: vec![],
@@ -421,6 +443,20 @@ impl App {
         self.speaking
             .get(&id)
             .is_some_and(|t| t.elapsed() < Duration::from_millis(370))
+    }
+    fn mic_tip(&self) -> String {
+        if self.prefs.talk.enabled {
+            let key = self.prefs.talk.key.name();
+            if self.talk_paused {
+                format!("Retomar a tecla {key}   Ctrl+Shift+M")
+            } else {
+                format!("Segure {key} para falar · Clique para pausar   Ctrl+Shift+M")
+            }
+        } else if self.mic() {
+            "Silenciar   Ctrl+Shift+M".into()
+        } else {
+            "Ativar microfone   Ctrl+Shift+M".into()
+        }
     }
     fn toggle_mic(&self) {
         if self.qa {
@@ -569,6 +605,7 @@ impl App {
                 Update::Capture(capture) => self.capture = capture,
                 Update::Stats(s) => self.stats = s,
                 Update::Notice(msg) => self.notify(msg),
+                Update::TalkPaused(paused) => self.talk_paused = paused,
                 Update::Speaking(id) => {
                     self.speaking.insert(id, Instant::now());
                     ctx.request_repaint_after(Duration::from_millis(400));

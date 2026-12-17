@@ -12,7 +12,7 @@ impl Desktop {
         };
         let page = self.current();
         let preview = page.dialog.as_ref().and_then(Dialog::test_phase);
-        let state = serde_json::json!({
+        let mut state = serde_json::json!({
             "tag":tag, "pid":std::process::id(), "saved":self.saved.len(), "active":pos(self.active),
             "selected":self.active.is_some(),
             "recent":pos(self.recent),"open":self.open.len(), "unreadable":self.unreadable,
@@ -23,8 +23,11 @@ impl Desktop {
             "mics":self.open.values().filter(|p|p.mic()).count(),
             "settings":page.settings_page(),
             "testAlias":page.prefs.profile.name.ends_with("Lima"),
-            "isolation":page.prefs.noise_isolation,
-            "defaultsIsolation":self.home.prefs.noise_isolation,
+            "voiceMode":page.prefs.voice.mode,
+            "echo":page.prefs.voice.processing().echo,
+            "gain":page.prefs.voice.processing().gain,
+            "isolation":page.prefs.voice.processing().isolation,
+            "defaultsIsolation":self.home.prefs.voice.processing().isolation,
             "gameKeys":page.prefs.game_keys,"avatar":page.prefs.profile.avatar,
             "voiceVolume":(page.prefs.voice_volume*100.).round() as i32,
             "gameVolume":(page.prefs.game_volume*100.).round() as i32,
@@ -35,12 +38,14 @@ impl Desktop {
             "cursor":page.prefs.cursor,"chatOpen":page.chat_open,
             "reconnects":self.call().and_then(|k|self.open[&k].mesh.as_ref().map(|m|m.view().totals.reconnects)),
             "preview":preview.map_or("Idle".to_owned(), |p| format!("{p:?}")),
-            "previewIsolation":preview.map(|_| page.prefs.noise_isolation),
+            "previewIsolation":preview.map(|_| page.prefs.voice.processing().isolation),
             "decoded":self.call().map_or(0, |key| self.open[&key].stats.decoded_total),
             "broadcasts":self.open.values().filter(|p|p.on_air()).count(),
             "modal":page.dialog.is_some(),"messages":page.messages.len(),
             "drafts":page.drafts.values().filter(|s|!s.is_empty()).count(),
         });
+        state["pushToTalk"] = page.prefs.talk.enabled.into();
+        state["talkChanged"] = (page.prefs.talk.key != TalkKey::default()).into();
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)

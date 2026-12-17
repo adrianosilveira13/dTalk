@@ -3,7 +3,7 @@ use super::*;
 
 pub(super) fn personal() -> Vec<(f32, Step)> {
     vec![
-        (0.65, Click(241., 822.)),
+        (0.65, Click(36., 826.)),
         (1.04, Shot("painel-perfil")),
         (1.31, Click(772., 490.)),
         (1.61, Type(" Lima")),
@@ -16,12 +16,12 @@ pub(super) fn personal() -> Vec<(f32, Step)> {
         (3.95, Click(603., 323.)),
         (4.21, Click(1104., 490.)),
         (4.53, Shot("painel-entrada")),
-        (4.9, Click(304., 421.)),
+        (4.9, Click(304., 438.)),
         (5.2, Click(611., 323.)),
         (5.5, Click(749., 563.)),
         (5.79, Click(811., 630.)),
         (6.1, Shot("painel-saida")),
-        (6.45, Click(318., 465.)),
+        (6.45, Click(318., 477.)),
         (6.78, Click(557., 402.)),
         (7.08, Click(932., 402.)),
         (7.36, Click(1105., 487.)),
@@ -39,7 +39,7 @@ pub(super) fn personal() -> Vec<(f32, Step)> {
 }
 pub(super) fn compact() -> Vec<(f32, Step)> {
     vec![
-        (0.65, Click(205., 571.)),
+        (0.65, Click(36., 576.)),
         (1.0, Shot("painel-reaberto")),
         (1.36, Click(130., 107.)),
         (1.66, Type("Saída")),
@@ -49,15 +49,15 @@ pub(super) fn compact() -> Vec<(f32, Step)> {
         (2.90, Type("xyzxyz")),
         (3.23, Shot("busca-vazia")),
         (3.54, Click(581., 396.)),
-        (3.88, Click(120., 271.)),
+        (3.88, Click(120., 255.)),
         (4.17, Shot("microfone-compacto")),
-        (4.50, Click(114., 360.)),
+        (4.50, Click(114., 372.)),
         (4.84, Shot("video-compacto")),
         (5.18, Click(112., 442.)),
         (5.51, Shot("atalhos-compactos")),
         (5.76, Hit(Key::Escape)),
         (6.05, Shot("compacto-fechado")),
-        (6.38, Click(205., 571.)),
+        (6.38, Click(36., 576.)),
         (6.65, Modified(Key::F, Modifiers::CTRL)),
         (6.94, Type("audio")),
         (7.22, Shot("busca-audio")),
@@ -75,20 +75,20 @@ pub(super) fn compact() -> Vec<(f32, Step)> {
 }
 pub(super) fn live() -> Vec<(f32, Step)> {
     vec![
-        (0.72, Click(106., 173.)),
+        (0.72, Click(36., 129.)),
         (1.26, Await(Await::Ready)),
-        (1.72, Click(318., 249.)),
+        (1.72, Click(164., 249.)),
         (2.28, StartDemo),
         (3.42, Shot("ajustes-ao-vivo")),
-        (3.71, Click(405., 825.)),
+        (3.71, Click(226., 825.)),
         (4.14, Click(620., 323.)),
         (4.52, Click(1104., 490.)),
         (4.85, Shot("entrada-ao-vivo")),
-        (5.15, Click(338., 421.)),
+        (5.15, Click(338., 438.)),
         (5.57, Click(625., 358.)),
         (5.86, Click(811., 563.)),
         (6.22, Shot("saida-ao-vivo")),
-        (6.52, Click(342., 465.)),
+        (6.52, Click(342., 477.)),
         (6.88, Click(547., 402.)),
         (7.08, Click(932., 402.)),
         (9.18, Shot("video-ao-vivo")),
@@ -99,30 +99,105 @@ pub(super) fn live() -> Vec<(f32, Step)> {
         (10.89, Shot("perfil-ao-vivo")),
         (11.20, Hit(Key::Escape)),
         (11.62, Shot("chamada-mantida")),
-        (11.92, Click(109., 65.)),
-        (12.31, Click(249., 821.)),
-        (12.71, Click(320., 421.)),
+        (11.92, Click(36., 64.)),
+        (12.31, Click(36., 826.)),
+        (12.71, Click(320., 438.)),
         (12.99, Click(657., 630.)),
         (13.32, Shot("padrao-durante-chamada")),
         (13.61, Hit(Key::Escape)),
-        (13.93, Click(441., 347.)),
+        (13.93, Click(364., 347.)),
         (14.35, Shot("volume-herdado")),
         (14.70, Close),
     ]
 }
 pub(super) fn saved() -> Vec<(f32, Step)> {
     vec![
-        (0.7, Click(106., 173.)),
+        (0.7, Click(36., 129.)),
         (1.30, Await(Await::Ready)),
         (1.71, Shot("sala-restaurada")),
-        (2.04, Click(405., 825.)),
+        (2.04, Click(226., 825.)),
         (2.4, Click(880., 694.)),
-        (2.74, Click(330., 421.)),
+        (2.74, Click(330., 438.)),
         (3.06, Click(887., 694.)),
-        (3.39, Click(338., 465.)),
+        (3.39, Click(338., 477.)),
         (3.76, Click(882., 694.)),
         (4.11, Shot("padroes-restaurados")),
         (4.44, Hit(Key::Escape)),
         (4.77, Close),
+    ]
+}
+
+pub(super) fn filters() -> Vec<(f32, Step)> {
+    vec![
+        (0.64, Click(36., 129.)),
+        (1.20, Await(Await::Ready)),
+        (1.52, Click(160., 216.)),
+        (1.95, Click(262., 575.)),
+        (2.34, Modified(Key::F, Modifiers::CTRL)),
+        (2.62, Type("ganho automatico")),
+        (2.93, Shot("voz-focada")),
+        (3.19, Hit(Key::Escape)),
+        (3.50, Click(590., 142.)),
+        (3.82, Shot("voz-direta")),
+        (4.14, Click(780., 142.)),
+        (4.46, Click(855., 317.)),
+        (4.76, Shot("voz-sem-eco")),
+        (5.08, Click(855., 395.)),
+        (5.37, Shot("voz-sem-ganho")),
+        (5.68, Click(390., 142.)),
+        (5.98, Shot("voz-padrao")),
+        (6.30, Click(780., 142.)),
+        (6.61, Shot("voz-personalizada")),
+        (6.93, Click(780., 481.)),
+        (7.24, Shot("voz-teste")),
+        (7.55, Hit(Key::Escape)),
+        (7.90, Shot("voz-mantida")),
+        (8.21, Close),
+    ]
+}
+
+pub(super) fn filters_saved() -> Vec<(f32, Step)> {
+    vec![
+        (0.67, Click(36., 129.)),
+        (1.27, Await(Await::Ready)),
+        (1.61, Click(262., 575.)),
+        (1.94, Click(122., 294.)),
+        (2.27, Shot("voz-salva")),
+        (2.6, Click(640., 550.)),
+        (2.93, Shot("voz-restaurada")),
+        (3.28, Hit(Key::Escape)),
+        (3.59, Close),
+    ]
+}
+
+pub(super) fn talk() -> Vec<(f32, Step)> {
+    vec![
+        (0.65, Click(36., 129.)),
+        (1.22, Await(Await::Ready)),
+        (1.57, Click(160., 216.)),
+        (1.94, Click(262., 575.)),
+        (2.27, Click(115., 445.)),
+        (2.61, Shot("tecla-inicio")),
+        (2.93, Click(790., 210.)),
+        (3.31, Click(855., 210.)),
+        (3.66, Shot("tecla-ativa")),
+        (3.99, Hit(Key::Escape)),
+        (4.35, Shot("tecla-chamada")),
+        (4.66, Click(36., 183.)),
+        (5.31, Await(Await::Ready)),
+        (5.68, Shot("tecla-outro")),
+        (5.95, Close),
+    ]
+}
+
+pub(super) fn talk_saved() -> Vec<(f32, Step)> {
+    vec![
+        (0.70, Click(36., 826.)),
+        (1.16, Click(318., 551.)),
+        (1.52, Shot("tecla-salva")),
+        (1.86, Click(1104., 316.)),
+        (2.21, Click(901., 316.)),
+        (2.57, Shot("tecla-desligada")),
+        (2.88, Close),
     ]
 }

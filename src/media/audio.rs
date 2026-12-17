@@ -3,6 +3,10 @@
 #[cfg(test)]
 mod call_test;
 mod preview;
+mod processing;
+mod profile;
+pub use processing::{Processing, Reference, VoiceControl};
+pub use profile::{VoiceMode, VoiceProfile};
 mod voice;
 use super::sources::Target;
 use crate::core::{Audio, Id};
@@ -27,7 +31,7 @@ const FRAMES: usize = 480;
 static MIC_ACCESS: parking_lot::RwLock<()> = parking_lot::RwLock::new(());
 
 pub(super) fn testing() -> bool {
-    MIC_ACCESS.is_locked_exclusive()
+    preview::open() || MIC_ACCESS.is_locked_exclusive()
 }
 
 struct Com;
@@ -125,7 +129,7 @@ impl Devices {
 
 #[derive(Clone)]
 pub enum Input {
-    Mic(String, Arc<AtomicBool>),
+    Mic(String, VoiceControl),
     Game(Target),
     #[cfg(test)]
     SelfTest,
@@ -239,15 +243,15 @@ impl Packets {
 struct Blocks {
     samples: [f32; FRAMES * 2],
     used: usize,
-    mic: Option<(voice::Filter, Arc<AtomicBool>)>,
+    mic: Option<processing::Pipeline>,
 }
 
 impl Blocks {
-    fn new(isolation: Option<Arc<AtomicBool>>) -> Self {
+    fn new(voice: Option<VoiceControl>) -> Self {
         Self {
             samples: [0.; FRAMES * 2],
             used: 0,
-            mic: isolation.map(|enabled| (voice::Filter::new(), enabled)),
+            mic: voice.map(processing::Pipeline::new),
         }
     }
 
@@ -264,7 +268,7 @@ impl Blocks {
         };
         if flags.data_discontinuity {
             self.used = 0;
-            if let Some((filter, _)) = &mut self.mic {
+            if let Some(filter) = &mut self.mic {
                 filter.reset();
             }
         }
@@ -277,11 +281,8 @@ impl Blocks {
             };
             self.used += 1;
             if self.used == size {
-                if let Some((filter, enabled)) = &mut self.mic {
-                    let raw = self.samples.first_chunk::<FRAMES>().unwrap();
-                    let mut block = *raw;
-                    filter.process(&mut block, enabled.load(Ordering::Relaxed));
-                    emit(&block, raw);
+                if let Some(filter) = &mut self.mic {
+                    filter.process(self.samples.first_chunk::<FRAMES>().unwrap(), &mut emit);
                 } else {
                     emit(&self.samples, &self.samples);
                 }
@@ -299,9 +300,25 @@ fn record(
     if !active() {
         return Ok(());
     }
+    #[cfg(test)]
+    if let Input::Mic(id, filters) = &input
+        && id == "moxim-test-tone"
+    {
+        // Exercise the real capture, packet and generation gates, without
+        // allowing these tests to touch a recording endpoint.
+        let mut blocks = Blocks::new(Some(filters.clone()));
+        let tone = std::array::from_fn::<_, FRAMES, _>(|i| {
+            (0.2 * (i as f32 * std::f32::consts::TAU / 120.).sin()).to_le_bytes()
+        });
+        while active() {
+            blocks.feed(tone.as_flattened(), Default::default(), &mut emit);
+            thread::sleep(std::time::Duration::from_millis(10));
+        }
+        return Ok(());
+    }
     let _com = Com::start()?;
     let mut blocks = Blocks::new(match &input {
-        Input::Mic(_, enabled) => Some(enabled.clone()),
+        Input::Mic(_, control) => Some(control.clone()),
         _ => None,
     });
     if !active() {
@@ -414,21 +431,39 @@ enum Mix {
 pub struct Output {
     pub generation: u64,
     tx: Sender<Mix>,
+    reference: Reference,
+}
+impl Drop for Output {
+    fn drop(&mut self) {
+        self.reference.disconnect(self.generation);
+    }
 }
 impl Output {
-    pub fn start(id: String, vol: Volume, notify: Sender<Event>) -> Self {
+    pub fn start(id: String, vol: Volume, notify: Sender<Event>, reference: Reference) -> Self {
         let generation = crate::core::random_id();
         let (tx, rx) = bounded(96);
+        reference.connect(generation);
+        let tap = reference.clone();
         thread::spawn(move || {
-            if play(&id, vol, rx, || {
-                let _ = notify.send(Event::OutputReady { generation });
-            })
+            if play(
+                &id,
+                vol,
+                rx,
+                |mix| tap.push(generation, mix),
+                || {
+                    let _ = notify.send(Event::OutputReady { generation });
+                },
+            )
             .is_err()
             {
                 let _ = notify.send(Event::OutputError { generation });
             }
         });
-        Self { tx, generation }
+        Self {
+            tx,
+            generation,
+            reference,
+        }
     }
     pub fn push(&self, p: Audio, gain: f32) {
         let _ = self.tx.try_send(Mix::Packet(p, gain));
@@ -477,7 +512,13 @@ impl Track {
         }
     }
 }
-fn play(id: &str, mut vol: Volume, rx: Receiver<Mix>, ready: impl FnOnce()) -> Result<()> {
+fn play(
+    id: &str,
+    mut vol: Volume,
+    rx: Receiver<Mix>,
+    mut played: impl FnMut(&[[f32; 2]]),
+    ready: impl FnOnce(),
+) -> Result<()> {
     let mut tracks = HashMap::<(Id, u64), Track>::new();
     render(id, ready, |mix| {
         loop {
@@ -508,6 +549,7 @@ fn play(id: &str, mut vol: Volume, rx: Receiver<Mix>, ready: impl FnOnce()) -> R
                 && t.updated
                     .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(300))
         });
+        played(mix);
         true
     })
 }
@@ -640,7 +682,7 @@ mod tests {
 
     #[test]
     fn switches_on_the_existing_mic_and_discards_a_discontinuous_tail() {
-        let enabled = Arc::new(AtomicBool::new(false));
+        let enabled = VoiceControl::new(Processing::DIRECT, Reference::default());
         let mut frames = Blocks::new(Some(enabled.clone()));
         let mut packets = Packets::new(0);
         let raw = 0.25_f32.to_le_bytes().repeat(FRAMES);
@@ -654,9 +696,12 @@ mod tests {
         for data in raw.repeat(2).chunks(508) {
             frames.feed(data, Default::default(), &mut send);
         }
-        enabled.store(true, Ordering::Relaxed);
+        enabled.set(Processing {
+            isolation: true,
+            ..Processing::DIRECT
+        });
         frames.feed(&raw.repeat(4), Default::default(), &mut send);
-        enabled.store(false, Ordering::Relaxed);
+        enabled.set(Processing::DIRECT);
         frames.feed(&raw.repeat(2), Default::default(), &mut send);
         frames.feed(&raw[..48], Default::default(), &mut send);
         frames.feed(
@@ -750,6 +795,7 @@ mod tests {
                 voice: 0.,
             },
             tx,
+            Reference::default(),
         );
         let mut ready = false;
         let mut completed = 0;

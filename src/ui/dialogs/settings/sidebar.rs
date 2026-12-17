@@ -114,7 +114,7 @@ impl Preferences {
         );
         let found = self.search(ui, rect(x, y + 68., w, 39.));
         let query = sections::normalize(&self.query);
-        let mut top = y + 122.;
+        let mut top = y + 118.;
         if !query.is_empty() {
             caption(ui, x + 9., top + 8., "RESULTADOS");
             top += 25.;
@@ -124,12 +124,12 @@ impl Preferences {
                 && let Some(group) = page.group()
             {
                 if page != Page::Profile {
-                    top += 13.;
+                    top += 8.;
                 }
                 caption(ui, x + 9., top + 10., group);
                 top += 26.;
             }
-            let item = rect(x, top, w, 41.);
+            let item = rect(x, top, w, 36.);
             let a = action(ui, item, ("prefs-page", page.title()));
             if a.clicked() {
                 self.page = page;
@@ -147,18 +147,18 @@ impl Preferences {
             } else {
                 SUB
             };
-            glyph(ui, pos2(x + 22., top + 20.5), page.icon(), 20., color);
+            glyph(ui, pos2(x + 22., item.center().y), page.icon(), 20., color);
             strong(
                 ui,
-                pos2(x + 43., top + 20.5),
+                pos2(x + 43., item.center().y),
                 page.title(),
                 14.,
                 if current { FG } else { color },
             );
             if current {
-                bg(ui, rect(item.right() - 10., top + 13., 3., 15.), 2, LILAC);
+                bg(ui, rect(item.right() - 10., top + 10., 3., 16.), 2, LILAC);
             }
-            top += 44.;
+            top += 39.;
         }
         if !found {
             label(ui, pos2(x + 9., top + 14.), "Nenhum resultado", 13., MUTED);

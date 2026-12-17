@@ -25,7 +25,8 @@ impl Preferences {
 
     fn can_restore(&self, choices: &platform::peers::MediaOptions) -> bool {
         match self.page {
-            Page::Mic => choices.microphone.is_some() || choices.noise_isolation.is_some(),
+            Page::Voice => choices.voice.is_some(),
+            Page::Mic => choices.microphone.is_some() || choices.voice.is_some(),
             Page::Output => {
                 choices.output.is_some()
                     || choices.voice_volume.is_some()
@@ -48,10 +49,11 @@ impl Preferences {
         base: &Settings,
     ) {
         match self.page {
+            Page::Voice => options.voice = None,
             Page::Mic => {
                 self.audio.stop();
                 options.microphone = None;
-                options.noise_isolation = None;
+                options.voice = None;
             }
             Page::Output => {
                 options.output = None;
@@ -96,6 +98,7 @@ impl App {
             match form.page {
                 Page::Profile => "profile",
                 Page::Mic => "mic",
+                Page::Voice => "voice",
                 Page::Output => "output",
                 Page::Video => "video",
                 Page::Keys => "keys",
@@ -111,7 +114,13 @@ impl App {
             query: String::new(),
             name: self.prefs.profile.name.clone(),
             renaming: false,
-            audio: devices::AudioPanel::new(self.qa),
+            audio: devices::AudioPanel::new(
+                self.qa,
+                self.session
+                    .as_ref()
+                    .map(|s| s.reference.clone())
+                    .unwrap_or_default(),
+            ),
         })));
     }
 
@@ -124,7 +133,8 @@ impl App {
             return;
         }
         let profile_changed = self.prefs.profile != next.profile;
-        let hotkeys_changed = self.prefs.game_keys != next.game_keys;
+        let hotkeys_changed =
+            self.prefs.game_keys != next.game_keys || self.prefs.talk != next.talk;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -279,6 +289,12 @@ impl App {
                     next.output.clone_from(&self.prefs.output);
                 }
             }
+            Page::Voice => {
+                if pages::voice(ui, body, &mut next.voice) {
+                    form.query.clear();
+                    form.page = Page::Mic;
+                }
+            }
             Page::Video => pages::video(ui, body, &mut next),
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
@@ -357,12 +373,14 @@ impl App {
             "Voz dos participantes",
             &mut next.voice_volume,
         );
+        let mut isolation = next.voice.processing().isolation;
         row_switch(
             ui,
             rect(x, y + 194., w, 36.),
             "Isolamento de ruídos",
-            &mut next.noise_isolation,
+            &mut isolation,
         );
+        next.voice.set_isolation(isolation);
         self.apply_preferences(next, ui.input(|i| i.pointer.primary_down()));
         if button(
             ui,
@@ -498,7 +516,7 @@ impl App {
         let items = [
             (
                 ic::LINK_SIMPLE,
-                "Crie um servidor ou entre com um convite. Para voltar depois, clique no nome do servidor na barra lateral.",
+                "Crie um servidor ou entre com um convite. Para voltar depois, clique nas iniciais do servidor na barra lateral.",
             ),
             (
                 ic::SPEAKER_HIGH,

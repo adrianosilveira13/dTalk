@@ -161,7 +161,10 @@ impl Desktop {
             Nav::Close(id) => self.close(ctx, id),
             Nav::Refresh => self.refresh(),
             Nav::EraseReports => self.erase_reports(ctx),
-            Nav::Preferences => self.preferences(self.current().prefs.game_keys),
+            Nav::Preferences => {
+                let prefs = &self.current().prefs;
+                self.preferences(prefs.game_keys, prefs.talk);
+            }
             Nav::Voice(room) => self.join_voice(room),
             Nav::Transfer(from, room) => self.transfer(from, room),
             Nav::ReturnToCall => self.show_call(ctx),
@@ -173,13 +176,18 @@ impl Desktop {
         ctx.request_repaint();
     }
 
-    fn preferences(&mut self, keys: bool) {
-        if self.home.prefs.game_keys != keys {
+    fn preferences(&mut self, keys: bool, talk: PushToTalk) {
+        if self.home.prefs.game_keys != keys || self.home.prefs.talk != talk {
+            self.home.prefs.talk = talk;
             self.home.prefs.game_keys = keys;
             self.home.save_prefs();
         }
         for page in self.open.values_mut() {
             page.prefs.game_keys = keys;
+            if page.prefs.talk != talk {
+                page.prefs.talk = talk;
+                page.apply_talk();
+            }
             page.defaults_changed |= self.active.is_none();
         }
     }

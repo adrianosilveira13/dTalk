@@ -5,11 +5,19 @@ use super::*;
 #[derive(Default)]
 pub(super) struct Speakers {
     id: String,
+    reference: audio::Reference,
     active: Option<Output>,
     failed: Option<Instant>,
 }
 
 impl Speakers {
+    pub fn new(reference: audio::Reference) -> Self {
+        Self {
+            reference,
+            ..Default::default()
+        }
+    }
+
     pub fn select(&mut self, id: String) {
         if id != self.id {
             self.stop();
@@ -37,7 +45,9 @@ impl Speakers {
             return;
         }
         self.active
-            .get_or_insert_with(|| Output::start(self.id.clone(), vol, tx.clone()))
+            .get_or_insert_with(|| {
+                Output::start(self.id.clone(), vol, tx.clone(), self.reference.clone())
+            })
             .push(packet, gain);
     }
 

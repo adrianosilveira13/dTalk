@@ -258,7 +258,7 @@ impl Desktop {
         let desc = if started {
             "A chamada continua enquanto você navega pelos servidores."
         } else if server.is_some() {
-            "Para voltar quando quiser, clique no nome do servidor na barra lateral."
+            "Para voltar, clique no ícone do servidor na barra lateral."
         } else {
             "Converse por voz, mande mensagens e transmita sua tela para os amigos."
         };

@@ -23,6 +23,8 @@ enum Await {
 enum Step {
     Await(Await),
     Click(f32, f32),
+    RightClick(f32, f32),
+    Hover(f32, f32),
     Shot(&'static str),
     Type(&'static str),
     PasteNetwork,
@@ -66,7 +68,7 @@ impl Checks {
             "p2p-live-saved" => settings::saved(),
             "update-default" => vec![
                 (0.70, Shot("updates-home")),
-                (1.15, Click(1020., 84.)),
+                (1.15, Click(904., 84.)),
                 (1.65, Shot("updates-automatic")),
                 (2.05, Click(1102., 287.)),
                 (2.40, Shot("manual-check")),
@@ -75,11 +77,16 @@ impl Checks {
             ],
             "update-compact" => vec![
                 (0.85, Shot("updates-small")),
-                (1.2, Click(570., 69.)),
+                (1.2, Click(565., 69.)),
                 (1.68, Shot("offline-build")),
                 (2.05, Close),
             ],
             "p2p-nav" => navigation::create_and_switch(),
+            "p2p-rail" => navigation::rail(),
+            "p2p-filters" => settings::filters(),
+            "p2p-talk" => settings::talk(),
+            "p2p-talk-saved" => settings::talk_saved(),
+            "p2p-filters-saved" => settings::filters_saved(),
             "p2p-resume" => navigation::resume(),
             "p2p-voice" => navigation::voice(),
             "p2p-voice-saved" => navigation::voice_saved(),
@@ -89,13 +96,13 @@ impl Checks {
             "p2p-small" => navigation::compact(),
             "p2p" => navigation::create_and_switch(),
             "p2p-summary" => vec![
-                (1.10, Click(412., 708.)),
+                (1.10, Click(294., 708.)),
                 (1.5, Click(738., 462.)),
                 (1.95, Click(882., 619.)),
                 (2.9, Close),
             ],
             "p2p-saved" => vec![
-                (1.10, Click(412., 708.)),
+                (1.10, Click(294., 708.)),
                 (1.50, Shot("p2p-registros")),
                 (1.80, Click(738., 462.)),
                 (2.15, Shot("p2p-todas")),
@@ -109,7 +116,7 @@ impl Checks {
             "p2p-child" => vec![
                 (0.8, Shot("p2p-sala")),
                 (1.05, Log("aberto")),
-                (1.3, Click(1040., 64.)),
+                (1.3, Click(1033., 64.)),
                 (1.7, Shot("p2p-convites")),
                 (1.9, Click(531., 469.)),
                 (2.5, Shot("p2p-gerado")),
@@ -132,11 +139,11 @@ impl Checks {
                 (17.9, Shot("p2p-reconectar")),
                 (18.25, Hit(Key::Escape)),
                 (18.58, Hit(Key::Escape)),
-                (18.91, Click(403., 826.)),
+                (18.91, Click(226., 826.)),
                 (19.31, Click(610., 385.)),
                 (19.71, Shot("p2p-mic-troca")),
                 (20.05, Click(876., 647.)),
-                (20.4, Click(403., 826.)),
+                (20.4, Click(226., 826.)),
                 (20.8, Shot("p2p-mic-salvo")),
                 (21.2, Click(739., 316.)),
                 (21.64, Shot("p2p-mic-herdado")),
@@ -145,7 +152,7 @@ impl Checks {
                 (22.7, Click(610., 385.)),
                 (23.06, Shot("p2p-saida-escolha")),
                 (23.4, Click(876., 647.)),
-                (23.79, Click(403., 826.)),
+                (23.79, Click(226., 826.)),
                 (24.15, Shot("p2p-mic-preservado")),
                 (24.45, Click(590., 312.)),
                 (24.87, Shot("p2p-saida-salva")),
@@ -175,16 +182,16 @@ impl Checks {
             ],
             "p2p-network" => vec![
                 (0.6, Shot("networks-home")),
-                (0.97, Click(560., 708.)),
+                (0.97, Click(458., 708.)),
                 (1.39, Shot("networks-empty")),
                 (1.72, PasteNetwork),
                 (2.13, Click(902., 661.)),
                 (2.53, Shot("networks-check")),
                 (2.91, Click(902., 661.)),
-                (3.42, Click(560., 708.)),
+                (3.42, Click(458., 708.)),
                 (3.82, Shot("networks-saved")),
                 (4.15, Click(798., 663.)),
-                (4.38, Click(96., 705.)),
+                (4.38, Click(36., 678.)),
                 (4.65, Type("Noite de teste")),
                 (4.92, Click(475., 515.)),
                 (5.22, Click(971., 399.)),
@@ -202,7 +209,7 @@ impl Checks {
                 (6.30, Await(Await::Receiver)),
                 (6.5, Log("group")),
                 (6.65, Shot("host-live")),
-                (6.92, Click(303., 665.)),
+                (6.92, Click(154., 665.)),
                 (7.27, Click(752., 650.)),
                 (7.65, Click(903., 328.)),
                 (8.84, Shot("host-links")),
@@ -215,7 +222,7 @@ impl Checks {
                 (1.35, Await(Await::Three)),
                 (1.85, StartDemo),
                 (3.95, Await(Await::Video)),
-                (4.1, Click(560., 745.)),
+                (4.1, Click(451., 745.)),
                 (4.75, Shot("source-stats")),
                 (5.18, Hit(Key::Escape)),
                 (5.75, Log("before-drop")),
@@ -230,18 +237,18 @@ impl Checks {
                 (5.05, Await(Await::Video)),
                 (5.4, Log("before-drop")),
                 (6., Shot("received")),
-                (6.26, Click(91., 65.)),
+                (6.26, Click(36., 65.)),
                 (6.72, Shot("vendo-inicio")),
                 (7.20, Await(Await::OwnerLeft)),
                 (7.91, Shot("video-em-segundo-plano")),
-                (8.23, Click(465., 346.)),
+                (8.23, Click(365., 346.)),
                 (8.7, Await(Await::Handover)),
                 (9.95, Log("after-drop")),
                 (11., Shot("continued")),
-                (11.25, Click(560., 745.)),
+                (11.25, Click(451., 745.)),
                 (11.75, Shot("viewer-stats")),
                 (12.07, Hit(Key::Escape)),
-                (12.5, Click(303., 665.)),
+                (12.5, Click(154., 665.)),
                 (13.1, Shot("route-after")),
                 (13.6, Log("stable")),
                 (14.2, Click(752., 650.)),
@@ -290,13 +297,18 @@ impl Checks {
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         match step {
-            Click(x, y) => {
+            Hover(x, y) => raw.events.push(Event::PointerMoved(pos2(x, y))),
+            Click(x, y) | RightClick(x, y) => {
                 let pos = pos2(x, y);
                 raw.events.push(Event::PointerMoved(pos));
                 for pressed in [true, false] {
                     raw.events.push(Event::PointerButton {
                         pos,
-                        button: PointerButton::Primary,
+                        button: if matches!(step, RightClick(..)) {
+                            PointerButton::Secondary
+                        } else {
+                            PointerButton::Primary
+                        },
                         pressed,
                         modifiers: Modifiers::NONE,
                     });

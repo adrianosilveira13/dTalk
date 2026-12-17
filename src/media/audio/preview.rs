@@ -1,6 +1,9 @@
 //! Local microphone comparison. The audio stays on one short-lived worker.
 //! Only commands, numeric levels and completion status cross the UI boundary.
-use super::{FRAMES, Input, MIC_ACCESS, RATE, record, render};
+use super::{
+    FRAMES, Input, MIC_ACCESS, Processing, RATE, Reference, VoiceControl, processing::Gain, record,
+    render,
+};
 use crossbeam_channel::{Receiver, Sender, TryRecvError, bounded};
 use std::{
     sync::{
@@ -11,6 +14,13 @@ use std::{
     time::{Duration, Instant},
 };
 use zeroize::Zeroizing;
+
+// Pause push-to-talk for the entire private comparison, including the gap
+// between recording and playback. The device lock remains authoritative.
+static TESTS: AtomicUsize = AtomicUsize::new(0);
+pub(super) fn open() -> bool {
+    TESTS.load(Relaxed) != 0
+}
 
 const LIMIT: usize = 8 * RATE;
 const MAX_TIME: Duration = Duration::from_secs(8);
@@ -54,14 +64,20 @@ impl Drop for MicTest {
     fn drop(&mut self) {
         // Disconnecting the command sender also wakes an idle sample.
         self.control.alive.store(false, Relaxed);
+        TESTS.fetch_sub(1, Relaxed);
     }
 }
 
 impl MicTest {
-    pub fn start(input: String, output: String, isolation: bool) -> Self {
+    pub fn start(
+        input: String,
+        output: String,
+        settings: Processing,
+        reference: Reference,
+    ) -> Self {
         Self::spawn(
-            isolation,
-            move |sample, control| sample.capture(input, control),
+            settings.isolation,
+            move |sample, control| sample.capture(input, control, settings, reference),
             move |sample, control| sample.play(&output, control),
         )
     }
@@ -71,6 +87,7 @@ impl MicTest {
         capture: impl FnOnce(&mut Sample, &Control) -> Completion + Send + 'static,
         playback: impl Fn(&Sample, &Control) -> Completion + Send + 'static,
     ) -> Self {
+        TESTS.fetch_add(1, Relaxed);
         let control = Arc::new(Control {
             alive: AtomicBool::new(true),
             stop: AtomicBool::new(false),
@@ -107,20 +124,27 @@ impl MicTest {
     // Exercise the dialog, the real filter and the same sample worker in QA.
     // No audio endpoint is opened and the output is discarded.
     #[cfg(debug_assertions)]
-    pub fn synthetic(isolation: bool) -> Self {
+    pub fn synthetic(settings: Processing) -> Self {
         Self::spawn(
-            isolation,
-            |sample, control| {
-                let mut filter = super::voice::Filter::new();
+            settings.isolation,
+            move |sample, control| {
+                let mut filter = super::processing::Pipeline::new(VoiceControl::new(
+                    Processing {
+                        isolation: true,
+                        ..settings
+                    },
+                    Reference::default(),
+                ));
+                let mut gain = Gain::default();
                 for n in 0..LIMIT / FRAMES {
                     if !control.active() {
                         break;
                     }
                     let raw =
                         std::array::from_fn(|i| ((n * FRAMES + i) as f32 * 0.038).sin() * 0.25);
-                    let mut block = raw;
-                    filter.process(&mut block, true);
-                    sample.store(control, &block, &raw);
+                    filter.process(&raw, |clean, dry| {
+                        sample.compare(control, clean, dry, &mut gain, settings.gain)
+                    });
                     thread::sleep(Duration::from_millis(10));
                 }
                 Ok(())
@@ -201,17 +225,47 @@ impl Sample {
         control.meter(peak, self.0.len());
     }
 
-    fn capture(&mut self, input: String, control: &Control) -> Completion {
+    fn compare(
+        &mut self,
+        control: &Control,
+        clean: &[f32],
+        dry: &[f32],
+        gain: &mut Gain,
+        enabled: bool,
+    ) {
+        // Keep the same gain policy on both paths without sharing AGC history.
+        let mut block = *dry.first_chunk::<FRAMES>().unwrap();
+        gain.apply(&mut block, enabled);
+        self.store(control, clean, &block);
+    }
+
+    fn capture(
+        &mut self,
+        input: String,
+        control: &Control,
+        settings: Processing,
+        reference: Reference,
+    ) -> Completion {
         let _access = MIC_ACCESS
             .try_write_for(Duration::from_millis(200))
             .ok_or(BUSY)?;
         let until = Instant::now() + MAX_TIME;
         // Keep both versions even if the switch starts off. Neither one is sent.
-        let source = Input::Mic(input, Arc::new(AtomicBool::new(true)));
+        let source = Input::Mic(
+            input,
+            VoiceControl::new(
+                Processing {
+                    isolation: true,
+                    ..settings
+                },
+                reference,
+            ),
+        );
+        let mut gain = Gain::default();
         record(
             source,
             || control.active() && control.position.load(Relaxed) < LIMIT && Instant::now() < until,
-            |clean, raw| self.store(control, clean, raw),
+            |clean, dry| self.compare(control, clean, dry, &mut gain, settings.gain),
         )
         .map_err(|_| "Confira a entrada e a permissão do Windows.")?;
         if self.0.len() <= FRAMES {
@@ -298,7 +352,12 @@ mod tests {
     #[test]
     fn call_and_private_test_cannot_share_the_microphone() {
         let _live = MIC_ACCESS.read();
-        let mut test = MicTest::start("invalid-test-device".into(), String::new(), true);
+        let mut test = MicTest::start(
+            "invalid-test-device".into(),
+            String::new(),
+            Processing::FOCUSED,
+            Reference::default(),
+        );
         let deadline = Instant::now() + Duration::from_secs(3);
         loop {
             match test.poll(true) {

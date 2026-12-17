@@ -177,6 +177,70 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
     );
 }
 
+pub(super) fn voice(ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) -> bool {
+    use audio::VoiceMode::{Custom, Direct, Focused};
+    let (x, y, w) = (r.left(), r.top(), r.width());
+    let modes = [Focused, Direct, Custom];
+    let mut index = modes.iter().position(|mode| *mode == profile.mode).unwrap();
+    tabs(
+        ui,
+        rect(x, y, w, 44.),
+        "voice-profile",
+        &["Voz focada", "Entrada direta", "Personalizado"],
+        &mut index,
+    );
+    profile.mode = modes[index];
+    let description = match profile.mode {
+        Focused => "Padrão para conversas. Reduz sons do ambiente e equilibra a voz.",
+        Direct => "Transmite o sinal do microfone sem os filtros do Moxim.",
+        Custom => "Escolha os filtros. O Moxim lembra sua combinação ao trocar de perfil.",
+    };
+    label(ui, pos2(x, y + 70.), description, 13., SUB);
+    let mut effects = profile.processing();
+    for (i, (title, hint, setting)) in [
+        (
+            "Isolamento de ruídos",
+            "Reduz o som de ventilador, teclado e mouse.",
+            &mut effects.isolation,
+        ),
+        (
+            "Cancelamento de eco",
+            "Reduz o retorno da chamada quando você usa alto-falantes.",
+            &mut effects.echo,
+        ),
+        (
+            "Ganho automático",
+            "Equilibra sua voz quando você se aproxima ou se afasta do microfone.",
+            &mut effects.gain,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let top = y + 100. + 78. * i as f32;
+        line(ui, pos2(x, top - 6.), pos2(r.right(), top - 6.), LINE);
+        row_switch(ui, rect(x, top + 3., w, 33.), title, setting);
+        label(ui, pos2(x, top + 49.), hint, 12.8, SUB);
+    }
+    profile.edit(effects);
+    line(ui, pos2(x, y + 330.), pos2(r.right(), y + 330.), LINE);
+    label(
+        ui,
+        pos2(x, y + 361.),
+        "Mudar um filtro ativa o perfil Personalizado.",
+        12.5,
+        MUTED,
+    );
+    button(
+        ui,
+        rect(r.right() - 188., y + 343., 188., 36.),
+        "test-voice",
+        ic::MICROPHONE,
+        "Testar microfone",
+        Btn::Soft,
+    )
+}
+
 pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
     let (x, y, w) = (r.left(), r.top(), r.width());
     row_switch(
@@ -192,8 +256,40 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
         13.,
         SUB,
     );
+    line(ui, pos2(x, y + 65.), pos2(r.right(), y + 65.), LINE);
+    row_switch(
+        ui,
+        rect(x, y + 75., w, 32.),
+        "Apertar para falar",
+        &mut draft.talk.enabled,
+    );
+    let mut selected = TalkKey::ALL
+        .iter()
+        .position(|k| *k == draft.talk.key)
+        .unwrap();
+    cycle(
+        ui,
+        rect(r.right() - 229., y + 74., 158., 34.),
+        "talk-key",
+        draft.talk.key.name(),
+        TalkKey::ALL.len(),
+        &mut selected,
+    );
+    draft.talk.key = TalkKey::ALL[selected];
+    label(
+        ui,
+        pos2(x, y + 126.),
+        "Segure a tecla para falar, inclusive no jogo. Solte para silenciar.",
+        13.,
+        SUB,
+    );
+    let microphone = if draft.talk.enabled {
+        "Pausar ou retomar a tecla de fala"
+    } else {
+        "Ligar ou desligar o microfone"
+    };
     for (i, (action, global, local)) in [
-        ("Ligar ou desligar o microfone", "F8", "M"),
+        (microphone, "F8", "M"),
         ("Ativar ou silenciar o som", "F9", "D"),
         ("Encerrar sua transmissão", "F10", ""),
         ("Transmitir ou encerrar", "", "S"),
@@ -202,7 +298,7 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
     .into_iter()
     .enumerate()
     {
-        let top = y + 106. + i as f32 * 43.;
+        let top = y + 179. + i as f32 * 36.;
         if i == 0 {
             caption(ui, x, top - 23., "AÇÃO");
             caption(ui, x + w - 268., top - 23., "NO JOGO");
@@ -234,12 +330,12 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
             }
         }
     }
-    line(ui, pos2(x, y + 316.), pos2(r.right(), y + 316.), LINE);
-    paragraph(
+    line(ui, pos2(x, y + 354.), pos2(r.right(), y + 354.), LINE);
+    label(
         ui,
-        rect(x, y + 337., w, 43.),
-        "Use Ctrl + F para buscar ajustes neste painel ou pesquisar mensagens no chat. Pressione F1 na janela principal para ver os outros atalhos.",
-        13.,
+        pos2(x, y + 374.),
+        "Ctrl + F busca ajustes. F1 na janela principal mostra os demais atalhos.",
+        12.5,
         SUB,
     );
 }
