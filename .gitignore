@@ -1,0 +1,26 @@
+/.tools/
+/target/
+/tests/network-lab/target/
+/dist/
+*.log
+*.tmp
+__pycache__/
+.venv/
+/mesh/relay/target/
+**/operator.json
+**/network.txt
+**/access.new
+
+# Private credentials, local identities and build outputs
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+*.fp2
+*.fpc
+*.fpr
+*.exe
+*.bundle
+*.zip

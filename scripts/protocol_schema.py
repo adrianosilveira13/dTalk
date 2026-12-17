@@ -1,0 +1,139 @@
+"""Rebuild the public JSON Schema from the draft's control and document types."""
+
+import argparse
+import json
+from pathlib import Path
+
+TARGET = Path(__file__).resolve().parents[1] / "docs/protocol/schema.json"
+
+
+def ref(name):
+    return {"$ref": "#/$defs/" + name}
+
+
+def choice(*items):
+    return {"oneOf": list(items)}
+
+
+def array(item, maximum, minimum=0):
+    return {"type": "array", "minItems": minimum, "maxItems": maximum, "items": item}
+
+
+def obj(**fields):
+    return {
+        "type": "object", "required": list(fields),
+        "additionalProperties": False, "properties": fields,
+    }
+
+
+def string(limit, pattern=None):
+    spec = {"type": "string", "minLength": 1, "maxLength": limit}
+    if pattern:
+        spec["pattern"] = pattern
+    return spec
+
+
+def number(high, low=0):
+    return {"type": "integer", "minimum": low, "maximum": high}
+
+
+def operation(tag, **fields):
+    return obj(t={"const": tag}, **fields)
+
+
+def document(limit):
+    return obj(data=string((4 * limit + 2) // 3, "^[A-Za-z0-9_-]+$"),
+               sig=string(86, "^[A-Za-z0-9_-]{86}$"))
+
+
+def schema():
+    u32, u64 = 2**32 - 1, 2**64 - 1
+    scope, room, seq = number(u32), number(u32, 1), number(u64, 1)
+    flag, null = {"type": "boolean"}, {"type": "null"}
+    name, body, icon = string(24), string(1500), number(7)
+    key, digest = ref("Key"), ref("Digest")
+    policy = {"enum": ["isolated", "hybrid", "community"]}
+    reaction = number(5)
+    lan = string(21, r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{4,5}$")
+    definitions = {
+        "Key": string(64, "^[a-f0-9]{64}$"),
+        "Digest": string(43, "^[A-Za-z0-9_-]{43}$"),
+        "Route": choice(obj(lan=lan), obj(quic=string(11, "^[A-Za-z0-9_-]{11}$"))),
+        "Profile": obj(name=name, avatar=icon),
+        "Offer": obj(server=key, name=name, policy=policy, route=ref("Route"),
+                     token=digest, expires=number(u64), single=flag, scope=scope),
+        "SignedOffer": document(920),
+        "Permit": obj(server=key, device=key, scope=scope),
+        "Advert": obj(server=key, device=key, counter=seq, route=ref("Route")),
+        "Card": obj(proof=document(512), route=document(512)),
+        "Channel": obj(id=room, name=name, icon=icon,
+                       kind={"enum": ["voice", "text"]}, generation=seq),
+        "Charter": obj(server=key, revision=seq, name=name, icon=icon, policy=policy,
+                       channels=array(obj(id=room, hash=digest), 24, 1), banned=array(key, 256)),
+        "Catalog": obj(seal=document(32768), entries=array(string(512), 24)),
+        "Quality": obj(height={"enum": [720, 1080, 1440]}, fps={"enum": [30, 60]}),
+        "Broadcast": obj(user=room, quality=ref("Quality"), audio=flag,
+                         demo=flag, since=number(u64), stream=seq),
+        "Presence": obj(profile=ref("Profile"), room=scope, mic=flag, deaf=flag, watching=flag,
+                        help={"enum": ["never", "viewing", "blind"]},
+                        mbps=number(200), live=choice(ref("Broadcast"), null)),
+        "Note": obj(server=key, room=room, generation=seq, author=key, nonce=seq,
+                    created=seq, revision=number(u32, 1), change=ref("Change")),
+        "Change": choice(obj(post=obj(profile=ref("Profile"), text=body)),
+                         {"const": "erase"}, obj(vote=obj(mask=number(63)))),
+        "Event": obj(proof=document(512), body=document(7168)),
+        "Whisper": choice(
+            obj(say=obj(id=seq, text=body)), obj(edit=obj(id=seq, text=body)),
+            obj(react=obj(id=seq, icon=reaction)), obj(remove=obj(id=seq)), {"const": "typing"}
+        ),
+        "Assignment": obj(room=room, stream=seq, epoch=seq, first_seq=seq,
+                          via=key, forward=array(key, 3), secret=choice(digest, null)),
+    }
+    ops = [
+        operation("enroll", token=digest),
+        operation("grant", owner=ref("Card"), proof=document(512), catalog=ref("Catalog")),
+        operation("refuse"), operation("hello", card=ref("Card")),
+        operation("welcome", card=ref("Card")),
+        operation("directory", catalog=ref("Catalog")),
+        operation("presence", state=ref("Presence")),
+        operation("find", target=key), operation("peers", cards=array(ref("Card"), 11)),
+        operation("have", room=room, generation=seq, fingerprints=array(number(u64), 456)),
+        operation("history", room=room, events=array(ref("Event"), 3), fresh=flag),
+        operation("typing", room=room), operation("direct", note=ref("Whisper")),
+        operation("ping", nonce=number(u64)), operation("pong", nonce=number(u64), clock=number(u64)),
+        operation("plan", assignment=ref("Assignment")),
+        operation("fallback", stream=seq, epoch=seq), operation("cut", stream=seq),
+    ]
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "dTalk Draft 1 control object",
+        "description": ("Structural checks only. Apply the specification's byte lengths, "
+                        "canonical encodings, cryptographic checks and authorization separately."),
+        "$defs": definitions,
+        "oneOf": ops,
+    }
+
+
+def render():
+    # Keep each independently generated production on its own line.
+    value = schema()
+    prod = value.pop("oneOf")
+    defs = value.pop("$defs")
+    return (
+        json.dumps(value, indent=2)[:-2] + ',\n  "$defs": {\n'
+        + ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in defs.items())
+        + '\n  },\n  "oneOf": [\n'
+        + ",\n".join("    " + json.dumps(op) for op in prod)
+        + "\n  ]\n}\n"
+    ).encode("utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    if args.write:
+        TARGET.write_bytes(render())
+    if TARGET.read_bytes().replace(b"\r\n", b"\n") != render():
+        raise SystemExit("Stale protocol schema")
+    print("OK: schema matches the draft definitions")

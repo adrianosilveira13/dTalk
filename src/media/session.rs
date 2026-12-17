@@ -1,0 +1,910 @@
+//! Media runs independently of the UI refresh rate. Minimizing or changing
+//! the text channel keeps the call running. Send the latest frame and
+//! metrics to the UI without queuing stale textures.
+mod adaptive;
+#[cfg(test)]
+mod adaptive_test;
+mod output;
+mod playback;
+use super::{
+    audio::{self, Input, Output, Recorder, Volume},
+    sources::Target,
+    video::{self, Capture, Codec, Encoder, Latest, Wake},
+};
+use crate::core::*;
+use crossbeam_channel::{Receiver, Sender, bounded, never, select, tick, unbounded};
+use playback::Player;
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+pub enum Action {
+    #[cfg(test)]
+    DemoCapacity(u32),
+    Send(Client),
+    ToggleMic,
+    ToggleSound,
+    StopOwnStream,
+    InputDevice(String),
+    OutputDevice(String),
+    SpeakerVolume(Id, f32),
+    Deafen(bool),
+    Go {
+        room: Id,
+        capture: Capture,
+        replace: Option<u64>,
+    },
+    Preview(bool),
+    Volume(Volume),
+    Quit,
+}
+
+#[derive(Default, Clone, Debug)]
+pub struct Stats {
+    pub fps: f32,
+    pub decoded: f32,
+    pub mbps: f32,
+    pub codec: Option<Codec>,
+    pub adaptive_kbps: Option<u32>,
+    pub received: u64,
+    pub frames: u64,
+    pub decoded_total: u64,
+}
+
+pub enum Update {
+    Server(Server),
+    Notice(String),
+    Stats(Stats),
+    Speaking(Id),
+    Closed,
+}
+
+pub struct Session {
+    actions: Sender<Action>,
+    pub updates: Receiver<Update>,
+    pub latest: Latest,
+    worker: Option<thread::JoinHandle<()>>,
+}
+impl Session {
+    pub fn peer(link: peer_rooms::Node, wake: Wake, vol: Volume) -> (Self, peer_rooms::Controller) {
+        let control = link.control.clone();
+        let (actions, rx) = unbounded();
+        let (tx, updates) = unbounded();
+        let latest = Latest::default();
+        let (audio_tx, audio_rx) = bounded(96);
+        let frames = latest.clone();
+        let worker = thread::Builder::new()
+            .name("fluxo-midia".into())
+            .spawn(move || {
+                let engine = Worker {
+                    link,
+                    rx,
+                    tx,
+                    wake,
+                    latest: frames,
+                    audio_tx,
+                    audio_rx,
+                    me: 0,
+                    voice: 0,
+                    deaf: false,
+                    mic: Microphone::muted(),
+                    game: None,
+                    vol,
+                    out: Default::default(),
+                    speaking: HashMap::new(),
+                    voice_gains: HashMap::new(),
+                    ffmpeg: video::ffmpeg(),
+                    capture: None,
+                    pending: None,
+                    live: None,
+                    encoder: None,
+                    preparing: None,
+                    decoder: None,
+                    watching: true,
+                    preview: true,
+                    frames: 0,
+                    bytes: 0,
+                    sample: Sample::default(),
+                    video_error: false,
+                    last_source: Instant::now(),
+                };
+                engine.run();
+            })
+            .expect("thread de mídia");
+        (
+            Self {
+                actions,
+                updates,
+                latest,
+                worker: Some(worker),
+            },
+            control,
+        )
+    }
+    pub fn act(&self, a: Action) {
+        let _ = self.actions.send(a);
+    }
+    pub fn control(&self) -> impl Fn(Action) + Send + 'static {
+        let tx = self.actions.clone();
+        move |a| {
+            let _ = tx.send(a);
+        }
+    }
+    pub fn send(&self, c: Client) {
+        self.act(Action::Send(c));
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.act(Action::Quit);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+struct Sample {
+    start: Instant,
+    count: u64,
+    bytes: u64,
+    decoded: u64,
+}
+impl Default for Sample {
+    fn default() -> Self {
+        Self {
+            start: Instant::now(),
+            count: 0,
+            bytes: 0,
+            decoded: 0,
+        }
+    }
+}
+// The media thread owns the input and resume intent. A delayed server
+// update must never turn on a muted microphone.
+struct Microphone<T> {
+    input: String,
+    live: Option<T>,
+    resume_after_deafen: bool,
+}
+impl<T> Microphone<T> {
+    fn muted() -> Self {
+        Self {
+            input: String::new(),
+            live: None,
+            resume_after_deafen: false,
+        }
+    }
+    fn select(&mut self, input: String, open: impl FnOnce(&str) -> T) {
+        if self.input != input {
+            self.input = input;
+            if self.live.take().is_some() {
+                self.live = Some(open(&self.input));
+            }
+        }
+    }
+    fn mute(&mut self) {
+        self.live = None;
+        self.resume_after_deafen = false;
+    }
+    fn suspend(&mut self) {
+        self.resume_after_deafen = self.live.take().is_some();
+    }
+    fn resume(&mut self, open: impl FnOnce(&str) -> T) {
+        if std::mem::take(&mut self.resume_after_deafen) {
+            self.live = Some(open(&self.input));
+        }
+    }
+}
+fn start_mic(id: &str, tx: &Sender<audio::Event>) -> Recorder {
+    Recorder::start(Input::Mic(id.to_owned()), 0, tx.clone())
+}
+impl Microphone<Recorder> {
+    fn enable(&mut self, tx: &Sender<audio::Event>) {
+        self.resume_after_deafen = false;
+        self.live = Some(start_mic(&self.input, tx));
+    }
+}
+
+struct Preparing {
+    ready: Receiver<anyhow::Result<Encoder>>,
+    cancelled: Arc<AtomicBool>,
+    stream: u64,
+    since: Instant,
+}
+impl Drop for Preparing {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+}
+
+struct Worker {
+    link: peer_rooms::Node,
+    rx: Receiver<Action>,
+    tx: Sender<Update>,
+    wake: Wake,
+    latest: Latest,
+    audio_tx: Sender<audio::Event>,
+    audio_rx: Receiver<audio::Event>,
+    me: Id,
+    voice: Id,
+    deaf: bool,
+    mic: Microphone<Recorder>,
+    game: Option<Recorder>,
+    vol: Volume,
+    out: output::Speakers,
+    speaking: HashMap<Id, Instant>,
+    voice_gains: HashMap<Id, f32>,
+    ffmpeg: Option<PathBuf>,
+    capture: Option<Capture>,
+    pending: Option<(u64, Capture)>,
+    live: Option<Broadcast>,
+    encoder: Option<Encoder>,
+    preparing: Option<Preparing>,
+    decoder: Option<Player>,
+    watching: bool,
+    preview: bool,
+    frames: u64,
+    bytes: u64,
+    sample: Sample,
+    video_error: bool,
+    last_source: Instant,
+}
+impl Worker {
+    fn emit(&self, u: Update) {
+        let _ = self.tx.send(u);
+        (self.wake)();
+    }
+    fn notice(&self, s: impl Into<String>) {
+        self.emit(Update::Notice(s.into()));
+    }
+    fn send(&self, cmd: Client) {
+        if self
+            .link
+            .tx
+            .send_timeout(cmd.into(), Duration::from_millis(250))
+            .is_err()
+        {
+            self.notice("A conexão não está respondendo.");
+        }
+    }
+    fn run(mut self) {
+        let check = tick(Duration::from_millis(250));
+        let ping = tick(Duration::from_secs(2));
+        let no_frames = never();
+        let no_start = never();
+        loop {
+            let opening = self
+                .preparing
+                .as_ref()
+                .map(|p| &p.ready)
+                .unwrap_or(&no_start);
+            let video = self
+                .encoder
+                .as_ref()
+                .map(|e| &e.frames)
+                .unwrap_or(&no_frames);
+            select! {
+                recv(self.rx)->action=>match action{
+                    Err(_)|Ok(Action::Quit)=>break,
+                    Ok(a)=>self.act(a),
+                },
+                recv(self.link.rx)->event=>match event{
+                    Ok(Packet::Control(s))=>self.control(s),
+                    Ok(Packet::Audio(a))=>self.hear(a),
+                    Ok(Packet::Video(v))=>self.view(v),
+                    Err(_)=>break,
+                },
+                recv(opening)->result=>self.encoder_ready(result),
+                recv(video)->event=>match event{
+                    Ok(v)=>self.publish(v),
+                    Err(_)=>self.encoder_failed(),
+                },
+                recv(self.audio_rx)->event=>if let Ok(e)=event{self.sound(e);},
+                recv(check)->_=>self.update(),
+                recv(ping)->_=>self.send(Client::Ping{time:now()}),
+            }
+        }
+        self.reset_media();
+        self.mic.mute();
+        self.out.stop();
+        self.emit(Update::Closed);
+    }
+
+    fn act(&mut self, action: Action) {
+        match action {
+            #[cfg(test)]
+            Action::DemoCapacity(admitted_kbps) => {
+                if let Some(live) = self.live.as_ref().filter(|b| b.demo) {
+                    self.apply_pressure(peer_rooms::VideoPressure {
+                        stream: live.stream,
+                        admitted_kbps,
+                    });
+                }
+            }
+            Action::ToggleMic => {
+                if self.voice == 0 {
+                    self.notice("Entre em um canal de voz para usar o microfone.");
+                    return;
+                }
+                if self.mic.live.is_some() {
+                    self.mic.mute();
+                } else {
+                    self.deaf = false;
+                    self.mic.enable(&self.audio_tx);
+                }
+                self.set_status();
+            }
+            Action::ToggleSound => self.act(Action::Deafen(!self.deaf)),
+            Action::StopOwnStream => {
+                // Cancel a pending replacement as well. A late confirmation
+                // can no longer start a new capture after a local stop.
+                if let Some((stream, _)) = self.pending.take() {
+                    self.send(Client::Stop { stream });
+                }
+                if let Some(s) = &self.live
+                    && s.user == self.me
+                {
+                    self.act(Action::Send(Client::Stop { stream: s.stream }));
+                }
+            }
+            Action::InputDevice(device) => {
+                let source = &self.audio_tx;
+                self.mic.select(device, |id| start_mic(id, source));
+            }
+            Action::OutputDevice(id) => self.out.select(id),
+            Action::SpeakerVolume(id, gain) => {
+                self.voice_gains.insert(id, gain.clamp(0., 1.));
+            }
+            Action::Send(Client::Stop { stream }) => {
+                self.pending = None;
+                if self
+                    .live
+                    .as_ref()
+                    .is_some_and(|b| b.user == self.me && b.stream == stream)
+                {
+                    self.reset_media();
+                }
+                self.send(Client::Stop { stream });
+            }
+            Action::Send(cmd) => self.send(cmd),
+            Action::Deafen(on) => {
+                if !self.deaf && on {
+                    self.out.stop();
+                    self.mic.suspend();
+                } else if !on && self.voice != 0 {
+                    let source = &self.audio_tx;
+                    self.mic.resume(|id| start_mic(id, source));
+                }
+                self.deaf = on;
+                self.set_status();
+            }
+            Action::Go {
+                room,
+                capture: c,
+                replace,
+            } => {
+                if self.voice == 0 || self.voice != room {
+                    self.notice("Entre no canal de voz primeiro.");
+                    return;
+                }
+                if self.ffmpeg.is_none() {
+                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Fluxo.");
+                    return;
+                }
+                if !c.source.available() {
+                    self.notice("A janela selecionada foi fechada.");
+                    return;
+                }
+                if self.pending.is_some()
+                    || self.live.as_ref().map(|l| l.stream) != replace
+                    || self.live.as_ref().is_some_and(|l| l.user != self.me)
+                {
+                    self.notice("A transmissão do canal mudou. Selecione a fonte novamente.");
+                    return;
+                }
+                let stream = random_id();
+                self.pending = Some((stream, c));
+                self.send(Client::Start {
+                    room,
+                    replace,
+                    stream,
+                    quality: c.quality,
+                    demo: c.source == Target::Demo,
+                    audio: c.audio && c.source != Target::Demo,
+                });
+            }
+            Action::Preview(on) => {
+                self.preview = on;
+                if !on && self.live.as_ref().is_some_and(|l| l.user == self.me) {
+                    self.drop_player();
+                }
+            }
+            Action::Volume(v) => {
+                self.vol = v;
+                self.out.volume(v);
+            }
+            Action::Quit => {}
+        }
+    }
+    fn set_status(&self) {
+        self.send(Client::Status {
+            room: self.voice,
+            mic: self.mic.live.is_some(),
+            deaf: self.deaf,
+        });
+    }
+    fn control(&mut self, s: Server) {
+        match &s {
+            Server::Welcome { id, .. } => {
+                self.me = *id;
+                if self.deaf {
+                    self.set_status();
+                }
+                self.send(Client::Ping { time: now() });
+            }
+            Server::State {
+                room,
+                rooms,
+                contacts,
+                ..
+            } => {
+                self.voice_gains
+                    .retain(|k, _| contacts.iter().any(|(id, _)| id == k));
+                let previous = playback::source(self.voice, self.live.as_ref());
+                if self.voice != *room {
+                    self.pending = None;
+                    self.voice = *room;
+                    self.mic.mute();
+                    self.out.stop();
+                    self.speaking.clear();
+                }
+                let channel = rooms.iter().find(|r| r.id == *room);
+                let live = channel.and_then(|r| r.live.clone());
+                let mine = channel.and_then(|r| r.members.iter().find(|p| p.id == self.me));
+                self.watching = mine.is_some_and(|m| m.watching);
+                if previous != playback::source(*room, live.as_ref()) {
+                    self.reset_media();
+                    self.live = live;
+                    if let Some(l) = self.live.clone()
+                        && l.user == self.me
+                    {
+                        if let Some((stream, cfg)) = self.pending.take()
+                            && stream == l.stream
+                        {
+                            self.capture = Some(cfg);
+                            if let video::Rate::Adaptive(target @ 1..) = cfg.rate {
+                                self.notice(format!("Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.",cfg.quality.height,cfg.quality.fps));
+                            } else {
+                                self.preview = !matches!(cfg.source, Target::Monitor { .. });
+                            }
+                            self.start_capture(cfg, l.stream);
+                        } else {
+                            self.send(Client::Stop { stream: l.stream });
+                        }
+                    }
+                } else {
+                    self.live = live;
+                }
+                if !self.watching && self.encoder.is_none() {
+                    self.drop_player();
+                }
+            }
+            Server::OffAir { stream, .. } => {
+                if self.pending.is_some_and(|(id, _)| id == *stream) {
+                    self.pending = None;
+                }
+                if self
+                    .live
+                    .as_ref()
+                    .is_some_and(|l| l.user == self.me && l.stream == *stream)
+                {
+                    self.reset_media();
+                }
+            }
+            _ => {}
+        }
+        self.emit(Update::Server(s));
+    }
+    fn start_capture(&mut self, cfg: Capture, stream: u64) {
+        let Some(path) = self.ffmpeg.clone() else {
+            self.fail("FFmpeg indisponível.".into());
+            return;
+        };
+        let (tx, ready) = bounded(1);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let stop = cancelled.clone();
+        if thread::Builder::new()
+            .name("fluxo-captura".into())
+            .spawn(move || {
+                if !stop.load(Ordering::Acquire) {
+                    let result = Encoder::prepare(&path, cfg, stream, &stop);
+                    let _ = tx.send(result);
+                }
+            })
+            .is_err()
+        {
+            self.fail("Não foi possível preparar a transmissão.".into());
+            return;
+        }
+        self.preparing = Some(Preparing {
+            ready,
+            cancelled,
+            stream,
+            since: Instant::now(),
+        });
+    }
+    fn encoder_ready(
+        &mut self,
+        answer: Result<anyhow::Result<Encoder>, crossbeam_channel::RecvError>,
+    ) {
+        let Some(opening) = self.preparing.take() else {
+            return;
+        };
+        let stream = opening.stream;
+        let Some(cfg) = self.capture else { return };
+        if !self
+            .live
+            .as_ref()
+            .is_some_and(|l| l.user == self.me && l.stream == stream)
+        {
+            return;
+        }
+        if !cfg.source.available() {
+            self.fail("A fonte foi fechada.".into());
+            return;
+        }
+        match answer.unwrap_or_else(|_| {
+            Err(anyhow::anyhow!(
+                "Inicialização da transmissão interrompida."
+            ))
+        }) {
+            Ok(enc) => {
+                self.encoder = Some(enc);
+                if cfg.audio && cfg.source != Target::Demo {
+                    self.game = Some(Recorder::start(
+                        Input::Game(cfg.source),
+                        stream,
+                        self.audio_tx.clone(),
+                    ));
+                }
+            }
+            Err(e) => {
+                self.fail(e.to_string());
+            }
+        }
+    }
+    fn fail(&mut self, reason: String) {
+        self.pending = None;
+        if let Some(live) = &self.live {
+            self.send(Client::Stop {
+                stream: live.stream,
+            });
+        }
+        self.reset_media();
+        self.notice(reason);
+    }
+    fn encoder_failed(&mut self) {
+        let Some((live, config)) = self.live.clone().zip(self.capture) else {
+            self.encoder = None;
+            return;
+        };
+        self.encoder = None;
+        if self.frames == 0 && config.codec != Codec::Cpu && config.source.available() {
+            self.notice("O codificador de vídeo não iniciou. Tentando pela CPU.");
+            let fallback = Capture {
+                codec: Codec::Cpu,
+                ..config
+            };
+            self.capture = Some(fallback);
+            self.game = None;
+            self.start_capture(fallback, live.stream);
+            return;
+        }
+        let message = if !config.source.available() {
+            "A janela compartilhada foi fechada."
+        } else if self.frames == 0 {
+            match config.source {
+                Target::Window { .. } => {
+                    "Sem imagem. Confira se a tela está ligada, restaure a janela e tente o modo sem bordas."
+                }
+                Target::Monitor { .. } => {
+                    "Sem imagem. Confira se a tela selecionada está ligada e em uso."
+                }
+                Target::Demo => {
+                    "Não foi possível iniciar o vídeo de teste. Confira o FFmpeg e tente 720p."
+                }
+            }
+        } else {
+            "A captura foi interrompida. Selecione a fonte novamente."
+        };
+        self.fail(message.into());
+    }
+    fn drop_player(&mut self) {
+        self.decoder = None;
+        *self.latest.lock() = None;
+    }
+    fn reset_media(&mut self) {
+        self.preparing = None;
+        self.game = None;
+        self.encoder = None;
+        self.capture = None;
+        self.live = None;
+        self.drop_player();
+        self.frames = 0;
+        self.bytes = 0;
+        self.sample = Sample::default();
+        self.video_error = false;
+        self.emit(Update::Stats(Stats::default()));
+    }
+    fn publish(&mut self, v: Video) {
+        if !self
+            .live
+            .as_ref()
+            .is_some_and(|l| l.user == self.me && v.stream == l.stream)
+        {
+            return;
+        }
+        self.frames += 1;
+        self.bytes += (v.frame.len() + v.init.len()) as u64;
+        if self.preview {
+            self.decode(v.clone(), true);
+        }
+        if self.link.tx.try_send(Packet::Video(v)).is_err() {
+            self.fail("Rede congestionada. Tente reduzir a resolução ou os FPS.".into());
+        }
+    }
+    fn view(&mut self, v: Video) {
+        if self.watching
+            && self
+                .live
+                .as_ref()
+                .is_some_and(|l| l.stream == v.stream && l.user != self.me)
+            && flv_valid(&v)
+        {
+            self.frames += 1;
+            self.bytes += (v.frame.len() + v.init.len()) as u64;
+            self.decode(v, false);
+        }
+    }
+    fn decode(&mut self, v: Video, preview: bool) {
+        if self.video_error {
+            return;
+        }
+        if self.decoder.is_none() {
+            if !v.key {
+                return;
+            }
+            let Some(path) = self.ffmpeg.as_ref() else {
+                self.notice("Para assistir, disponibilize o FFmpeg no computador.");
+                self.video_error = true;
+                return;
+            };
+            let Some(l) = &self.live else {
+                return;
+            };
+            match Player::start(
+                path.clone(),
+                l.quality,
+                preview,
+                self.latest.clone(),
+                if !preview {
+                    let observer = self.link.control.decoded_frames();
+                    // Each decoder owns one source-specific callback. Old
+                    // completions cannot shorten the next source's startup.
+                    let remote = observer.for_stream(self.voice, l.user, l.stream);
+                    let notify = self.wake.clone();
+                    Arc::new(move || {
+                        remote.completed();
+                        notify();
+                    })
+                } else {
+                    self.wake.clone()
+                },
+            ) {
+                Ok(decoder) => self.decoder = Some(decoder),
+                Err(_) => {
+                    self.notice("Não foi possível iniciar o decodificador de vídeo.");
+                    self.video_error = true;
+                    return;
+                }
+            }
+        }
+        if let Some(dec) = &mut self.decoder
+            && let Err(err) = dec.push(v)
+        {
+            self.video_error = true;
+            self.drop_player();
+            self.notice(err.to_string());
+        }
+    }
+    fn update(&mut self) {
+        if self.live.is_none() {
+            return;
+        }
+        if self.last_source.elapsed() >= Duration::from_millis(600) {
+            self.last_source = Instant::now();
+            if let Some(cfg) = self.capture
+                && !cfg.source.available()
+            {
+                self.fail("A fonte foi fechada.".into());
+                return;
+            }
+        }
+        if self
+            .preparing
+            .as_ref()
+            .is_some_and(|p| p.since.elapsed() > Duration::from_secs(10))
+        {
+            self.fail("O codificador demorou demais para abrir. Tente novamente.".into());
+            return;
+        }
+        if let Some(enc) = &self.encoder
+            && self.frames == 0
+            && enc.started.elapsed() > Duration::from_secs(7)
+        {
+            self.encoder_failed();
+            return;
+        }
+        if let Some(dec) = &mut self.decoder
+            && let Err(err) = dec.check()
+        {
+            self.video_error = true;
+            self.drop_player();
+            self.notice(err.to_string());
+        }
+        let dt = self.sample.start.elapsed().as_secs_f32();
+        if dt >= 0.90 {
+            let done = self.decoder.as_ref().map(Player::count).unwrap_or(0);
+            let stats = Stats {
+                fps: (self.frames - self.sample.count) as f32 / dt,
+                decoded: done.saturating_sub(self.sample.decoded) as f32 / dt,
+                mbps: ((self.bytes - self.sample.bytes) * 8) as f32 / (dt * 1e6),
+                codec: self.encoder.as_ref().map(|e| e.codec),
+                adaptive_kbps: self
+                    .capture
+                    .filter(|c| matches!(c.rate, video::Rate::Adaptive(_)))
+                    .map(|c| c.rate.kbps(c.quality)),
+                frames: self.frames,
+                received: self.bytes,
+                decoded_total: done,
+            };
+            self.sample = Sample {
+                start: Instant::now(),
+                count: self.frames,
+                bytes: self.bytes,
+                decoded: done,
+            };
+            self.emit(Update::Stats(stats));
+            self.adapt();
+        }
+    }
+    fn level(&mut self, id: Id, p: &Audio) {
+        if p.stream == 0
+            && audio::peak(p) > 0.023
+            && self
+                .speaking
+                .get(&id)
+                .is_none_or(|t| t.elapsed() > Duration::from_millis(140))
+        {
+            self.speaking.insert(id, Instant::now());
+            self.emit(Update::Speaking(id));
+        }
+    }
+    fn hear(&mut self, a: Audio) {
+        if self.deaf || self.voice == 0 {
+            return;
+        }
+        if a.stream != 0
+            && (!self.watching
+                || !self
+                    .live
+                    .as_ref()
+                    .is_some_and(|l| l.user == a.user && l.stream == a.stream && l.audio))
+        {
+            return;
+        }
+        let gain = if a.stream == 0 {
+            self.voice_gains.get(&a.user).copied().unwrap_or(1.)
+        } else {
+            1.
+        };
+        if gain == 0. {
+            return;
+        }
+        self.level(a.user, &a);
+        self.out.play(a, gain, self.vol, &self.audio_tx);
+    }
+    fn sound(&mut self, e: audio::Event) {
+        match e {
+            audio::Event::Data { generation, packet } => {
+                let source = if packet.stream == 0 {
+                    &self.mic.live
+                } else {
+                    &self.game
+                };
+                if source.as_ref().is_some_and(|s| s.generation == generation) {
+                    self.level(self.me, &packet);
+                    let _ = self.link.tx.try_send(Packet::Audio(packet));
+                }
+            }
+            audio::Event::Error {
+                generation, stream, ..
+            } if stream == 0
+                && self
+                    .mic
+                    .live
+                    .as_ref()
+                    .is_some_and(|r| r.generation == generation) =>
+            {
+                self.mic.mute();
+                self.set_status();
+                self.notice(
+                    "Microfone indisponível. Verifique a entrada e a permissão do Windows.",
+                );
+            }
+            audio::Event::Error {
+                generation, stream, ..
+            } if self
+                .game
+                .as_ref()
+                .is_some_and(|r| r.generation == generation) =>
+            {
+                self.game = None;
+                self.send(Client::NoAudio { stream });
+                self.notice("Som da fonte indisponível. A transmissão continua sem áudio do jogo.");
+            }
+            audio::Event::OutputReady { generation } if self.out.ready(generation) => {
+                self.notice("Saída de áudio reconectada.");
+            }
+            audio::Event::OutputError { generation } if self.out.failure(generation) => {
+                self.notice("Saída indisponível. Reconecte o dispositivo ou escolha outra saída.");
+            }
+            _ => {}
+        }
+    }
+}
+fn flv_valid(v: &Video) -> bool {
+    super::flv::valid(v)
+}
+
+#[cfg(test)]
+mod microphone_tests {
+    use super::Microphone;
+
+    #[test]
+    fn troca_apenas_quando_ativo_e_preserva_mudo() {
+        let mut m = Microphone::<String>::muted();
+        m.select("a".into(), |_| panic!("não deve capturar"));
+        assert!(m.live.is_none());
+        m.live = Some(m.input.clone());
+        m.select("b".into(), str::to_owned);
+        assert_eq!(m.live.as_deref(), Some("b"));
+        m.select("b".into(), |_| panic!("não deve reabrir"));
+        m.mute();
+        m.select("c".into(), |_| panic!("não deve religar"));
+        m.suspend();
+        m.resume(|_| panic!("não estava transmitindo"));
+        assert!(m.live.is_none());
+    }
+
+    #[test]
+    fn volta_do_ensurdecer_usa_selecao_nova_sem_reabrir_apos_sair() {
+        let mut m = Microphone::<String>::muted();
+        m.live = Some("dispositivo anterior".into());
+        m.suspend();
+        m.select("novo".into(), |_| panic!("som pausado"));
+        assert!(m.live.is_none());
+        m.resume(str::to_owned);
+        assert_eq!(m.live.as_deref(), Some("novo"));
+        m.suspend();
+        m.mute();
+        m.resume(|_| panic!("saiu do canal"));
+        assert!(m.live.is_none());
+    }
+}

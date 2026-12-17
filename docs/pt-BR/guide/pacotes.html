@@ -1,0 +1,72 @@
+<main class="wrap files" id="main">
+ <div class="eyebrow">Fluxo @VERSION@ · Windows x64</div>
+ <h1>Arquivos desta versão</h1>
+ <p>Os botões localizam os arquivos no Explorador do Windows deste PC. Para convidar alguém, envie o instalador e, em uma mensagem privada, o convite que você criou no Fluxo. O endereço deste guia só funciona localmente.</p>
+ <section aria-labelledby="jogar">
+  <h2 id="jogar">Para usar com os amigos</h2>
+  <article class="file" id="instalador">
+   <div><h3>Instalador para Windows</h3>
+    <p>Recomendado para o grupo. Inclui o aplicativo, o FFmpeg, o guia e os atalhos no menu Iniciar. A instalação vale para a conta atual.</p>
+    <code>Fluxo-Setup-@VERSION@-x64.exe</code>
+   </div>
+   <form method="post" action="/mostrar-instalador"><button class="primary">Mostrar instalador</button></form>
+  </article>
+  <article class="file" id="executavel">
+   <div><h3>Aplicativo neste PC</h3>
+    <p>Abra pelo menu Iniciar ou localize o executável da mesma pasta deste guia. Mantenha o FFmpeg junto para transmitir e assistir.</p>
+    <code>Fluxo.exe</code>
+   </div>
+   <form method="post" action="/mostrar-executavel"><button>Mostrar executável</button></form>
+  </article>
+  <article class="file" id="portatil">
+   <div><h3>Versão portátil</h3>
+    <p>Extraia a pasta completa antes de abrir. O perfil e os acessos P2P continuam vinculados ao usuário do Windows.</p>
+    <code>Fluxo-Windows-@VERSION@-x64.zip</code>
+   </div>
+   <form method="post" action="/mostrar-portatil"><button>Mostrar ZIP portátil</button></form>
+  </article>
+ </section>
+ <section aria-labelledby="dev">
+  <h2 id="dev">Para desenvolver e reproduzir os testes</h2>
+  <article class="file" id="codigo">
+   <div><h3>Repositório Git completo</h3>
+    <p>A pasta contém o histórico até a tag <code>v@VERSION@</code>. Para clonar em outro PC, copie o bundle e rode o comando abaixo na pasta que recebeu o arquivo.</p>
+    <code>git clone Fluxo-@VERSION@.bundle fluxo</code>
+   </div>
+   <div class="actions">
+    <form method="post" action="/mostrar-repositorio"><button>Abrir repositório</button></form>
+    <form method="post" action="/mostrar-bundle"><button>Mostrar bundle</button></form>
+   </div>
+  </article>
+  <article class="file" id="fonte">
+   <div><h3>Código-fonte da versão</h3>
+    <p>Código, recursos, testes, documentos e scripts de compilação em um ZIP sem o histórico do Git. Comece pelo <code>README.md</code>.</p>
+    <code>Fluxo-fonte-@VERSION@.zip</code>
+   </div>
+   <form method="post" action="/mostrar-fonte"><button>Mostrar código-fonte</button></form>
+  </article>
+  <article class="file" id="protocolo">
+   <div><h3>Protocolo dTalk · Draft 1</h3>
+    <p>Bibliotecas Rust, cliente de referência em Python, especificação em inglês, esquema e vetores de teste. <a href="/protocol">Ler a especificação</a></p>
+    <code>dTalk-Draft-1-v@VERSION@.zip</code>
+   </div>
+   <form method="post" action="/mostrar-protocolo"><button>Mostrar ZIP do protocolo</button></form>
+  </article>
+  <article class="file" id="relay">
+   <div><h3>Relay próprio opcional</h3>
+    <p>Programas para Windows e Linux x64, com instruções para hospedar a retransmissão do grupo. <a href="/p2p#relay">Como operar o relay</a></p>
+    <code>dTalk-Relay-Draft-1-v@VERSION@-x64.zip</code>
+   </div>
+   <form method="post" action="/mostrar-relay"><button>Mostrar ZIP do relay</button></form>
+  </article>
+  <article class="file" id="integridade">
+   <div><h3>Somas SHA-256</h3>
+    <p>Confirme a procedência antes de instalar. Esta versão não tem assinatura Authenticode. No PowerShell, compare o resultado com o valor recebido por um canal confiável.</p>
+    <code>Get-FileHash .\Fluxo-Setup-@VERSION@-x64.exe</code>
+   </div>
+   <form method="post" action="/mostrar-somas"><button>Mostrar somas</button></form>
+  </article>
+ </section>
+ <aside class="callout">Os pacotes de distribuição e o repositório ficam no PC que preparou a versão. Quem recebeu apenas o instalador ou o portátil pode consultar o guia e abrir o aplicativo. Os botões de pacotes só funcionam onde essas cópias estão disponíveis.</aside>
+ <div class="actions"><a href="/p2p">Como criar o servidor →</a><a href="/testes">Consultar a validação →</a></div>
+</main>

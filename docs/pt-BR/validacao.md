@@ -1,0 +1,370 @@
+# Validação do Fluxo 1.3.0
+
+A versão 1.3.0 reúne os servidores P2P em uma janela. Verificamos a navegação, a volta após fechar o Fluxo, a continuidade da voz e do vídeo, o uso opcional de relays e as métricas locais. Os exemplos de vídeo usaram material sintético. Os números abaixo descrevem este computador e não preveem o desempenho entre duas casas.
+
+## Barra lateral e dados locais
+
+O roteiro `test-navigation.ps1` verificou 46 etapas no Windows 11 x64, com perfis descartáveis, sem acionar o microfone real. O teste confere o identificador da janela em cada execução do Fluxo e usa eventos entregues apenas à interface de teste.
+
+- Criou dois servidores na mesma janela, enviou uma mensagem no primeiro e conferiu a separação dos rascunhos. Navegar preservou a chamada. A tentativa de mudar de canal em outro servidor pediu confirmação. O cancelamento manteve a voz anterior.
+- Reiniciou o aplicativo e encontrou as mesmas duas identidades, com o último servidor destacado. A tela inicial permaneceu sem conexões de servidor até o clique. A mensagem reapareceu no grupo correto.
+- Repetiu o acesso em 930 × 610, testou a desconexão e verificou que esquecer um servidor exige digitar o nome. O arquivo de teste do modo antigo permaneceu intacto.
+- Voltou ao Início durante uma admissão pendente, retomou a tela e cancelou sem criar um acesso. Usou um convite de teste válido e verificou que repetir o código abre a mesma identidade.
+- Habilitou a coleta em dois servidores, marcou falhas, apagou os registros pelo Início e confirmou que ambos continuaram conectados. As coletas pararam e os arquivos permaneceram ausentes depois de fechar o Fluxo.
+
+O teste dos executáveis de distribuição criou um servidor Isolado com a versão 1.2.0 e reabriu o mesmo identificador na 1.3.0. A primeira sessão ficou sem métricas. A segunda gravou um relatório autorizado e o atalho protegido para o último servidor.
+
+## Vídeo no Início e com a janela minimizada
+
+Em cada rodada, três clientes usaram perfis distintos no Windows. Um convidado transmitiu o padrão de teste em 1080p60. O segundo voltou ao Início antes da saída do proprietário e retornou ao canal pelo cartão de chamada. A coluna Início mostra os quadros decodificados enquanto a página de vídeo estava oculta. Depois, minimizamos as duas janelas restantes. A medição usa as leituras dos codificadores e decodificadores durante o intervalo confirmado pelo Windows.
+
+| Rota local | Início | Origem minimizada | Receptor minimizado | Primeira imagem |
+| --- | --- | --- | --- | --- |
+| Isolado por loopback | 184 quadros | 1.828 em 30,469 s | 1.817 em 30,283 s | 993 ms |
+| Híbrido, relay próprio local obrigatório | 186 quadros | 915 em 15,249 s | 931 em 15,519 s | 1.063 ms |
+
+As duas rodadas mantiveram aproximadamente 60 quadros decodificados por segundo. A primeira exportou 14 amostras em três sessões e a segunda, 10. Em ambos os casos o CSV tinha 55 colunas. A interface mediu a entrega ao decodificador. A taxa de atualização física do monitor pode ser diferente.
+
+Em outro teste, o Windows capturou apenas a janela de um padrão animado com marca de tempo. Em 1.320 amostras locais, o codificador AMD e a saída 1080p60 atingiram 59,98 FPS, com 34 ms de mediana e 36 ms no percentil 95 entre desenho e decodificação. Houve uma troca de coordenação sem descarte de quadros nas filas medidas.
+
+## Testes do protocolo e do cliente
+
+Na compilação 1.3.0, os 109 testes Rust do workspace passaram no Windows, incluindo os opcionais com dados sintéticos, armazenamento local e áudio de teste. No Linux, 69 testes passaram com todos os recursos habilitados e os testes opcionais ficaram fora dessa rodada. A suíte separada do operador verificou a recusa de uma credencial revogada no mesmo processo com uma conexão válida. O cliente recusou restaurar a identidade privada usando a lista pública.
+
+## Resultados históricos da versão 1.2.0
+
+Os ensaios a seguir foram registrados na versão anterior do cliente e nas revisões indicadas. A organização das janelas e os comandos da interface mudaram na 1.3.0. Estes dados servem para comparar o protocolo e os limites observados. As instruções de reprodução no fim da página usam o cliente atual.
+
+Os testes locais confirmaram que, depois que os pares se conectam, os convidados conseguem manter a conversa e o vídeo de um deles com o proprietário offline. Use os resultados para planejar testes entre casas. Todas as medições desta página são de uma única máquina, com participantes sintéticos.
+
+A compilação Windows desta etapa passou nos 117 testes Rust do workspace, incluindo os testes opcionais de rede, armazenamento e áudio. A suíte comum do Linux executou 79 testes e deixou os dez opcionais de fora. O painel passou nos nove testes de análise e na verificação das sete páginas no Edge. Os ensaios longos têm a revisão indicada para permitir a reprodução ao longo do desenvolvimento.
+
+## O que foi verificado
+
+| Cenário | Resultado observado |
+| --- | --- |
+| Fluxo no Windows 11 x64 | Três janelas nativas com perfis temporários de teste. O proprietário conferiu o contato dos outros dois e saiu. O receptor manteve o vídeo de um convidado em 1080p60. O relatório e o painel no Edge mediram 60,05 quadros/s nos 11,624 segundos de vídeo comparáveis depois da saída. [Ver a janela após a saída](/chamada.png) |
+| Executável de distribuição | Duas execuções reais do Fluxo no Windows criaram e reabriram o mesmo servidor em um perfil temporário. A primeira manteve a coleta desligada. A segunda gravou uma sessão após a autorização. O índice foi verificado com a DPAPI da conta do Windows. |
+| Modo Isolado em loopback | Oito clientes trocaram voz e vídeo. O proprietário perdeu a conexão e retornou usando a identidade salva. Os sete participantes permanentes ficaram no canal. |
+| Híbrido, transporte de internet | Os testes cobriram a saída do proprietário com três membros, voz por datagramas com quatro e a perda de um espectador que repassava vídeo com cinco. |
+| Comunitário, transporte de internet | Cinco membros. O voluntário que repassou vídeo sem assistir não recebeu quadros decifrados nem o som do jogo. Os dois espectadores receberam os 60 quadros e os 60 blocos de áudio do trecho de teste. |
+| Conexão sem caminho direto | Com as rotas diretas desativadas nos dois clientes Iroh, o teste passou pelo retransmissor público com controle, áudio e vídeo sintéticos. |
+| Opção Só relay | No Windows e no Linux, apenas um dos três participantes exigiu relay. Os dois enlaces desse participante usaram o retransmissor em ambos os sentidos. O par remanescente trocou voz sintética pelo relay depois da saída do proprietário. O teste separado dos transportes verificou que não havia sockets diretos nem candidatos IP no cliente restrito. |
+| Biblioteca usada em outro projeto | Um projeto Rust independente compilou o exemplo `quickstart` com `anyhow` e `peer-rooms` como dependências diretas. As bibliotecas vieram do ZIP do protocolo. No Windows e no Linux, três dispositivos se conectaram e os dois convidados trocaram uma mensagem assinada depois da saída do proprietário. |
+| Cliente independente | Em 40 repetições, o cliente Python obteve uma permissão restrita, enviou texto assinado e recuperou a resposta do servidor Rust após reconectar. Em outras 40 execuções, trocou Opus e um quadro chave H.264 de 720p em ambos os sentidos, verificou assinaturas, chaves e a troca de transmissor. O exemplo Python inspeciona o cabeçalho Opus e verifica a igualdade dos bytes FLV. |
+| Reconexão entre implementações | 50 de 50 execuções no Linux e 20 de 20 no Windows, com três dispositivos em loopback. Python verificou o contato do segundo convidado Rust, confirmou o encerramento da conexão do proprietário, trocou mensagens e reconectou ao convidado sem o proprietário. O histórico retornou com a assinatura original. |
+| Privacidade e falhas locais | Os testes exercitam isolamento por servidor e canal, rejeição de adulterações, bloqueio de dispositivo, gravação interrompida, identidade em uso, convite de uso único e recuperação de contato. |
+
+A captura mostra uma cena gerada pelo Fluxo e apelidos fictícios. O teste das três janelas verificou a participação no canal de voz com os microfones desligados. A entrega de áudio foi medida separadamente com blocos sintéticos na biblioteca.
+
+## Atualização do aplicativo
+
+O teste no Windows usou instaladores com diretório, chaves de registro e atalhos separados. O executável de origem era idêntico ao distribuído na versão 1.1.1. Em duas rodadas, uma delas com uma cópia avulsa presente, o teste bloqueou o arquivo do aplicativo e confirmou que a tentativa de atualização preservou a versão e o SHA-256. Depois de liberado o arquivo, o instalador atualizou para 1.2.0. O teste conferiu os atalhos, o registro, os componentes do ZIP portátil, o reparo e a remoção. O arquivo de usuário criado no teste e a cópia avulsa foram preservados.
+
+## Vídeo no Windows
+
+Nos testes de 24 segundos, três participantes abriram um canal. Um convidado transmitiu um vídeo sintético. O proprietário saiu no segundo 13. A ferramenta comparou cada quadro recebido com a sequência da origem antes de medir o tempo até concluir a decodificação.
+
+| Transporte e codificador | FPS antes e depois | Mediana em ms antes e depois | P95 em ms antes e depois |
+| --- | --- | --- | --- |
+| Isolado, AMD 1080p60 | 59,97 → 59,97 | 8,91 → 8,95 | 9,51 → 9,99 |
+| Híbrido, QUIC direto, AMD 1080p60 | 59,96 → 60,03 | 9,08 → 9,13 | 9,79 → 10,18 |
+| Isolado, AMD 1440p60 | 59,98 → 60,02 | 16,25 → 16,28 | 18,95 → 18,71 |
+| Isolado, CPU 720p30 | 29,99 → 30,00 | 3,14 → 3,25 | 3,44 → 3,81 |
+
+A contagem começa **quando o quadro já está codificado**. Ela exclui a captura, a codificação, a apresentação física no monitor e o atraso de uma rede residencial remota. Cada lado da comparação reuniu 660 quadros a 60 FPS ou 330 a 30 FPS, após dois segundos iniciais. A aplicação reportou uma troca de coordenação e nenhum descarte de vídeo ou fila nessas quatro execuções.
+
+No teste cruzado, o proprietário e a origem rodaram no WSL e o espectador no Fluxo para Windows. Nos cinco primeiros testes de partida a frio, a fila do vídeo estourou enquanto o FFmpeg abria e o receptor reiniciou o decodificador repetidamente. Com a inicialização em segundo plano e a fila de início limitada, seis repetições consecutivas no modo Híbrido chegaram à imagem e seguiram após a saída do proprietário. As leituras instantâneas do receptor ficaram entre 59,86 e 60,95 FPS após a saída.
+
+As tentativas de Windows Graphics Capture na janela sintética durante a validação do P2P não produziram quadros com a tela desligada. A entrega com o vídeo de teste foi medida mesmo nessa situação. Para avaliar a captura completa, repita o teste de janela com uma tela ativa e valide seu jogo.
+
+### Interrupção do último enlace
+
+Em 20 de 20 execuções no Windows e 20 de 20 no Linux, dois convidados mantiveram o canal aberto após a saída do proprietário. Depois de uma troca de áudio, o teste interrompeu o único enlace e recusou as novas conexões durante pelo menos 1,2 segundo. Os dois clientes continuaram funcionando, cada um com cinco mensagens novas e uma tentativa de iniciar uma transmissão.
+
+Ao restabelecer o caminho, os convidados se reconectaram sem convite. Ambos chegaram às mesmas dez mensagens na mesma ordem, mantiveram a transmissão do participante de menor identificador e trocaram blocos de áudio Opus novamente. O transmissor que perdeu a disputa recebeu uma ordem local para parar. Durante a interrupção não houve entrega de áudio entre os dois.
+
+Na rodada de pré-distribuição, repetimos em conjunto os seis testes de partição da rede e mudança de chave 40 vezes em cada sistema. As 480 execuções passaram. Para rodar o conjunto uma vez, use `cargo test --locked -p peer-rooms --features custom-relays --lib engine::partition:: engine::stream:: -- --test-threads=2`.
+
+O teste usa dois clientes em execução e conexões TCP com Noise em loopback. A interrupção foi simulada na entrada da camada de sessão. Para repetir, execute `cargo test --locked -p peer-rooms --lib two_guests_recover`.
+
+### Espera pela primeira imagem
+
+Em um teste curto das três janelas com a medição de decodificação ativa, o espectador levou 1.003 ms para concluir a primeira imagem. Nas amostras após a saída do proprietário, o maior intervalo entre imagens foi de 47 ms. A média entre leituras depois da saída foi de 60,11 FPS em 11,596 segundos. O teste comparou os tempos nos arquivos JSON e CSV de 52 colunas com a tabela do painel no Edge. Esses números descrevem uma execução local com 1080p60.
+
+### Transmissão com as janelas minimizadas
+
+No Windows, a revisão `1bf083f` executou três janelas do Fluxo com perfis descartáveis. Depois que o proprietário saiu, o teste manteve as outras duas minimizadas por 30 minutos e confirmou a restauração de ambas. O vídeo de teste usou 1080p60 com codificação AMD. Cada contagem considera apenas o intervalo entre leituras confirmadas na própria janela minimizada.
+
+| Processo | Tempo observado em segundo plano | Quadros | Média |
+| --- | --- | --- | --- |
+| Transmissor | 1.799,377 s | 107.963 codificados | 60,00 FPS |
+| Espectador | 1.798,596 s | 107.916 decodificados | 60,00 FPS |
+
+As janelas tiveram durações de observação diferentes. Durante a sessão completa do espectador, a aplicação recebeu e decodificou 109.166 quadros. Os relatórios não apontaram descarte de vídeo ou de fila. O Edge abriu as 347 amostras dos três processos e confirmou a média de 60,00 FPS do receptor após a saída. Não há apresentação na tela com a janela minimizada. A medição termina na decodificação.
+
+Em outra rodada de 12 minutos com a exportação de 55 campos, o transmissor codificou 43.147 quadros em 719,109 s. O espectador decodificou 43.155 em 719,235 s. A primeira imagem levou 980 ms e o maior intervalo entre imagens nas amostras após a saída do proprietário foi de 48 ms. O painel no Edge leu as mesmas 142 amostras de três sessões em JSON e CSV.
+
+### Três janelas usando somente o relay privado
+
+O roteiro `test-p2p.ps1` importou uma rede de teste pela interface do Fluxo e abriu três janelas Híbridas no Windows com **Só relay**. Depois da saída do proprietário, as duas janelas restantes ficaram minimizadas por 30 minutos e voltaram à tela. O transmissor codificou 107.942 quadros em 1.799,010 s e o receptor decodificou 107.976 em 1.799,594 s. A média foi de 60,00 FPS nos dois intervalos independentes.
+
+Na sessão completa do receptor, chegaram e foram decodificados 109.165 quadros, sem lacunas nem descartes de fila registrados. A primeira imagem levou 993 ms. A média sozinha esconde uma pausa. O maior intervalo de decodificação depois da saída foi de **459 ms**, enquanto o segundo maior máximo por amostra foi de 65 ms. Esses dados não identificam a causa da pausa.
+
+A primeira leitura do arquivo de teste coincidiu com uma gravação do aplicativo. Corrigimos o leitor e retomamos a verificação com as mesmas janelas e a mesma chamada. Com os três relatórios completos, o teste confirmou 348 amostras, 55 campos no CSV e nenhuma rota direta. A verificação de privacidade procurou o endereço local, o código e o identificador da rede nos arquivos. O painel do Edge importou as três sessões e confirmou a taxa de recepção.
+
+O roteiro corrigido repetiu o ensaio com **20 minutos** em segundo plano. A origem codificou 71.936 quadros em 1.198,925 s. O espectador decodificou 71.927 em 1.198,766 s. Ambos mediram 60,00 FPS. No total da sessão, o espectador recebeu e decodificou 73.156 quadros. A primeira imagem levou 1.388 ms. O maior intervalo entre imagens nas amostras após a saída do proprietário foi de 76 ms. O Edge conferiu o relatório com 234 amostras de três sessões. Os contadores não indicaram reconexão ou descarte de vídeo na janela do receptor.
+
+Com o ajuste de espera pelos planos de vídeo, a repetição de 15 minutos nas três janelas entregou uma primeira imagem em 1.003 ms. O receptor recebeu e decodificou 55.165 quadros na sessão inteira. O maior intervalo entre imagens observado nas amostras após a saída do proprietário foi de 53 ms. Nas leituras com as janelas minimizadas, a origem codificou 53.961 quadros em 899,350 s e o espectador decodificou 53.925 em 898,732 s. A média foi de 60,00 FPS nos dois lados. O painel confirmou 178 amostras de três sessões. Essas diferenças entre rodadas não isolam o efeito da mudança de código.
+
+## Análise de muitas partidas
+
+O Edge importou um arquivo JSON de 248.684.681 bytes com **259.200 amostras simuladas**. Cada uma das 30 sessões tinha 8.640 leituras e representava 24 horas. A leitura até a exibição dos 30 registros levou 1.045 ms em uma das execuções neste PC. O teste confirmou a última leitura em 24:00:00 e filtrou dez sessões no Comunitário.
+
+Ao tentar adicionar outras cinco sessões, o conjunto chegaria a 302.400 amostras. O painel avisou sobre o limite de 300 mil, preservou os dados e manteve a sessão selecionada. O navegador não fez nenhuma requisição durante a análise, entre o fim do carregamento do guia e a limpeza do painel.
+
+Para repetir no Windows, abra o **Guia do Fluxo** instalado. Em uma cópia do repositório com Node.js, `playwright-core` e Microsoft Edge disponíveis, rode `node scripts/test-volume.mjs --instalado`. Reserve 300 MiB temporários. O teste gera apenas dados fictícios e remove os lotes ao terminar.
+
+## CGNAT e mudança de rota
+
+O [laboratório de rede](/protocol#network-lab) executa três clientes reais da biblioteca, um relay Iroh local e redes Linux isoladas. Ele simula três casas com a mesma faixa de endereços, cada uma atrás de dois roteadores com NAT. As regras valem apenas dentro do laboratório. O teste encerra o processo do proprietário à força e verifica se os outros dois mantêm a voz, escolhem o mesmo coordenador e entregam uma nova mensagem assinada.
+
+Repetimos cinco cenários em três rodadas. Com alocação comum de portas houve conexão direta. Com bloqueio de UDP entre casas, a mídia passou pelo relay. A alocação aleatória de uma porta pública por fluxo também levou ao relay, embora as sondagens diretas pudessem atravessar a rede. Esse último resultado pode variar. Os outros dois cenários simulam perda e recuperação de rota.
+
+### Relay próprio com controle de acesso
+
+Os executáveis para Windows e Linux x86-64 extraídos do ZIP passaram pelo teste de admissão e continuidade da chamada sem o proprietário. No Windows, testamos também `init`, `check` e `rotate` em uma pasta temporária. A rotação mudou o código de acesso e preservou os dados de identidade do operador.
+
+O executável estático para Linux x86-64 extraído do ZIP passou pelos cinco cenários de rota com uma credencial temporária para cada rede. Nas amostras de dez segundos, o caminho direto entregou 601 quadros e 1.000 blocos de voz. Com o UDP entre casas bloqueado desde o início, o relay entregou 600 quadros e 1.000 blocos. A contagem de bytes de UDP direto entre as casas permaneceu em zero nessa amostra. A chamada permaneceu ativa nos dois convidados depois da saída do proprietário.
+
+Com o bloqueio aplicado no meio da partida e cerca de 32 ms de ida e volta, o maior intervalo de voz observado no receptor foi de 969 ms. O relatório marcou 970 ms. O de vídeo foi de 1.199 ms. Houve uma lacuna de vídeo. A volta à rota direta foi observada 20,52 segundos depois da liberação, sem nova conexão.
+
+No Windows, em um ensaio separado de 36 segundos na revisão `2cf0ce0`, seis clientes Híbridos exigiram o relay privado local. As 15 conexões iniciais usaram o retransmissor. Houve uma saída e um retorno do proprietário. Quatro espectadores permanentes receberam 2.160 de 2.160 quadros cada. Os quatro ouvintes permanentes receberam 3.600 blocos de voz originais cada. Os 60 primeiros quadros decodificados do receptor amostrado coincidiram com a origem.
+
+Em outra sessão com seis clientes Windows na revisão `394cfe4`, permitimos caminhos diretos com o relay privado como apoio. Durante **65 minutos**, o proprietário saiu à força três vezes e voltou com a identidade salva. O teste registrou pelo menos uma rota pelo relay em 26 consultas. O repasse voluntário voltou à origem uma vez, perto da cota de 2 GiB.
+
+Nessa sessão, os quatro espectadores permanentes receberam os 234.000 quadros cada e os quatro ouvintes permanentes receberam os 390.000 blocos de voz originais cada. A origem registrou três descartes de vídeo. Os receptores permanentes não registraram lacunas ou reconstruções. A amostra de 60 quadros decodificados de um espectador coincidiu com a referência.
+
+Para repetir, consulte o [guia do operador](/p2p#relay) e as instruções do [laboratório em inglês](/protocol#network-lab). Use um relay privado de teste para gerar tráfego de vídeo pelo retransmissor.
+
+### Perda do relay
+
+Depois de estabelecer os caminhos diretos, o teste encerrou primeiro o retransmissor e em seguida o proprietário. Na amostra de 90 segundos entre os dois convidados, chegaram 9.000 blocos de voz e 5.401 quadros. Os intervalos máximos observados foram de 21 ms na voz e 28 ms no vídeo antes da decodificação H.264. Isso mede conexões já abertas. Ainda houve tentativas de contato com o endereço do relay. Não foi testada uma primeira entrada sem relay disponível.
+
+### Perda de UDP durante uma chamada
+
+Com os tempos de espera iniciais, o bloqueio de UDP interrompeu a voz por 5.809 ms e o vídeo por 6.456 ms em uma rodada. Sem o vídeo, a voz chegou a ficar 11.689 ms sem entrega. Depois do ajuste dos tempos do caminho direto na revisão `c863793`, os clientes migraram para o relay e voltaram ao caminho direto sem abrir outra conexão nem trocar de coordenador.
+
+| Ida e volta simulada | Maior intervalo de voz no receptor | Intervalo registrado no relatório | Maior intervalo de vídeo |
+| --- | ---: | ---: | ---: |
+| 32 ms | 965 ms | 964 ms | 1.179 ms |
+| 120 ms | 1.020 ms | 1.020 ms | 2.003 ms |
+| 260 ms | 1.081 ms | 1.080 ms | Somente voz |
+
+A troca ainda pode ser percebida. Os números medem o intervalo entre saídas consecutivas. O vídeo é contado antes da decodificação. Depois que o UDP foi liberado, o retorno ao caminho direto levou de 21 a 23 segundos, com entrega pelo relay durante a espera. Com 32 ms de ida e volta, as amostras estáveis de dez segundos tiveram 600 quadros antes do bloqueio, 600 no relay e 601 depois do retorno. Os limites das amostras podem incluir um quadro adicional.
+
+## Upload limitado a 2 Mbps
+
+O laboratório conectou os dois convidados diretamente, depois da saída do proprietário. O transmissor já enviava voz sintética e vídeo de teste 1080p60 a cerca de 12 Mbps quando aplicamos um limite de 2 Mbps à saída inteira. Em cada rodada esperamos pelo menos 15 segundos depois da mudança e medimos os 20 segundos seguintes. O teste registrou uma recomendação de 1.300 kbps entre 2,6 e 3,61 segundos depois do limite.
+
+| Configuração | Quadros recebidos em cada uma das três rodadas | Blocos de voz reconstruídos por rodada | Ida e volta ao fim de cada amostra |
+| --- | --- | --- | --- |
+| Manter 1080p60 | 164 de 1.200 | 6, 8 e 7 | 335, 341 e 337 ms |
+| Reagir e trocar para 720p30 | 600 de 600 | 0, 0 e 0 | 32, 32 e 32 ms |
+
+O transmissor do laboratório tem duas versões pré-codificadas da cena. Quando o motor sugeriu reduzir a taxa, ele trocou para a versão de 750 kbps, abaixo da meta sugerida. Não houve reconexão. A contagem termina na entrega dos quadros. Para comparar os perfis, repita os [dois ensaios de upload](/protocol#network-lab-constrained-upload).
+
+Em um teste separado no Windows, o codificador do Fluxo e o decodificador de um convidado estavam em uma chamada Isolada. Uma estimativa simulada de 1.800 kbps fez a transmissão real do vídeo de teste passar de 1080p30 a 6.000 kbps para 720p30 a 1.300 kbps. O receptor decodificou imagens nos dois formatos e permaneceu no canal. O teste também encerrou a transmissão durante outro ajuste. Para repetir com o FFmpeg disponível, execute `cargo test --locked -p fluxo --lib the_viewer_decodes_the_reduced_stream -- --ignored` no Windows.
+
+## Histórico durante a chamada
+
+Em um teste de armazenamento, a gravação ficou bloqueada enquanto dois dispositivos no modo Isolado enviavam voz e texto. O destinatário recebeu os 50 blocos de voz de 10 ms e a nova mensagem antes de a gravação prosseguir. A revogação de um convite esperou pela gravação pendente. Após reabrir o servidor, o histórico incluía a mensagem e a revogação continuava válida. Outro teste simulou falha no disco e verificou a última gravação durante o encerramento.
+
+Para reproduzir, use `cargo test --locked -p peer-rooms --test checkpoints`. O teste `cargo test --locked -p peer-rooms --lib full_history_snapshot -- --ignored --nocapture` cria 4.800 mensagens fictícias em 24 canais e verifica o conteúdo restaurado.
+
+## Voz e vídeo sob carga
+
+Em um teste de envio com a fila parada, dois quadros no limite de tamanho e um terceiro de metade desse tamanho consumiam todo o espaço da conexão. O bloco de voz seguinte não conseguia entrar. O Fluxo agora reserva espaço para cada tipo de tráfego dentro do mesmo limite de memória. Repetindo o teste, os dois primeiros quadros entraram, o terceiro foi recusado e a voz e o controle passaram à frente dos quadros na fila da LAN.
+
+Na recepção, uma rajada de 11 quadros de tamanho máximo antes esgotava a memória da fila e encerrava o enlace. Agora o cliente descarta o excesso de mídia e conta os descartes em `queue_dropped`. Com esses 11 quadros e, separadamente, com 800 pacotes pequenos, a fila ainda recebeu voz, controle e um novo quadro após o esvaziamento. Os testes `cargo test --locked -p peer-rooms --lib transport::links` passaram no Windows e no Linux. O teste mede filas locais. O tempo de resposta de um link saturado entre duas casas depende da rede.
+
+## Voz com entrega fora de ordem
+
+Um teste determinístico atrasou um bloco a cada 20 entre 1.000 blocos de 10 ms, alternando atrasos de 16 e 28 ms. Assim o bloco seguinte chegou 6 ou 18 ms antes dele. O receptor recuperou a ordem dos 50 blocos atrasados. A saída do decodificador coincidiu byte a byte com a referência em ordem, tanto em voz mono quanto em áudio estéreo. A comparação usa o mesmo sinal codificado nos dois caminhos.
+
+Em uma sequência de oito blocos com perdas de um e quatro, o receptor decodificou os três blocos recebidos e pediu ao Opus três de substituição. A reconstrução é limitada a dois blocos por lacuna. O Fluxo entrega blocos em ordem imediatamente. No QUIC, quando faltam um ou dois blocos, o receptor espera até 12 ms. Se o receptor já recuperou um bloco fora de ordem nos últimos dois segundos, esse limite passa a 22 ms para aquela faixa de áudio.
+
+### Perda e variação do atraso
+
+O laboratório acrescentou 18 ms de atraso com variação de 14 ms e 1% de perda aleatória na saída do transmissor, depois da saída do proprietário. Usamos três rodadas de um minuto para cada combinação abaixo. A coleta começou ao menos 15 segundos depois de introduzir o problema. Os números são medianas de cada coluna. Os intervalos de voz são os maiores de cada sessão, incluindo a preparação. Um bloco tem 10 ms de áudio.
+
+| Configuração | Blocos originais | Reconstruídos pelo Opus | Atrasados ou repetidos | Maior intervalo de voz | Vídeo recebido |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Só voz, espera anterior | 5.817 | 181 | 131 | 53 ms | — |
+| Só voz, espera ajustável | 5.936 | 62 | 2 | 53 ms | — |
+| Só voz, espera ajustável e ajuste do QUIC | 5.933 | 65 | 4 | 58 ms | — |
+| 1080p60 fixo, configuração anterior | 5.622 | 318 | 313 | 58 ms | 712 quadros |
+| 1080p60 fixo, espera ajustável | 5.750 | 179 | 192 | 59 ms | 709 quadros |
+| 1080p60 fixo, ambos os ajustes | 5.768 | 173 | 159 | 57 ms | 1.074 quadros |
+| Após redução para 720p30, ambos os ajustes | 5.926 | 65 | 15 | 58 ms | 1.801 quadros |
+
+A espera variável entrou na revisão `4fe4283`. A revisão `8659806` também aumentou a tolerância do QUIC à chegada fora de ordem. O contador de blocos atrasados ou repetidos vem de leituras periódicas. Os blocos entregues e as substituições foram contados diretamente no receptor. Depois de parar a origem e esvaziar as filas, o total de áudio entregue coincidiu com a soma de originais e substituições no relatório. O teste mede a saída da biblioteca. Não avalia a inteligibilidade em fones reais.
+
+O vídeo reduzido usa uma segunda gravação sintética de 750 kbps quando o cliente recebe a primeira recomendação. As amostras de 60 segundos incluíram até um quadro da borda do intervalo após o ajuste do QUIC. A troca em si teve uma pausa. A mediana do maior intervalo de vídeo na sessão completa foi de 2.759 ms. O aplicativo com codificação ao vivo pode fazer mais de uma troca para reduzir a qualidade.
+
+Os resultados mudam conforme o tipo de problema. Em duas rodadas com a mesma probabilidade de perda e sem variação artificial do atraso, o vídeo fixo entregou 1.463 e 1.422 quadros antes do ajuste do QUIC e 1.345 e 1.261 depois. A versão reduzida com os dois ajustes entregou 1.800 e 1.799. Num teste separado, com 18 Mbps, 240 ms de ida e volta e sem perda artificial, reduzir a janela de envio de 1 MiB para 512 KiB derrubou a entrega de 1.200 para 894 quadros em 20 segundos. Mantivemos a janela de 1 MiB.
+
+Para repetir, consulte [Loss and jitter](/protocol#network-lab-loss-and-jitter). Rode `--mode impaired` para combinar atraso variável e perda, e `--mode loss` para isolar a perda.
+
+## Ensaio de voz e vídeo contínuos
+
+A origem lê 180 quadros H.264 em FLV e os repete a 60 quadros/s. Outro convidado produz um tom em blocos de 10 ms. De sete participantes permanentes, seis recebem cada fluxo. O oitavo é o proprietário, que sai e volta. O programa verifica a contagem mais baixa entre os seis receptores de cada fluxo.
+
+Em um primeiro ensaio curto de 24 segundos, um receptor recebeu 1.328 de 1.440 quadros. Uma chave nova podia chegar antes de um quadro necessário para o decodificador retomar o vídeo. Depois de ajustar a transição entre chaves, o ensaio repetido entregou 1.440 quadros e 2.400 blocos de áudio a cada receptor correspondente. O FFmpeg decodificou os 60 primeiros quadros recebidos com os mesmos resultados da origem.
+
+No teste Isolado de 90 segundos com 12 participantes, o proprietário saiu e voltou. Cada um dos dez receptores permanentes de vídeo recebeu 5.400 de 5.400 quadros. Cada um dos dez ouvintes permanentes recebeu 9.000 de 9.000 blocos na saída de áudio. Nos primeiros ensaios a contagem de saída de áudio incluía eventuais blocos reconstruídos. A versão atual do ensaio informa os blocos reconstruídos separadamente.
+
+Em um ensaio Isolado de **quatro horas** na revisão `463cf7c`, oito clientes Windows na mesma máquina usaram a fonte sintética de 1080p60. O proprietário saiu à força oito vezes e retomou a identidade salva após cada saída. Cada um dos seis espectadores permanentes recebeu os 864.000 quadros. Cada um dos seis ouvintes permanentes recebeu 1.440.000 blocos na saída de voz. Essa revisão contava também eventuais reconstruções do Opus. A origem registrou zero descartes de vídeo. Os 60 primeiros quadros decodificados de um receptor coincidiram com os da origem. Os oito clientes estavam online ao término do ensaio.
+
+Esses números medem a entrega à aplicação. A comparação de quadros decodificados é uma amostra separada. Um teste de transporte não mede a fluidez percebida de uma partida inteira.
+
+## Repasse entre participantes
+
+Três execuções de 60 segundos utilizaram a mesma fonte H.264 sintética em 1080p60, uma saída e um retorno do proprietário e seis participantes com 15 rotas QUIC diretas antes do início da carga. Os bytes são de vídeo protegido enfileirado pela aplicação. Não incluem cabeçalhos do QUIC nem retransmissões de rede.
+
+| Cenário | Bytes da origem | Bytes do voluntário | Espectadores permanentes | Mínimo de quadros por espectador |
+| --- | ---: | ---: | ---: | ---: |
+| Híbrido sem ajuda | 447.352.154 | 0 | 4 | 3.600 de 3.600 |
+| Híbrido com espectador voluntário | 172.478.090 | 274.663.920 | 4 | 3.600 de 3.600 |
+| Comunitário com voluntário sem assistir | 173.312.530 | 274.663.920 | 3 | 3.600 de 3.600 |
+
+No Híbrido, a origem enviou **61,4% menos bytes** com ajuda. Esse tráfego passou para o voluntário. A economia observada na origem depende do público e da topologia. O Comunitário teve um espectador a menos, pois o voluntário não assistiu. O teste verificou que o aplicativo dele recebeu zero quadros decifrados. Nas três execuções, cada ouvinte permanente recebeu 6.000 blocos na saída de voz. A decodificação de 60 quadros de um receptor por execução coincidiu com a da origem.
+
+Em um teste separado de cota, um espectador recebia 53 dos 60 pacotes de vídeo durante a troca. A origem agora reage antes da cota se esgotar. Com a reserva de transição, os quatro espectadores receberam os 60 pacotes de vídeo e os 60 blocos de áudio estéreo em cada um dos 12 trechos de três repetições. Esse ensaio usa pacotes de teste para conferir o roteamento, sem decodificar a imagem.
+
+### Entradas e saídas frequentes da audiência
+
+Em quatro rodadas de 36 segundos com seis clientes Windows, o proprietário alternou entre assistir e parar de assistir a cada 723 ms enquanto estava conectado. O programa também interrompeu o cliente do proprietário e o reabriu uma vez. Na primeira rodada Híbrida, o voluntário recebeu os 2.160 quadros, e os espectadores que dependiam dele receberam 1.819 cada. As mensagens de troca de chave ultrapassavam o vídeo e algumas pessoas mudavam de caminho a cada entrada.
+
+Depois de preservar os caminhos autorizados e tratar os quadros em trânsito, a revisão `2a52189` passou por duas rodadas no Híbrido e duas no Comunitário de 62 segundos cada. Houve 60 mudanças de audiência e 62 planos por rodada. Cada espectador permanente recebeu 3.720 de 3.720 quadros. Cada ouvinte permanente recebeu 6.200 blocos de voz originais. Nenhum voluntário sem assistir recebeu imagem em claro. Para repetir, use `--members=6 --hybrid --cycle-viewer origem.flv 62` e depois troque `--hybrid` por `--community`.
+
+Em duas sessões de 604 segundos, o Híbrido fez 807 mudanças de audiência e 811 planos. O Comunitário fez 808 mudanças e 812 planos com o relay próprio disponível. Cada um dos quatro espectadores permanentes no Híbrido e dos três no Comunitário recebeu os 36.240 quadros. Os quatro ouvintes permanentes de cada execução receberam 60.400 blocos originais cada. O Comunitário registrou um descarte na fila da origem, sem lacuna de vídeo nos receptores permanentes. O voluntário que só repassava recebeu zero quadros decifrados. A amostra de 60 quadros do receptor Comunitário coincidiu com a origem após decodificação.
+
+### Mudança de chave antes da confirmação da rota
+
+Em oito clientes Windows no Híbrido com **Só relay**, o proprietário mudou 144 vezes entre assistir e parar de assistir em 122 segundos. Houve 146 planos de entrega. Uma cópia instrumentada da revisão `8659806` mostrou até dois quadros da nova chave chegando antes do plano correspondente. O descarte podia interromper a exibição até o quadro chave seguinte.
+
+A revisão `0e0514b` permite aguardar o plano por até 125 ms. O limite é de oito pacotes cifrados e assinados, somando no máximo 2.097.344 bytes. A entrega ainda exige que o enlace, a sequência, a chave e as permissões coincidam com o novo plano.
+
+| Rodada | Quadros dos seis espectadores permanentes | Mínimo de blocos originais por ouvinte |
+| --- | --- | ---: |
+| Diagnóstico | 7.320, 7.281, 7.320, 7.080, 7.281, 7.221 | 12.200 de 12.200 |
+| Com espera limitada | 7.320 por espectador, de 7.320 enviados | 12.200 de 12.200 |
+
+Nas duas rodadas houve um descarte no contador geral de fila. Na segunda rodada não houve descarte de vídeo. O teste automatizado cobre ainda a chegada de cópias repetidas ou adulteradas e a saída de um espectador durante a mudança.
+
+### Híbrido com oito clientes por 20 minutos
+
+Em duas sessões de 1.204 segundos, todas as 28 conexões iniciais usaram o relay privado, com **Só relay** e um espectador voluntário. Não alternamos a audiência periodicamente. O proprietário caiu e voltou uma vez. Cada sessão teve quatro planos de entrega e uma retomada pela origem quando o voluntário se aproximou da cota de 2 GiB.
+
+| Ensaio | Menor contagem de vídeo | Espectadores com todos os quadros | Blocos de voz originais por ouvinte |
+| --- | ---: | ---: | ---: |
+| Antes da espera pelos planos, revisão `8659806` | 72.181 de 72.240 | 5 de 6 | 120.400 |
+| Compilação otimizada com espera, código da revisão `84f478a` | 72.240 de 72.240 | 6 de 6 | 120.400 |
+
+A primeira sessão registrou 59 descartes em um espectador. A segunda terminou sem descarte de vídeo ou fila nos participantes permanentes. Os seis ouvintes de cada rodada tiveram zero reconstruções. Em ambas, a decodificação dos 60 quadros amostrados de um receptor coincidiu com a da origem. As compilações e os horários diferiram. Essa comparação não garante o mesmo desempenho em redes residenciais.
+
+Para repetir com a compilação otimizada, use as opções `--members=8 --hybrid --force-loopback-relay origem.flv 1204` no exemplo com relay privado descrito adiante.
+
+### Voluntário sem assistir e todos os enlaces pelo relay
+
+Na revisão `fa7fac3`, o teste de oito clientes no Comunitário durou 604 segundos com **Só relay**. O proprietário saiu à força, voltou com a mesma identidade e alternou a visualização. Houve 808 mudanças de audiência e 812 planos. O voluntário repassou 2.145.624.108 bytes e recebeu zero quadros decifrados. A origem retomou o envio ao se aproximar da cota.
+
+Cada um dos cinco espectadores permanentes recebeu os 36.240 quadros, sem lacunas. A origem registrou um descarte de vídeo. A amostra de 60 quadros de um espectador coincidiu com a origem depois da decodificação. Dois ouvintes receberam os 60.400 blocos de voz originais. Os outros quatro receberam 60.399 originais e um bloco reconstruído de 10 ms cada.
+
+### Ao atingir a cota de repasse
+
+Com seis clientes no Windows, a revisão `aefd40f` manteve o Híbrido por 65 minutos. Os 15 enlaces eram QUIC diretos na mesma máquina. O proprietário saiu à força e voltou 15 segundos depois, por três vezes. O voluntário enviou 2.145.624.108 bytes de vídeo protegido antes da reserva de transição da cota de 2 GiB. Houve uma retomada pela origem.
+
+Cada um dos quatro espectadores permanentes recebeu 234.000 de 234.000 quadros. Cada um dos quatro ouvintes permanentes recebeu 390.000 de 390.000 blocos de voz. A medição separou as reconstruções do Opus. Nenhum receptor permanente registrou reconstruções, lacunas de voz ou vídeo ou descarte de fila. A decodificação dos primeiros 60 quadros de um receptor coincidiu com a referência. Para repetir, use `--members=6 --hybrid origem.flv 3900`.
+
+Na revisão `0332f48`, repetimos as três interrupções do proprietário em 65 minutos no Comunitário com seis clientes Windows. O voluntário repassou 2.145.624.108 bytes e recebeu zero quadros decifrados. Depois da troca de rota ao se aproximar da cota, a origem manteve a entrega. Cada um dos três espectadores permanentes recebeu 234.000 quadros de 234.000. Os quatro ouvintes permanentes receberam 390.000 blocos originais de voz cada, sem reconstruções. O teste não registrou descarte de fila. Os 60 primeiros quadros decodificados do espectador amostrado coincidiram com a referência. Para repetir, use `--members=6 --community origem.flv 3900`.
+
+### Comparação entre controles de congestionamento
+
+Em três rodadas intercaladas de 32 segundos por configuração, medimos o menor número de quadros recebido entre os espectadores permanentes. Com o BBRv3 experimental, as contagens foram 1.832, 1.920 e 1.860 de 1.920. Com CUBIC, foram 1.920, 1.920 e 1.906. A revisão `8fcc6b5` manteve CUBIC. Essa amostra pequena de inicialização no mesmo PC não estabelece qual algoritmo teria melhor desempenho entre casas.
+
+Duas repetições longas com a rede pública de apoio foram interrompidas pelo próprio teste assim que ele observou um caminho pelo relay. Na última leitura do BBRv3, aos 790 segundos, o menor total de vídeo era 47.200. Na do CUBIC, aos 1.630 segundos, era 97.800. Essas execuções incompletas ficam fora dos ensaios de 65 minutos. A interrupção é uma proteção do gerador de carga. No aplicativo, uma rota pode migrar para o relay durante a chamada.
+
+## Como reproduzir
+
+Faça os testes em uma cópia do repositório. O conjunto padrão do Rust funciona sem contato com o grupo. Os testes marcados como ignorados podem usar os retransmissores públicos. Execute-os separadamente se aceitar esse tráfego.
+
+```sh
+cargo test --locked --workspace
+cargo test --locked -p peer-rooms -- --ignored --test-threads=1
+node --test scripts/test-analysis.mjs
+```
+
+No Windows, com o FFmpeg disponível, execute os roteiros pelo PowerShell. O primeiro verifica a reabertura de um servidor na versão de distribuição. O roteiro de navegação testa vários servidores na mesma janela. O roteiro de comunicação usa três clientes independentes com perfis descartáveis. Ambos simulam entradas do usuário na própria interface da compilação de desenvolvimento.
+
+```powershell
+cargo build --locked
+cargo build --release --locked
+./scripts/test-p2p-profile.ps1 -Executavel ./target/release/fluxo.exe
+./scripts/test-navigation.ps1 -Executavel ./target/debug/fluxo.exe
+./scripts/test-p2p.ps1 -Executavel ./target/debug/fluxo.exe
+./scripts/test-p2p.ps1 -Executavel ./target/debug/fluxo.exe -SegundosMinimizado 1800
+cargo run --locked --example video_test -- --janela
+cargo run --locked --example video_test -- --1440
+cargo run --locked --example video_test -- --cpu --720 --30
+```
+
+Para verificar um relay privado local em três janelas de teste, configure um [relay de teste no mesmo PC](/p2p#relay) e acrescente `-RedeLoopback "$Pasta\network.txt"` ao comando de `test-p2p.ps1`. Use apenas a credencial temporária do endereço `127.0.0.1`. O teste importa a rede na interface de um perfil temporário e usa **Só relay** nos clientes.
+
+O comando com `-SegundosMinimizado 1800` mantém as janelas dos dois convidados minimizadas durante 30 minutos. Você pode escolher de 10 a 3.600 segundos. O teste compara a contagem entre leituras feitas com a janela minimizada e confere a restauração das duas janelas. Evite interagir com elas durante esse teste.
+
+Acrescente `--internet` para usar o Híbrido e `--janela` para testar a captura da janela animada criada pelo próprio exemplo. A tela precisa estar ativa para o teste de janela. Se estiver usando o WSL para chamar o executável Windows, acrescente `--target x86_64-pc-windows-gnu` ao comando Cargo antes de `--`.
+
+Para o ensaio contínuo, use Rust e FFmpeg com libx264. Os comandos abaixo usam Bash. Escolha nomes de saída ainda livres. Os arquivos são vídeos de teste gerados localmente. Para um teste rápido, troque `14400` por `24`.
+
+```sh
+ffmpeg -f lavfi -i testsrc2=size=1920x1080:rate=60 -frames:v 180 -an \
+  -pix_fmt yuv420p -c:v libx264 -threads 4 -preset veryfast -tune zerolatency \
+  -g 60 -keyint_min 60 -sc_threshold 0 -b:v 12M -maxrate 16M -bufsize 8M \
+  -flvflags no_duration_filesize -f flv pipe:1 > origem.flv
+cargo run --locked --release -p peer-rooms --example soak -- origem.flv 14400 recebido.flv
+ffmpeg -i origem.flv -threads 2 -frames:v 60 -f framemd5 origem.md5
+ffmpeg -i recebido.flv -threads 2 -frames:v 60 -f framemd5 recebido.md5
+cmp origem.md5 recebido.md5
+```
+
+As opções de topologia vêm antes do caminho de entrada. Para repetir o maior grupo local, use `--members=12 origem.flv 90`. Para repetir as rodadas de internet, use `--members=6 --direct origem.flv 60`, depois troque `--direct` por `--hybrid` e `--community`. Esses modos de teste exigem rotas diretas antes de iniciar a mídia. No WSL, depois de compilar a edição de desenvolvimento para Windows GNU, execute `cargo run --locked --example windows_peer -- origem.flv` para iniciar o teste cruzado com QUIC.
+
+Para repetir a rodada de 122 segundos com oito participantes, use o relay de teste privado em `127.0.0.1` descrito no [guia do operador](/p2p#relay). O exemplo lê o código de rede pela entrada padrão. No Bash, com o relay já em execução, ajuste o caminho do arquivo e rode o comando abaixo.
+
+```sh
+cargo run --locked --release -p peer-rooms --features custom-relays --example soak -- \
+  --members=8 --hybrid --cycle-viewer --force-loopback-relay origem.flv 122 < rede/network.txt
+```
+
+O teste retorna um resumo JSON. Em `video_received` e `voice_received`, a origem de cada fluxo tem contagem zero. As comparações independentes entre implementações estão no capítulo [Implementation and tests](/protocol#conformance).
+
+## Manutenção das dependências
+
+Em 17 de dezembro de 2026, comparamos localmente os nomes e as versões fixadas nos três arquivos `Cargo.lock` com as faixas de versões da [base RustSec na revisão consultada](https://github.com/RustSec/advisory-db/tree/34c4348eb368207fb6b5322181ae126a39881ce6). Essa verificação cobre os avisos disponíveis para os pacotes Rust. Bibliotecas nativas, executáveis externos e o desenho do protocolo precisam de avaliações próprias.
+
+A correspondência encontrada foi o [aviso informativo RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html) sobre falta de manutenção do `chrono`. No Windows, o aplicativo e o relay usam `chrono 0.4.46` por meio do [netwatch 0.20.3](https://docs.rs/crate/netwatch/0.20.3), dependência do Iroh. Essa versão do netwatch requer chrono diretamente, além do caminho pelo WMI. Mantenha esse item em revisão quando atualizar a camada de rede.
+
+Para conferir a dependência no aplicativo, rode `cargo tree --locked --target x86_64-pc-windows-gnu -e normal,build -i chrono`. Para o relay, acrescente `--manifest-path mesh/relay/Cargo.toml`.
+
+## O que falta medir com os amigos
+
+Os processos foram executados no mesmo computador. Os testes com relay público usaram a rede externa. Os privados usaram loopback ou redes simuladas, sem representar dois provedores residenciais diferentes. A taxa de um relay público pode variar. Nenhum resultado garante 1080p60 em qualquer conexão ou latência máxima.
+
+- Façam uma chamada entre casas e comparem a rota, os intervalos de voz, os quadros e a latência percebida.
+- Comparem o envio sem ajuda e com um espectador voluntário. Observem as cotas de upload de cada um.
+- Peçam que o proprietário saia com a transmissão de outro participante em curso. Marquem qualquer queda perceptível no painel.
+- Testem o microfone, o jogo e a placa de vídeo que usam normalmente. A proteção de conteúdo e o modo de exibição do jogo influenciam a captura.
+
+Siga o [roteiro de medições](/medicoes) para manter cada rodada comparável. A revisão do protocolo e os testes locais ainda precisam ser complementados por uma auditoria de segurança independente.

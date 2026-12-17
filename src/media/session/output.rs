@@ -1,0 +1,107 @@
+//! Output is lazy. Losing a pinned headset must never select another endpoint.
+//! Reopen only when the user is listening and a new packet needs playback.
+use super::*;
+
+#[derive(Default)]
+pub(super) struct Speakers {
+    id: String,
+    active: Option<Output>,
+    failed: Option<Instant>,
+}
+
+impl Speakers {
+    pub fn select(&mut self, id: String) {
+        if id != self.id {
+            self.stop();
+            self.id = id;
+        }
+        self.failed = None;
+    }
+
+    pub fn stop(&mut self) {
+        self.active = None;
+        self.failed = None;
+    }
+
+    pub fn volume(&self, vol: Volume) {
+        if let Some(out) = &self.active {
+            out.volume(vol);
+        }
+    }
+
+    pub fn play(&mut self, packet: Audio, gain: f32, vol: Volume, tx: &Sender<audio::Event>) {
+        if self
+            .failed
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
+        {
+            return;
+        }
+        self.active
+            .get_or_insert_with(|| Output::start(self.id.clone(), vol, tx.clone()))
+            .push(packet, gain);
+    }
+
+    pub fn ready(&mut self, generation: u64) -> bool {
+        self.active
+            .as_ref()
+            .is_some_and(|out| out.generation == generation)
+            && self.failed.take().is_some()
+    }
+
+    pub fn failure(&mut self, generation: u64) -> bool {
+        if !self
+            .active
+            .as_ref()
+            .is_some_and(|out| out.generation == generation)
+        {
+            return false;
+        }
+        self.active = None;
+        self.failed.replace(Instant::now()).is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_events_and_failed_endpoints_never_change_the_selected_output() {
+        let mut speakers = Speakers::default();
+        speakers.select("first".into());
+        let (tx, rx) = bounded(4);
+        let packet = || Audio::pcm(5, 0, vec![0; 960].into());
+        let muted = Volume {
+            voice: 0.,
+            game: 0.,
+        };
+        speakers.play(packet(), 0., muted, &tx);
+        let previous = speakers.active.as_ref().unwrap().generation;
+        speakers.select("second".into());
+        speakers.play(packet(), 0., muted, &tx);
+        let current = speakers.active.as_ref().unwrap().generation;
+        assert!(!speakers.failure(previous));
+        assert!(speakers.active.is_some());
+        let mut errors = vec![];
+        for _ in 0..2 {
+            if let Ok(audio::Event::OutputError { generation }) =
+                rx.recv_timeout(Duration::from_secs(4))
+            {
+                errors.push(generation);
+            }
+        }
+        assert!(errors.contains(&previous) && errors.contains(&current));
+        assert!(speakers.failure(current));
+        speakers.play(packet(), 0., muted, &tx);
+        assert!(speakers.active.is_none());
+        speakers.failed = Some(Instant::now() - Duration::from_secs(4));
+        speakers.play(packet(), 0., muted, &tx);
+        assert_eq!(speakers.id, "second");
+        let retry = speakers.active.as_ref().unwrap().generation;
+        assert!(!speakers.ready(previous));
+        assert!(speakers.failed.is_some());
+        assert!(!speakers.failure(retry));
+        speakers.stop();
+        assert_eq!(speakers.id, "second");
+    }
+}

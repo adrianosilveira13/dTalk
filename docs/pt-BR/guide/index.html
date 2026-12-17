@@ -1,0 +1,102 @@
+<main class="wrap home" id="main">
+ <section class="welcome">
+  <div>
+   <div class="eyebrow"><span class="dot"></span> Windows x64 · Fluxo @VERSION@</div>
+   <h1>Seu grupo em uma chamada <span>P2P</span></h1>
+   <p>Crie seu grupo ou entre por convite. Para voltar, clique no nome do servidor na barra esquerda. A chamada continua enquanto você navega por outros grupos.</p>
+   <div class="actions">
+    <a class="btn primary" href="/p2p">Criar meu primeiro servidor <span aria-hidden="true">→</span></a>
+    <a class="btn" href="/pacotes#instalador">Enviar o instalador</a>
+   </div>
+   <p class="tip">No aplicativo, pressione <kbd>Ctrl + Shift + P</kbd> para começar.</p>
+  </div>
+  <figure class="network panel">
+   <div class="room"><strong>Gameplay</strong><span>Exemplo interativo</span></div>
+   <input id="leave" type="checkbox" aria-describedby="simulation">
+   <div class="nodes" aria-hidden="true">
+    <svg viewBox="0 0 420 224" fill="none">
+     <g class="owner" stroke="#af9aff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 7">
+      <path d="M74 159 210 40 346 159"/>
+     </g>
+     <path d="M74 159h272" stroke="#61dbbc" stroke-width="2.5"/>
+     <g fill="#61dbbc">
+      <path d="M150 154v10l9-5zm120 0v10l-9-5z"/>
+      <circle cx="210" cy="159" r="19" fill="#233c3a"/>
+      <path d="M202 156v6m4-10v14m4-10v6m4-13v20m4-14v8" stroke="#72e9bd" stroke-linecap="round" stroke-width="2.4"/>
+     </g>
+     <g class="owner">
+      <circle cx="210" cy="40" r="32" fill="#362d54" stroke="#bba1ff" stroke-width="2"/>
+      <path d="M195 34h30l-4 15h-22l-4-15 9 6 6-11 6 11 9-6m-25 20h20" stroke="#d9cbff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+     </g>
+     <g stroke-width="2">
+      <circle cx="74" cy="159" r="32" fill="#1d393b" stroke="#65dfbd"/>
+      <circle cx="346" cy="159" r="32" fill="#253952" stroke="#88c7ff"/>
+     </g>
+     <g stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="58" y="148" width="32" height="19" rx="3" stroke="#91efd6"/>
+      <path d="M67 174h14m-7 0v-7m-3-13 6 4-6 4z" stroke="#91efd6"/>
+      <path d="M330 163v-5a16 16 0 0 1 32 0v5m-28-6h3v13h-3a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4Zm24 0h-3v13h3a4 4 0 0 0 4-4v-5a4 4 0 0 0-4-4Z" stroke="#bce0ff"/>
+     </g>
+     <g fill="#ebe9f7" font-size="14" text-anchor="middle">
+       <text x="210" y="96" class="here">Proprietário</text><text x="210" y="96" class="away">Proprietário saiu</text>
+       <text x="74" y="215">Marina transmite</text><text x="346" y="215">Caio assiste</text>
+     </g>
+    </svg>
+   </div>
+   <figcaption id="simulation">
+    <label for="leave"><i aria-hidden="true"></i>Simular saída do proprietário</label>
+    <p class="here">Os três já estão conectados. Experimente tirar o proprietário da chamada.</p>
+    <p class="away">Marina e Caio mantêm a voz e o vídeo. Só o proprietário pode autorizar novas entradas.</p>
+   </figcaption>
+  </figure>
+ </section>
+
+ <section class="guideLinks" aria-label="Ferramentas do guia">
+  <a href="/metricas" class="panel"><span>Qualidade da chamada</span><h2>Painel de métricas ↗</h2><p>Abra um JSON exportado ou explore uma partida de exemplo.</p></a>
+  <a href="/protocol" class="panel"><span>Para desenvolvedores</span><h2>Protocolo em inglês ↗</h2><p>Veja o formato das mensagens, exemplos de clientes e vetores de teste.</p></a>
+  <a href="/testes" class="panel"><span>Resultados e limites</span><h2>Testes da versão ↗</h2><p>Confira quais cenários já foram validados e o que medir com seu grupo.</p></a>
+ </section>
+
+ <section id="transmitir" class="showcase">
+  <div>
+   <div class="eyebrow">Áudio e vídeo</div>
+   <h2>Sua primeira transmissão</h2>
+   <ol>
+    <li>Entre em <strong>Gameplay</strong> e escolha <strong>Transmitir</strong>. Use <strong>Vídeo de teste</strong> para conferir a conexão sem exibir sua tela.</li>
+    <li>Para jogar, abra <strong>Janelas</strong>, selecione o jogo e confira a opção de som. Comece em 1080p60 e teste 720p30 se a rede oscilar.</li>
+    <li>Quando alguém iniciar a transmissão, clique em <strong>Ver transmissão</strong> e use <kbd>F11</kbd> para ampliar.</li>
+   </ol>
+   <a href="/p2p#tutorial-5-transmita-a-partida">Ajustar a qualidade e escolher a fonte →</a>
+  </div>
+  <figure>
+   <a href="/chamada.png"><img src="/chamada.png" width="1380" height="860" loading="lazy" alt="Fluxo no Windows com Marina e Caio no canal Gameplay e a transmissão do vídeo de teste a 60 FPS."></a>
+   <figcaption>Dois convidados na chamada P2P após a saída do proprietário. Clique para ampliar.</figcaption>
+  </figure>
+ </section>
+ <section class="lower">
+  <div id="convidar">
+   <div class="eyebrow">Acesso ao servidor</div>
+   <h2>Convide seu grupo</h2>
+   <p>Crie um convite <strong>P2P1</strong> de uso único por pessoa. Escolha quem acessa o servidor inteiro e quem pode entrar apenas em um canal. Mantenha a janela aberta até a primeira entrada de cada amigo.</p>
+   <div class="actions"><a href="/p2p#tutorial-3-convide-os-amigos">Como gerar o convite →</a></div>
+   <details><summary>Como volto ao meu servidor?</summary><p>Abra o Fluxo pelo menu Iniciar e clique no nome do grupo na barra esquerda. Até entrar na voz, você pode ler o chat com o microfone desligado.</p><a href="/p2p#tutorial-volte-sem-outro-convite">Ver os servidores salvos</a></details>
+   <details><summary>Tenho um convite FX1 ou FX2</summary><p>O Fluxo agora usa apenas servidores P2P. Seus acessos P2P anteriores continuam na barra. Para um grupo do modo antigo, crie um novo servidor e envie convites P2P1. Os arquivos antigos permanecem no computador.</p></details>
+   <details><summary>Onde ficam minhas medições?</summary><p>A coleta é opcional e começa desligada. Use <strong>Painel P2P → Métricas</strong> para ativar, marcar uma falha ou exportar dados. Só você escolhe o que compartilhar.</p><a href="/medicoes">Entender a coleta local</a></details>
+  </div>
+  <div id="teclas">
+   <div class="eyebrow">Com o Fluxo em foco</div>
+   <h2>Atalhos do teclado</h2>
+   <dl class="keys">
+    <div><dt>Painel do servidor</dt><dd><kbd>Ctrl + Shift + P</kbd></dd></div>
+    <div><dt>Microfone</dt><dd><kbd>Ctrl + Shift + M</kbd></dd></div>
+    <div><dt>Som da chamada</dt><dd><kbd>Ctrl + Shift + D</kbd></dd></div>
+    <div><dt>Transmitir ou encerrar</dt><dd><kbd>Ctrl + Shift + S</kbd></dd></div>
+    <div><dt>Sair da voz</dt><dd><kbd>Ctrl + Shift + H</kbd></dd></div>
+    <div><dt>Tela cheia e voltar</dt><dd><kbd>F11</kbd> <kbd>Esc</kbd></dd></div>
+    <div><dt>Mensagens diretas</dt><dd><kbd>Ctrl + K</kbd></dd></div>
+    <div><dt>Buscar uma mensagem</dt><dd><kbd>Ctrl + F</kbd></dd></div>
+    <div><dt>Nova linha no chat</dt><dd><kbd>Shift + Enter</kbd></dd></div>
+   </dl>
+  </div>
+ </section>
+</main>

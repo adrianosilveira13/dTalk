@@ -1,0 +1,386 @@
+//! Single writer for membership, calls and replicated state. All transports,
+//! including the owner endpoint, enter through the same authentication gate.
+use crate::{
+    access::{Catalog, Directory, Permit},
+    api::{App, Command, Node, Notice, Vault},
+    bootstrap::{self, Online},
+    contacts::{Card, Contact},
+    device::{self, Device, Membership, Summary},
+    history::Feed,
+    identity::{now, random_id, short_id},
+    metrics::Meter,
+    policy::Route,
+    transport::{Event, Network, Pipe},
+    wire::{Op, Presence},
+};
+use anyhow::{Context, Result, bail, ensure};
+use crossbeam_channel::{select, tick};
+use iroh::{PublicKey, SecretKey};
+use room_model::{Broadcast, Client, Guild, Id, Kind, MAX_PEOPLE, Packet, Person, Room, Server};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+mod admin;
+mod audio;
+mod backup;
+mod chat;
+mod check;
+mod direct;
+mod links;
+#[cfg(test)]
+mod partition;
+mod state;
+mod stream;
+
+struct Pending {
+    pipe: Pipe,
+    opened: Instant,
+    enrolled: bool,
+}
+
+struct Peer {
+    pipe: Pipe,
+    permit: Permit,
+    presence: Option<Presence>,
+    last: Instant,
+    ping: Option<(u64, Instant)>,
+    rtt: Option<u32>,
+    offset: i64,
+    relay: Option<bool>,
+    stats: (u64, u64),
+    bad: bool,
+    tokens: u32,
+    advertised: Instant,
+    pages: std::collections::VecDeque<chat::Page>,
+    thread: std::collections::VecDeque<room_model::Chat>,
+    audio: [audio::Track; 2],
+}
+impl Peer {
+    fn allow(&mut self, cost: u32) -> bool {
+        if self.tokens < cost {
+            return false;
+        }
+        self.tokens -= cost;
+        true
+    }
+}
+
+struct Retry {
+    in_flight: Option<Instant>,
+    at: Instant,
+    attempts: u32,
+}
+
+struct Engine<'a> {
+    app: &'a App,
+    vault: &'a mut dyn Vault,
+    info: Summary,
+    key: SecretKey,
+    m: Membership,
+    route: Route,
+    card: Card,
+    pending_route: Option<(Route, Card)>,
+    network: Network,
+    pending: HashMap<u64, Pending>,
+    retiring: Vec<(Instant, Pipe)>,
+    peers: BTreeMap<PublicKey, Peer>,
+    check: Option<check::Check>,
+    retry: BTreeMap<PublicKey, Retry>,
+    seen: HashSet<PublicKey>,
+    presence: Presence,
+    focus: Id,
+    coordinator: Id,
+    meter: Meter,
+    upload: crate::metrics::UploadRate,
+    audio: audio::AudioState,
+    distribution: stream::Distribution,
+    started: Instant,
+    last_tick: Instant,
+    last_save: Instant,
+    dirty: bool,
+    backup: backup::Backup,
+    ended: bool,
+    contributed: u64,
+}
+
+impl Device {
+    /// Start without blocking the caller. Read notices for asynchronous errors.
+    pub fn start(self, mut vault: impl Vault) -> Result<Node> {
+        let (app, node) = App::channels(self.info.clone(), self.key.public());
+        std::thread::Builder::new()
+            .name("peer-room".into())
+            .spawn(move || {
+                let result = bootstrap::connect(self, &app, &mut vault)
+                    .and_then(|online| Engine::run(online, &app, &mut vault));
+                // A vault may hold a per-identity lock or join a report writer.
+                // Signal completion only after it is safe to reopen this server.
+                drop(vault);
+                if let Err(e) = result {
+                    let message = e.to_string();
+                    app.error(message.clone());
+                    app.emit(Server::Denied { message });
+                }
+                app.view.lock().unwrap_or_else(|e| e.into_inner()).ready = false;
+                app.emit(Server::Ending);
+            })?;
+        Ok(node)
+    }
+}
+
+impl<'a> Engine<'a> {
+    fn attach(online: Online, app: &'a App, vault: &'a mut dyn Vault) -> Result<Self> {
+        let Online {
+            info,
+            key,
+            m,
+            route,
+            card,
+            network,
+            first,
+        } = online;
+        let mut meter = Meter::default();
+        if info.choices.metrics {
+            meter.start(info.policy);
+        }
+        let focus = m
+            .directory
+            .channels
+            .first()
+            .context("Sem canal disponível.")?
+            .id;
+        let presence = Presence::idle(info.profile.clone());
+        let now = Instant::now();
+        let mut e = Self {
+            app,
+            vault,
+            info,
+            key,
+            m,
+            route,
+            card,
+            pending_route: None,
+            network,
+            pending: HashMap::new(),
+            retiring: Vec::new(),
+            peers: BTreeMap::new(),
+            check: None,
+            retry: BTreeMap::new(),
+            seen: HashSet::new(),
+            presence,
+            focus,
+            coordinator: 0,
+            meter,
+            audio: Default::default(),
+            upload: Default::default(),
+            distribution: Default::default(),
+            started: now,
+            last_tick: now,
+            last_save: now,
+            dirty: false,
+            backup: Default::default(),
+            ended: false,
+            contributed: 0,
+        };
+        app.emit(Server::Welcome {
+            id: e.me(),
+            host: e.info.owner,
+        });
+        e.state();
+        e.history();
+        if let Some(pipe) = first {
+            e.open(pipe);
+        }
+        Ok(e)
+    }
+
+    fn run(online: Online, app: &'a App, vault: &'a mut dyn Vault) -> Result<()> {
+        let mut e = Self::attach(online, app, vault)?;
+        let result = e.serve();
+        e.peers.clear();
+        e.pending.clear();
+        e.record(true);
+        e.finish_backup();
+        if e.dirty {
+            e.save()?;
+        }
+        result
+    }
+
+    fn serve(&mut self) -> Result<()> {
+        let app = self.app;
+        let timer = tick(Duration::from_millis(100));
+        while !self.ended {
+            let audio = self.audio_timer();
+            select! {
+                recv(audio)->_=>{},
+                recv(app.commands)->cmd=>match cmd {
+                    Ok(Command::Shutdown)|Err(_)=>break,
+                    Ok(command)=>if let Err(err)=self.command(command){app.error(err.to_string());}
+                },
+                recv(app.input)->local=>match local{
+                    Ok(packet)=>if let Err(err)=self.client(packet){app.emit(Server::Warning{message:err.to_string()});}
+                    Err(_)=>break,
+                },
+                recv(self.network.rx)->incoming=>match incoming{
+                    Ok(event)=>self.event(event)?,
+                    Err(_)=>bail!("Conexão de rede encerrada."),
+                },
+                recv(timer)->_=>self.maintain(),
+            }
+        }
+        Ok(())
+    }
+
+    fn me(&self) -> Id {
+        short_id(self.info.server, self.key.public())
+    }
+    fn peer_id(&self, k: PublicKey) -> Id {
+        short_id(self.info.server, k)
+    }
+    fn key_for(&self, id: Id) -> Option<PublicKey> {
+        self.peers.keys().copied().find(|k| self.peer_id(*k) == id)
+    }
+    fn save(&mut self) -> Result<()> {
+        self.finish_backup();
+        self.dirty = true;
+        self.last_save = Instant::now();
+        device::persist(self.vault, &self.info, &self.key, &self.m)
+            .context("Não foi possível salvar o servidor localmente.")?;
+        self.confirm_saved();
+        Ok(())
+    }
+    fn confirm_saved(&mut self) {
+        self.dirty = false;
+        self.last_save = Instant::now();
+        // The new counter is now durable, including across an immediate crash.
+        if let Some((route, card)) = self.pending_route.take() {
+            self.route = route;
+            self.card = card;
+            for to in self.peers.keys().copied().collect::<Vec<_>>() {
+                self.send(
+                    to,
+                    Op::Peers {
+                        cards: vec![self.card.clone()],
+                    },
+                );
+            }
+        }
+    }
+    /// A ticket must not become usable, or be spent, unless the updated
+    /// state is durable. Leave the previous state dirty on failure for retry.
+    fn commit_tickets(&mut self, next: crate::invite::Tickets) -> Result<()> {
+        let previous = std::mem::replace(&mut self.m.tickets, next);
+        if let Err(error) = self.save() {
+            self.m.tickets = previous;
+            return Err(error);
+        }
+        Ok(())
+    }
+    fn collect_counters(&mut self) {
+        self.app.decoded.collect(&mut self.meter);
+        self.meter.totals.queue_dropped += self.network.take_dropped();
+    }
+    fn record(&mut self, flush: bool) -> bool {
+        self.collect_counters();
+        if !self.meter.sample(flush) {
+            return true;
+        }
+        let Some(report) = &self.meter.recording else {
+            return true;
+        };
+        let result = if flush {
+            self.vault.record(report)
+        } else {
+            self.vault.checkpoint(report)
+        };
+        if result.is_err() {
+            self.app.error("Falha ao gravar as métricas locais.");
+        }
+        result.is_ok()
+    }
+    fn command(&mut self, cmd: Command) -> Result<()> {
+        match cmd {
+            Command::Invite {
+                scope,
+                single,
+                lifetime_secs,
+            } => {
+                if self.pending_route.is_some() {
+                    self.save()?;
+                }
+                let mut tickets = self.m.tickets.clone();
+                let text = tickets.issue(
+                    &self.key,
+                    &self.m.directory,
+                    (self.route.clone(), &self.network.relays),
+                    scope,
+                    single,
+                    lifetime_secs,
+                )?;
+                self.commit_tickets(tickets)?;
+                let _ = self.app.notices.try_send(Notice::Invitation(text));
+            }
+            Command::Revoke { ticket } => {
+                ensure!(self.info.owner, "Sem autorização.");
+                self.m.tickets.revoke(ticket);
+                self.save()?;
+                let _ = self
+                    .app
+                    .notices
+                    .try_send(Notice::Info("Convite revogado.".into()));
+            }
+            Command::Reconnect { code } => self.reconnect(&code)?,
+            Command::CheckLinks => self.check_links()?,
+            Command::Observe(sample) => self.meter.process(sample),
+            Command::Mark(issue) => {
+                self.meter.mark(issue)?;
+                self.refresh();
+                if self.record(true) {
+                    let _ = self
+                        .app
+                        .notices
+                        .try_send(Notice::Info("Falha marcada nas métricas locais.".into()));
+                }
+            }
+            Command::Configure(choices) => {
+                let mut choices = choices.effective(self.info.policy);
+                // An existing endpoint cannot add or remove direct transports.
+                // An Internet veto must still take effect regardless of other settings.
+                if choices.internet {
+                    ensure!(
+                        choices.relay_only == self.info.choices.relay_only,
+                        "Feche e reabra o servidor para alterar o uso de relay."
+                    );
+                } else {
+                    choices.relay_only = self.info.choices.relay_only;
+                }
+                if self.info.choices.metrics != choices.metrics {
+                    if choices.metrics {
+                        self.collect_counters();
+                        self.meter.start(self.info.policy);
+                    } else {
+                        if let Some(run) = self.meter.stop()
+                            && self.vault.discard_recording(&run).is_err()
+                        {
+                            self.app.error(
+                                "Coleta parada. Apague o relatório salvo pelo painel de métricas.",
+                            );
+                        }
+                    }
+                }
+                if !choices.internet && self.info.choices.internet {
+                    self.ended = true;
+                }
+                self.info.choices = choices;
+                self.changed();
+                self.save()?;
+            }
+            Command::Shutdown => self.ended = true,
+        }
+        self.refresh();
+        Ok(())
+    }
+}

@@ -1,0 +1,312 @@
+//! One native window owns the server list and the lifetime of its pages.
+//! Only a user action attaches a local identity to a network.
+use super::*;
+use crate::platform::{
+    Prepared,
+    entry::{Open, Request},
+    peers::LocalVault,
+};
+use peer_rooms::{Command, PublicKey as KeyId, Summary};
+use std::collections::BTreeMap;
+
+mod calls;
+mod connection;
+mod navigation;
+#[cfg(debug_assertions)]
+mod observations;
+mod reports;
+use calls::Calls;
+use connection::Opening;
+
+pub(super) enum Nav {
+    Home,
+    Select(KeyId),
+    Open(Box<Request>),
+    Retry(KeyId),
+    Close(KeyId),
+    Refresh,
+    EraseReports,
+    Preferences,
+    Voice(Uid),
+    Transfer(KeyId, Uid),
+    ReturnToCall,
+    CallAudio,
+}
+
+pub struct Desktop {
+    home: App,
+    saved: Vec<Summary>,
+    unreadable: usize,
+    open: BTreeMap<KeyId, App>,
+    active: Option<KeyId>,
+    recent: Option<KeyId>,
+    reveal: Option<KeyId>,
+    opening: Option<Opening>,
+    closing: BTreeMap<KeyId, bool>,
+    calls: Calls,
+    purge: Option<reports::Purge>,
+    last_update: Instant,
+}
+
+impl Desktop {
+    pub fn new(cc: &eframe::CreationContext<'_>, launch: Launch) -> Result<Self> {
+        let Launch {
+            dir,
+            peer,
+            qa,
+            open_audio,
+            zoom,
+        } = launch;
+        let mut app = Self {
+            home: App::home(cc, dir, qa, zoom)?,
+            saved: Vec::new(),
+            unreadable: 0,
+            open: Default::default(),
+            active: None,
+            recent: None,
+            reveal: None,
+            opening: None,
+            closing: Default::default(),
+            calls: Calls::default(),
+            purge: None,
+            last_update: Instant::now(),
+        };
+        app.refresh();
+        app.recent = LocalVault(app.home.dir.clone()).recent();
+        if let Some(device) = peer {
+            app.attach(&cc.egui_ctx, device, true)?;
+        }
+        if open_audio {
+            app.current_mut().microphone_dialog();
+        }
+        Ok(app)
+    }
+
+    fn current(&self) -> &App {
+        self.active
+            .and_then(|id| self.open.get(&id))
+            .unwrap_or(&self.home)
+    }
+    fn current_mut(&mut self) -> &mut App {
+        self.active
+            .and_then(|id| self.open.get_mut(&id))
+            .unwrap_or(&mut self.home)
+    }
+
+    fn focus(&mut self, ctx: &Context, target: Option<KeyId>) {
+        if let Some(pending) = &mut self.opening {
+            pending.foreground = pending.id.is_some() && pending.id == target;
+        }
+        if self.active == target {
+            return;
+        }
+        let previous = self.current_mut();
+        previous.fullscreen(ctx, false);
+        previous.foreground = false;
+        previous.dialog = None;
+        previous.peer_code = None;
+        previous.toast = None;
+        ctx.memory_mut(|m| {
+            if let Some(id) = m.focused() {
+                m.surrender_focus(id);
+            }
+        });
+        #[cfg(debug_assertions)]
+        let checks = if self.home.qa {
+            Some(std::mem::replace(
+                &mut self.current_mut().checks,
+                qa::Checks::new(),
+            ))
+        } else {
+            None
+        };
+        self.active = target;
+        self.reveal = target;
+        if target.is_some_and(|id| self.saved.iter().any(|s| s.server == id)) {
+            self.recent = target;
+        }
+        let page = self.current_mut();
+        #[cfg(debug_assertions)]
+        if let Some(checks) = checks {
+            page.checks = checks;
+        }
+        page.foreground = true;
+        page.last_motion = Instant::now();
+        if let Some(peer) = page.inbox.open {
+            page.open_inbox(Some(peer));
+        } else if page.chat_open
+            || page
+                .channel(page.focus)
+                .is_some_and(|r| r.kind == Kind::Text)
+        {
+            page.unread.remove(&page.focus);
+        }
+        ctx.request_repaint();
+    }
+
+    fn navigate(&mut self, ctx: &Context, nav: Nav) {
+        match nav {
+            Nav::Home => self.focus(ctx, None),
+            Nav::Select(id) => self.select(ctx, id),
+            Nav::Open(request) => self.begin(ctx, *request),
+            Nav::Retry(id) => self.retry(ctx, id),
+            Nav::Close(id) => self.close(ctx, id),
+            Nav::Refresh => self.refresh(),
+            Nav::EraseReports => self.erase_reports(ctx),
+            Nav::Preferences => self.preferences(),
+            Nav::Voice(room) => self.join_voice(room),
+            Nav::Transfer(from, room) => self.transfer(from, room),
+            Nav::ReturnToCall => self.show_call(ctx),
+            Nav::CallAudio => {
+                self.show_call(ctx);
+                self.current_mut().microphone_dialog();
+            }
+        }
+        ctx.request_repaint();
+    }
+
+    fn preferences(&mut self) {
+        let keys = self.current().prefs.game_keys;
+        if self.home.prefs.game_keys != keys {
+            self.home.prefs.game_keys = keys;
+            self.home.save_prefs();
+        }
+        for page in self.open.values_mut() {
+            page.prefs.game_keys = keys;
+            page.defaults_changed |= self.active.is_none();
+        }
+    }
+
+    fn content(&mut self, ui: &mut Ui, root: Rect) {
+        let ctx = ui.ctx().clone();
+        let page = self.current_mut();
+        page.hotkeys(&ctx);
+        if page.fullscreen {
+            page.video_panel(ui, root, true);
+            return;
+        }
+        page.titlebar(ui, rect(root.left(), root.top(), root.width(), 34.));
+        let body = rect(
+            root.left(),
+            root.top() + 34.,
+            root.width(),
+            root.height() - 34.,
+        );
+        let body = self.navigation(ui, body);
+        if self.active.is_none() {
+            self.welcome(ui, body);
+        } else {
+            let page = self.current_mut();
+            let mut child = ui.new_child(UiBuilder::new().id_salt(page.scope).max_rect(body));
+            child.set_clip_rect(body);
+            if !page.connected {
+                page.offline(&mut child, body);
+            } else if page.guilds.is_empty() {
+                page.connecting(&mut child, body);
+                ctx.request_repaint_after(Duration::from_millis(60));
+            } else {
+                page.shell(&mut child, body);
+            }
+        }
+        self.current().resize(ui, root);
+    }
+}
+
+impl eframe::App for Desktop {
+    #[cfg(debug_assertions)]
+    fn raw_input_hook(&mut self, _: &Context, raw: &mut RawInput) {
+        if self.home.qa {
+            self.current_mut().checks.events(raw);
+        }
+    }
+    fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.home.pump(ctx);
+        self.home.poll_report_export(ctx);
+        for page in self.open.values_mut() {
+            page.pump(ctx);
+            page.refresh_defaults(&self.home.prefs);
+            page.poll_report_export(ctx);
+        }
+        self.poll_connections(ctx);
+        self.poll_purge(ctx);
+        self.poll_calls(ctx);
+        #[cfg(debug_assertions)]
+        if self.home.qa {
+            self.current_mut().qa_logic(ctx);
+        }
+    }
+    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        let root = ui.max_rect();
+        let ctx = ui.ctx().clone();
+        ctx.request_repaint_after(Duration::from_secs(1));
+        if ctx.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_click()) {
+            self.current_mut().last_motion = Instant::now();
+        }
+        bg(ui, root, 0, BODY);
+        self.call_shortcuts(&ctx);
+        self.current_mut().other_call = self.call().is_some_and(|key| Some(key) != self.active);
+        self.content(ui, root);
+        if self.purge.is_some() {
+            Modal::new(Id::unique("purging-reports")).show(&ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label("Parando as coletas e apagando os registros…");
+                });
+            });
+        } else {
+            self.current_mut().dialogs(&ctx);
+        }
+        self.current().overlay(&ctx, root);
+        #[cfg(debug_assertions)]
+        if self.home.qa {
+            if let Some(tag) = self.current().checks.checkpoint() {
+                self.observe(tag);
+            }
+            self.current_mut().qa_frame(&ctx);
+        }
+        if let Some(nav) = self.current_mut().nav.take() {
+            self.navigate(&ctx, nav);
+        }
+    }
+
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        if let Some(pending) = self.opening.take() {
+            let _ = pending.job.join();
+        }
+        self.calls.keys = None;
+        for page in self.open.values() {
+            if let Some(mesh) = &page.mesh {
+                let _ = mesh.request(Command::Shutdown);
+            }
+        }
+        for page in self.open.values() {
+            if let Some(mesh) = &page.mesh {
+                mesh.shutdown();
+                #[cfg(debug_assertions)]
+                if page.qa && mesh.is_stopped() {
+                    let _ = std::fs::write(page.dir.join("qa-server-closed"), []);
+                }
+            }
+        }
+        if self.purge.is_some()
+            && self
+                .open
+                .values()
+                .all(|p| p.mesh.as_ref().is_none_or(|c| c.is_stopped()))
+        {
+            let _ = self.vault().erase_reports();
+        }
+        self.open.clear();
+        if let Some(last) = self.recent
+            && self.saved.iter().any(|s| s.server == last)
+        {
+            let vault = LocalVault(self.home.dir.clone());
+            if vault.recent() != Some(last) {
+                let _ = vault.remember(last);
+            }
+        }
+        if let Some(gl) = gl {
+            self.home.renderer.destroy(gl);
+        }
+    }
+}

@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Build the Windows client, source and portable library archives."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import subprocess
+import tomllib
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from notices import ROOT, command, rust_notices
+
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
+PORTABLE = f"Fluxo-Windows-{VERSION}-x64.zip"
+CHECKSUMS = f"SHA256SUMS-{VERSION}.txt"
+
+
+def rust_sources():
+    """Prefer Git's tracked list. Standalone source ZIPs include a fixed manifest."""
+    if (ROOT / ".git").exists():
+        raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        names = raw.decode("utf-8").strip("\0").split("\0")
+    else:
+        names = (ROOT / "MANIFEST.txt").read_text(encoding="utf8").splitlines()
+    allowed = {".gitattributes", ".gitignore", "Cargo.lock", "Cargo.toml", "README.md", "build.rs",
+               "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "NOTICE.md"}
+    folders = {"assets", "src", "tests", "examples", "mesh", "protocol",
+               "licenses", "scripts", "docs", "installer"}
+    suffixes = {".rs", ".toml", ".txt", ".md", ".sh", ".ps1", ".nsi", ".py", ".html",
+                ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
+    data = {"mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
+            "mesh/relay/Cargo.lock"}
+    for name in sorted(names):
+        path = ROOT / name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):
+            raise ValueError(f"Missing or unsafe source path: {name}")
+        if name not in allowed and name not in data:
+            if (name.split("/")[0] not in folders or path.suffix not in suffixes
+                    or ".." in name or "\\" in name or ":" in name):
+                raise ValueError(f"Review {name} before including it in a distribution")
+        yield path
+
+
+def check_zip(path: Path):
+    with ZipFile(path) as archive:
+        bad = archive.testzip()
+        if bad is not None:
+            raise ValueError(f"Damaged file: {bad}")
+        for info in archive.infolist():
+            name = Path(info.filename)
+            if name.is_absolute() or ".." in name.parts or name.name in (
+                "perfil.json", "salas.json", "ui-events.log", ".env"
+            ):
+                raise ValueError(f"Unexpected content: {name}")
+
+
+def source_zip(destination: Path) -> Path:
+    source = destination / f"Fluxo-fonte-{VERSION}.zip"
+    with ZipFile(source, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
+        manifest = []
+        for item in rust_sources():
+            relative = item.relative_to(ROOT).as_posix()
+            archive.write(item, "Fluxo-fonte/" + relative)
+            manifest.append(relative)
+        archive.writestr("Fluxo-fonte/MANIFEST.txt", "".join(name + "\n" for name in manifest))
+    return source
+
+
+def write_hashes(destination: Path, *packages: Path):
+    hashes = []
+    for package in packages:
+        if package.suffix == ".zip":
+            check_zip(package)
+        with package.open("rb") as f:
+            digest = hashlib.file_digest(f, "sha256").hexdigest()
+        hashes.append(f"{digest}  {package.name}\n")
+        print(f"{package.name}  {package.stat().st_size / 1e6:.2f} MB")
+    (destination / CHECKSUMS).write_text("".join(hashes), encoding="ascii")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("ffmpeg", type=Path, help="ffmpeg.exe from the full Gyan distribution")
+    parser.add_argument("--output", "--destino", type=Path, default=ROOT / "dist")
+    parser.add_argument("--target", "--alvo", choices=["x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"],
+                        default="x86_64-pc-windows-gnu")
+    args = parser.parse_args()
+    codec = args.ffmpeg.resolve(strict=True)
+    ff_root = codec.parent.parent
+    app = ROOT / "target" / args.target / "release" / "fluxo.exe"
+    args.output.mkdir(parents=True, exist_ok=True)
+    source = source_zip(args.output)
+    portable = args.output / PORTABLE
+    guide = ROOT / "dist" / "GuiaFluxo.exe"
+    if not guide.is_file():
+        raise FileNotFoundError("Build the local guide with scripts/build_guide.sh before packaging.")
+    with ZipFile(portable, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
+        archive.write(app, "Fluxo/Fluxo.exe")
+        archive.write(guide, "Fluxo/GuiaFluxo.exe")
+        archive.write(codec, "Fluxo/ffmpeg.exe")
+        archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Fluxo/LEIA-ME.txt")
+        archive.write(ROOT / "LICENSE", "Fluxo/licencas/dTalk-MIT.txt")
+        archive.write(ff_root / "README.txt", "Fluxo/licencas/FFmpeg-README.txt")
+        archive.write(ff_root / "LICENSE", "Fluxo/licencas/FFmpeg-GPL.txt")
+        for p in sorted((ROOT / "licenses").glob("*.txt")):
+            archive.write(p, f"Fluxo/licencas/{p.name}")
+        archive.writestr("Fluxo/licencas/dependencias.txt", rust_notices(args.target))
+        std = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust"
+        archive.write(std / "COPYRIGHT-library.html", "Fluxo/licencas/Rust/COPYRIGHT-library.html")
+        for p in sorted((std / "licenses").glob("*.txt")):
+            archive.write(p, f"Fluxo/licencas/Rust/licenses/{p.name}")
+    from sdk import sdk_zip
+    write_hashes(args.output, portable, source, sdk_zip(args.output))
+
+
+if __name__ == "__main__":
+    main()

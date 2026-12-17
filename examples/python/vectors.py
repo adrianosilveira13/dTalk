@@ -1,0 +1,160 @@
+"""Reproduce the public, deliberately deterministic draft 1 conformance data.
+
+These fixed test seeds, timestamps, nonces and keys are never valid for real use.
+Run with --write to refresh the fixture after a deliberate wire version change.
+"""
+
+import argparse
+import json
+import struct
+import warnings
+from hashlib import sha256
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from noise.connection import Keypair, NoiseConnection
+from wire import check, decode, encode, message, pack, sign
+
+TARGET = Path(__file__).resolve().parents[2] / "mesh/tests/vectors.json"
+# One synthetic black 1280x720 H.264 IDR, FLV configuration and 10 ms mono tone.
+INIT = "RkxWAQEAAAAJAAAAAAkAADIAAAAAAAAAFwAAAAABZAAf_-EAGGdkAB-ssgCgC3YCIAAAAwAgAAAHkeMGSQEABmjrw8siwP34-AAAAAA9"
+PICTURE = (
+    "CQABDgAAAAAAAAAXAQAAAAAAAIFliIQEr_73rd-BTcMrNWu6Vzi0y6uUND1R9pSmeLZIAAADAAADAAADAAAD"
+    "AMYmtDm1EcOH-g8AAAMAAAMB8gABjAACKgAELAANQAAyQADiAAP4ABMgAIaAA-wAGKAA6wAAAwAAAwAAAwAA"
+    "AwAAAwAAAwAAAwAAAwAAAwAAAwAAW8EAAACAZQA5iIhASv_-963fgU3DKzVrulc4tMurlDQ9UfaUpni2SAAA"
+    "AwAAAwAAAwAAAwDGJrQ5tRHDh_oPAAADAAADAfIAAYwAAioABCwADUAAMkAA4gAD-AATIACGgAPsABigAOsA"
+    "AAMAAAMAAAMAAAMAAAMAAAMAAAMAAAMAAAMACAkAAAEZ"
+)
+OPUS = "8LTNZszLqOSkS3cqcJweBjdIeka5TZcyxn0nzWIS8uz7ucyesyOzlLnBwzHNMteMlkZJQNCLjOaBOZtt"
+
+
+def repeated(value):
+    return bytes([value]) * 32
+
+
+def digest(data):
+    return sha256(data).digest()
+
+
+def prefix(raw):
+    return int.from_bytes(digest(raw)[:8], "big")
+
+
+def noise_fixture(owner, guest, enroll):
+    def channel(client, value):
+        conn = NoiseConnection.from_name(b"Noise_NN_25519_ChaChaPoly_BLAKE2s")
+        if client:
+            conn.set_as_initiator()
+        else:
+            conn.set_as_responder()
+        conn.set_prologue(b"p2p-room/1")
+        conn.set_keypair_from_private_bytes(Keypair.EPHEMERAL, repeated(value))
+        with warnings.catch_warnings():
+            # The library warns about test-only ephemeral keys.
+            warnings.simplefilter("ignore", UserWarning)
+            conn.start_handshake()
+        return conn
+
+    def record(raw):
+        return encode(len(raw).to_bytes(2, "big") + raw)
+
+    a, b = channel(True, 5), channel(False, 6)
+    hello = a.write_message()
+    b.read_message(hello)
+    answer = b.write_message()
+    a.read_message(answer)
+    h = a.get_handshake_hash()
+    check(h == b.get_handshake_hash())
+
+    def auth(key, role):
+        return key.public_key().public_bytes_raw() + key.sign(message("lan-" + role, h))
+
+    first = b.encrypt(auth(owner, "responder"))
+    second = a.encrypt(auth(guest, "initiator"))
+    payload = b"\x00" + pack(enroll)
+    frame = a.encrypt(len(payload).to_bytes(4, "big") + payload)
+    return dict(
+        initiator_hello=record(hello), responder_hello=record(answer),
+        handshake_hash=encode(h), responder_auth=record(first),
+        initiator_auth=record(second), enroll=record(frame),
+    )
+
+
+def vectors():
+    owner, guest = (Ed25519PrivateKey.from_private_bytes(repeated(i)) for i in (1, 2))
+    server, device = (key.public_key().public_bytes_raw().hex() for key in (owner, guest))
+    user = max(2, int.from_bytes(digest(bytes.fromhex(device))[:4], "big"))
+    room, generation = 81, 0xF001020304050607
+    clock, seq, nonce = 1_700_000_000_000, 1, 0xEEAABBCCDDEEFF00
+    stream, epoch = 0xCC21222324252627, 0xDD10111213141516
+    server_addr, guest_addr = {"lan": "127.0.0.1:45000"}, {"lan": "127.0.0.1:45001"}
+    secret = repeated(4)
+    offer = dict(server=server, name="Arcade", policy="isolated", route=server_addr,
+                 token=encode(repeated(3)), expires=0, single=True, scope=room)
+    invite = "P2P1-" + encode(pack(sign(owner, "invite", offer)))
+
+    def card(key, address, scope):
+        subject = dict(server=server, device=key.public_key().public_bytes_raw().hex())
+        return dict(
+            proof=sign(owner, "permit", dict(**subject, scope=scope)),
+            route=sign(key, "route", dict(**subject, counter=1, route=address)),
+        )
+
+    host_card = card(owner, server_addr, 0)
+    guest_card = card(guest, guest_addr, room)
+    entry = pack(dict(id=room, name="Jogo", icon=1, kind="voice", generation=generation))
+    charter = dict(server=server, revision=1, name="Arcade", icon=0, policy="isolated",
+                   channels=[dict(id=room, hash=encode(digest(entry)))], banned=[])
+    catalog = dict(seal=sign(owner, "charter", charter), entries=[entry.decode()])
+    profile = dict(name="João", avatar=3)
+    video = dict(user=user, quality=dict(height=720, fps=30), audio=False,
+                 demo=True, since=clock, stream=stream)
+    presence = dict(profile=profile, room=room, mic=True, deaf=False, watching=False,
+                    help="never", mbps=0, live=video)
+    post = dict(post=dict(profile=profile, text="Olá 🌙"))
+    note = dict(server=server, room=room, generation=generation, author=device,
+                nonce=nonce, created=clock, revision=1, change=post)
+    event = dict(proof=guest_card["proof"], body=sign(guest, "history", note))
+    mid = max(1, prefix(bytes.fromhex(device) + struct.pack(">QQQ", generation, nonce, clock)))
+    fingerprint = prefix(event["body"]["sig"].encode())
+    plan = dict(room=room, stream=stream, epoch=epoch, first_seq=seq,
+                via=device, forward=[], secret=encode(secret))
+    enroll = dict(t="enroll", token=offer["token"])
+    controls = [
+        enroll, dict(t="grant", owner=host_card, proof=guest_card["proof"], catalog=catalog),
+        dict(t="refuse"), dict(t="hello", card=guest_card), dict(t="welcome", card=host_card),
+        dict(t="directory", catalog=catalog), dict(t="presence", state=presence),
+        dict(t="find", target=device), dict(t="peers", cards=[guest_card]),
+        dict(t="have", room=room, generation=generation, fingerprints=[fingerprint]),
+        dict(t="history", room=room, events=[event], fresh=True),
+        dict(t="typing", room=room), dict(t="direct", note=dict(say=dict(id=7, text="OK"))),
+        dict(t="ping", nonce=nonce), dict(t="pong", nonce=nonce, clock=clock),
+        dict(t="plan", assignment=plan), dict(t="fallback", stream=stream, epoch=epoch),
+        dict(t="cut", stream=stream),
+    ]
+    voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
+    header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)
+    clear = struct.pack(">BI", 1, len(decode(INIT))) + decode(INIT) + decode(PICTURE)
+    iv = struct.pack(">IQ", 0, seq)
+    packet = header + ChaCha20Poly1305(secret).encrypt(iv, clear, header)
+    signed = guest.sign(message("video", digest(bytes.fromhex(server) + packet)))
+    return dict(
+        draft=1, warning="Public test keys. Never deploy or reuse.",
+        server=server, device=device, short_id=user, message_id=mid,
+        fingerprint=fingerprint, invitation=invite,
+        noise=noise_fixture(owner, guest, enroll), control=controls,
+        voice=encode(voice), video=encode(packet + signed),
+        flv_init=INIT, flv_frame=PICTURE,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    raw = (json.dumps(vectors(), ensure_ascii=False, indent=2) + "\n").encode()
+    if args.write:
+        TARGET.write_bytes(raw)
+    check(TARGET.read_bytes() == raw)
+    print("OK: identical draft 1 test vectors")

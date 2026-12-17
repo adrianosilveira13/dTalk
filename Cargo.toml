@@ -1,0 +1,63 @@
+[workspace]
+members = ["protocol","mesh"]
+resolver = "3"
+
+[workspace.package]
+version = "1.3.0"
+edition = "2024"
+
+[workspace.dependencies]
+fluxo-protocol = { package = "room-model", path = "protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[package]
+name = "fluxo"
+version.workspace = true
+edition.workspace = true
+description = "Windows reference client for dTalk voice, chat and screen sharing"
+license = "MIT"
+repository = "https://github.com/adrianosilveira13/dTalk"
+publish = false
+default-run = "fluxo"
+
+[dependencies]
+fluxo-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow = "1"
+getrandom = "0.4"
+peer-rooms = { path = "mesh", features = ["custom-relays"] }
+
+[target.'cfg(windows)'.dependencies]
+if-addrs = "0.16"
+crossbeam-channel = "0.5"
+blake3 = { version = "1", features = ["pure"] }
+parking_lot = "0.12"
+zeroize = "1"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
+egui-phosphor = { version = "0.15", features = ["regular","fill"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+wasapi = "0.28"
+windows-sys = { version = "0.61", features = [
+    "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm",
+    "Win32_Foundation",
+    "Win32_System_Threading", "Win32_System_Time", "Win32_System_JobObjects", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_ProcessStatus", "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse"
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+rcgen = "0.14"
+
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 8
+opt-level = 3
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2

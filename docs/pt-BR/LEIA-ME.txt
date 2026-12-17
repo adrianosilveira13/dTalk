@@ -1,0 +1,137 @@
+Fluxo 1.3.0  •  Windows 11 x64
+
+Extraia toda a pasta e abra Fluxo.exe. Mantenha ffmpeg.exe junto dele.
+Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaFluxo.exe.
+O aplicativo de voz, chat e transmissão é nativo. O guia usa o navegador
+apenas para os manuais e para analisar arquivos que você escolhe.
+
+COMO VOLTAR AO SEU SERVIDOR
+Abra o Fluxo. Na barra esquerda, clique no nome do grupo que está salvo
+neste usuário do Windows. O Início também mostra o último servidor usado.
+Entre em Gameplay quando quiser falar. O microfone começa desligado.
+
+PRIMEIRO SERVIDOR
+1. Envie Fluxo-Setup-1.3.0-x64.exe aos amigos em particular. O botão
+   Enviar o Fluxo localiza o instalador quando ele existe neste PC.
+2. Clique em Criar servidor, dê um nome, confira seu apelido e escolha
+   Criar e abrir. Para casas diferentes, mantenha o padrão Híbrido.
+   Use Opções avançadas se quiser escolher outra política.
+3. Clique em Convidar. Escolha Servidor inteiro ou um canal e gere um
+   convite de uso único por dispositivo. Envie o código P2P1- em particular.
+4. O amigo usa Entrar com convite, cola o código, clica em Continuar,
+   confere o grupo e o apelido e escolhe Entrar. Mantenha o servidor
+   aberto até concluir a primeira entrada de cada pessoa.
+5. Abram Gameplay. Em Painel P2P → Conexão → Ver rotas, use Conferir.
+   Quando os convidados têm contato entre si, a chamada pode continuar
+   depois que o proprietário sair. O vídeo de quem sair termina.
+
+UMA JANELA PARA TODOS OS GRUPOS
+• Clique em outro grupo ou em Início. A chamada continua e o cartão verde
+  permite voltar, ajustar o som, silenciar o microfone ou sair.
+• Entrar em voz em outro servidor pede confirmação. A troca encerra a
+  transmissão anterior e o microfone começa desligado.
+• No botão … ao lado de cada nome, Desconectar servidor mantém o acesso.
+  Para mudar a rota, desconecte e use … → Ajustar conexão e apelido.
+• Esquecer neste PC apaga seu acesso, histórico e ajustes locais do grupo.
+  Se for proprietário, você pode perder a única chave administrativa.
+• Os acessos P2P da versão 1.2.0 continuam disponíveis. Grupos que usavam
+  convites FX1 ou FX2 precisam de um novo servidor e de convites P2P1-.
+  O arquivo local das salas antigas fica preservado.
+
+A política fica definida na criação. Isolado restringe o tráfego à rede
+IPv4 privada selecionada. Híbrido e Comunitário usam Iroh pela internet,
+com rotas diretas ou retransmissores externos. Outros participantes podem
+conhecer seu IP. Um retransmissor pode observar IPs, horários e volume.
+A capacidade de um relay varia. O protocolo P2P está em fase experimental.
+
+Em Painel P2P → Contribuição, o padrão Nunca evita o repasse voluntário.
+Híbrido permite ajudar enquanto assiste. Comunitário também permite ajudar
+sem assistir. Nesse caso, o vídeo é repassado cifrado. Os limites de taxa e
+cota valem para o repasse. A voz e sua própria transmissão ficam de fora.
+
+Se os membros antigos não se encontrarem, use Painel P2P → Conexão →
+Reconectar para trocar um código P2PR1- com alguém já autorizado. Revogar
+um convite impede entradas futuras por ele. Para remover quem já entrou,
+use Acessos → Bloquear. A informação pode demorar a alcançar pares offline.
+
+MÉTRICAS OPCIONAIS
+Em Painel P2P → Métricas, escolha se deseja salvar dados de qualidade.
+Com a coleta ativa, marque falhas de voz, vídeo ou conexão durante o uso.
+As amostras locais ficam protegidas por até 30 dias, em até 30 sessões.
+Anote o código em Esta sessão. É possível exportar durante a chamada.
+Para concluir a sessão, desconecte esse servidor ou feche o Fluxo.
+Em Início → Métricas locais, escolha o registro e clique em Exportar JSON
+e CSV. Todas deste PC inclui as sessões dos demais servidores.
+Use Abrir painel para analisar o JSON. Confira os arquivos legíveis antes
+de compartilhá-los. O envio é manual. Apagar dados interrompe as coletas
+ativas e limpa os registros protegidos. As cópias exportadas permanecem.
+
+TRANSMITIR
+1. Abra o jogo e deixe a janela restaurada.
+2. Entre em Gameplay ou em outro canal de voz. Clique em Transmitir.
+3. Em Janelas, escolha o jogo e a qualidade. Para incluir o áudio, ligue
+   Incluir som do aplicativo. Essa opção abrange o processo e seus filhos.
+4. Clique em Transmitir. A engrenagem do vídeo permite trocar a fonte,
+   o áudio e a qualidade. Clique nas métricas para ver os dados da transmissão.
+
+A aba Telas mostra tudo o que aparecer no monitor, inclusive notificações.
+Nessa opção o áudio abrange o computador, exceto a árvore do processo do Fluxo.
+O microfone é separado e começa desligado. A prévia do monitor começa oculta
+para evitar o efeito de espelho. Para testar sem mostrar a tela, use
+Vídeo de teste → Iniciar teste e peça a um amigo que confira a imagem.
+
+ESCOLHER O MICROFONE E A SAÍDA
+1. Clique na seta ao lado do microfone ou em Configurações → Áudio.
+   Selecione o dispositivo pelo nome. Para manter a mesma entrada mesmo
+   quando o padrão do Windows mudar, escolha a linha do dispositivo.
+2. Com o microfone desligado, clique em Testar e fale. Durante oito segundos
+   a barra mostra o nível do áudio apenas neste PC. Parar, mudar de entrada
+   ou sair da aba encerra o teste. O teste não envia áudio à sala.
+3. Clique em Salvar. Se o microfone estava desligado, ele permanece assim.
+   Clique no ícone de microfone quando quiser falar. Para trocar enquanto
+   estiver falando, selecione outra entrada e clique em Salvar.
+4. Se o dispositivo não aparecer, reconecte-o e clique em Atualizar.
+   Escolha a saída em Configurações → Áudio → Saída e clique em Salvar.
+5. No Início, as escolhas valem como padrão do Fluxo. Dentro de um
+   servidor, elas valem para aquele grupo. Para voltar ao padrão geral,
+   clique em Usar padrão do Fluxo e salve. Os atalhos globais acompanham
+   a chamada ativa.
+
+
+CONVERSAR
+• Clique em um canal de texto sem sair da voz. Enter envia e Shift+Enter
+  cria outra linha. Clique em uma mensagem para responder ou reagir.
+• Ctrl+K exibe as conversas diretas entre os participantes conectados.
+  Elas ficam na memória da sessão e são enviadas entre as duas pessoas.
+• Clique em um participante para ajustar seu volume neste PC. Use a
+  engrenagem no canto inferior esquerdo para personalizar o perfil,
+  escolher o microfone e ativar, se quiser, atalhos durante o jogo.
+• Use F1 para consultar os atalhos, F11 para tela cheia e Esc para voltar.
+
+DADOS LOCAIS
+O P2P salva uma identidade por servidor, protegida pela conta do Windows,
+e o histórico assinado dos canais permitidos, com até 200 registros por
+canal. Novos membros podem ler o histórico retido nos canais a que têm
+acesso. Não envie sua pasta de dados. Se for proprietário, excluir sua
+identidade local pode eliminar a única chave administrativa.
+
+O perfil e os servidores ficam em %LOCALAPPDATA%\Fluxo. Os convites
+copiados podem continuar no histórico da área de transferência do Windows.
+O Fluxo não grava o conteúdo de áudio ou vídeo das chamadas.
+
+SE PRECISAR
+• Para imagem congelada, restaure a janela e use o modo janela sem bordas.
+  Alguns jogos ou conteúdos protegidos podem impedir a captura.
+• Confira a rota em Painel P2P → Conexão → Ver rotas.
+  Se houver travamentos, escolha a taxa Econômica e 720p a 30 FPS.
+  Cada transmissão consome upload de quem envia ou repassa. As taxas
+  no seletor são metas e o tráfego real pode ser maior.
+• Se o áudio da janela faltar, veja se o jogo reproduz pelo mesmo processo.
+  Confira o dispositivo de saída e os volumes. Para voz, verifique a permissão
+  de microfone do Windows. Use fones para evitar eco.
+• Se a primeira entrada falhar, confira a validade do convite e peça ao
+  proprietário que abra o servidor. Use o modo Isolado apenas se os
+  computadores conseguirem se alcançar pela mesma rede privada.
+
+O vídeo é processado pelo FFmpeg 8.1.2 full de Gyan em processos locais.
+Os avisos e as licenças dos componentes estão na pasta licencas.

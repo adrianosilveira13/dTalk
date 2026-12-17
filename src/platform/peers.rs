@@ -1,0 +1,263 @@
+//! Each identity has a separately protected index and payload in one file.
+//! Listing servers does not require decoding their chat histories.
+use super::protection::{open, protect, replace};
+use anyhow::{Context, Result, ensure};
+use peer_rooms::{Device, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
+use std::{fs, io::Read, path::PathBuf};
+
+mod media;
+mod relays;
+pub use media::MediaOptions;
+pub use relays::RelayInfo;
+
+const RECENT: &[u8] = b"Fluxo/P2P/recent/1";
+const INDEX: &[u8] = b"Fluxo/P2P/index/1";
+const PRIVATE: &[u8] = b"Fluxo/P2P/device/1";
+const MAGIC: &[u8; 4] = b"FP2\x01";
+
+#[derive(Clone)]
+pub struct LocalVault(pub PathBuf);
+
+impl LocalVault {
+    pub fn session(self, lock: Option<super::Instance>) -> impl Vault {
+        SessionVault {
+            local: self,
+            _lock: lock,
+            saving: None,
+        }
+    }
+    fn file(&self, key: PublicKey) -> PathBuf {
+        self.0
+            .join("Servidores")
+            .join(format!("{}.fp2", blake3::hash(key.as_bytes()).to_hex()))
+    }
+    fn last_file(&self) -> PathBuf {
+        self.0.join("Servidores").join("ultimo.fpr")
+    }
+
+    /// Only a local shortcut. Reopening still requires the original device
+    /// and a fresh validation of its protected membership.
+    pub fn remember(&self, key: PublicKey) -> Result<()> {
+        ensure!(self.exists(key), "Servidor ausente.");
+        replace(&self.last_file(), &protect(key.as_bytes(), RECENT)?)
+    }
+
+    pub fn recent(&self) -> Option<PublicKey> {
+        let mut encrypted = Vec::new();
+        fs::File::open(self.last_file())
+            .ok()?
+            .take(4097)
+            .read_to_end(&mut encrypted)
+            .ok()?;
+        if encrypted.len() > 4096 {
+            return None;
+        }
+        let bytes = open(&encrypted, RECENT).ok()?;
+        let key = PublicKey::from_bytes(bytes.as_slice().try_into().ok()?).ok()?;
+        self.exists(key).then_some(key)
+    }
+
+    fn read_header(input: &mut fs::File) -> Result<Summary> {
+        ensure!(
+            input.metadata()?.len() <= MAX_SNAPSHOT as u64 + 65536,
+            "Arquivo local muito grande."
+        );
+        let mut header = [0; 8];
+        input.read_exact(&mut header)?;
+        let len = u32::from_le_bytes(header[4..].try_into()?) as usize;
+        ensure!(
+            &header[..4] == MAGIC && (1..=16384).contains(&len),
+            "Formato de servidor desconhecido."
+        );
+        let mut bytes = vec![0; len];
+        input.read_exact(&mut bytes)?;
+        Ok(serde_json::from_slice(&open(&bytes, INDEX)?)?)
+    }
+    pub fn saved(&self) -> Result<(Vec<Summary>, usize)> {
+        let dir = self.0.join("Servidores");
+        if !dir.is_dir() {
+            return Ok((vec![], 0));
+        }
+        let mut list = vec![];
+        let mut failed = 0;
+        for entry in fs::read_dir(dir)?.flatten() {
+            let path = entry.path();
+            if path.extension().is_none_or(|e| e != "fp2") || !entry.file_type()?.is_file() {
+                continue;
+            }
+            let info = fs::File::open(&path)
+                .map_err(anyhow::Error::from)
+                .and_then(|mut f| Self::read_header(&mut f));
+            match info {
+                Ok(info) if path == self.file(info.server) => list.push(info),
+                _ => failed += 1,
+            }
+        }
+        list.sort_by_cached_key(|s| (s.name.to_lowercase(), s.server));
+        Ok((list, failed))
+    }
+    pub fn exists(&self, server: PublicKey) -> bool {
+        self.file(server).exists()
+    }
+    pub fn load(&self, server: PublicKey, relays: &peer_rooms::RelaySet) -> Result<Device> {
+        let mut f = fs::File::open(self.file(server)).context("Servidor salvo não encontrado.")?;
+        let header = Self::read_header(&mut f)?;
+        ensure!(header.server == server, "Índice local inconsistente.");
+        let mut body = vec![];
+        f.take(MAX_SNAPSHOT as u64 + 65536).read_to_end(&mut body)?;
+        let d = relays.restore(&open(&body, PRIVATE)?)?;
+        ensure!(
+            d.summary().server == server && d.summary().owner == header.owner,
+            "Identidade de outra comunidade."
+        );
+        Ok(d)
+    }
+    pub fn forget(&self, server: PublicKey) -> Result<()> {
+        let _lock = super::entry::exclusive(server)?;
+        let path = self.file(server);
+        let mut f = fs::File::open(&path)?;
+        ensure!(
+            Self::read_header(&mut f)?.server == server,
+            "Índice local inconsistente."
+        );
+        drop(f);
+        if self.recent() == Some(server) {
+            fs::remove_file(self.last_file())?;
+        }
+        self.remove_media_options(server)?;
+        fs::remove_file(path)?;
+        Ok(())
+    }
+}
+
+impl Vault for LocalVault {
+    fn record(&mut self, report: &peer_rooms::metrics::Report) -> Result<()> {
+        self.persist_report(report)
+    }
+    fn discard_recording(&mut self, run: &str) -> Result<()> {
+        self.discard(run)
+    }
+    fn store(&mut self, info: &Summary, private: &[u8]) -> Result<()> {
+        let index = protect(&serde_json::to_vec(info)?, INDEX)?;
+        let mut out = Vec::with_capacity(private.len() + index.len() + 4096);
+        out.extend(MAGIC);
+        out.extend((index.len() as u32).to_le_bytes());
+        out.extend(index);
+        out.extend(protect(private, PRIVATE)?);
+        replace(&self.file(info.server), &out)
+    }
+}
+
+// At most one background report per server. No backlog of full
+// reports. The next checkpoint includes every intervening sample.
+struct SessionVault {
+    local: LocalVault,
+    _lock: Option<super::Instance>,
+    saving: Option<std::thread::JoinHandle<Result<()>>>,
+}
+
+impl SessionVault {
+    fn finish(&mut self) -> Result<()> {
+        if let Some(task) = self.saving.take() {
+            task.join()
+                .map_err(|_| anyhow::anyhow!("Falha ao salvar a coleta."))??;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for SessionVault {
+    fn drop(&mut self) {
+        let _ = self.finish();
+    }
+}
+
+impl Vault for SessionVault {
+    fn background_writer(&self) -> Option<Box<dyn Vault>> {
+        // The engine owns ordering of .fp2 writes. These never touch reports.
+        Some(Box::new(self.local.clone()))
+    }
+    fn store(&mut self, info: &Summary, private: &[u8]) -> Result<()> {
+        self.local.store(info, private)
+    }
+    fn checkpoint(&mut self, report: &Report) -> Result<()> {
+        if self.saving.as_ref().is_some_and(|t| !t.is_finished()) {
+            return Ok(());
+        }
+        let previous = self.finish();
+        let vault = self.local.clone();
+        let snapshot = report.clone();
+        self.saving = Some(
+            std::thread::Builder::new()
+                .name("fluxo-metricas".into())
+                .spawn(move || vault.persist_report(&snapshot))?,
+        );
+        previous
+    }
+    fn record(&mut self, report: &Report) -> Result<()> {
+        // A newer complete snapshot repairs a failed periodic write.
+        let _ = self.finish();
+        self.local.persist_report(report)
+    }
+    fn discard_recording(&mut self, run: &str) -> Result<()> {
+        // An in-flight write must not recreate a file after consent is withdrawn.
+        let _ = self.finish();
+        self.local.discard(run)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use peer_rooms::{
+        Channel, Policy,
+        model::{Kind, Profile},
+    };
+    #[test]
+    fn encrypted_directory_is_scoped_and_reloadable() -> Result<()> {
+        let tmp = std::env::temp_dir().join(format!("fluxo-vault-{}", fluxo::core::random_id()));
+        fs::create_dir(&tmp)?;
+        let mut vault = LocalVault(tmp.clone());
+        let d = Device::create(
+            "Nonpublic Demo".into(),
+            1,
+            Policy::Isolated,
+            vec![Channel::new("voz", Kind::Voice, 1)],
+            Profile {
+                name: "Tester".into(),
+                avatar: 0,
+            },
+        )?;
+        let server = d.summary().server;
+        let data = d.snapshot()?;
+        vault.store(d.summary(), &data)?;
+        assert!(vault.recent().is_none());
+        vault.remember(server)?;
+        assert_eq!(vault.recent(), Some(server));
+        let shortcut = fs::read(vault.last_file())?;
+        assert!(!shortcut.windows(32).any(|w| w == server.as_bytes()));
+        assert!(open(&shortcut, INDEX).is_err());
+        fs::write(vault.last_file(), b"broken")?;
+        assert!(vault.recent().is_none());
+        vault.remember(server)?;
+        let first = fs::read(vault.file(server))?;
+        assert!(!first.windows(14).any(|w| w == b"Nonpublic Demo"));
+        let session = vault.clone().session(None);
+        session
+            .background_writer()
+            .unwrap()
+            .store(d.summary(), &data)?;
+        assert_ne!(first, fs::read(vault.file(server))?);
+        assert_eq!(vault.saved()?.0.len(), 1);
+        assert_eq!(
+            vault.load(server, &Default::default())?.public_key(),
+            server
+        );
+        vault.forget(server)?;
+        assert!(!vault.exists(server));
+        assert!(!vault.last_file().exists());
+        assert!(vault.remember(server).is_err());
+        fs::remove_dir_all(tmp)?;
+        Ok(())
+    }
+}

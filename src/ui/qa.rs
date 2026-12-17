@@ -1,0 +1,558 @@
+//! Debug builds exercise the interface without moving the system pointer,
+//! capturing other applications or activating the microphone. Each scenario
+//! uses a test profile and synthetic participants.
+use super::*;
+use std::io::Write;
+mod background;
+mod invitation;
+mod navigation;
+#[derive(Clone, Copy)]
+enum Await {
+    Ready,
+    Invite,
+    Three,
+    Video,
+    Receiver,
+    OwnerLeft,
+    Restored,
+    BothRestored,
+    Handover,
+}
+
+enum Step {
+    Await(Await),
+    Click(f32, f32),
+    Shot(&'static str),
+    Type(&'static str),
+    PasteNetwork,
+    PasteOffer(Option<bool>),
+    CheckNetwork,
+    EnrollPair,
+    OpenPair,
+    JoinVoice,
+    StartDemo,
+    PickVideo,
+    Close,
+    Hit(Key),
+    Modified(Key, Modifiers),
+    Minimize,
+    Log(&'static str),
+    Hide,
+}
+use Step::*;
+pub struct Checks {
+    start: Instant,
+    step: usize,
+    plan: Vec<(f32, Step)>,
+    test: String,
+    active: Option<Step>,
+    waiting: Option<(Await, Instant)>,
+    cross_joined: bool,
+    cross_before: Option<u64>,
+    cross_sent: bool,
+    background: background::Background,
+    owner: Option<invitation::Owner>,
+}
+impl Checks {
+    pub fn new() -> Self {
+        let test = std::env::args()
+            .find_map(|a| a.strip_prefix("--test=").map(String::from))
+            .unwrap_or_default();
+        let mut plan = match test.as_str() {
+            "p2p-nav" => navigation::create_and_switch(),
+            "p2p-resume" => navigation::resume(),
+            "p2p-clear" => navigation::clear_reports(),
+            "p2p-join" => navigation::join(),
+            "p2p-manage" => navigation::manage(),
+            "p2p-small" => navigation::compact(),
+            "p2p" => navigation::create_and_switch(),
+            "p2p-summary" => vec![
+                (1.10, Click(412., 708.)),
+                (1.5, Click(738., 462.)),
+                (1.95, Click(882., 619.)),
+                (2.9, Close),
+            ],
+            "p2p-saved" => vec![
+                (1.10, Click(412., 708.)),
+                (1.50, Shot("p2p-registros")),
+                (1.80, Click(738., 462.)),
+                (2.15, Shot("p2p-todas")),
+                (2.45, Click(971., 462.)),
+                (2.79, Click(971., 462.)),
+                (3.15, Shot("p2p-anterior")),
+                (3.5, Click(882., 619.)),
+                (4.05, Shot("p2p-anterior-exportada")),
+                (4.45, Close),
+            ],
+            "p2p-child" => vec![
+                (0.8, Shot("p2p-sala")),
+                (1.05, Log("aberto")),
+                (1.3, Click(1040., 64.)),
+                (1.7, Shot("p2p-convites")),
+                (1.9, Click(531., 469.)),
+                (2.5, Shot("p2p-gerado")),
+                (2.75, Click(927., 246.)),
+                (3.15, Shot("p2p-acessos")),
+                (3.38, Click(453., 246.)),
+                (3.7, Shot("p2p-painel")),
+                (3.93, Click(561., 246.)),
+                (4.22, Shot("p2p-ajuda")),
+                (4.52, Click(683., 246.)),
+                (4.88, Click(957., 328.)),
+                (5.35, Shot("p2p-metricas")),
+                (5.83, Click(613., 554.)),
+                (7.25, Click(765., 554.)),
+                (8.65, Click(915., 554.)),
+                (16.25, Click(882., 656.)),
+                (16.74, Shot("p2p-exportar")),
+                (17.1, Click(453., 246.)),
+                (17.45, Click(908., 650.)),
+                (17.9, Shot("p2p-reconectar")),
+                (18.25, Hit(Key::Escape)),
+                (18.58, Hit(Key::Escape)),
+                (18.91, Click(403., 826.)),
+                (19.31, Click(610., 385.)),
+                (19.71, Shot("p2p-mic-troca")),
+                (20.05, Click(876., 647.)),
+                (20.4, Click(403., 826.)),
+                (20.8, Shot("p2p-mic-salvo")),
+                (21.2, Click(739., 316.)),
+                (21.64, Shot("p2p-mic-herdado")),
+                (22.0, Click(610., 385.)),
+                (22.33, Click(590., 312.)),
+                (22.7, Click(610., 385.)),
+                (23.06, Shot("p2p-saida-escolha")),
+                (23.4, Click(876., 647.)),
+                (23.79, Click(403., 826.)),
+                (24.15, Shot("p2p-mic-preservado")),
+                (24.45, Click(590., 312.)),
+                (24.87, Shot("p2p-saida-salva")),
+                (25.19, Click(739., 316.)),
+                (25.55, Shot("p2p-saida-principal")),
+                (25.92, Click(876., 647.)),
+                (26.45, Close),
+            ],
+            "p2p-cross" => vec![
+                (6., Shot("before")),
+                (8., Log("first")),
+                (12., Shot("receiving")),
+                (15., Log("second")),
+                (26., Log("third")),
+                (75., Close),
+            ],
+            "p2p-rate" => vec![
+                (0.65, JoinVoice),
+                (1.45, PickVideo),
+                (1.85, Click(870., 265.)),
+                (2.2, Click(635., 664.)),
+                (2.6, Shot("adaptive")),
+                (3.0, Click(465., 664.)),
+                (3.4, Shot("fixed")),
+                (3.7, Hit(Key::Escape)),
+                (4.0, Close),
+            ],
+            "p2p-network" => vec![
+                (0.6, Shot("networks-home")),
+                (0.97, Click(560., 708.)),
+                (1.39, Shot("networks-empty")),
+                (1.72, PasteNetwork),
+                (2.13, Click(902., 661.)),
+                (2.53, Shot("networks-check")),
+                (2.91, Click(902., 661.)),
+                (3.42, Click(560., 708.)),
+                (3.82, Shot("networks-saved")),
+                (4.15, Click(798., 663.)),
+                (4.38, Click(96., 705.)),
+                (4.65, Type("Noite de teste")),
+                (4.92, Click(475., 515.)),
+                (5.22, Click(971., 399.)),
+                (5.57, Click(964., 450.)),
+                (6.1, Shot("networks-choose")),
+                (6.52, CheckNetwork),
+                (6.9, Close),
+            ],
+            "p2p-host" => vec![
+                (0.30, Await(Await::Ready)),
+                (0.55, JoinVoice),
+                (0.85, EnrollPair),
+                (1.20, Await(Await::Invite)),
+                (1.55, OpenPair),
+                (6.30, Await(Await::Receiver)),
+                (6.5, Log("group")),
+                (6.65, Shot("host-live")),
+                (6.92, Click(303., 665.)),
+                (7.27, Click(752., 650.)),
+                (7.65, Click(903., 328.)),
+                (8.84, Shot("host-links")),
+                (9.1, Log("before-close")),
+                (10., Close),
+            ],
+            "p2p-source" => vec![
+                (0.30, Await(Await::Ready)),
+                (0.65, JoinVoice),
+                (1.35, Await(Await::Three)),
+                (1.85, StartDemo),
+                (3.95, Await(Await::Video)),
+                (4.1, Click(560., 745.)),
+                (4.75, Shot("source-stats")),
+                (5.18, Hit(Key::Escape)),
+                (5.75, Log("before-drop")),
+                (8.70, Await(Await::Handover)),
+                (9.6, Log("after-drop")),
+                (13.6, Log("stable")),
+                (24., Close),
+            ],
+            "p2p-sink" => vec![
+                (0.34, Await(Await::Ready)),
+                (0.7, JoinVoice),
+                (5.05, Await(Await::Video)),
+                (5.4, Log("before-drop")),
+                (6., Shot("received")),
+                (6.26, Click(91., 65.)),
+                (6.72, Shot("vendo-inicio")),
+                (7.20, Await(Await::OwnerLeft)),
+                (7.91, Shot("video-em-segundo-plano")),
+                (8.23, Click(465., 346.)),
+                (8.7, Await(Await::Handover)),
+                (9.95, Log("after-drop")),
+                (11., Shot("continued")),
+                (11.25, Click(560., 745.)),
+                (11.75, Shot("viewer-stats")),
+                (12.07, Hit(Key::Escape)),
+                (12.5, Click(303., 665.)),
+                (13.1, Shot("route-after")),
+                (13.6, Log("stable")),
+                (14.2, Click(752., 650.)),
+                (14.75, Shot("surviving-link")),
+                (22., Close),
+            ],
+            "manual" => vec![],
+            _ => vec![(0.55, Shot("")), (1., Close)],
+        };
+        if test == "p2p-host" && std::env::var("FLUXO_QA_LOCAL_RELAY").as_deref() == Ok("1") {
+            for step in &mut plan {
+                step.0 += 2.;
+            }
+        }
+        Self {
+            start: Instant::now(),
+            step: 0,
+            owner: None,
+            background: background::Background::extend(&test, &mut plan),
+            plan,
+            test,
+            active: None,
+            waiting: None,
+            cross_joined: false,
+            cross_before: None,
+            cross_sent: false,
+        }
+    }
+    pub(super) fn checkpoint(&self) -> Option<&'static str> {
+        match self.active {
+            Some(Shot(tag)) if !tag.is_empty() => Some(tag),
+            _ => None,
+        }
+    }
+    pub(super) fn events(&mut self, raw: &mut RawInput) {
+        // Ignore real pointer movements during the test.
+        if self.test != "manual" {
+            raw.events.clear();
+        }
+        if self.waiting.is_some()
+            || self.step >= self.plan.len()
+            || self.start.elapsed().as_secs_f32() < self.plan[self.step].0
+        {
+            return;
+        }
+        let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
+        self.step += 1;
+        match step {
+            Click(x, y) => {
+                let pos = pos2(x, y);
+                raw.events.push(Event::PointerMoved(pos));
+                for pressed in [true, false] {
+                    raw.events.push(Event::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers: Modifiers::NONE,
+                    });
+                }
+            }
+            Hit(key) | Modified(key, _) => {
+                let modifiers = if let Modified(_, m) = step {
+                    m
+                } else {
+                    Modifiers::NONE
+                };
+                for pressed in [true, false] {
+                    raw.events.push(Event::Key {
+                        key,
+                        physical_key: Some(key),
+                        pressed,
+                        repeat: false,
+                        modifiers,
+                    });
+                }
+            }
+            Type(s) => raw.events.push(Event::Text(s.to_owned())),
+            PasteOffer(online) => {
+                if let Some(online) = online {
+                    self.owner = invitation::Owner::new(online).ok();
+                }
+                if let Some(owner) = &self.owner {
+                    raw.events.push(Event::Paste(owner.code.clone()));
+                }
+            }
+            PasteNetwork => {
+                if std::env::var("FLUXO_QA_LOCAL_RELAY").as_deref() == Ok("1") {
+                    use std::io::Read;
+                    let mut code = String::new();
+                    if std::io::stdin()
+                        .take(8193)
+                        .read_to_string(&mut code)
+                        .is_ok()
+                        && peer_rooms::RelayCredential::parse(&code)
+                            .is_ok_and(|c| c.url().starts_with("https://127.0.0.1:"))
+                    {
+                        raw.events.push(Event::Paste(code));
+                    }
+                }
+            }
+            action => self.active = Some(action),
+        }
+    }
+}
+impl App {
+    // Synthetic receiver for examples/windows_peer.rs. The two signed chat
+    // replies contain only counters. No desktop capture or microphone input.
+    fn qa_cross(&mut self, ctx: &Context) {
+        if self.messages.iter().any(|m| m.text == "trial-finish") {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+            return;
+        }
+        if !self.checks.cross_joined
+            && let Some(r) = self.rooms.iter().find(|r| r.kind == Kind::Voice)
+        {
+            self.send(Client::Join { room: r.id });
+            self.checks.cross_joined = true;
+        }
+        let Some(mesh) = &self.mesh else {
+            return;
+        };
+        let view = mesh.view();
+        let n = view.gauges.voice;
+        let total = self.stats.decoded_total;
+        if !view.ready || view.gauges.direct + 1 != n || self.stats.decoded < 45. {
+            return;
+        }
+        match (n, self.checks.cross_before) {
+            (3, None) if total >= 240 => self.checks.cross_before = Some(total),
+            (2, Some(before)) if !self.checks.cross_sent && total >= before + 360 => {
+                self.checks.cross_sent = true;
+                self.qa_shot(ctx, "after-owner-exit");
+            }
+            _ => return,
+        }
+        self.send(Client::Say {
+            text: format!("trial-decoded {n} {total} {:.2}", self.stats.decoded),
+        });
+    }
+    pub(super) fn qa_logic(&mut self, ctx: &Context) {
+        if let Some((condition, since)) = self.checks.waiting {
+            let people = self.channel(self.voice).map_or(0, |r| r.members.len());
+            let mut timeout = Duration::from_secs(15);
+            let ok = match condition {
+                Await::Ready => !self.rooms.is_empty(),
+                Await::Invite => self.peer_code.is_some(),
+                Await::Three => people == 3,
+                Await::Video => {
+                    people == 3 && self.stats.decoded_total >= 30 && self.stats.decoded > 0.
+                }
+                Await::Receiver => self
+                    .dir
+                    .parent()
+                    .is_some_and(|parent| parent.join("p2p-sink/receiving").is_file()),
+                Await::OwnerLeft => self
+                    .dir
+                    .parent()
+                    .is_some_and(|parent| parent.join("p2p-host/qa-server-closed").is_file()),
+                Await::Restored => {
+                    timeout += Duration::from_secs(u64::from(self.checks.background.seconds));
+                    if let Some(mesh) = &self.mesh {
+                        self.checks
+                            .background
+                            .sample(ctx, mesh, self.checks.test == "p2p-source");
+                    }
+                    self.checks.background.restored
+                }
+                Await::BothRestored => self.dir.parent().is_some_and(|root| {
+                    root.join("p2p-source/restored").is_file()
+                        && root.join("p2p-sink/restored").is_file()
+                }),
+                Await::Handover => people == 2 && self.stats.decoded_total >= 30,
+            };
+            if ok || since.elapsed() > timeout {
+                self.checks.waiting = None;
+                self.checks.start += since.elapsed();
+                if !ok {
+                    let _ = std::fs::write(self.dir.join("qa-timeout"), []);
+                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                }
+            }
+        }
+        if self.checks.test == "p2p-cross" {
+            self.qa_cross(ctx);
+        }
+    }
+    pub fn qa_frame(&mut self, ctx: &Context) {
+        ctx.request_repaint_after(Duration::from_millis(40));
+        let Some(step) = self.checks.active.take() else {
+            return;
+        };
+        match step {
+            Await(condition) => self.checks.waiting = Some((condition, Instant::now())),
+            Shot(name) => {
+                let tag = if name.is_empty() {
+                    format!("fluxo-{}", self.checks.test)
+                } else {
+                    name.into()
+                };
+                self.qa_shot(ctx, &tag);
+            }
+            JoinVoice => {
+                if let Some(room) = self.rooms.iter().find(|r| r.kind == Kind::Voice) {
+                    self.send(Client::Join { room: room.id });
+                }
+            }
+            CheckNetwork => {
+                if let Some(Dialog::PeerSetup(form)) = &self.dialog
+                    && let Some(id) = form.selected_network()
+                    && platform::peers::LocalVault(self.dir.clone())
+                        .relay(&id)
+                        .is_ok_and(|r| r.url().starts_with("https://127.0.0.1:"))
+                {
+                    let _ = std::fs::write(self.dir.join("relay-id.txt"), id);
+                }
+            }
+            EnrollPair => {
+                if let Some(mesh) = &self.mesh {
+                    let _ = mesh.request(peer_rooms::Command::Invite {
+                        scope: 0,
+                        single: false,
+                        lifetime_secs: 90,
+                    });
+                }
+            }
+            OpenPair => {
+                if let Some(code) = self.peer_code.take() {
+                    for (avatar, name) in [(1, "Marina"), (3, "Caio")] {
+                        let network = self.mesh.as_ref().and_then(|m| m.view().info.network);
+                        let relay_only = network.is_some();
+                        let request = platform::entry::Request {
+                            network,
+                            action: platform::entry::Open::Join { code: code.clone() },
+                            profile: Profile {
+                                name: name.into(),
+                                avatar,
+                            },
+                            choices: peer_rooms::Choices {
+                                relay_only,
+                                metrics: true,
+                                ..Default::default()
+                            },
+                            local: Default::default(),
+                        };
+                        let _ = request.launch_test_client();
+                    }
+                }
+            }
+            PickVideo => self.show_picker(),
+            StartDemo => {
+                if self.mesh.is_some() && self.voice != 0 {
+                    self.act(Action::Go {
+                        room: self.voice,
+                        replace: None,
+                        capture: Capture {
+                            source: Target::Demo,
+                            rate: Rate::High,
+                            quality: Quality::default(),
+                            audio: false,
+                            cursor: false,
+                            codec: Codec::Auto,
+                        },
+                    });
+                }
+            }
+            Minimize => {
+                self.checks.waiting = Some((Await::Restored, Instant::now()));
+                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+            }
+            Log(tag) => {
+                if self.checks.test == "p2p-sink"
+                    && tag == "before-drop"
+                    && self.stats.decoded_total > 0
+                {
+                    let _ = std::fs::write(self.dir.join("receiving"), []);
+                }
+                if let Ok(mut f) = std::fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(self.dir.join("ui-events.log"))
+                {
+                    if tag == "restored" {
+                        self.checks.background.log(&mut f);
+                        let _ = std::fs::write(self.dir.join("restored"), []);
+                    }
+                    if let Some(controller) = &self.mesh {
+                        let v = controller.view();
+                        if let Some(check) = v.check {
+                            let _ = writeln!(f, "mutual={} pairs={}", check.mutual, check.pairs);
+                        }
+                        let _ = writeln!(
+                            f,
+                            "routes direct={} relay={} voice={} video={} dropped={}",
+                            v.gauges.direct,
+                            v.gauges.relay,
+                            v.gauges.voice,
+                            v.totals.video_received,
+                            v.totals.video_dropped
+                        );
+                    }
+                    let people = self.channel(self.voice).map_or(0, |r| r.members.len());
+                    let _ = writeln!(
+                        f,
+                        "{} {tag} voice={} focus={} people={people} connected={} live={:?} messages={} {:?}",
+                        self.checks.test,
+                        self.voice,
+                        self.focus,
+                        self.connected,
+                        self.live().map(|l| l.quality),
+                        self.messages.len(),
+                        self.stats
+                    );
+                }
+            }
+            Close => ctx.send_viewport_cmd(ViewportCommand::Close),
+            _ => {}
+        }
+    }
+    fn qa_shot(&self, ctx: &Context, tag: &str) {
+        let path = self.dir.join(format!("{tag}.png"));
+        ctx.request_screenshot(move |img| {
+            let mut px = Vec::with_capacity(img.width() * img.height() * 4);
+            for pixel in img.pixels() {
+                px.extend(pixel.to_array());
+            }
+            image::save_buffer(
+                path,
+                &px,
+                img.width() as u32,
+                img.height() as u32,
+                image::ColorType::Rgba8,
+            )
+            .unwrap();
+        });
+    }
+}

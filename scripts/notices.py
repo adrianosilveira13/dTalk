@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Collect the original dependency notices without downloading files."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def command(*args):
+    return subprocess.check_output(args, cwd=ROOT, text=True, encoding="utf-8").strip()
+
+
+def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Fluxo") -> str:
+    metadata = json.loads(command(
+        "cargo", "metadata", "--locked", "--offline", "--format-version", "1",
+        "--filter-platform", target, "--manifest-path", manifest,
+    ))
+    items = {}
+    for item in metadata["packages"]:
+        if not item["source"]:
+            continue
+        root = Path(item["manifest_path"]).parent
+        name = f'{item["name"]} {item["version"]}'
+        texts = [
+            p for p in root.iterdir() if p.is_file() and
+            p.name.lower().startswith(("license", "copying", "notice", "unlicense", "copyright"))
+        ]
+        if item["name"] == "epaint_default_fonts":
+            texts.extend((root / "fonts").glob("*.txt"))
+        if (not texts and item["repository"] == "https://github.com/MOZGIII/rustls-cert-utils"
+                and item["license"] == "MIT"):
+            # Upstream LICENSE at ec665449965537eebedb540b4571a042b651d811.
+            texts.append(ROOT / "mesh/relay/LICENSE-rustls-cert-utils.txt")
+        items[name] = (item, texts)
+    licenses = {}
+    rustdoc = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust/licenses"
+    default = {"Apache-2.0": rustdoc / "Apache-2.0.txt"}
+    boost = next((p for name, (_, files) in items.items() if name.startswith("error-code ")
+                  for p in files if p.name == "LICENSE"), None)
+    if boost:
+        default["BSL-1.0"] = boost
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
+    docs = [f"{product} {version} • Rust dependencies", command("rustc", "--version"), target, ""]
+    for name, (item, files) in sorted(items.items()):
+        if not any(p.name.lower().startswith(("license", "copying", "unlicense")) for p in files):
+            key = next((k for k in default if k in item["license"]), None)
+            if key is None:
+                raise RuntimeError(f"Review the license notices for {name}")
+            files.append(default[key])
+        numbers = []
+        for path in sorted(files, key=lambda p: p.name):
+            content = path.read_text(encoding="utf-8", errors="replace").strip()
+            idx = licenses.setdefault(content, len(licenses) + 1)
+            numbers.append(str(idx))
+        docs.extend([name, item["license"], item["repository"] or
+                     "https://crates.io/crates/"+item["name"], "Notices " + ", ".join(numbers), ""])
+    for text, number in licenses.items():
+        docs.extend([f"========== {number} ==========", text, ""])
+    return "\n".join(docs)
+
+
+if __name__ == "__main__":
+    print(rust_notices("x86_64-pc-windows-gnu"))

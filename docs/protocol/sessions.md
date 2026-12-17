@@ -1,0 +1,78 @@
+# Discovery and sessions
+
+## State machine
+
+The transport has authenticated a device key. The application still has to authorize that key. In the table, the operation name is the value of the JSON `t` field. All other fields appear at the top level of the same object.
+
+| Local state | Incoming operation | Required behavior |
+| --- | --- | --- |
+| New outgoing | `grant` or `refuse` | Complete or abort [enrollment](admission.md) |
+| Waiting for peer, inbound | `enroll {token}` | Only a reachable owner may issue a grant. Accept this operation once. Keep waiting for `hello` on success. |
+| Waiting for peer, inbound | `hello {card:Card}` | Verify both signatures, authority, key binding, scope and capacity. Reply `welcome {card:Card}` with this device's card. |
+| Waiting for peer, outbound | `welcome {card:Card}` | Apply the same checks and enter the active state. |
+| Waiting for peer, outbound | `directory {catalog:Catalog}` | A peer may announce a revocation with empty entries. Check the signed seal and close. |
+| Active | `directory {catalog:Catalog}` | Apply a valid update according to the revision rules. |
+| Active | Presence, discovery, history, direct, keepalive and media control | Validate authorization at dispatch time, including every replayed or forwarded object. |
+| Any | Transport closure or timeout | Remove the link and volatile media state. Retain verified durable contacts and permitted histories. |
+
+A returning initiator sends `{"t":"hello","card":Card}` immediately on the authenticated link. The responder's first successful reply is `welcome`. Never treat a transport handshake, `grant` or `peers` advertisement as an active member. Reject unexpected state transitions. Ignore pre-admission media. On simultaneous connections for the same peer keep the one **dialed by the lexicographically smaller raw public key**. If a single link exists, either direction works.
+
+After admission each side sends an authorized `directory`, its `presence`, one `have` per shared channel and a `find` targeting its own full key. It may announce the newly verified card to other compatible active peers. Handle unrelated control objects between requests and responses. The protocol has no dependency on an ordering across different links.
+
+## Presence
+
+```text
+{"t":"presence","state":Presence}
+
+Presence {
+  profile:profile, room:id, mic:boolean, deaf:boolean, watching:boolean,
+  help:"never"|"viewing"|"blind", mbps:u32, live:Broadcast|null
+}
+Broadcast {
+  user:u32, quality:{height:u16,fps:u8}, audio:boolean,
+  demo:boolean, since:ms, stream:u64
+}
+```
+
+A device can be in one voice channel at a time. It may read a different channel's text while remaining there. Room zero means no voice membership. In room zero set `mic` and `watching` to false and `live` to null. Join with the mic muted. Advertise `mic=true` only while the microphone is enabled and the device is not deafened. A user can opt out of playback using `watching=false`. The reference client enters voice channels with playback enabled.
+
+A nonzero room must be a known voice channel allowed to both endpoints. If the recipient cannot see the room, substitute room zero and remove mic, watching, live, assistance and rate information. Only send the public profile and deafened flag in the otherwise idle presence. Do not disclose screen titles or capture devices.
+
+Help is the device's current maximum offer. A helper may refuse any assignment. Set `mbps` to zero when disabled. Otherwise it is at most 200 decimal megabits per second for **forwarding**. It does not cap normal voice, the device's own broadcast or transport overhead. Validate the stream against the [media rules](media.md). The sender's short ID must match `user`. An invalid or stale presence must never authorize media.
+
+## Private peer discovery
+
+| Operation | Fields | Effect |
+| --- | --- | --- |
+| `find` | `target:key` | Request known active neighbors near a target |
+| `peers` | `cards:[Card]` | Supply at most 11 independently verifiable contacts |
+| `ping` | `nonce:u64` | Request a clock and liveness sample |
+| `pong` | `nonce:u64, clock:ms` | Echo the nonce with the responder's current wall clock |
+
+A `find` is a one-hop request. Filter to eligible, active contacts excluding the requester and the local device. Filter for overlapping scope **before** sorting. Order by ascending `public_key XOR target` interpreted as 32 unsigned big-endian bytes. Return the first 11. No reply is required for an empty set. `peers` may also be sent unsolicited to report a new device or a signed address change.
+
+Before storing a card, verify both signatures, device permissions, server, policy, route safety, scope intersection with both sender and recipient, banned keys and short-ID uniqueness. Ignore an older or equal advertisement counter, and reject a changed scope for the same device key. Never forward the raw discovery request or probe arbitrary URLs. A stored address is a hint. The next connection MUST prove the advertised key again.
+
+Reference bounds are 96 retained remote contacts and at most 11 active remote links per device. These are local admission limits. A partitioned group has no global counter. The client bounds simultaneous outbound attempts to eight minus pending handshakes. Prioritize new and overdue routes, apply exponential retry delays from 1 to 64 seconds with less than 500 ms of random jitter, and avoid repeated dials to an already connected key. A newer contact bypasses the backoff. Multiple stale endpoints must not starve new ones.
+
+### Optional check before leaving a voice channel
+
+A client MAY use existing discovery messages to display a short-lived hint about connectivity **between the other members**. The reference client snapshots the authenticated links to the other participants present in its current voice channel. If there are at least two, it sends a normal `find` with its own key to each one. It limits checks to one per three seconds. No profiling or diagnostic object is sent.
+
+Count each unordered pair at most once. For a pair A and B, A must report B's current verified card on A's link and B must independently report A's current verified card on B's link. Ignore cards outside the snapshot and never treat advertisements as grants. Discard the result after 15 seconds, on changes to this channel's participants or links, or when a target's card changes. Never persist or export the individual results.
+
+This is advisory. Draft 1 does not bind `peers` to a request nonce. Unsolicited or delayed advertisements can contribute to the display. Reports can be misleading, absent or outdated. They cannot prove another pair's current transport path, successful media delivery or future availability. Membership and media decisions MUST NOT depend on the check.
+
+## Continuity and failure detection
+
+Send a random ping approximately once per second. Replace an unanswered ping after four seconds. Accept only a reply matching an outstanding nonce on the same connection. Estimate round-trip time using a monotonic clock. An approximate remote clock offset is `clock + RTT/2 − local_receive_wall_time`. Reject nonsensical measurements. Do not use this estimate for authorization.
+
+A closed link is removed immediately. The reference client checks for inactivity at one-second intervals and disconnects peers silent for more than 11 seconds. Refresh neighbor discovery approximately every 30 seconds, including after a network change. Redistribute changed address cards on every eligible live link. A peer maintaining the same device key can resume calls after re-authentication and presence exchange.
+
+The temporary coordinator is the minimum short ID among present participants in the local voice room, including self. When outside voice consider all present members. Clients recompute independently after a presence or topology change. The coordinator performs periodic inventory exchange with neighbors. It does **not** acquire the owner's key, grant new membership, relay all voice or determine channel permissions. Different views are possible during a partition. On rejoin, compare signed revisions, reconcile history and deterministically resolve competing broadcasts.
+
+## Recovery without a reachable contact
+
+A member can share a current card out of band as `"P2PR1-" || b64(UTF8(JSON(Card)))`, limited to 2,048 bytes. A receiver must already possess its own permit for this server. Verify the card as a regular contact, reject self, disjoint scope, revoked access, an older counter or a different card at the same counter. Reusing the identical current card is allowed to request an immediate dial. Connect with `hello`.
+
+A recovery code discloses device and route metadata. Send it only in private. It has no `token` and cannot enroll a new identity. A leaked card cannot impersonate its subject without possession of the corresponding device key.

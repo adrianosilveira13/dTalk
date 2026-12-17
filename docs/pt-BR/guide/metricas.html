@@ -1,0 +1,96 @@
+<main id="main" class="wrap analysis">
+  <section id="start">
+    <div class="intro">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Análise neste dispositivo</div>
+        <h1>Métricas das chamadas</h1>
+        <p class="lead">Compare os modos de conexão, encontre quedas de vídeo e veja quando alguém marcou um problema durante a partida.</p>
+      </div>
+      <a class="dictionary" href="/medicoes">Como interpretar os dados ↗</a>
+    </div>
+    <div id="drop" class="panel drop">
+      <div>
+        <svg class="fileIcon" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 4H11a3 3 0 0 0-3 3v34a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V16L28 4Zm0 1v11h11M17 35v-6m7 6V22m7 13v-9"/></svg>
+        <h2>Arraste os arquivos <span>metricas.json</span></h2>
+        <p>Ou escolha uma ou mais exportações do Fluxo.</p>
+        <div class="actions">
+          <button class="primary import">Escolher arquivos</button>
+          <button id="demo">Ver exemplo</button>
+        </div>
+      </div>
+    </div>
+    <div class="how">
+      <article><span>01</span><h3>Ative no Fluxo</h3><p>Em <strong>Painel P2P → Métricas</strong>, ligue a coleta em cada servidor que deseja medir.</p></article>
+      <article><span>02</span><h3>Marque uma falha</h3><p>Quando perceber um problema, use <strong>Voz</strong>, <strong>Vídeo</strong> ou <strong>Conexão</strong> para marcar o instante.</p></article>
+      <article><span>03</span><h3>Exporte para analisar</h3><p>Escolha a sessão pelo código ou use <strong>Todas deste PC</strong>. Clique em <strong>Exportar JSON e CSV</strong>. Abra o JSON aqui.</p></article>
+    </div>
+  </section>
+  <input type="file" hidden id="files" multiple accept=".json,application/json">
+  <p role="status" id="status" aria-live="polite"></p>
+  <section id="report" hidden>
+    <div class="summaryHead">
+      <div><div class="eyebrow" id="origin"></div><h1>Qualidade das chamadas</h1></div>
+      <div class="actions">
+        <button class="import" id="more">Adicionar arquivos</button>
+        <button class="link" id="reset">Limpar painel</button>
+      </div>
+    </div>
+    <p id="demoNote" class="callout" hidden>Estes dados são fictícios. Ao abrir uma exportação, o painel substitui o exemplo pelas suas medições.</p>
+    <div class="filters">
+      <label>Versão <select id="build"></select></label>
+      <label>Política <select id="mode"></select></label>
+      <span id="range" class="subtle"></span>
+    </div>
+    <div id="summary" class="summary"></div>
+    <section class="section panel chart">
+      <div class="chartTop">
+        <h2>Linha do tempo</h2>
+        <div class="actions">
+          <select id="which" aria-label="Sessão"></select>
+          <select id="metric" aria-label="Indicador"></select>
+        </div>
+      </div>
+      <div id="legend"></div>
+      <div class="canvas"><svg id="plot" role="img" aria-label="Gráfico da sessão escolhida"></svg></div>
+      <input id="cursor" type="range" min="0" value="0" max="0" aria-label="Explorar o momento da sessão">
+      <div id="reading" aria-live="polite"></div>
+      <div id="markers" class="actions"></div>
+      <p id="plotNote" class="subtle"></p>
+    </section>
+    <section id="pair" class="section" hidden>
+      <div class="chartTop">
+        <h2>Compare duas sessões</h2>
+        <button class="link" id="swapRuns">Inverter A e B</button>
+      </div>
+      <div class="filters">
+        <label>Base A <select id="runA"></select></label>
+        <label>Teste B <select id="runB"></select></label>
+      </div>
+      <div class="scroller" tabindex="0" role="region" aria-label="Diferenças entre as duas sessões">
+        <table id="pairTable"></table>
+      </div>
+      <p class="subtle" id="pairNote" aria-live="polite"></p>
+      <p class="subtle">O cálculo de taxas usa apenas intervalos com a mesma atividade, formato e distribuição nas duas pontas da amostra. Um traço indica dados insuficientes. <a href="/medicoes">Entenda a comparação.</a></p>
+    </section>
+    <div class="section">
+      <div class="chartTop">
+        <h2>Por versão e política</h2>
+        <button id="csv">Salvar resumo CSV</button>
+      </div>
+      <div class="scroller" tabindex="0" role="region" aria-label="Comparação entre versões e políticas">
+        <table id="comparison"></table>
+      </div>
+      <p class="subtle">Cada arquivo pode conter várias sessões. O painel usa a versão mais longa de cada registro repetido. Participantes diferentes da mesma partida contam como sessões distintas.</p>
+    </div>
+    <div class="section">
+      <h2>Detalhes do grupo selecionado</h2>
+      <div id="details" class="detailGrid"></div>
+      <p class="subtle">Os maiores p95 são os piores intervalos amostrados. A economia de upload é uma estimativa na origem. <a href="/medicoes">Confira as fórmulas e os limites da coleta.</a></p>
+    </div>
+  </section>
+  <aside class="privacy">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v5c0 6 6 10 9 11 3-1 9-5 9-11V6ZM8 12l3 3 5-6"/></svg>
+    <p>Os dados ficam na memória desta aba. O painel não envia arquivos, não salva cópias no navegador e não altera os registros do aplicativo. Feche a aba ou limpe o painel quando terminar.</p>
+  </aside>
+</main>
+<script type="module" src="/metricas.mjs"></script>

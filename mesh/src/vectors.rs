@@ -1,0 +1,177 @@
+//! The independent Python implementation produces the public test vectors.
+use crate::{
+    Invitation, LocalAddress, Policy,
+    access::{Directory, Permit},
+    history::Feed,
+    identity::{bytes, decode, short_id, verify},
+    sound::Codec,
+    video::Frame,
+    wire::Op,
+};
+use anyhow::Result;
+use iroh::{PublicKey, SecretKey};
+use serde::Deserialize;
+use serde_json::Value;
+use snow::Builder;
+
+#[derive(Deserialize)]
+struct Vectors {
+    server: PublicKey,
+    device: PublicKey,
+    short_id: u32,
+    message_id: u64,
+    fingerprint: u64,
+    invitation: String,
+    noise: Value,
+    control: Vec<Value>,
+    voice: String,
+    video: String,
+    flv_init: String,
+    flv_frame: String,
+}
+
+fn fixture() -> Vectors {
+    serde_json::from_str(include_str!("../tests/vectors.json")).unwrap()
+}
+
+#[test]
+fn known_noise_session() -> Result<()> {
+    let f = fixture();
+    let make = || -> Result<_> {
+        Ok(Builder::new("Noise_NN_25519_ChaChaPoly_BLAKE2s".parse()?).prologue(b"p2p-room/1")?)
+    };
+    let mut a = make()?
+        .fixed_ephemeral_key_for_testing_only(&[5; 32])
+        .build_initiator()?;
+    let mut b = make()?
+        .fixed_ephemeral_key_for_testing_only(&[6; 32])
+        .build_responder()?;
+    let record = |name: &str| -> Result<Vec<u8>> {
+        let data = decode(f.noise[name].as_str().unwrap())?;
+        assert_eq!(
+            usize::from(u16::from_be_bytes(data[..2].try_into()?)),
+            data.len() - 2
+        );
+        Ok(data[2..].to_vec())
+    };
+    let mut buf = [0; 256];
+    let n = a.write_message(&[], &mut buf)?;
+    assert_eq!(&buf[..n], record("initiator_hello")?);
+    b.read_message(&buf[..n], &mut [])?;
+    let n = b.write_message(&[], &mut buf)?;
+    assert_eq!(&buf[..n], record("responder_hello")?);
+    a.read_message(&buf[..n], &mut [])?;
+    let hash = decode(f.noise["handshake_hash"].as_str().unwrap())?;
+    assert_eq!(a.get_handshake_hash(), hash);
+    assert_eq!(b.get_handshake_hash(), hash);
+    let mut a = a.into_transport_mode()?;
+    let mut b = b.into_transport_mode()?;
+    for (rx, label, public) in [
+        (&mut a, "responder", f.server),
+        (&mut b, "initiator", f.device),
+    ] {
+        let n = rx.read_message(&record(&format!("{label}_auth"))?, &mut buf)?;
+        assert_eq!(n, 96);
+        assert_eq!(&buf[..32], public.as_bytes());
+        verify(
+            public,
+            &format!("lan-{label}"),
+            &hash,
+            buf[32..96].try_into()?,
+        )?;
+    }
+    let n = b.read_message(&record("enroll")?, &mut buf)?;
+    assert_eq!(u32::from_be_bytes(buf[..4].try_into()?) as usize, n - 4);
+    let op = Op::unpack(&buf[4..n])?;
+    assert_eq!(op.pack()?.as_ref(), &buf[4..n]);
+    assert_eq!(serde_json::to_value(op)?, f.control[0]);
+    Ok(())
+}
+
+#[test]
+fn cross_language_control_and_history() -> Result<()> {
+    let f = fixture();
+    assert_eq!(SecretKey::from_bytes(&[1; 32]).public(), f.server);
+    assert_eq!(SecretKey::from_bytes(&[2; 32]).public(), f.device);
+    assert_eq!(short_id(f.server, f.device), f.short_id);
+    let invite = Invitation::parse(&f.invitation)?;
+    let policy = Policy::Isolated;
+    assert!(invite.policy() == policy && invite.single() && invite.server() == f.server);
+    let mut directory = None;
+    let mut feed = Feed::default();
+    for item in f.control {
+        let op: Op = serde_json::from_value(item.clone())?;
+        assert_eq!(serde_json::to_value(Op::unpack(&op.pack()?)?)?, item);
+        match op {
+            Op::Enroll { token } => assert_eq!(token, invite.token()),
+            Op::Grant {
+                owner,
+                proof,
+                catalog,
+            } => {
+                let origin = owner.verify(
+                    f.server,
+                    policy,
+                    LocalAddress::default(),
+                    None,
+                    &Default::default(),
+                )?;
+                assert!(origin.permit.device == f.server && origin.route == invite.route());
+                let me = Permit::open(&proof, f.server)?;
+                assert_eq!(me.device, f.device);
+                assert_eq!(me.scope, invite.scope());
+                directory = Some(Directory::import(catalog, &me, policy, None)?);
+            }
+            Op::Hello { card } => {
+                let guest = card.verify(
+                    f.server,
+                    policy,
+                    LocalAddress::default(),
+                    None,
+                    &Default::default(),
+                )?;
+                assert_eq!(guest.permit.device, f.device);
+            }
+            Op::History { events, room, .. } => {
+                let d = directory.as_ref().unwrap();
+                for event in events {
+                    assert!(feed.merge(event, d.channel(room).unwrap(), &d.charter)?);
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(feed.fingerprints(), [f.fingerprint]);
+    let rows = feed.messages();
+    assert_eq!(rows[0].text, "Olá 🌙");
+    assert_eq!(rows[0].id, f.message_id);
+    Ok(())
+}
+
+#[test]
+fn cross_language_opus_and_avc() -> Result<()> {
+    let f = fixture();
+    let audio = decode(&f.voice)?;
+    assert_eq!(audio[0], 1);
+    assert_eq!(
+        Codec::default()
+            .decode(f.short_id, 0, &audio[29..])?
+            .data
+            .len(),
+        960
+    );
+    let packet = decode(&f.video)?;
+    let frame = Frame::parse(&packet)?;
+    frame.authenticate(f.server, f.device)?;
+    let plan = f.control.iter().find(|op| op["t"] == "plan").unwrap();
+    let info = &plan["assignment"];
+    assert_eq!(frame.room, info["room"]);
+    assert_eq!(frame.stream, info["stream"]);
+    assert_eq!(frame.epoch, info["epoch"]);
+    assert_eq!(frame.seq, info["first_seq"]);
+    let pic = frame.open(&bytes(info["secret"].as_str().unwrap())?)?;
+    assert!(pic.key);
+    assert_eq!(pic.init.as_ref(), decode(&f.flv_init)?);
+    assert_eq!(pic.frame.as_ref(), decode(&f.flv_frame)?);
+    Ok(())
+}

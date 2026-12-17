@@ -1,0 +1,309 @@
+use anyhow::{Context, Result, ensure};
+use eframe::egui;
+use std::{
+    env,
+    io::Read,
+    os::windows::{
+        io::{FromRawHandle, OwnedHandle},
+        process::CommandExt,
+    },
+    path::PathBuf,
+    process::{Command, Stdio},
+};
+use windows_sys::Win32::{Foundation::*, System::Threading::*, UI::WindowsAndMessaging::*};
+mod diagnostics;
+pub use diagnostics::{ReportExport, SavedReport};
+pub mod entry;
+pub mod peers;
+mod protection;
+mod resources;
+pub use resources::Sampler;
+mod shortcuts;
+pub use shortcuts::GameKeys;
+
+pub type Prepared = (peer_rooms::Device, Option<OwnedHandle>);
+
+pub struct Launch {
+    pub dir: PathBuf,
+    pub peer: Option<Prepared>,
+    pub qa: bool,
+    pub open_audio: bool,
+    pub zoom: f32,
+}
+pub enum Guide {
+    Setup,
+    Metrics,
+}
+pub fn open_guide(page: Guide) -> Result<()> {
+    let exe = env::current_exe()?.with_file_name("GuiaFluxo.exe");
+    ensure!(
+        exe.is_file(),
+        "GuiaFluxo.exe ausente. Extraia o pacote completo do Fluxo."
+    );
+    Command::new(exe)
+        .arg(match page {
+            Guide::Setup => "--p2p",
+            Guide::Metrics => "--metricas",
+        })
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .context("Não foi possível abrir o guia local.")?;
+    Ok(())
+}
+pub fn show_folder(path: &std::path::Path) -> Result<()> {
+    let windows = PathBuf::from(env::var_os("WINDIR").context("Windows indisponível")?);
+    ensure!(path.is_dir(), "Pasta local indisponível.");
+    Command::new(windows.join("explorer.exe"))
+        .arg(path)
+        .spawn()?;
+    Ok(())
+}
+pub fn packages(dir: &std::path::Path) -> Result<()> {
+    let windows = PathBuf::from(env::var_os("WINDIR").context("Windows indisponível")?);
+    let folder = dir.join("Pacotes");
+    ensure!(folder.is_dir(), "A pasta de pacotes não está disponível.");
+    let setup = folder.join(concat!(
+        "Fluxo-Setup-",
+        env!("CARGO_PKG_VERSION"),
+        "-x64.exe"
+    ));
+    let mut explorer = Command::new(windows.join("explorer.exe"));
+    if setup.is_file() {
+        explorer.arg("/select,").arg(setup);
+    } else {
+        explorer.arg(folder);
+    }
+    explorer.spawn()?;
+    Ok(())
+}
+
+fn fit_screen(size: &mut [f32; 2]) -> f32 {
+    let mut r = RECT::default();
+    // SAFETY: the query writes only to our local RECT. Before the window opens,
+    // the work area is already expressed in logical Windows coordinates.
+    if unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut r as *mut RECT).cast(), 0) } == 0 {
+        return 1.;
+    }
+    let w = (r.right - r.left) as f32 - 14.;
+    let h = (r.bottom - r.top) as f32 - 14.;
+    if w < 640. || h < 420. {
+        return 1.;
+    }
+    size[0] = size[0].min(w);
+    size[1] = size[1].min(h);
+    (w / 930.).min(h / 610.).min(1.)
+}
+pub struct Network {
+    pub name: String,
+    pub ip: String,
+}
+
+pub fn interfaces() -> Vec<Network> {
+    let mut options = Vec::new();
+    for nic in if_addrs::get_if_addrs().unwrap_or_default() {
+        let ip = nic.ip();
+        if matches!(ip, std::net::IpAddr::V4(v4) if v4.is_private())
+            && !nic.is_loopback()
+            && !matches!(nic.oper_status, if_addrs::IfOperStatus::Down)
+        {
+            options.push(Network {
+                ip: ip.to_string(),
+                name: nic.name,
+            });
+        }
+    }
+    options.sort_by_key(|o| {
+        let n = o.name.to_lowercase();
+        let virtual_nic = [
+            "vethernet",
+            "virtual",
+            "vpn",
+            "wsl",
+            "nord",
+            "hyper-v",
+            "docker",
+            "vmware",
+        ]
+        .iter()
+        .any(|s| n.contains(s));
+        (virtual_nic, !o.ip.starts_with("192.168."), o.ip.clone())
+    });
+    options.dedup_by(|a, b| a.ip == b.ip);
+    options
+}
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
+pub fn report(detail: &str) {
+    eprintln!("Fluxo · {detail}");
+    if cfg!(debug_assertions) && env::args().any(|s| s == "--qa") {
+        return;
+    }
+    // SAFETY: the NUL-terminated UTF-16 buffers outlive the call.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            wide(detail).as_ptr(),
+            wide("Fluxo").as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+// Windows closes the non-owned mutex on the last handle. It is safe for
+// the network worker to hold and release it after the last vault write.
+type Instance = OwnedHandle;
+fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
+    // SAFETY: the mutex is local to the session and user. Only our window is affected.
+    unsafe {
+        let h = CreateMutexW(
+            std::ptr::null(),
+            0,
+            wide(&format!(
+                "Local\\Fluxo.Native.{}",
+                blake3::hash(dir.as_os_str().as_encoded_bytes()).to_hex()
+            ))
+            .as_ptr(),
+        );
+        ensure!(!h.is_null(), "Não foi possível iniciar o aplicativo.");
+        let already = GetLastError() == ERROR_ALREADY_EXISTS;
+        let handle = Instance::from_raw_handle(h);
+        if already {
+            let window = FindWindowW(std::ptr::null(), wide("Fluxo").as_ptr());
+            if !window.is_null() {
+                if IsIconic(window) != 0 {
+                    ShowWindow(window, SW_RESTORE);
+                }
+                SetForegroundWindow(window);
+            }
+            Ok(None)
+        } else {
+            Ok(Some(handle))
+        }
+    }
+}
+pub fn run() -> Result<()> {
+    let args: Vec<_> = env::args().collect();
+    let qa = cfg!(debug_assertions) && args.iter().any(|s| s == "--qa");
+    let is_peer = args.iter().any(|s| s == "--p2p");
+    let mut dir = PathBuf::from(env::var_os("LOCALAPPDATA").context("Perfil local indisponível.")?)
+        .join("Fluxo");
+    let _instance = if qa {
+        None
+    } else {
+        let Some(instance) = single_instance(&dir)? else {
+            return Ok(());
+        };
+        Some(instance)
+    };
+    if qa {
+        dir.set_file_name("FluxoStudio-QA");
+        if let Some(test) = args.iter().find_map(|s| s.strip_prefix("--test="))
+            && matches!(test, "p2p-host" | "p2p-source" | "p2p-sink" | "p2p-cross")
+        {
+            dir.push(test);
+        }
+        std::fs::create_dir_all(&dir)?;
+    }
+    let peer = if is_peer {
+        let mut raw = Vec::new();
+        std::io::stdin().take(16384).read_to_end(&mut raw)?;
+        let request: entry::Request =
+            serde_json::from_slice(&raw).context("Dados de entrada P2P inválidos.")?;
+        Some(request.prepare(peers::LocalVault(dir.clone()), qa)?)
+    } else {
+        None
+    };
+    let title = if peer.is_some() {
+        "Fluxo · Servidor P2P"
+    } else {
+        "Fluxo"
+    };
+    let img = image::load_from_memory(include_bytes!("../assets/fluxo.png"))?.into_rgba8();
+    let icon = egui::IconData {
+        width: img.width(),
+        height: img.height(),
+        rgba: img.into_raw(),
+    };
+    let mut size = [1380., 860.];
+    let zoom = if qa { 1. } else { fit_screen(&mut size) };
+    if qa
+        && let Some(arg) = args.iter().find_map(|a| a.strip_prefix("--size="))
+        && let Some((w, h)) = arg.split_once('x')
+    {
+        size = [w.parse()?, h.parse()?];
+    }
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(title)
+            .with_icon(icon)
+            .with_inner_size(size)
+            .with_min_inner_size([930. * zoom, 610. * zoom])
+            .with_decorations(false)
+            .with_resizable(true)
+            .with_active(!qa),
+        centered: true,
+        persist_window: false,
+        ..Default::default()
+    };
+    let launch = Launch {
+        open_audio: args.iter().any(|v| v == "--audio"),
+        dir,
+        peer,
+        qa,
+        zoom,
+    };
+    eframe::run_native(
+        title,
+        options,
+        Box::new(move |cc| Ok(Box::new(crate::ui::Desktop::new(cc, launch)?))),
+    )
+    .map_err(|e| anyhow::anyhow!(e.to_string()))
+}
+
+pub fn formatted_time(ms: u64) -> String {
+    local_time(ms).map_or_else(
+        || "--:--".to_owned(),
+        |v| format!("{:02}:{:02}", v.wHour, v.wMinute),
+    )
+}
+
+pub fn report_time(modified: std::time::SystemTime) -> String {
+    let ms = modified
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
+    local_time(ms).map_or_else(
+        || "Sem data".to_owned(),
+        |v| {
+            format!(
+                "{:02}/{:02} às {:02}:{:02}",
+                v.wDay, v.wMonth, v.wHour, v.wMinute
+            )
+        },
+    )
+}
+
+fn local_time(ms: u64) -> Option<SYSTEMTIME> {
+    use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+    let ticks = ms.saturating_add(11644473600000).saturating_mul(10000);
+    let time = FILETIME {
+        dwLowDateTime: ticks as u32,
+        dwHighDateTime: (ticks >> 32) as u32,
+    };
+    let mut utc = SYSTEMTIME::default();
+    let mut local = SYSTEMTIME::default();
+    // SAFETY: both structures live on the stack. A null time zone selects
+    // the current Windows setting.
+    unsafe {
+        if FileTimeToSystemTime(&time, &mut utc) != 0
+            && SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) != 0
+        {
+            return Some(local);
+        }
+    }
+    None
+}

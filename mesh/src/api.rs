@@ -1,0 +1,287 @@
+//! Public application boundary. Desktop and headless clients use the same actor.
+use crate::{
+    Choices, Summary, Ticket,
+    metrics::{Counters, DecodedFrames, Gauges, ProcessSample, Report},
+};
+use anyhow::{Result, ensure};
+use crossbeam_channel::{Receiver, Sender, bounded};
+use room_model::{Client, Id, Packet, Server};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+/// Store receives sensitive backup bytes. Implementations should protect the
+/// data for the current OS account and replace the previous version atomically.
+pub trait Vault: Send + 'static {
+    fn store(&mut self, info: &Summary, private: &[u8]) -> Result<()>;
+    /// Optional independent handle for ordinary, deferred snapshots. It must
+    /// write to the same protected store. The engine orders all store calls
+    /// and waits for pending work before grants, administrative commits and
+    /// shutdown. Metrics methods can run concurrently on the original handle.
+    fn background_writer(&self) -> Option<Box<dyn Vault>> {
+        None
+    }
+    fn record(&mut self, _report: &Report) -> Result<()> {
+        Ok(())
+    }
+    /// Periodic snapshots can be saved off the real-time path. Each report
+    /// replaces its predecessor. A recorder must order this work before any
+    /// final record or discard call, including on shutdown.
+    fn checkpoint(&mut self, report: &Report) -> Result<()> {
+        self.record(report)
+    }
+    fn discard_recording(&mut self, _run: &str) -> Result<()> {
+        Ok(())
+    }
+}
+
+/// Explicitly ephemeral, e.g. a temporary client or a simulation.
+pub struct Ephemeral;
+impl Vault for Ephemeral {
+    fn store(&mut self, _: &Summary, _: &[u8]) -> Result<()> {
+        Ok(())
+    }
+}
+
+pub enum Command {
+    Invite {
+        scope: Id,
+        single: bool,
+        lifetime_secs: u32,
+    },
+    Revoke {
+        ticket: u64,
+    },
+    /// Retry a signed address without granting membership.
+    Reconnect {
+        code: String,
+    },
+    /// Ask peers in the current voice channel for fresh contact reports.
+    CheckLinks,
+    /// Live settings. Change `relay_only` on the device before connecting.
+    Configure(Choices),
+    Observe(ProcessSample),
+    Mark(crate::metrics::Issue),
+    Shutdown,
+}
+
+pub enum Notice {
+    Invitation(String),
+    Info(String),
+    Error(String),
+}
+
+#[derive(Clone)]
+pub struct Member {
+    pub device: iroh::PublicKey,
+    pub id: Id,
+    pub scope: Id,
+    pub online: bool,
+    pub name: Option<String>,
+}
+/// The actual transport observed on one authenticated link to this device.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathKind {
+    Pending,
+    Direct,
+    Relay,
+}
+
+/// Current video assignment on one link, relative to this process. A helper
+/// can receive over a direct link or a relay. This describes the plan, not
+/// proof that any frames are currently arriving.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VideoEdge {
+    FromSource,
+    FromHelper,
+    ToViewer,
+    ToHelper,
+}
+
+/// Volatile local view. No addresses, credentials or relay URLs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkInfo {
+    pub id: Id,
+    pub path: PathKind,
+    pub video: Option<VideoEdge>,
+    pub rtt_ms: Option<u32>,
+    pub in_voice: bool,
+}
+
+/// Hint based on authenticated advertisements by other voice participants.
+/// Both ends must report the current card. Peers can be mistaken or lie.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkCheck {
+    pub age_secs: u8,
+    pub pairs: u8,
+    pub mutual: u8,
+}
+
+#[derive(Clone)]
+pub struct View {
+    pub device: iroh::PublicKey,
+    pub(crate) card: Option<Arc<crate::contacts::Card>>,
+    pub members: Arc<[Member]>,
+    pub links: Arc<[LinkInfo]>,
+    pub check: Option<LinkCheck>,
+    pub info: Summary,
+    pub ready: bool,
+    pub tickets: Vec<Ticket>,
+    pub coordinator: Id,
+    pub online: u32,
+    pub contacts: u32,
+    pub rtt_ms: Option<u32>,
+    pub gauges: Gauges,
+    pub totals: Counters,
+    /// Local diagnostics only. Never advertise this random run ID to peers.
+    pub current_recording: Option<String>,
+    /// Live queued video payload, including forwarding copies. Not serialized.
+    pub video_upload_kbps: Option<u32>,
+    /// Local recommendation after repeated queue stalls on most source paths.
+    pub video_pressure: Option<crate::VideoPressure>,
+    pub contributed: u64,
+    /// Process-local time of the counter snapshot, independent of UI redraws.
+    pub sampled_at: Instant,
+    pub uptime_secs: u64,
+    pub saving: bool,
+}
+
+impl View {
+    /// New forwarding assignments have stopped to preserve this session's cap.
+    pub fn quota_paused(&self) -> bool {
+        self.info.choices.help != crate::Help::Never
+            && !crate::distribution::Budget::accepting(self.info.choices, self.contributed)
+    }
+
+    /// Share privately with an existing member of this server only.
+    pub fn recovery_code(&self) -> Result<String> {
+        ensure!(self.ready, "Aguarde a conexão.");
+        self.card
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("Aguarde a conexão."))?
+            .recovery_code()
+    }
+}
+
+#[derive(Clone)]
+pub struct Controller {
+    tx: Sender<Command>,
+    pub notices: Receiver<Notice>,
+    view: Arc<Mutex<View>>,
+    done: Receiver<()>,
+    decoded: DecodedFrames,
+}
+impl Controller {
+    /// Give the decoder a counter independent of UI polling or repaint frequency.
+    pub fn decoded_frames(&self) -> DecodedFrames {
+        self.decoded.clone()
+    }
+    pub fn video_pressure(&self) -> Option<crate::VideoPressure> {
+        self.view
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .video_pressure
+    }
+    pub fn view(&self) -> View {
+        self.view.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    pub fn request(&self, cmd: Command) -> Result<()> {
+        ensure!(
+            self.tx.try_send(cmd).is_ok(),
+            "Aguarde a conexão e tente de novo."
+        );
+        Ok(())
+    }
+    /// True once the worker has finished all writes and released the vault.
+    /// GUI clients can request Command::Shutdown and poll this without
+    /// blocking other calls or the application's event loop.
+    pub fn is_stopped(&self) -> bool {
+        matches!(
+            self.done.try_recv(),
+            Err(crossbeam_channel::TryRecvError::Disconnected)
+        )
+    }
+
+    pub fn shutdown(&self) {
+        let _ = self
+            .tx
+            .send_timeout(Command::Shutdown, Duration::from_millis(200));
+        let _ = self.done.recv_timeout(Duration::from_secs(3));
+    }
+}
+
+pub struct Node {
+    pub tx: Sender<Packet<Client>>,
+    pub rx: Receiver<Packet<Server>>,
+    pub control: Controller,
+}
+
+pub(crate) struct App {
+    pub commands: Receiver<Command>,
+    pub notices: Sender<Notice>,
+    pub view: Arc<Mutex<View>>,
+    pub input: Receiver<Packet<Client>>,
+    pub output: Sender<Packet<Server>>,
+    pub decoded: DecodedFrames,
+    _done: Sender<()>,
+}
+
+impl App {
+    pub fn channels(info: Summary, device: iroh::PublicKey) -> (Self, Node) {
+        let (tx, input) = bounded(128);
+        let (output, rx) = bounded(192);
+        let (requests, commands) = bounded(64);
+        let (notices, events) = bounded(32);
+        let (stop, done) = bounded(1);
+        let view = Arc::new(Mutex::new(View {
+            device,
+            card: None,
+            info,
+            ready: false,
+            tickets: Vec::new(),
+            members: Arc::from([]),
+            links: Arc::from([]),
+            check: None,
+            coordinator: 0,
+            online: 0,
+            contacts: 0,
+            rtt_ms: None,
+            gauges: Gauges::default(),
+            totals: Counters::default(),
+            current_recording: None,
+            video_upload_kbps: None,
+            video_pressure: None,
+            contributed: 0,
+            sampled_at: Instant::now(),
+            uptime_secs: 0,
+            saving: false,
+        }));
+        let decoded = DecodedFrames::default();
+        let control = Controller {
+            decoded: decoded.clone(),
+            tx: requests,
+            notices: events,
+            view: view.clone(),
+            done,
+        };
+        let app = Self {
+            commands,
+            notices,
+            view,
+            input,
+            output,
+            _done: stop,
+            decoded,
+        };
+        (app, Node { tx, rx, control })
+    }
+    pub fn error(&self, message: impl Into<String>) {
+        let _ = self.notices.try_send(Notice::Error(message.into()));
+    }
+    pub fn emit(&self, update: Server) {
+        let _ = self
+            .output
+            .send_timeout(update.into(), Duration::from_millis(40));
+    }
+}

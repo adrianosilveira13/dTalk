@@ -1,0 +1,154 @@
+# Seu primeiro servidor P2P
+
+**Já criou ou entrou em um servidor?** Abra o Fluxo e clique no nome dele na barra esquerda. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
+
+![Ao reabrir o Fluxo, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
+
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Fluxo 1.3.0 no Windows 11 x64.
+
+## 1. Distribua o aplicativo
+
+1. Em **Início**, clique em **Enviar o Fluxo** se estiver disponível. Outra opção é abrir [Arquivos desta versão](/pacotes) e clicar em **Mostrar instalador**. O Explorador do Windows seleciona `Fluxo-Setup-1.3.0-x64.exe` quando o arquivo está neste PC.
+2. Envie esse arquivo em particular aos amigos. Quem receber deve fechar versões anteriores, executar o instalador e abrir **Fluxo** pelo menu Iniciar. O pacote já inclui o FFmpeg e o guia.
+3. Quem preferir usar o pacote portátil deve extrair a pasta inteira e manter `Fluxo.exe`, `GuiaFluxo.exe` e `ffmpeg.exe` juntos. Esta compilação não possui assinatura Authenticode. Confira a origem e a soma SHA-256 antes de executar uma cópia recebida.
+
+**O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Fluxo** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
+
+## 2. Crie um servidor
+
+1. Clique em **Criar servidor** na barra esquerda ou no Início.
+2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
+3. Clique em **Criar e abrir**. O nome do grupo aparece na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
+4. Abra **Gameplay**. Use a seta junto ao microfone para escolher a entrada. Quando estiver pronto para falar, clique no microfone ou use **Ctrl + Shift + M**.
+
+![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
+
+Você pode abrir outro servidor sem sair da chamada. O cartão verde na barra permite silenciar o microfone, desligar o som ou sair. Clique no cartão para voltar à chamada. Se escolher a voz de outro servidor, o Fluxo pede confirmação antes de encerrar a chamada e a transmissão atuais.
+
+### Áudio em cada servidor
+
+Em **Início → Configurações → Áudio**, selecione o microfone e a saída padrão do Fluxo. A escolha vale para servidores que usam esses padrões. Uma chamada em andamento mantém o áudio atual. **Áudio da chamada** leva ao servidor em uso.
+
+Para definir um dispositivo só para um grupo, abra o servidor e entre em **Configurações → Áudio**. Escolha o dispositivo na lista e clique em **Salvar**. Para herdar a escolha geral novamente, use **Usar padrão do Fluxo → Salvar** em cada aba desejada. Também é possível usar o **Padrão do Windows**.
+
+O Fluxo mantém volumes e preferências de transmissão por servidor. Os atalhos globais acompanham a única chamada ativa.
+
+### Conexão
+
+Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Fluxo usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
+
+**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Fluxo lembra a escolha para esse servidor. Para mudar depois, clique em **… → Desconectar servidor**, volte a **… → Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
+
+O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
+
+Se o grupo preferir operar a própria retransmissão, o responsável encontra o [pacote para Windows e Linux](/pacotes#relay) junto aos arquivos da versão. Sigam o [passo a passo de relay próprio](/p2p#relay) antes de criar o servidor. Cada participante importa a rede uma vez e recebe o convite da sala separadamente.
+
+![Exemplo local de servidor Híbrido com relay próprio e Só relay ativado.](/rede.png)
+
+## 3. Convide os amigos
+
+1. Dentro do servidor, clique em **Convidar** ou abra **Painel P2P → Convites**. Em **Acesso**, escolha **Servidor inteiro** ou apenas **Gameplay**.
+2. Deixe a validade em **1 hora** e **Uso único, para um dispositivo** ligado. Clique em **Gerar convite** e depois **Copiar convite**.
+3. Envie o código iniciado por `P2P1-` a apenas uma pessoa. Gere outro para a próxima. Fique online até que cada uma conclua a primeira entrada.
+4. O amigo escolhe **Entrar com convite**, cola o código com **Ctrl + V** e clica em **Continuar**. Ele confere o nome do grupo, escolhe o apelido e pode revisar os detalhes em **Opções avançadas**. Se tiver dúvida, comparem a chave pública completa por outro canal confiável.
+5. O amigo clica em **Entrar** e depois em **Gameplay**. Assim que a entrada é autorizada, o servidor fica salvo na barra dele. Enquanto aparece **Conectando…**, clicar no nome retoma a tela de entrada. É possível cancelar nessa tela.
+
+O convite é uma credencial. Ele pode permanecer no histórico da área de transferência do Windows. A validade limita a primeira entrada. Quem já recebeu autorização pode voltar mesmo depois do vencimento.
+
+> Um novo membro pode ler as mensagens ainda guardadas nos canais permitidos. Para receber alguém sem expor o histórico anterior, crie um novo canal e faça um convite limitado a ele.
+
+## 4. Teste a continuidade
+
+Com três pessoas em **Gameplay**, peça a um convidado para iniciar **Transmitir → Vídeo de teste → Iniciar teste**. A cena de teste não mostra o monitor e não inclui áudio. Peça ao outro convidado para confirmar que vê a imagem.
+
+Antes de sair, abra **Painel P2P → Conexão → Ver rotas**. A lista mostra como o seu PC chega a cada pessoa e o tempo de ida e volta. **Direta** indica um caminho sem relay de transporte e **Relay** indica retransmissão. Um voluntário pode repassar vídeo em qualquer um desses caminhos.
+
+Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando os dois informam contato entre si. Com três pessoas no canal, há uma dupla a conferir. Com cinco, há seis duplas. Aguarde a confirmação e pergunte se todos se ouvem. Se faltar um contato, confira os canais e tente de novo. O resultado é um indício recente e expira em 15 segundos. Ele não prevê uma mudança de rede.
+
+![Consulta com dois convidados em rotas diretas no mesmo computador. O Fluxo recebeu os dois relatos de contato.](/rotas.png)
+
+Agora o proprietário pode usar **… → Desconectar servidor** ou fechar o Fluxo. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
+
+Se a pessoa que transmite sair, o vídeo dela acaba. Outra pessoa pode começar a transmitir. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
+
+## 5. Transmita a partida
+
+Abra o jogo antes de escolher **Transmitir → Janelas**. Selecione apenas a janela desejada. **Telas** inclui o monitor e pode mostrar notificações. Para enviar som, confira **Incluir som do aplicativo**. O controle do microfone é independente.
+
+Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Fluxo aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
+
+![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Fluxo.](/qualidade.png)
+
+Se as filas de envio continuarem cheias para a maioria dos destinatários imediatos, a taxa adaptativa reduz a qualidade por etapas. O vídeo pode pausar por um instante a cada troca. A resolução e a frequência podem cair até **720p a 30 FPS** e a meta até 750 kbps. A voz permanece conectada. Para recuperar a qualidade depois que o upload melhorar, abra **Ajustar transmissão**, confira a seleção e clique em **Aplicar**. A qualidade não volta a subir sozinha.
+
+Se só um espectador tiver problemas, confiram as rotas dele. Quedas de FPS já no transmissor podem indicar sobrecarga do codificador. Nesse caso, experimente **720p a 30 FPS**.
+
+Clique nos números de FPS na parte de baixo do vídeo. Para quem transmite, **Perfil** mostra a meta adaptativa quando ativa. **Taxa de vídeo** mede uma cópia codificada. **Upload P2P de vídeo** soma as cópias que seu PC enfileira para envio, inclusive os repasses. Por exemplo, um vídeo de 10 Mbps enviado a três amigos pode usar cerca de 30 Mbps de upload antes da sobrecarga de rede. Um voluntário pode assumir parte desse envio.
+
+Para quem assiste, **Origem** indica que o transmissor envia o vídeo a você. **Voluntário** indica que alguém repassa o vídeo. **Direta** e **Relay** descrevem a rede usada nesse último trecho. A ida e volta exibida corresponde a esse trecho. Na origem, a tela mostra a maior ida e volta entre os destinatários imediatos.
+
+Use **F11** para ampliar, **Esc** para voltar e **Ctrl + Shift + S** para abrir ou encerrar a transmissão. **Ctrl + Shift + H** sai da voz sem apagar o servidor.
+
+## Escolha a política do grupo
+
+| Política | Onde funciona | Quem pode repassar vídeo |
+| --- | --- | --- |
+| **Isolado** | Rede IPv4 privada selecionada, inclusive uma rede virtual compatível | A transmissão vai direto de quem publica a cada espectador |
+| **Híbrido** | Internet, com rotas diretas e apoio do Iroh | Espectadores que optarem por ajudar |
+| **Comunitário** | Internet, com o mesmo transporte do Híbrido | Também aceita voluntários do canal que estejam sem assistir |
+
+Para criar um segundo grupo, clique em **Criar servidor** na barra esquerda. Abra **Opções avançadas** se quiser escolher outra política. Quando estiver dentro de um servidor, pode copiar a estrutura dos canais dele. Cada grupo tem chaves, conversas e permissões próprias. Os membros de um grupo não recebem a lista dos demais.
+
+**Isolado** é indicado para uma LAN em que os computadores conseguem se alcançar diretamente. Selecione o adaptador certo em cada PC. A opção **Somente neste PC** limita a conexão ao próprio computador. Uma rede virtual pode depender de serviços próprios. Alterar a política de um servidor existente exige criar outro e convidar os membros novamente.
+
+Nos dois modos de internet, participantes com conexão direta podem descobrir seu IP. Um retransmissor pode observar endereços, horários, identificadores de conexão e volume. A lista de servidores e o histórico não são publicados em um catálogo central. Um membro autorizado pode copiar mensagens e gravar o que vê. O protocolo ainda é experimental.
+
+## Compartilhe upload com limites
+
+Cada participante escolhe **Painel P2P → Contribuição** no servidor aberto. **Nunca** é o padrão. No Híbrido, quem desejar pode escolher **Enquanto assisto**. No Comunitário existe ainda **Mesmo sem assistir**. Um voluntário que estiver sem assistir repassa os quadros cifrados sem receber a chave de vídeo ou o áudio do jogo. Ele continua participando da conversa de voz.
+
+Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Fluxo avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
+
+Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um espectador com margem de upload pode experimentar **20 Mbps** e **1 GiB** para ajudar em 1080p60. Para um voluntário sem assistir, o sistema precisa conseguir atender pelo menos dois espectadores. Experimente **40 Mbps** apenas se tiver folga. O repasse usa no máximo um intermediário e até três destinos por voluntário. Se precisar parar, selecione **Nunca** e aplique.
+
+## Volte sem outro convite
+
+Use o mesmo usuário do Windows e clique no servidor na barra da esquerda. **Seu servidor** identifica os grupos que você criou. **Salvo neste PC** identifica os grupos em que entrou. O Fluxo abre no Início e espera sua escolha antes de conectar. Para um grupo com nome repetido, confira o trecho do ID sob o nome ou passe o mouse sobre o ícone.
+
+- **Início** mantém as conexões abertas, inclusive a chamada.
+- **… → Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
+- **Fechar o Fluxo** encerra todas as suas conexões nesse PC. Ao reabrir, clique no nome do servidor e depois no canal de voz.
+- **… → Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
+
+Se o grupo não aparecer, clique na seta circular ao lado de **Servidores** e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
+
+Se todos estavam offline e os endereços mudaram, duas pessoas já autorizadas podem restabelecer o contato.
+
+1. Ambas abrem o mesmo servidor salvo, mesmo que apareçam sozinhas.
+2. Uma abre **Painel P2P → Conexão → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
+3. A outra abre **Reconectar** no mesmo servidor, cola o código e clica em **Reconectar**. As duas precisam ter pelo menos um canal em comum.
+4. Confiram a lista de participantes. Depois de conectado, o grupo atualiza os contatos que cada pessoa pode conhecer.
+
+Um código de reconexão contém a rota e uma prova pública de acesso. Ele serve para reencontrar alguém já autorizado. Para admitir um dispositivo novo, use **Convites** com o proprietário online.
+
+## Gerencie acessos e dados
+
+- **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
+- **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Conexão → Reconectar → Copiar chave**.
+- Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
+- Para esquecer um servidor, desconecte-o, abra **… → Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Fluxo não tem uma central de recuperação.
+- O Fluxo guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
+
+## Resolva problemas frequentes
+
+| Sintoma | O que verificar |
+| --- | --- |
+| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Fluxo atual e envie um convite `P2P1-`. |
+| Convite vencido ou já utilizado | Se já entrou neste PC, abra o servidor salvo. Para outro dispositivo, peça um novo convite. Confira o relógio do Windows. |
+| Só aparece uma pessoa | Verifique se todos abriram a mesma identidade de servidor e se têm um canal em comum. Tente um código de reconexão recente. |
+| A chamada usa relay | A rota direta pode estar bloqueada pelo roteador, CGNAT ou pela rede. Teste uma qualidade menor. A velocidade do retransmissor público varia. |
+| A voz falha | Confira o microfone e a saída, use fones e verifique as permissões do Windows. Marque **Voz** nas métricas se a coleta estiver ligada. |
+| O vídeo aparece preto ou sem imagem | Confira se a tela está ligada, restaure a janela e teste o modo sem bordas. Alguns jogos e conteúdos protegidos impedem captura. Compare com o vídeo de teste. |
+| A captura de jogo não abre | Confira se o FFmpeg veio junto do executável. Se estiver usando o ZIP, extraia toda a pasta. |
+
+A referência atual admite até 12 participantes visíveis por dispositivo e até 24 canais por servidor. Comece com três pessoas antes de aumentar o grupo. Para comparar as chamadas, consulte [Como medir as partidas](/medicoes) e [Painel de métricas](/metricas).

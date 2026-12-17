@@ -1,0 +1,25 @@
+[package]
+name = "room-network-lab"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+# Local relay server dependencies stay outside the desktop and SDK workspaces.
+[workspace]
+resolver = "3"
+
+[dependencies]
+anyhow = "1"
+iroh-relay = { version = "=1.7.0", default-features = false, features = ["server", "tls-ring"] }
+peer-rooms = { path = "../../mesh", features = ["custom-relays"] }
+rcgen = "0.14"
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2

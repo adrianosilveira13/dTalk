@@ -1,0 +1,303 @@
+//! Inject a link outage between two running clients. Both keep their own
+//! timers, signed histories, real Noise sockets and independently held keys.
+use super::*;
+use crate::{Channel, Ephemeral, Invitation, Policy};
+use room_model::{Audio, Profile, Quality};
+
+fn drive(
+    pair: &mut [Engine<'_>; 2],
+    disconnected: bool,
+    until: impl Fn(&[Engine<'_>; 2]) -> bool,
+) -> Result<()> {
+    let start = Instant::now();
+    let mut tick = start;
+    while !until(pair) {
+        ensure!(start.elapsed() < Duration::from_secs(12), "No convergence");
+        let maintain = tick.elapsed() >= Duration::from_millis(100);
+        if maintain {
+            tick = Instant::now();
+        }
+        for peer in pair.iter_mut() {
+            while let Ok(event) = peer.network.rx.try_recv() {
+                match event {
+                    Event::Opened(pipe) if disconnected => {
+                        if pipe.outgoing {
+                            peer.event(Event::DialFailed(pipe.peer))?;
+                        }
+                    }
+                    other => peer.event(other)?,
+                }
+            }
+            if maintain {
+                peer.maintain();
+            }
+        }
+        std::thread::sleep(Duration::from_millis(4));
+    }
+    Ok(())
+}
+
+fn exchange(pair: &mut [Engine<'_>; 2], receivers: &[Node; 2]) -> Result<()> {
+    let before = pair.each_ref().map(|p| p.meter.totals.voice_in);
+    let tone: Vec<u8> = (0..480)
+        .flat_map(|i| (((i as f32 * 0.05).sin() * 12000.) as i16).to_le_bytes())
+        .collect();
+    for peer in pair.iter_mut() {
+        peer.client(Packet::Audio(Audio::pcm(0, 0, tone.clone().into())))?;
+    }
+    drive(pair, false, |p| {
+        (0..2).all(|i| p[i].meter.totals.voice_in > before[i])
+    })?;
+    for (i, node) in receivers.iter().enumerate() {
+        let audio = node
+            .rx
+            .try_iter()
+            .find_map(|event| match event {
+                Packet::Audio(block) => Some(block),
+                _ => None,
+            })
+            .context("No audio after Opus decode")?;
+        assert_eq!(audio.user, pair[1 - i].me());
+        assert_eq!(audio.data.len(), 960);
+        assert!(
+            audio
+                .data
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .any(|v| i16::from_le_bytes(*v).unsigned_abs() > 1000)
+        );
+    }
+    Ok(())
+}
+
+fn guests(check: impl FnOnce([Engine<'_>; 2], [Node; 2], Id) -> Result<()>) -> Result<()> {
+    let channel = Channel::new("Arcade", Kind::Voice, 1);
+    let room = channel.id;
+    let profile = |name: &str| Profile {
+        name: name.into(),
+        avatar: 1,
+    };
+    let owner = Device::create(
+        "Session".into(),
+        1,
+        Policy::Isolated,
+        vec![channel],
+        profile("Owner"),
+    )?
+    .start(Ephemeral)?;
+    let start = Instant::now();
+    while !owner.control.view().ready {
+        ensure!(start.elapsed() < Duration::from_secs(12), "Owner not ready");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    owner.control.request(Command::Invite {
+        scope: 0,
+        single: false,
+        lifetime_secs: 600,
+    })?;
+    let Notice::Invitation(code) = owner.control.notices.recv_timeout(Duration::from_secs(4))?
+    else {
+        bail!("Invitation failed")
+    };
+    let guest = |name: &str| -> Result<_> {
+        let d = Device::join(Invitation::parse(&code)?, profile(name))?;
+        let (app, node) = App::channels(d.summary().clone(), d.public_key());
+        let online = bootstrap::connect(d, &app, &mut Ephemeral)?;
+        Ok((online, app, node))
+    };
+    let (one, a, n1) = guest("A")?;
+    let (two, b, n2) = guest("B")?;
+    let (mut va, mut vb) = (Ephemeral, Ephemeral);
+    let nodes = [n1, n2];
+    let mut pair = [
+        Engine::attach(one, &a, &mut va)?,
+        Engine::attach(two, &b, &mut vb)?,
+    ];
+    owner.tx.send(Client::Join { room }.into()).unwrap();
+    for peer in &mut pair {
+        peer.client(Client::Join { room }.into())?;
+        peer.client(
+            Client::Status {
+                room,
+                mic: true,
+                deaf: false,
+            }
+            .into(),
+        )?;
+    }
+    drive(&mut pair, false, |p| {
+        p.iter().all(|e| e.meter.gauges.voice == 3)
+    })?;
+    owner.control.shutdown();
+    drive(&mut pair, false, |p| {
+        p.iter()
+            .all(|e| e.peers.len() == 1 && e.meter.gauges.voice == 2)
+    })?;
+    check(pair, nodes, room)
+}
+
+#[test]
+fn two_guests_recover_from_partition_without_owner_or_rejoin() -> Result<()> {
+    guests(partition)
+}
+
+fn partition(mut pair: [Engine<'_>; 2], nodes: [Node; 2], room: Id) -> Result<()> {
+    exchange(&mut pair, &nodes)?;
+
+    let key = pair[1].key.public();
+    pair[0].gone(key);
+    let cut = Instant::now();
+    drive(&mut pair, true, |p| {
+        cut.elapsed() >= Duration::from_millis(1200) && p.iter().all(|e| e.peers.is_empty())
+    })?;
+    for (i, peer) in pair.iter_mut().enumerate() {
+        assert_eq!(peer.coordinator, peer.me());
+        assert_eq!(peer.meter.gauges.voice, 1);
+        peer.client(
+            Client::Start {
+                room,
+                replace: None,
+                quality: Quality::default(),
+                audio: false,
+                demo: true,
+                stream: 100 + i as u64,
+            }
+            .into(),
+        )?;
+        assert_eq!(peer.visible_live(room).unwrap().user, peer.me());
+        // More than one page in each direction.
+        for j in 0..5 {
+            peer.client(
+                Client::Say {
+                    text: format!("guest {i} post {j}"),
+                }
+                .into(),
+            )?;
+        }
+        assert_eq!(peer.m.feeds[&room].messages().len(), 5);
+    }
+    let leader = pair[0].me().min(pair[1].me());
+    drive(&mut pair, false, |p| {
+        p.iter().all(|e| {
+            e.meter.gauges.voice == 2
+                && e.coordinator == leader
+                && e.visible_live(room).is_some_and(|live| live.user == leader)
+                && e.presence.live.is_some() == (e.me() == leader)
+                && e.m.feeds[&room].messages().len() == 10
+        })
+    })?;
+    let histories = pair.each_ref().map(|e| {
+        assert!(!e.info.owner);
+        assert!(e.meter.totals.reconnects > 0);
+        e.m.feeds[&room]
+            .messages()
+            .into_iter()
+            .map(|m| (m.id, m.author, m.text))
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(histories[0], histories[1]);
+    for (i, node) in nodes.iter().enumerate() {
+        let stopped: Vec<_> = node
+            .rx
+            .try_iter()
+            .filter_map(|event| match event {
+                Packet::Control(Server::OffAir { stream, .. }) => Some(stream),
+                _ => None,
+            })
+            .collect();
+        if pair[i].me() == leader {
+            assert!(stopped.is_empty());
+        } else {
+            assert_eq!(stopped, [100 + i as u64]);
+        }
+    }
+    exchange(&mut pair, &nodes)
+}
+
+#[test]
+fn signed_video_waits_for_the_correct_plan_and_stops_on_opt_out() -> Result<()> {
+    use crate::{identity::encode, video::Source, wire::Assignment};
+    use room_model::Video;
+
+    fn sample(key: bool) -> Video {
+        let tag = |kind, avc| {
+            [
+                9, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, kind, avc, 0, 0, 0, 0, 0, 0, 16,
+            ]
+        };
+        let mut init = vec![];
+        if key {
+            init.extend_from_slice(b"FLV\x01\x01\0\0\0\x09\0\0\0\0");
+            init.extend_from_slice(&tag(0x17, 0));
+        }
+        Video {
+            stream: 31,
+            key,
+            init: init.into(),
+            frame: tag(if key { 0x17 } else { 0x27 }, 1).into(),
+        }
+    }
+
+    guests(|mut pair, nodes, room| {
+        pair[0].client(
+            Client::Start {
+                room,
+                replace: None,
+                quality: Quality::default(),
+                audio: false,
+                demo: true,
+                stream: 31,
+            }
+            .into(),
+        )?;
+        drive(&mut pair, false, |p| p[1].visible_live(room).is_some())?;
+        let [tx, rx] = &mut pair;
+        let origin = tx.key.public();
+        let server = tx.info.server;
+        let plan = |c: &Source| Assignment {
+            room,
+            stream: 31,
+            epoch: c.epoch,
+            first_seq: c.next_seq(),
+            via: origin,
+            forward: vec![],
+            secret: Some(encode(c.secret)),
+        };
+        let count = || {
+            nodes[1]
+                .rx
+                .try_iter()
+                .filter(|p| matches!(p, Packet::Video(_)))
+                .count()
+        };
+        let mut sender = Source::new();
+        rx.assignment(origin, plan(&sender))?;
+        rx.render(origin, &sender.seal(server, &tx.key, room, &sample(true))?)?;
+        assert_eq!(count(), 1);
+
+        let mut next = sender.rotate();
+        let change = plan(&next);
+        let one = next.seal(server, &tx.key, room, &sample(false))?;
+        let two = next.seal(server, &tx.key, room, &sample(false))?;
+        let mut modified = one.to_vec();
+        modified[37] ^= 1;
+        assert!(rx.render(origin, &modified).is_err());
+        rx.render(origin, &two)?;
+        rx.render(origin, &one)?;
+        rx.render(origin, &one)?;
+        assert_eq!(count(), 0);
+        rx.assignment(origin, change)?;
+        assert_eq!(count(), 2);
+        assert_eq!(rx.meter.totals.video_dropped, 0);
+
+        let mut third = next.rotate();
+        let plan = plan(&third);
+        rx.render(origin, &third.seal(server, &tx.key, room, &sample(true))?)?;
+        rx.client(Client::Watch { enabled: false }.into())?;
+        rx.assignment(origin, plan)?;
+        assert_eq!(count(), 0);
+        assert_eq!(rx.meter.totals.video_received, 3);
+        Ok(())
+    })
+}

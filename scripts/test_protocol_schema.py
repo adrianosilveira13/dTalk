@@ -1,0 +1,63 @@
+"""Validate structural grammar using the public vectors. Requires jsonschema 4."""
+
+import base64
+import json
+import unittest
+
+from jsonschema import Draft202012Validator
+from protocol_schema import TARGET, schema
+
+
+def decode(value):
+    return json.loads(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)))
+
+
+class SchemaTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.public = json.loads(TARGET.read_bytes())
+        cls.fixtures = json.loads((TARGET.parents[2] / "mesh/tests/vectors.json").read_bytes())
+        cls.validator = Draft202012Validator(cls.public)
+
+    def document(self, name, obj):
+        # Reuse the same local $defs for independent document validation.
+        self.validator.evolve(schema={"$defs": self.public["$defs"],
+                                      "$ref": "#/$defs/" + name}).validate(obj)
+
+    def test_operations(self):
+        self.assertEqual(schema(), self.public)
+        self.validator.check_schema(self.public)
+        ops = self.fixtures["control"]
+        tags = {spec["properties"]["t"]["const"] for spec in self.public["oneOf"]}
+        self.assertEqual(tags, {op["t"] for op in ops})
+        for op in ops:
+            self.validator.validate(op)
+            self.assertFalse(self.validator.is_valid(dict(op, unsupported=1)))
+
+    def test_signed_objects(self):
+        outer = decode(self.fixtures["invitation"][5:])
+        self.document("SignedOffer", outer)
+        self.document("Offer", decode(outer["data"]))
+        ops = {op["t"]: op for op in self.fixtures["control"]}
+        card = ops["hello"]["card"]
+        self.document("Permit", decode(card["proof"]["data"]))
+        self.document("Advert", decode(card["route"]["data"]))
+        catalog = ops["directory"]["catalog"]
+        self.document("Charter", decode(catalog["seal"]["data"]))
+        self.document("Channel", json.loads(catalog["entries"][0]))
+        self.document("Note", decode(ops["history"]["events"][0]["body"]["data"]))
+
+    def test_limits(self):
+        for op in [
+            {"t": "ping", "nonce": 2**64},
+            {"t": "typing", "room": 0},
+            {"t": "direct", "note": {"react": {"id": 1, "icon": 6}}},
+            {"t": "have", "room": 1, "generation": 3, "fingerprints": [1] * 457},
+            {"t": "enroll", "token": "A" * 42},
+            {"t": "admin"},
+        ]:
+            self.assertFalse(self.validator.is_valid(op))
+
+
+if __name__ == "__main__":
+    unittest.main()

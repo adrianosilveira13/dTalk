@@ -1,0 +1,228 @@
+use super::*;
+use crate::platform::peers::LocalVault;
+use peer_rooms::{Choices, Policy, Summary};
+
+mod invites;
+mod live;
+mod relays;
+mod reports;
+mod setup;
+pub(super) use live::Live;
+pub(super) use relays::Relays;
+pub(super) use reports::Reports;
+pub(super) use setup::Setup;
+
+fn mode(policy: Policy) -> &'static str {
+    match policy {
+        Policy::Isolated => "Isolado",
+        Policy::Hybrid => "Híbrido",
+        Policy::Community => "Comunitário",
+    }
+}
+
+pub(crate) struct Panel {
+    info: Summary,
+    connected: bool,
+    calling: bool,
+    remove: bool,
+    confirmation: String,
+}
+
+impl App {
+    pub(in crate::ui) fn peer_panel(&mut self, invites: bool) {
+        if let Some(mesh) = &self.mesh {
+            self.peer_code = None;
+            self.dialog = Some(Dialog::PeerLive(Box::new(Live::new(
+                mesh.view().info.choices,
+                invites && mesh.view().info.owner,
+                self.dir.clone(),
+            ))));
+        } else {
+            self.nav = Some(Nav::Refresh);
+        }
+    }
+
+    pub(in crate::ui) fn reports(&mut self) {
+        self.dialog = Some(Dialog::PeerReports(Box::new(Reports::new(
+            self.dir.clone(),
+        ))));
+    }
+
+    pub(in crate::ui) fn server_options(&mut self, info: Summary, connected: bool, calling: bool) {
+        self.dialog = Some(Dialog::PeerPanel(Box::new(Panel {
+            info,
+            connected,
+            calling,
+            remove: false,
+            confirmation: String::new(),
+        })));
+    }
+
+    pub(in crate::ui) fn server_details(&mut self, ui: &mut Ui, r: Rect, f: &mut Panel) -> bool {
+        let (x, y, w) = (r.left(), r.top(), r.width());
+        let info = &f.info;
+        let key = info.server;
+        let name = &info.name;
+        let role = if info.owner {
+            "Proprietário"
+        } else {
+            "Participante"
+        };
+        let connection = if info.network.is_some() {
+            "Relay próprio"
+        } else {
+            mode(info.policy)
+        };
+        let detail = format!(
+            "{role}   ·   {connection}   ·   ID {}",
+            &key.to_string()[..8]
+        );
+        bg(ui, rect(x, y + 54., w, 78.), 12, FIELD);
+        glyph(
+            ui,
+            pos2(x + 30., y + 93.),
+            if info.owner {
+                ic::CROWN
+            } else {
+                ic::SHIELD_CHECK
+            },
+            23.,
+            LILAC,
+        );
+        strong(
+            ui,
+            pos2(x + 58., y + 82.),
+            &fit(ui, name, w - 73., BOLD, 16.),
+            16.,
+            FG,
+        );
+        label(ui, pos2(x + 58., y + 105.), &detail, 12., SUB);
+        if f.remove {
+            strong(ui, pos2(x, y + 162.), "Esquecer neste PC?", 17., CORAL);
+            let warning = if info.owner {
+                "Você perderá a chave de proprietário, o histórico e o acesso. Ninguém poderá recuperar sua permissão de administrador."
+            } else {
+                "Seu acesso e o histórico deste servidor serão apagados deste PC. Para voltar, você precisará de um novo convite."
+            };
+            paragraph(ui, rect(x, y + 182., w, 65.), warning, 13.5, SUB);
+            strong(
+                ui,
+                pos2(x, y + 256.),
+                "Digite o nome do servidor para confirmar",
+                13.,
+                FG,
+            );
+            input(
+                ui,
+                rect(x, y + 275., w, 41.),
+                "delete-local",
+                &mut f.confirmation,
+                name,
+                MAX_NAME,
+            );
+            if button(
+                ui,
+                rect(x, y + 347., 120., 40.),
+                "keep-local",
+                "",
+                "Voltar",
+                Btn::Ghost,
+            ) {
+                f.remove = false;
+                f.confirmation.clear();
+            } else if button(
+                ui,
+                rect(r.right() - 161., y + 347., 161., 40.),
+                "forget-local",
+                ic::TRASH,
+                "Esquecer",
+                Btn::Danger,
+            ) {
+                if &f.confirmation != name {
+                    self.notify("Digite o nome exatamente como aparece.");
+                    return false;
+                }
+                match LocalVault(self.dir.clone()).forget(key) {
+                    Ok(()) => {
+                        self.nav = Some(Nav::Refresh);
+                        self.notify("Servidor esquecido neste PC.");
+                        return true;
+                    }
+                    Err(e) => self.notify(e.to_string()),
+                }
+            }
+            return false;
+        }
+        if button(
+            ui,
+            rect(x, y + 155., w, 45.),
+            "open-saved",
+            ic::ARROW_RIGHT,
+            "Abrir servidor",
+            Btn::Main,
+        ) {
+            self.nav = Some(Nav::Select(key));
+            return true;
+        }
+        if f.connected {
+            let explanation = if f.calling {
+                "Desconectar encerra sua chamada e qualquer transmissão neste servidor. Ele continua salvo na barra lateral."
+            } else {
+                "Este servidor está aberto. Você pode desconectá-lo e voltar pela barra lateral. Seu acesso será mantido."
+            };
+            paragraph(ui, rect(x, y + 226., w, 72.), explanation, 14., SUB);
+            label(
+                ui,
+                pos2(x, y + 310.),
+                "Para mudar a rede ou esquecer o servidor, desconecte primeiro.",
+                12.5,
+                MUTED,
+            );
+            if button(
+                ui,
+                rect(x, y + 347., w, 40.),
+                "disconnect-server",
+                ic::SIGN_OUT,
+                if f.calling {
+                    "Sair da chamada e desconectar"
+                } else {
+                    "Desconectar servidor"
+                },
+                Btn::Sub,
+            ) {
+                self.nav = Some(Nav::Close(key));
+                return true;
+            }
+        } else {
+            if button(
+                ui,
+                rect(x, y + 210., w, 45.),
+                "server-network",
+                ic::FADERS,
+                "Ajustar conexão e apelido",
+                Btn::Sub,
+            ) {
+                self.reopen_peer(info.clone());
+                return true;
+            }
+            paragraph(
+                ui,
+                rect(x, y + 279., w, 52.),
+                "O acesso fica salvo neste usuário do Windows. Só esqueça o servidor se quiser remover o acesso deste PC.",
+                13.,
+                MUTED,
+            );
+            if button(
+                ui,
+                rect(x, y + 347., w, 40.),
+                "forget",
+                ic::TRASH,
+                "Esquecer neste PC",
+                Btn::Ghost,
+            ) {
+                f.remove = true;
+            }
+        }
+        false
+    }
+}

@@ -1,0 +1,9 @@
+[package]
+name = "room-model"
+version = "0.1.0"
+edition = "2024"
+description = "Local data model for dTalk clients"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

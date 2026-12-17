@@ -1,0 +1,583 @@
+mod chat;
+mod desktop;
+mod dialogs;
+pub use desktop::Desktop;
+use desktop::Nav;
+mod inbox;
+mod media_preferences;
+mod paths;
+#[cfg(debug_assertions)]
+mod qa;
+mod renderer;
+mod shell;
+mod theme;
+mod voice;
+
+use crate::platform::{self, Launch};
+use anyhow::Result;
+use dialogs::Dialog;
+use eframe::egui::{self, *};
+use egui_phosphor::regular as ic;
+use fluxo::{
+    core::{
+        Chat, Client, DirectAction, DirectUpdate, Guild, Id as Uid, Kind, MAX_CHAT, MAX_NAME,
+        MAX_TEXT, Person, Profile, Quality, Room, Server, clean_name, now, storage,
+    },
+    media::{
+        audio::{self, Volume},
+        session::{Action, Session, Stats, Update},
+        sources::{self, Target},
+        video::{Capture, Codec, Rate},
+    },
+};
+use inbox::{Inbox, Thread};
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use theme::*;
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+struct Settings {
+    profile: Profile,
+    quality: Quality,
+    codec: Codec,
+    microphone: String,
+    output: String,
+    game_volume: f32,
+    voice_volume: f32,
+    cursor: bool,
+    chat: bool,
+    game_keys: bool,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            profile: Profile {
+                name: "Jogador".into(),
+                avatar: 0,
+            },
+            quality: Quality::default(),
+            codec: Codec::Auto,
+            microphone: String::new(),
+            output: String::new(),
+            game_volume: 0.8,
+            voice_volume: 1.,
+            cursor: true,
+            chat: true,
+            game_keys: false,
+        }
+    }
+}
+impl Settings {
+    fn volume(&self) -> Volume {
+        Volume {
+            game: self.game_volume,
+            voice: self.voice_volume,
+        }
+    }
+}
+
+pub struct App {
+    dir: PathBuf,
+    prefs: Settings,
+    media_defaults: Option<Settings>,
+    defaults_changed: bool,
+    qa: bool,
+    art: TextureHandle,
+    logo: TextureHandle,
+    renderer: renderer::Renderer,
+    nav: Option<Nav>,
+    voice_gains: HashMap<Uid, f32>,
+    session: Option<Session>,
+    scope: Id,
+    foreground: bool,
+    mesh: Option<peer_rooms::Controller>,
+    peer_code: Option<String>,
+    report_export: platform::ReportExport,
+    sampler: platform::Sampler,
+    connection_error: Option<String>,
+    connected: bool,
+    me: Uid,
+    voice: Uid,
+    joining: bool,
+    other_call: bool,
+    focus: Uid,
+    guilds: Vec<Guild>,
+    rooms: Vec<Room>,
+    online: Vec<Person>,
+    messages: Vec<Chat>,
+    inbox: Inbox,
+    drafts: HashMap<Thread, String>,
+    search: Option<String>,
+    search_focus: bool,
+    editing: Option<u64>,
+    typing: HashMap<Uid, Instant>,
+    last_typing: Option<Instant>,
+    speaking: HashMap<Uid, Instant>,
+    unread: HashMap<Uid, u32>,
+    chat_open: bool,
+    members_open: bool,
+    compact: bool,
+    collapsed: [bool; 2],
+    fullscreen: bool,
+    was_maximized: bool,
+    picker_label: String,
+    preview_on: bool,
+    capture: Option<Capture>,
+    stats: Stats,
+    dialog: Option<Dialog>,
+    toast: Option<(String, Instant)>,
+    last_motion: Instant,
+    #[cfg(debug_assertions)]
+    checks: qa::Checks,
+}
+impl App {
+    fn home(cc: &eframe::CreationContext<'_>, dir: PathBuf, qa: bool, zoom: f32) -> Result<Self> {
+        let ctx = &cc.egui_ctx;
+        fonts(ctx);
+        if zoom < 1. {
+            ctx.set_zoom_factor(zoom);
+        }
+        let mut prefs = if qa {
+            Settings::default()
+        } else {
+            storage::read(&dir.join("perfil.json")).unwrap_or_default()
+        };
+        if !prefs.quality.valid() {
+            prefs.quality = Quality::default();
+        }
+        if qa {
+            prefs.profile.name = "Alex".into();
+        }
+        prefs.profile.name = clean_name(&prefs.profile.name).unwrap_or_else(|| "Jogador".into());
+        prefs.profile.avatar %= fluxo::core::AVATARS;
+        prefs.game_volume = prefs.game_volume.clamp(0., 1.);
+        prefs.voice_volume = prefs.voice_volume.clamp(0., 1.);
+        let renderer = renderer::Renderer::create(
+            cc.gl
+                .as_deref()
+                .ok_or_else(|| anyhow::anyhow!("OpenGL indisponível."))?,
+        )
+        .map_err(anyhow::Error::msg)?;
+        let art = texture(ctx, include_bytes!("../../assets/vale.png"), "Vale");
+        let logo = texture(ctx, include_bytes!("../../assets/fluxo.png"), "Fluxo");
+
+        Ok(Self::blank(dir, prefs, qa, art, logo, renderer))
+    }
+
+    fn server(&self, ctx: &Context, (device, lock): platform::Prepared) -> Result<Self> {
+        let mut prefs = self.prefs.clone();
+        prefs.profile = device.summary().profile.clone();
+        let vault = platform::peers::LocalVault(self.dir.clone());
+        let options = vault.media_options(device.summary().server);
+        if let Ok(options) = options.as_ref() {
+            prefs.apply_media(options.clone());
+        }
+        let mut page = Self::blank(
+            self.dir.clone(),
+            prefs,
+            self.qa,
+            self.art.clone(),
+            self.logo.clone(),
+            self.renderer.clone(),
+        );
+        page.media_defaults = Some(self.prefs.clone());
+        if options.is_err() {
+            page.notify(
+                "Não foi possível ler as preferências deste servidor. Usando os padrões do Fluxo.",
+            );
+        }
+        let wake = ctx.clone();
+        let node = device.start(vault.session(lock))?;
+        let (session, control) = Session::peer(
+            node,
+            Arc::new(move || wake.request_repaint()),
+            page.prefs.volume(),
+        );
+        page.session = Some(session);
+        page.mesh = Some(control);
+        page.apply_devices();
+        Ok(page)
+    }
+
+    fn refresh_defaults(&mut self, defaults: &Settings) {
+        if !self.defaults_changed || self.voice != 0 || self.joining || self.dialog.is_some() {
+            return;
+        }
+        self.defaults_changed = false;
+        if let Some(old) = self.media_defaults.as_mut() {
+            self.prefs.inherit_media(old, defaults);
+            old.clone_from(defaults);
+            self.apply_devices();
+        }
+    }
+
+    fn apply_devices(&self) {
+        self.act(Action::InputDevice(self.prefs.microphone.clone()));
+        self.act(Action::OutputDevice(self.prefs.output.clone()));
+        self.act(Action::Volume(self.prefs.volume()));
+    }
+
+    fn blank(
+        dir: PathBuf,
+        prefs: Settings,
+        qa: bool,
+        art: TextureHandle,
+        logo: TextureHandle,
+        renderer: renderer::Renderer,
+    ) -> Self {
+        let chat_open = prefs.chat;
+        Self {
+            dir,
+            prefs,
+            media_defaults: None,
+            defaults_changed: false,
+            qa,
+            art,
+            logo,
+            renderer,
+            nav: None,
+            voice_gains: HashMap::new(),
+            session: None,
+            scope: Id::unique(("page", fluxo::core::random_id())),
+            foreground: true,
+            mesh: None,
+            peer_code: None,
+            report_export: Default::default(),
+            sampler: Default::default(),
+            connection_error: None,
+            connected: true,
+            me: 0,
+            voice: 0,
+            joining: false,
+            other_call: false,
+            focus: 0,
+            guilds: vec![],
+            rooms: vec![],
+            online: vec![],
+            messages: vec![],
+            inbox: Inbox::default(),
+            drafts: HashMap::new(),
+            search: None,
+            search_focus: false,
+            editing: None,
+            typing: HashMap::new(),
+            last_typing: None,
+            speaking: HashMap::new(),
+            unread: HashMap::new(),
+            chat_open,
+            members_open: true,
+            compact: false,
+            collapsed: [false; 2],
+            fullscreen: false,
+            was_maximized: false,
+            picker_label: String::new(),
+            capture: None,
+            preview_on: true,
+            stats: Stats::default(),
+            dialog: None,
+            toast: None,
+            last_motion: Instant::now(),
+            #[cfg(debug_assertions)]
+            checks: qa::Checks::new(),
+        }
+    }
+    fn default_profile(&self) -> Profile {
+        self.media_defaults
+            .as_ref()
+            .unwrap_or(&self.prefs)
+            .profile
+            .clone()
+    }
+    fn admin(&self) -> bool {
+        self.mesh.as_ref().is_some_and(|m| m.view().info.owner)
+    }
+    fn save_prefs(&mut self) {
+        if self.qa {
+            return;
+        }
+        if let (Some(mesh), Some(defaults)) = (&self.mesh, &self.media_defaults) {
+            if platform::peers::LocalVault(self.dir.clone())
+                .save_media_options(
+                    mesh.view().info.server,
+                    &self.prefs.media_overrides(defaults),
+                )
+                .is_err()
+            {
+                self.notify("Ajustes aplicados, mas não foi possível salvá-los neste servidor.");
+            }
+        } else if self.mesh.is_none()
+            && storage::save(&self.dir.join("perfil.json"), &self.prefs).is_err()
+        {
+            self.notify("Não foi possível salvar as preferências.");
+        }
+    }
+    fn notify(&mut self, msg: impl Into<String>) {
+        self.toast = Some((msg.into(), Instant::now()));
+    }
+    fn act(&self, action: Action) {
+        if let Some(session) = &self.session {
+            session.act(action);
+        }
+    }
+    fn send(&self, c: Client) {
+        self.act(Action::Send(c));
+    }
+    fn frame(&self) -> Option<Arc<fluxo::media::video::Frame>> {
+        self.session.as_ref()?.latest.lock().clone()
+    }
+    fn channel(&self, id: Uid) -> Option<&Room> {
+        self.rooms.iter().find(|r| r.id == id)
+    }
+    fn guild(&self) -> Option<&Guild> {
+        let gid = self.channel(self.focus)?.guild;
+        self.guilds.iter().find(|g| g.id == gid)
+    }
+    fn person(&self, id: Uid) -> Option<&Person> {
+        self.online.iter().find(|p| p.id == id).or_else(|| {
+            self.rooms
+                .iter()
+                .flat_map(|r| &r.members)
+                .find(|p| p.id == id)
+        })
+    }
+    fn mic(&self) -> bool {
+        self.person(self.me).is_some_and(|p| p.mic)
+    }
+    fn deaf(&self) -> bool {
+        self.person(self.me).is_some_and(|p| p.deaf)
+    }
+    fn live(&self) -> Option<&fluxo::core::Broadcast> {
+        self.channel(self.voice)?.live.as_ref()
+    }
+    fn on_air(&self) -> bool {
+        self.live().is_some_and(|s| s.user == self.me)
+    }
+    fn speaker(&self, id: Uid) -> bool {
+        self.speaking
+            .get(&id)
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(370))
+    }
+    fn toggle_mic(&self) {
+        if self.qa {
+            return;
+        }
+        self.act(Action::ToggleMic);
+    }
+    fn toggle_deaf(&self) {
+        self.act(Action::Deafen(!self.deaf()));
+    }
+    fn toggle_chat(&mut self) {
+        self.chat_open = !self.chat_open;
+        self.prefs.chat = self.chat_open;
+        if self.chat_open {
+            self.unread.remove(&self.focus);
+        } else {
+            self.search = None;
+        }
+        self.save_prefs();
+    }
+    fn choose(&mut self, room: Uid) {
+        self.close_inbox();
+        if self.on_air()
+            && room != self.voice
+            && self.channel(room).is_some_and(|r| r.kind == Kind::Voice)
+        {
+            self.dialog = Some(Dialog::Confirm(dialogs::Confirm::Switch(room)));
+            return;
+        }
+        if self.channel(room).is_some_and(|c| c.kind == Kind::Voice) {
+            self.nav = Some(Nav::Voice(room));
+        } else {
+            self.send(Client::Join { room });
+        }
+    }
+    fn disconnect(&mut self) {
+        if self.on_air() {
+            self.dialog = Some(Dialog::Confirm(dialogs::Confirm::Leave));
+        } else {
+            self.send(Client::LeaveVoice);
+        }
+    }
+    fn fullscreen(&mut self, ctx: &Context, on: bool) {
+        if self.fullscreen == on {
+            return;
+        }
+        if on {
+            self.was_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or_default());
+        }
+        self.fullscreen = on;
+        if !on {
+            if let Some(peer) = self.inbox.open {
+                self.open_inbox(Some(peer));
+            } else if self.chat_open
+                || self
+                    .channel(self.focus)
+                    .is_some_and(|r| r.kind == Kind::Text)
+            {
+                self.unread.remove(&self.focus);
+            }
+        }
+        self.last_motion = Instant::now();
+        ctx.send_viewport_cmd(ViewportCommand::Fullscreen(on));
+        if !on && self.was_maximized {
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(true));
+        }
+    }
+    fn server_event(&mut self, s: Server, ctx: &Context) {
+        match s {
+            Server::Welcome { id, .. } => self.me = id,
+            Server::State {
+                room,
+                focus,
+                rooms,
+                guilds,
+                online,
+                contacts,
+            } => {
+                if focus != self.focus {
+                    self.close_inbox();
+                    self.cancel_edit();
+                    self.messages.clear();
+                    self.search = None;
+                    self.editing = None;
+                    self.typing.clear();
+                    self.unread.remove(&focus);
+                }
+                self.rooms = rooms;
+                self.guilds = guilds;
+                self.online = online;
+                self.voice = room;
+                if room != 0 {
+                    self.joining = false;
+                }
+                self.focus = focus;
+                self.voice_gains
+                    .retain(|id, _| contacts.iter().any(|(k, _)| k == id));
+                self.sync_contacts(contacts);
+                if self.live().is_none() {
+                    self.fullscreen(ctx, false);
+                }
+                if let Some(p) = self.person(self.me) {
+                    self.prefs.profile = p.profile.clone();
+                }
+                if self.voice == 0 {
+                    self.speaking.clear();
+                }
+            }
+            Server::History { room, messages } if self.focus == room => self.messages = messages,
+            Server::Message { room, message } if self.focus == room => {
+                self.typing.remove(&message.author);
+                if (!self.foreground
+                    || self.inbox.open.is_some()
+                    || self.fullscreen
+                    || (!self.chat_open
+                        && self.channel(room).is_some_and(|r| r.kind == Kind::Voice)))
+                    && message.author != self.me
+                {
+                    *self.unread.entry(room).or_default() += 1;
+                }
+                self.messages.push(message);
+                if self.messages.len() > MAX_CHAT {
+                    self.messages.remove(0);
+                }
+            }
+            Server::Unread { room } => *self.unread.entry(room).or_default() += 1,
+            Server::Direct { peer, update } => self.receive_direct(peer, update),
+            Server::Typing { id } => {
+                self.typing.insert(id, Instant::now());
+            }
+            Server::Denied { message } => self.connection_error = Some(message),
+            Server::Warning { message } | Server::OffAir { message, .. } => self.notify(message),
+            Server::Pong { time: 0 } => self.joining = false,
+            Server::Ending => self.connected = false,
+            _ => {}
+        }
+    }
+    fn pump(&mut self, ctx: &Context) {
+        while let Some(u) = self
+            .session
+            .as_ref()
+            .and_then(|s| s.updates.try_recv().ok())
+        {
+            match u {
+                Update::Server(s) => self.server_event(s, ctx),
+                Update::Stats(s) => self.stats = s,
+                Update::Notice(msg) => self.notify(msg),
+                Update::Speaking(id) => {
+                    self.speaking.insert(id, Instant::now());
+                    ctx.request_repaint_after(Duration::from_millis(400));
+                }
+                Update::Closed => {
+                    self.voice = 0;
+                    self.joining = false;
+                    self.connected = false;
+                    self.fullscreen(ctx, false);
+                    self.dialog = None;
+                }
+            }
+        }
+        if let Some(mesh) = &self.mesh {
+            if mesh.view().info.choices.metrics {
+                let sending = self.on_air();
+                if let Some(data) = self.sampler.sample(&self.stats, sending) {
+                    let _ = mesh.request(peer_rooms::Command::Observe(data));
+                }
+            } else {
+                self.sampler = Default::default();
+            }
+            let notices = mesh.notices.clone();
+            for notice in notices.try_iter() {
+                match notice {
+                    peer_rooms::Notice::Invitation(code) => {
+                        self.peer_code = Some(code);
+                    }
+                    peer_rooms::Notice::Info(msg) => self.notify(msg),
+                    peer_rooms::Notice::Error(msg) => {
+                        if self.guilds.is_empty() {
+                            self.connection_error = Some(msg.clone());
+                        }
+                        self.notify(msg);
+                    }
+                }
+            }
+        }
+        self.typing
+            .retain(|_, t| t.elapsed() < Duration::from_secs(3));
+        self.speaking
+            .retain(|_, t| t.elapsed() < Duration::from_millis(380));
+        if self
+            .toast
+            .as_ref()
+            .is_some_and(|(_, t)| t.elapsed() > Duration::from_millis(4400))
+        {
+            self.toast = None;
+        }
+    }
+}
+
+impl App {
+    fn overlay(&self, ctx: &Context, root: Rect) {
+        if let Some((t, _)) = &self.toast {
+            let p = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("toast")));
+            let g = p.layout(
+                t.clone(),
+                font(BOLD, 13.),
+                FG,
+                (root.width() - 60.).min(520.),
+            );
+            let r = Rect::from_center_size(
+                root.center_bottom() - vec2(0., 60.),
+                g.size() + vec2(42., 24.),
+            );
+            p.rect_filled(r, 10, rgb(0x353544));
+            p.rect_stroke(r, 10, Stroke::new(1., rgb(0x515064)), StrokeKind::Inside);
+            p.galley(r.min + vec2(21., 12.), g, FG);
+        }
+    }
+}

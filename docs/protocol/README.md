@@ -1,0 +1,47 @@
+# dTalk protocol
+
+**Draft 1 · Experimental**
+
+dTalk defines how independent clients exchange messages, voice and live video in small peer-to-peer groups. The Windows reference application is one implementation. A compatible application may use any language or user interface. The Rust crates, Python client and public fixtures in this repository implement the same wire format. The desktop's older FX1 and FX2 calls use a separate protocol. The dTalk name leaves all Draft 1 prefixes, signature domains, transport labels and test vectors unchanged.
+
+A **server** is a signed group of channels. A **device** is a signing key for exactly one server. A **member** has an owner-signed permit for all channels or one channel. A **link** is a mutually authenticated connection between two devices. The room ID in a packet designates a channel within that server. No public room list, global membership table, account service, tracker or elected media server is required.
+
+The first device creates a server, picks its policy and signs a directory. The owner admits each new device. Members exchange signed contacts over their existing links. Once linked, peers send voice and control directly to each other at the application layer. Video can use one consenting helper per path. An Internet transport may relay the encrypted traffic underneath those links. An owner going offline leaves existing links and permits in place.
+
+## Reading order
+
+1. [Encodings and trust](encoding.md) describes the data types and signature inputs.
+2. [Transport profiles](transports.md) defines two mutually authenticated ways to carry the same frames.
+3. [Admission and access control](admission.md) describes invitation, membership and directory objects.
+4. [Discovery and sessions](sessions.md) gives the connection state machine, contact exchange and recovery.
+5. [Chat replication](chat.md) covers histories, edits, deletions, reactions and private messages.
+6. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
+7. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.
+
+Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 18 control operations**, a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
+
+## What to implement first
+
+Start with two devices on loopback and the isolated transport. Pin the server key from a trusted invitation. Send `enroll` exactly once on the new link, verify `grant` and persist the private identity and public authorization together. Send `hello` on that same link. Wait for `welcome` before sending ordinary application traffic.
+
+A minimal text client can remain in room zero for presence, send `have` for its authorized channel and answer `ping`. Add signed history, peer discovery and redial before relying on owner-independent operation. Add Opus before enabling the microphone. Advertise `watching` only after implementing the protected video path. Never advertise assistance that the user has not enabled.
+
+The words MUST, SHOULD and MAY express mandatory, recommended and optional behavior in this draft. A MUST takes precedence over the reference client's implementation choices. Any deviation between a fixture and the normative text is a conformance bug and should be reported with a synthetic reproduction.
+
+## Profiles and privacy
+
+| Server policy | Transport | Permitted video help |
+| --- | --- | --- |
+| `isolated` | Selected private IPv4 interface, TCP and Noise | None |
+| `hybrid` | Iroh QUIC, direct when possible, relay fallback | Watching members in the same voice channel |
+| `community` | Same Internet transport | Watching members and consenting non-viewers in the same voice channel |
+
+Hybrid is the default server policy. A device starts with help set to `never` and local diagnostic recording disabled. A server policy is a ceiling. An isolated endpoint MUST NOT construct a public endpoint or perform relay discovery. If a local user disallows Internet access to an Internet server, the client MUST stay disconnected. A client MUST NOT silently switch to a more permissive transport.
+
+A community helper is still an authorized member of **this** server. The protocol has no cross-server forwarding, shared identity, public device index or global search. Participants may learn addresses, timing, approximate traffic volume and the existence of other permitted participants. Even on a private server they can copy information they legitimately receive.
+
+## Availability contract
+
+Known members can reconnect without the owner when they can reach a cached, authorized peer or exchange a fresh signed contact. A participant may remain alone in a channel. If everyone closes the app, protected local state survives and there is no active call. A new member needs a reachable owner. A disconnected component cannot learn a new revocation until a signed update reaches it.
+
+The application can keep a call running after a member departs. The departing device's media ends with it. Losing a helper can cost one path change and a wait for a keyframe. Losing the only route into an isolated network can split the group. These constraints apply even when users have valid invitations.
