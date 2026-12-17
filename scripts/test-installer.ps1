@@ -48,7 +48,8 @@ function Test-ArquivosMoxim {
             $Arquivo = Join-Path $Aplicativo $Relativo
             if (!(Test-Path -LiteralPath $Arquivo -PathType Leaf)) {throw "Falta $Relativo"}
             if ($Relativo -eq 'LEIA-ME.txt') {
-                if (!(Select-String -Path $Arquivo -SimpleMatch 'menu Iniciar' -Quiet)) {throw "Guia errado"}
+                if (!(Select-String -Path $Arquivo -SimpleMatch 'menu Iniciar' -Quiet) -or
+                    (Select-String -Path $Arquivo -SimpleMatch 'Extraia a pasta inteira' -Quiet)) {throw "Guia errado"}
                 continue
             }
             $Stream = $Entrada.Open()
@@ -97,7 +98,7 @@ try {
         Set-Content -LiteralPath $Extra -Value $Token -Encoding Ascii
     }
     Set-Content -LiteralPath "$Aplicativo\LEIA-ME.txt" -Value 'teste de reparo' -Encoding Ascii
-    foreach ($ArquivoBloqueado in @("ffmpeg.exe", "GuiaMoxim.exe", "Moxim.exe")) {
+    foreach ($ArquivoBloqueado in @("ffmpeg.exe", "GuiaMoxim.exe", "Moxim.exe", "dfn3_ll.nnef.tar")) {
         $Ocupado = [IO.File]::Open("$Aplicativo\$ArquivoBloqueado", 'Open', 'Read', 'Read')
         try { Test-InstalacaoMoxim 32 } finally { $Ocupado.Dispose() }
         if ((Get-Content -LiteralPath "$Aplicativo\LEIA-ME.txt") -ne 'teste de reparo') { throw "Bloqueio ignorado" }
@@ -134,7 +135,8 @@ try {
         }
     }
 }
-foreach ($Item in @($Registro, $Atalho, $AtalhoGuia, $Desinstalador, "$Aplicativo\GuiaMoxim.exe", "$Aplicativo\Moxim.exe", "$Aplicativo\ffmpeg.exe")) {
+foreach ($Item in @($Registro, $Atalho, $AtalhoGuia, $Desinstalador, "$Aplicativo\GuiaMoxim.exe", "$Aplicativo\Moxim.exe",
+                    "$Aplicativo\ffmpeg.exe", "$Aplicativo\dfn3_ll.nnef.tar", "$Aplicativo\licencas\DeepFilterNet3.txt")) {
     if (Test-Path -LiteralPath $Item) {throw "Residuos do instalador de teste"}
 }
 if ((Get-Content -LiteralPath $Extra) -ne $Token) {throw "Arquivo fora do pacote nao foi preservado"}

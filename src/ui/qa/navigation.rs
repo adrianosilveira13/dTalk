@@ -70,6 +70,54 @@ pub(super) fn resume() -> Vec<(f32, Step)> {
     ]
 }
 
+pub(super) fn voice() -> Vec<(f32, Step)> {
+    vec![
+        (0.8, Click(102., 173.)),
+        (1.4, Await(Await::Ready)),
+        (1.8, Click(318., 249.)),
+        (2.35, Click(851., 818.)),
+        (2.70, Shot("audio-chamada")),
+        (3.00, Click(864., 492.)),
+        (3.35, Shot("audio-direto")),
+        (3.65, Hit(Key::Escape)),
+        (4.00, Click(405., 825.)),
+        (4.40, Shot("audio-microfone")),
+        (4.70, Click(505., 565.)),
+        (5.35, Shot("audio-gravando")),
+        (6.70, Click(505., 565.)),
+        (7.12, Shot("audio-amostra")),
+        (7.42, Click(505., 565.)),
+        (7.88, Click(911., 498.)),
+        (8.23, Shot("audio-ouvindo")),
+        (8.55, Click(505., 565.)),
+        (8.99, Shot("audio-com-filtro")),
+        (9.34, Click(858., 565.)),
+        (9.68, Shot("audio-descartado")),
+        (10.0, Click(860., 648.)),
+        (10.4, Shot("audio-aplicado")),
+        (10.75, Click(851., 818.)),
+        (11.08, Click(864., 492.)),
+        (11.42, Shot("audio-personalizado")),
+        (11.80, Close),
+    ]
+}
+
+pub(super) fn voice_saved() -> Vec<(f32, Step)> {
+    vec![
+        (0.70, Click(102., 173.)),
+        (1.32, Await(Await::Ready)),
+        (1.60, Click(405., 825.)),
+        (1.95, Shot("audio-reaberto")),
+        (2.25, Click(735., 312.)),
+        (2.56, Click(860., 648.)),
+        (2.94, Shot("audio-padrao")),
+        (3.30, Click(118., 231.)),
+        (3.92, Await(Await::Ready)),
+        (4.15, Shot("audio-outro-servidor")),
+        (4.55, Close),
+    ]
+}
+
 pub(super) fn clear_reports() -> Vec<(f32, Step)> {
     vec![
         (0.65, Click(112., 174.)),

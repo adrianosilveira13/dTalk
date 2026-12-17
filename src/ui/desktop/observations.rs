@@ -11,6 +11,7 @@ impl Desktop {
                 .map_or(0, |i| i + 1)
         };
         let page = self.current();
+        let preview = page.dialog.as_ref().and_then(Dialog::test_phase);
         let state = serde_json::json!({
             "tag":tag, "pid":std::process::id(), "saved":self.saved.len(), "active":pos(self.active),
             "selected":self.active.is_some(),
@@ -20,6 +21,9 @@ impl Desktop {
             "connected":self.open.values().filter(|p|p.connected && !p.guilds.is_empty()).count(),
             "calling":pos(self.call()), "voices":self.open.values().filter(|p|p.voice!=0).count(),
             "mics":self.open.values().filter(|p|p.mic()).count(),
+            "isolation":page.prefs.noise_isolation,
+            "preview":preview.map_or("Idle".to_owned(), |(p, _)| format!("{p:?}")),
+            "previewIsolation":preview.map(|(_, enabled)| enabled),
             "decoded":self.call().map_or(0, |key| self.open[&key].stats.decoded_total),
             "broadcasts":self.open.values().filter(|p|p.on_air()).count(),
             "modal":page.dialog.is_some(),"messages":page.messages.len(),

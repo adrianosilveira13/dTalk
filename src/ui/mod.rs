@@ -47,6 +47,7 @@ struct Settings {
     quality: Quality,
     codec: Codec,
     microphone: String,
+    noise_isolation: bool,
     output: String,
     game_volume: f32,
     voice_volume: f32,
@@ -64,6 +65,7 @@ impl Default for Settings {
             quality: Quality::default(),
             codec: Codec::Auto,
             microphone: String::new(),
+            noise_isolation: true,
             output: String::new(),
             game_volume: 0.8,
             voice_volume: 1.,
@@ -218,6 +220,7 @@ impl App {
     }
 
     fn apply_devices(&self) {
+        self.act(Action::NoiseIsolation(self.prefs.noise_isolation));
         self.act(Action::InputDevice(self.prefs.microphone.clone()));
         self.act(Action::OutputDevice(self.prefs.output.clone()));
         self.act(Action::Volume(self.prefs.volume()));
@@ -298,7 +301,12 @@ impl App {
         self.mesh.as_ref().is_some_and(|m| m.view().info.owner)
     }
     fn save_prefs(&mut self) {
-        if self.qa {
+        // Only the opt-in restart test saves media in its disposable QA vault.
+        if self.qa
+            && !(self.mesh.is_some()
+                && self.dir.ends_with("MoximStudio-QA")
+                && std::env::args().any(|a| a == "--qa-save-media"))
+        {
             return;
         }
         if let (Some(mesh), Some(defaults)) = (&self.mesh, &self.media_defaults) {

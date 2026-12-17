@@ -83,6 +83,21 @@ Assert-MoximState convites @{modal=$true}
 Assert-MoximState entrar @{modal=$true}
 $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Moxim' }
+Invoke-MoximNavigation 'voice' '--qa-save-media'
+Assert-MoximState audio-chamada @{calling=1;modal=$true;isolation=$true}
+Assert-MoximState audio-direto @{calling=1;modal=$true;isolation=$false}
+Assert-MoximState audio-microfone @{calling=1;modal=$true;isolation=$false}
+Assert-MoximState audio-gravando @{calling=1;preview="Recording";previewIsolation=$false}
+Assert-MoximState audio-amostra @{calling=1;preview="Ready"}
+Assert-MoximState audio-ouvindo @{calling=1;preview="Playing";previewIsolation=$true;isolation=$false}
+Assert-MoximState audio-com-filtro @{calling=1;preview="Ready"}
+Assert-MoximState audio-descartado @{calling=1;preview="Idle";modal=$true}
+Assert-MoximState audio-aplicado @{calling=1;modal=$false;isolation=$true}
+Assert-MoximState audio-personalizado @{calling=1;modal=$true;isolation=$false}
+Invoke-MoximNavigation 'voice-saved' '--qa-save-media'
+Assert-MoximState audio-reaberto @{active=1;modal=$true;isolation=$false;preview="Idle"}
+Assert-MoximState audio-padrao @{active=1;modal=$false;isolation=$true}
+Assert-MoximState audio-outro-servidor @{active=2;isolation=$true}
 Invoke-MoximNavigation 'small' '--size=930x610'
 Assert-MoximState compacto-chat @{active=1;messages=1}
 Assert-MoximState compacto-voz @{active=1;calling=1}

@@ -84,7 +84,9 @@ impl App {
                 let mic_status = if self.other_call {
                     Some("Para ajustar o áudio em uso, volte ao servidor da chamada.")
                 } else if self.mic() {
-                    Some("Seu microfone está ligado. Salvar troca a entrada da chamada.")
+                    Some("Silencie o microfone da chamada para testar sua voz.")
+                } else if self.deaf() {
+                    Some("Ative o som da chamada para testar sua voz.")
                 } else {
                     None
                 };
@@ -206,11 +208,14 @@ impl App {
             };
             form.audio.stop();
             draft.profile.name = name;
+            let changed_profile = draft.profile != self.prefs.profile;
             self.prefs = draft.clone();
             self.apply_devices();
-            self.send(Client::UpdateProfile {
-                profile: self.prefs.profile.clone(),
-            });
+            if changed_profile {
+                self.send(Client::UpdateProfile {
+                    profile: self.prefs.profile.clone(),
+                });
+            }
             if let Some(message) = audio_message {
                 self.notify(message);
             }
@@ -237,9 +242,19 @@ impl App {
         if a || b {
             self.act(Action::Volume(self.prefs.volume()));
         }
+        let was_enabled = self.prefs.noise_isolation;
+        row_switch(
+            ui,
+            rect(x, y + 194., w, 36.),
+            "Isolamento de ruídos",
+            &mut self.prefs.noise_isolation,
+        );
+        if was_enabled != self.prefs.noise_isolation {
+            self.act(Action::NoiseIsolation(self.prefs.noise_isolation));
+        }
         if button(
             ui,
-            rect(x, y + 201., w, 39.),
+            rect(x, y + 259., w, 39.),
             "mute-sound",
             if self.deaf() {
                 ic::SPEAKER_HIGH

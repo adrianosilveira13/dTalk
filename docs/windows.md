@@ -21,6 +21,14 @@ Moxim opens existing profiles in place. Keep the original profile folder. The ne
 
 One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Moxim.exe --audio`.
 
+## Microphone noise isolation
+
+Noise isolation is on by default in 1.5.0. The microphone still starts muted. During a call, use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. Changes take effect on that server without reopening the microphone. To set the default for other servers, use **Início → Configurações → Áudio → Microfone**. Choose **Usar padrão do Moxim** on the server to restore both the microphone device and isolation setting, then save.
+
+Mute the microphone and keep sound on. Open the arrow next to the microphone, click **Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. **Salvar** applies the new preference. **Cancelar** keeps the previous one. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the tab clears it. Neither recording nor playback feeds the room.
+
+The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The filter runs on the CPU with one 10 ms frame of delay in all modes. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. The game audio, incoming voices and dTalk wire format are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
+
 ## Build from source
 
 The workspace uses Rust 2024. Install a current stable Rust toolchain with rustfmt and Clippy. The desktop needs FFmpeg for screen capture and playback. The protocol demo runs independently of FFmpeg.
@@ -45,7 +53,17 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.4.2 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.4.2/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.5.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.5.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+
+### Voice model
+
+The development executable can run with the built-in RNNoise model alone. For the same filter as the installer, provide the path to the development executable after building it. This example uses the Windows GNU target.
+
+```sh
+python3 scripts/voice_model.py --beside target/x86_64-pc-windows-gnu/debug/moxim.exe
+```
+
+The helper downloads a [pinned archive](../NOTICE.md) on the first run. To work offline, supply a copy with `--archive /path/to/sew-dfn3-0.11.11.tar.gz`. It verifies the archive and the model using SHA-256, caches the archive under `target/voice` and places `dfn3_ll.nnef.tar` next to the executable. Keep this file intact when moving the client. Moxim never downloads models at runtime.
 
 ## Test
 
@@ -57,6 +75,8 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
+The navigation test uses synthetic microphone samples and a disposable profile. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+
 To exercise a migration, pass `-VersaoAnterior` with a path to a previous build to the profile test. Additional opt-in tests can contact public infrastructure or exercise local audio devices. Read their requirements before running them.
 
 ## Package a Windows build
@@ -67,6 +87,7 @@ The packaging path below uses a clean Git checkout, Python 3.11+, NSIS 3, Rust w
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install "markdown-it-py>=3,<4"
+python scripts/voice_model.py
 bash scripts/build_guide.sh
 python scripts/package_client.py /path/to/ffmpeg/bin/ffmpeg.exe
 python scripts/installer.py --test

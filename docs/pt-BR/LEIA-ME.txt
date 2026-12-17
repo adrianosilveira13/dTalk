@@ -1,6 +1,7 @@
-Moxim 1.4.2  •  Windows 11 x64
+Moxim 1.5.0  •  Windows 11 x64
 
-Extraia toda a pasta e abra Moxim.exe. Mantenha ffmpeg.exe junto dele.
+Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo
+dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
 Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaMoxim.exe.
 O aplicativo de voz, chat e transmissão é nativo. O guia usa o navegador
 apenas para os manuais e para analisar arquivos que você escolhe.
@@ -95,13 +96,25 @@ O microfone é separado e começa desligado. A prévia do monitor começa oculta
 para evitar o efeito de espelho. Para testar sem mostrar a tela, use
 Vídeo de teste → Iniciar teste e peça a um amigo que confira a imagem.
 
-ESCOLHER O MICROFONE E A SAÍDA
+ISOLAMENTO DE RUÍDOS
+O isolamento vem ativado. O Moxim processa o microfone neste PC para
+reduzir o barulho de vento, ventilador, teclado e mouse. O volume do jogo
+e as vozes recebidas continuam independentes. Outras vozes, como as da
+TV, ainda podem passar. Use fones de ouvido para evitar eco.
+
+Durante a chamada, clique no botão de ajustes ao lado do botão vermelho.
+Em Áudio da chamada, alterne Isolamento de ruídos. A mudança vale na hora
+para esse servidor. O microfone continua desligado até você ativá-lo.
+
+ESCOLHER E TESTAR O MICROFONE
 1. Clique na seta ao lado do microfone ou em Configurações → Áudio.
    Selecione o dispositivo pelo nome. Para manter a mesma entrada mesmo
    quando o padrão do Windows mudar, escolha a linha do dispositivo.
-2. Com o microfone desligado, clique em Testar e fale. Durante oito segundos
-   a barra mostra o nível do áudio apenas neste PC. Parar, mudar de entrada
-   ou sair da aba encerra o teste. O teste não envia áudio à sala.
+2. Com o microfone da chamada desligado e o som ativo, clique em Testar.
+   Fale por até oito segundos e observe a barra. Clique em Concluir para
+   terminar antes. Clique em Ouvir e alterne Isolamento de ruídos para
+   comparar a mesma frase. A amostra fica na memória deste PC e não vai
+   para a sala. Descartar, mudar de entrada ou sair da aba apaga a amostra.
 3. Clique em Salvar. Se o microfone estava desligado, ele permanece assim.
    Clique no ícone de microfone quando quiser falar. Para trocar enquanto
    estiver falando, selecione outra entrada e clique em Salvar.

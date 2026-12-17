@@ -1,5 +1,5 @@
 //! List input and output by WASAPI ID. Selection stays provisional until
-//! Save. A local meter has no access to the call transmission queue.
+//! Save. The local test has no access to the call transmission queue.
 use super::*;
 use crossbeam_channel::{Receiver, TryRecvError};
 
@@ -22,6 +22,11 @@ impl AudioPanel {
         self.inputs.stop();
     }
 
+    #[cfg(debug_assertions)]
+    pub(super) fn test_phase(&self) -> Option<audio::TestPhase> {
+        self.inputs.meter.as_ref().map(audio::MicTest::phase)
+    }
+
     pub(super) fn validate(
         &mut self,
         current: &Settings,
@@ -37,6 +42,14 @@ impl AudioPanel {
         if output && !self.outputs.available(&draft.output) {
             self.tab = 1;
             return Err("Escolha uma saída disponível.");
+        }
+        if !input && !output && current.noise_isolation != draft.noise_isolation {
+            let status = if draft.noise_isolation {
+                "Isolamento de ruídos ativado."
+            } else {
+                "Isolamento de ruídos desativado."
+            };
+            return Ok(Some(status.into()));
         }
         Ok(if input && output {
             Some("Entrada e saída selecionadas.".into())
@@ -74,17 +87,10 @@ impl AudioPanel {
             &mut self.tab,
         );
         if self.tab == 0 {
-            self.inputs.show(
-                ui,
-                r,
-                draft,
-                mic_status,
-                primary.map(|s| s.microphone.as_str()),
-            );
+            self.inputs.show(ui, r, draft, mic_status, primary);
         } else {
             self.stop();
-            self.outputs
-                .show(ui, r, draft, None, primary.map(|s| s.output.as_str()));
+            self.outputs.show(ui, r, draft, None, primary);
         }
     }
 }
@@ -210,17 +216,12 @@ impl DeviceList {
         r: Rect,
         draft: &mut Settings,
         mic_status: Option<&str>,
-        primary: Option<&str>,
+        primary: Option<&Settings>,
     ) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         self.poll(ui.ctx());
-        let id = if self.output {
-            &mut draft.output
-        } else {
-            &mut draft.microphone
-        };
         if let Some(base) = primary
-            && base != *id
+            && !self.inherits(draft, base)
             && button(
                 ui,
                 rect(r.right() - 280., y + 104., 170., 29.),
@@ -233,8 +234,18 @@ impl DeviceList {
             self.stop();
             self.error = None;
             self.reveal = true;
-            *id = base.to_owned();
+            if self.output {
+                draft.output.clone_from(&base.output);
+            } else {
+                draft.microphone.clone_from(&base.microphone);
+                draft.noise_isolation = base.noise_isolation;
+            }
         }
+        let (id, playback) = if self.output {
+            (&mut draft.output, "")
+        } else {
+            (&mut draft.microphone, draft.output.as_str())
+        };
         if button(
             ui,
             rect(r.right() - 106., y + 104., 106., 29.),
@@ -248,7 +259,7 @@ impl DeviceList {
             self.reveal = true;
             self.refresh();
         }
-        let card = rect(x, y + 137., w, 176.);
+        let card = rect(x, y + 137., w, if self.output { 176. } else { 143. });
         bg(ui, card, 11, BASE);
         border(ui, card, 11, LINE);
         let inset = card.shrink(5.);
@@ -260,6 +271,11 @@ impl DeviceList {
         child.set_clip_rect(inset);
         let rows = self.list.items.len() + 1;
         let mut pick = None;
+        let scroll_width = if rows as f32 * 33. > inset.height() {
+            8.
+        } else {
+            0.
+        };
         let default = self
             .list
             .get("")
@@ -275,7 +291,7 @@ impl DeviceList {
             .auto_shrink([false, false])
             .show(&mut child, |ui| {
                 for (key, name) in options {
-                    let size = vec2(inset.width() - if rows > 5 { 8. } else { 0. }, 33.);
+                    let size = vec2(inset.width() - scroll_width, 33.);
                     let (_, b) = ui.allocate_space(size);
                     let b = b.shrink2(vec2(0., 0.5));
                     let a = action(ui, b, ("microphone", key));
@@ -337,7 +353,22 @@ impl DeviceList {
             self.error = None;
             *id = next;
         }
-        let area = rect(x, y + 321., w, 33.);
+        if !self.output {
+            row_switch(
+                ui,
+                rect(x, y + 289., w, 30.),
+                "Isolamento de ruídos",
+                &mut draft.noise_isolation,
+            );
+            label(
+                ui,
+                pos2(x, y + 328.),
+                "Reduz o ruído de vento, ventilador, teclado e mouse.",
+                12.5,
+                SUB,
+            );
+        }
+        let area = rect(x, y + if self.output { 321. } else { 354. }, w, 34.);
         if !self.available(id) || mic_status.is_some() {
             self.stop();
             let (msg, col) = if !self.available(id) {
@@ -369,26 +400,28 @@ impl DeviceList {
                 SUB,
             );
         } else {
-            self.test_control(ui, area, id);
+            self.test_control(ui, area, id, playback, draft.noise_isolation);
         }
-        let half = (w - 28.) / 2.;
-        settings::slider(
-            ui,
-            rect(x, y + 366., half, 52.),
-            "Voz dos participantes",
-            &mut draft.voice_volume,
-        );
-        settings::slider(
-            ui,
-            rect(x + half + 28., y + 366., half, 52.),
-            "Som do jogo",
-            &mut draft.game_volume,
-        );
+        if self.output {
+            let half = (w - 28.) / 2.;
+            settings::slider(
+                ui,
+                rect(x, y + 366., half, 52.),
+                "Voz dos participantes",
+                &mut draft.voice_volume,
+            );
+            settings::slider(
+                ui,
+                rect(x + half + 28., y + 366., half, 52.),
+                "Som do jogo",
+                &mut draft.game_volume,
+            );
+        }
         label(
             ui,
             pos2(x, r.bottom() - 20.),
             match primary {
-                Some(base) if base == *id => "Padrão do Moxim",
+                Some(base) if self.inherits(draft, base) => "Padrão do Moxim",
                 Some(_) => "Só neste servidor",
                 None => "Ajuste local do Moxim",
             },
@@ -397,72 +430,148 @@ impl DeviceList {
         );
     }
 
-    fn test_control(&mut self, ui: &Ui, r: Rect, id: &str) {
+    fn inherits(&self, draft: &Settings, base: &Settings) -> bool {
+        if self.output {
+            draft.output == base.output
+        } else {
+            draft.microphone == base.microphone && draft.noise_isolation == base.noise_isolation
+        }
+    }
+
+    fn test_control(&mut self, ui: &Ui, r: Rect, id: &str, output: &str, isolation: bool) {
+        use audio::TestPhase::{Playing, Ready, Recording};
         let (x, y) = (r.left(), r.center().y);
-        let testing = self.meter.is_some();
+        let status = match self.meter.as_mut().map(|t| t.poll(isolation)) {
+            Some(Ok(status)) => Some(status),
+            Some(Err(e)) => {
+                self.stop();
+                self.error = Some(e.to_owned());
+                None
+            }
+            None => None,
+        };
+        let (icon, title) = match status {
+            None => (ic::WAVEFORM, "Testar"),
+            Some((Recording, ..)) => (ic::CHECK, "Concluir"),
+            Some((Ready, ..)) => (ic::PLAY, "Ouvir"),
+            Some((Playing, ..)) => (ic::STOP, "Parar"),
+        };
         if button(
             ui,
-            rect(x, r.top(), 108., r.height()),
+            rect(x, r.top(), 110., r.height()),
             "mic-test",
-            if testing { ic::STOP } else { ic::WAVEFORM },
-            if testing { "Parar" } else { "Testar" },
+            icon,
+            title,
             Btn::Soft,
         ) {
-            self.stop();
-            self.error = None;
-            if !testing && !self.qa {
-                self.meter = Some(audio::MicTest::start(id.into()));
-            }
-        }
-        if let Some(test) = &self.meter {
-            match test.level() {
-                Ok(Some(value)) => {
-                    self.level = value.sqrt().max(self.level * 0.85);
-                    ui.ctx().request_repaint_after(Duration::from_millis(33));
+            if let Some(test) = &mut self.meter {
+                test.finish_or_listen();
+            } else if self.qa {
+                #[cfg(debug_assertions)]
+                {
+                    self.meter = Some(audio::MicTest::synthetic(isolation));
                 }
-                Ok(None) => self.stop(),
-                Err(e) => {
-                    self.stop();
-                    self.error = Some(e.to_string());
-                }
+            } else {
+                self.error = None;
+                self.meter = Some(audio::MicTest::start(id.into(), output.into(), isolation));
             }
+            ui.ctx().request_repaint();
         }
-        if self.meter.is_some() {
-            label(ui, pos2(x + 122., y), "Fale no microfone", 12.5, SUB);
-            let left = x + 242.;
-            let step = (r.right() - left) / 28.;
-            for i in 0..28 {
-                let col = if ((i as f32) / 28.) < self.level {
-                    GREEN
-                } else {
-                    rgb(0x393b46)
-                };
-                bg(
+        let message = match status {
+            Some((Ready, ..)) => {
+                label(
                     ui,
-                    rect(left + i as f32 * step, y - 6., step - 3., 12.),
-                    2,
-                    col,
+                    pos2(x + 123., y),
+                    if isolation {
+                        "Com isolamento"
+                    } else {
+                        "Sem isolamento"
+                    },
+                    13.,
+                    LILAC,
                 );
+                if button(
+                    ui,
+                    rect(r.right() - 119., r.top(), 119., r.height()),
+                    "mic-discard",
+                    ic::TRASH,
+                    "Descartar",
+                    Btn::Ghost,
+                ) {
+                    self.stop();
+                }
+                "Alterne o isolamento para comparar a mesma gravação."
             }
-        } else {
-            let msg = self
-                .error
-                .as_deref()
-                .unwrap_or("Teste local de 8 s. O áudio não vai para a chamada.");
-            label(
-                ui,
-                pos2(x + 121., y),
-                msg,
-                12.3,
-                if self.error.is_some() { CORAL } else { MUTED },
-            );
-        }
+            Some((phase, value, seconds)) => {
+                self.level = value.sqrt().max(self.level * 0.85);
+                ui.ctx().request_repaint_after(Duration::from_millis(33));
+                let left = x + 126.;
+                let step = (r.right() - left - 54.) / 28.;
+                for i in 0..28 {
+                    let filled = (i as f32) / 28. < self.level;
+                    bg(
+                        ui,
+                        rect(left + i as f32 * step, y - 6., step - 3., 12.),
+                        2,
+                        if filled { GREEN } else { rgb(0x393b46) },
+                    );
+                }
+                let time = format!("{seconds:.1} s").replace('.', ",");
+                text(
+                    ui,
+                    pos2(r.right(), y),
+                    Align2::RIGHT_CENTER,
+                    &time,
+                    BOLD,
+                    12.5,
+                    SUB,
+                );
+                if phase == Recording {
+                    "Fale por até 8 s. Clique em Concluir para terminar antes."
+                } else {
+                    "Só você ouve. Alterne o isolamento para comparar."
+                }
+            }
+            None => {
+                label(
+                    ui,
+                    pos2(x + 123., y),
+                    "Grave até 8 s para ouvir sua voz.",
+                    13.,
+                    SUB,
+                );
+                "A amostra fica na memória deste PC até você sair da aba."
+            }
+        };
+        label(
+            ui,
+            pos2(x, r.bottom() + 19.),
+            self.error.as_deref().unwrap_or(message),
+            12.3,
+            if self.error.is_some() { CORAL } else { MUTED },
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn isolation_alone_is_a_local_override_even_with_the_same_device() {
+        let mut panel = AudioPanel::new(true);
+        let base = Settings::default();
+        let draft = Settings {
+            noise_isolation: false,
+            ..base.clone()
+        };
+        assert!(!panel.inputs.inherits(&draft, &base));
+        assert!(panel.outputs.inherits(&draft, &base));
+        assert_eq!(
+            panel.validate(&base, &draft, true).unwrap().as_deref(),
+            Some("Isolamento de ruídos desativado.")
+        );
+    }
 
     #[test]
     fn changing_one_endpoint_preserves_the_other_even_if_unplugged() {

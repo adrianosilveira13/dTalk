@@ -310,7 +310,7 @@ impl App {
                     "Transmitir tela   Ctrl+Shift+S"
                 },
             ),
-            (3, ic::FADERS, "Ajustar volumes"),
+            (3, ic::FADERS, "Volumes e isolamento de ruídos"),
             (4, ic::PHONE_DISCONNECT, "Desconectar da voz   Ctrl+Shift+H"),
         ] {
             let offset = match i {
@@ -347,7 +347,7 @@ impl App {
                     button_area,
                     "call-input",
                     ic::CARET_UP,
-                    "Escolher microfone",
+                    "Microfone e isolamento de ruídos",
                     LILAC,
                 );
                 if change || a.secondary_clicked() {

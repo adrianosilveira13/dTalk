@@ -65,6 +65,17 @@ pub(super) enum Dialog {
 }
 
 impl Dialog {
+    #[cfg(debug_assertions)]
+    pub(super) fn test_phase(&self) -> Option<(audio::TestPhase, bool)> {
+        if let Self::Preferences(form) = self {
+            form.audio
+                .test_phase()
+                .map(|phase| (phase, form.draft.noise_isolation))
+        } else {
+            None
+        }
+    }
+
     fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
             Self::PeerReports(_) => ("peer-reports", "Métricas locais", 606., 500.),
@@ -106,7 +117,7 @@ impl Dialog {
             ),
             Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
             Self::Preferences(_) => ("prefs", "Configurações", 478., 474.),
-            Self::Volume => ("volume", "Volume", 386., 240.),
+            Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
             Self::Person(_) => ("person", "Participante", 345., 305.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
             Self::Stats => ("stats", "Estatísticas de vídeo", 424., 393.),

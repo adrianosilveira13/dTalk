@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.4.2 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.5.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -15,7 +15,7 @@ Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para co
 3. No modo automático, o Moxim procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Moxim baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
 4. No modo manual, clique em **Verificar e baixar** e depois em **Atualizar ao sair**. Para instalar imediatamente, encerre a chamada, feche o guia e escolha **Reiniciar e atualizar**.
 
-Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Moxim.exe`, `GuiaMoxim.exe` e `ffmpeg.exe` juntos. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
+Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Moxim.exe`, `GuiaMoxim.exe`, `ffmpeg.exe` e `dfn3_ll.nnef.tar` juntos. Deixe o arquivo `.tar` fechado. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
 **O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Moxim** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
 
@@ -37,6 +37,21 @@ Em **Início → Configurações → Áudio**, selecione o microfone e a saída 
 Para definir um dispositivo só para um grupo, abra o servidor e entre em **Configurações → Áudio**. Escolha o dispositivo na lista e clique em **Salvar**. Para herdar a escolha geral novamente, use **Usar padrão do Moxim → Salvar** em cada aba desejada. Também é possível usar o **Padrão do Windows**.
 
 O Moxim mantém volumes e preferências de transmissão por servidor. Os atalhos globais acompanham a única chamada ativa.
+
+### Isolamento de ruídos
+
+O isolamento vem ativado. O Moxim processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
+
+**Durante a chamada**, abra o botão de ajustes ao lado do botão vermelho e alterne **Isolamento de ruídos** em **Áudio da chamada**. A mudança vale na hora para esse servidor e mantém o estado do microfone.
+
+Para ouvir a diferença com a sua voz, siga estes passos.
+
+1. Silencie o microfone da chamada e deixe o som ativo. Clique na seta junto ao microfone ou abra **Configurações → Áudio → Microfone**.
+2. Clique em **Testar**, fale e observe a barra de nível. Faça uma pausa e digite algumas palavras para testar o teclado. Clique em **Concluir** ou aguarde oito segundos.
+3. Clique em **Ouvir** e alterne **Isolamento de ruídos** durante a reprodução. Você pode ouvir a mesma frase quantas vezes quiser. Só você ouve a amostra. Ela fica na memória do PC e não é enviada à sala.
+4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da aba também a apaga. Clique em **Salvar** para aplicar sua escolha ou **Cancelar** para manter a configuração anterior.
+
+Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** na aba **Microfone** restaura a entrada e o isolamento gerais. Confirme com **Salvar**.
 
 ### Conexão
 

@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 import release
+import voice_model
 from package_client import check_embedded_channel
 
 
@@ -42,6 +43,13 @@ class Signing(unittest.TestCase):
         self.config = fixture_config(self.key)
         self.now = 1_800_000_000
         self.data = release.sign(self.config, release.VERSION, self.file, self.key, self.now)
+
+    def test_voice_model_rejects_unverified_files_before_parsing(self):
+        with patch.object(voice_model.tarfile, "open") as parse, self.assertRaises(ValueError):
+            voice_model.unpack(b"unverified archive")
+        parse.assert_not_called()
+        with self.assertRaises(ValueError):
+            voice_model.check_weights(b"wrong model")
 
     def test_key_storage(self):
         path = self.dir / "offline.pem"

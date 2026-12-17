@@ -627,7 +627,7 @@ impl App {
             rect(r.right() - 64., y - 15., 22., 30.),
             "choose-input",
             ic::CARET_UP,
-            "Escolher microfone",
+            "Microfone e isolamento de ruídos",
             LILAC,
         );
         if change || mic.secondary_clicked() {

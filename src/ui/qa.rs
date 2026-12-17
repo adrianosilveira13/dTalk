@@ -76,6 +76,8 @@ impl Checks {
             ],
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-resume" => navigation::resume(),
+            "p2p-voice" => navigation::voice(),
+            "p2p-voice-saved" => navigation::voice_saved(),
             "p2p-clear" => navigation::clear_reports(),
             "p2p-join" => navigation::join(),
             "p2p-manage" => navigation::manage(),

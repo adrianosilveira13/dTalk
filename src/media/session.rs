@@ -33,6 +33,7 @@ pub enum Action {
     ToggleSound,
     StopOwnStream,
     InputDevice(String),
+    NoiseIsolation(bool),
     OutputDevice(String),
     SpeakerVolume(Id, f32),
     Deafen(bool),
@@ -95,6 +96,7 @@ impl Session {
                     voice: 0,
                     deaf: false,
                     mic: Microphone::muted(),
+                    isolation: Arc::new(AtomicBool::new(true)),
                     game: None,
                     vol,
                     out: Default::default(),
@@ -201,13 +203,13 @@ impl<T> Microphone<T> {
         }
     }
 }
-fn start_mic(id: &str, tx: &Sender<audio::Event>) -> Recorder {
-    Recorder::start(Input::Mic(id.to_owned()), 0, tx.clone())
+fn start_mic(id: &str, isolation: &Arc<AtomicBool>, tx: &Sender<audio::Event>) -> Recorder {
+    Recorder::start(Input::Mic(id.to_owned(), isolation.clone()), 0, tx.clone())
 }
 impl Microphone<Recorder> {
-    fn enable(&mut self, tx: &Sender<audio::Event>) {
+    fn enable(&mut self, isolation: &Arc<AtomicBool>, tx: &Sender<audio::Event>) {
         self.resume_after_deafen = false;
-        self.live = Some(start_mic(&self.input, tx));
+        self.live = Some(start_mic(&self.input, isolation, tx));
     }
 }
 
@@ -235,6 +237,7 @@ struct Worker {
     voice: Id,
     deaf: bool,
     mic: Microphone<Recorder>,
+    isolation: Arc<AtomicBool>,
     game: Option<Recorder>,
     vol: Volume,
     out: output::Speakers,
@@ -334,9 +337,12 @@ impl Worker {
                 }
                 if self.mic.live.is_some() {
                     self.mic.mute();
+                } else if audio::testing() {
+                    self.notice("Encerre o teste de microfone antes de falar na chamada.");
+                    return;
                 } else {
                     self.deaf = false;
-                    self.mic.enable(&self.audio_tx);
+                    self.mic.enable(&self.isolation, &self.audio_tx);
                 }
                 self.set_status();
             }
@@ -353,9 +359,11 @@ impl Worker {
                     self.act(Action::Send(Client::Stop { stream: s.stream }));
                 }
             }
+            Action::NoiseIsolation(enabled) => self.isolation.store(enabled, Ordering::Relaxed),
             Action::InputDevice(device) => {
                 let source = &self.audio_tx;
-                self.mic.select(device, |id| start_mic(id, source));
+                self.mic
+                    .select(device, |id| start_mic(id, &self.isolation, source));
             }
             Action::OutputDevice(id) => self.out.select(id),
             Action::SpeakerVolume(id, gain) => {
@@ -379,7 +387,7 @@ impl Worker {
                     self.mic.suspend();
                 } else if !on && self.voice != 0 {
                     let source = &self.audio_tx;
-                    self.mic.resume(|id| start_mic(id, source));
+                    self.mic.resume(|id| start_mic(id, &self.isolation, source));
                 }
                 self.deaf = on;
                 self.set_status();

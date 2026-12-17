@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 #[serde(default, deny_unknown_fields)]
 pub struct MediaOptions {
     pub microphone: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub noise_isolation: Option<bool>,
     pub output: Option<String>,
     pub voice_volume: Option<f32>,
     pub game_volume: Option<f32>,
@@ -108,6 +110,7 @@ mod tests {
         let (x, y) = (a.public_key(), b.public_key());
         let mut prefs = MediaOptions {
             microphone: Some("test-input".into()),
+            noise_isolation: Some(false),
             output: Some("headset".into()),
             game_volume: Some(0.5),
             ..Default::default()

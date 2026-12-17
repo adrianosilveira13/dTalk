@@ -1,9 +1,14 @@
 //! WASAPI runs on dedicated threads. Opening an input device requires
 //! explicit user action. Each block holds 10 ms of samples.
+#[cfg(test)]
+mod call_test;
+mod preview;
+mod voice;
 use super::sources::Target;
 use crate::core::{Audio, Id};
 use anyhow::{Result, ensure};
 use crossbeam_channel::{Receiver, Sender, bounded};
+pub use preview::{MicTest, TestPhase};
 use std::{
     collections::{HashMap, VecDeque},
     sync::{
@@ -11,12 +16,19 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread,
-    time::{Duration, Instant},
 };
 use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat};
 
 const RATE: usize = 48_000;
 const FRAMES: usize = 480;
+
+// A test cannot play through the speakers while this process is sending
+// microphone audio, including when global shortcuts bypass the UI.
+static MIC_ACCESS: parking_lot::RwLock<()> = parking_lot::RwLock::new(());
+
+pub(super) fn testing() -> bool {
+    MIC_ACCESS.is_locked_exclusive()
+}
 
 struct Com;
 impl Com {
@@ -113,7 +125,7 @@ impl Devices {
 
 #[derive(Clone)]
 pub enum Input {
-    Mic(String),
+    Mic(String, Arc<AtomicBool>),
     Game(Target),
     #[cfg(test)]
     SelfTest,
@@ -147,12 +159,27 @@ impl Recorder {
         let running = Arc::new(AtomicBool::new(true));
         let active = running.clone();
         thread::spawn(move || {
+            let _access = if matches!(input, Input::Mic(..)) {
+                let Some(access) = MIC_ACCESS.try_read() else {
+                    let _ = tx.send(Event::Error {
+                        generation,
+                        stream,
+                        message: "Encerre o teste de microfone.".into(),
+                    });
+                    return;
+                };
+                Some(access)
+            } else {
+                None
+            };
+            let mut packets = Packets::new(stream);
             if let Err(e) = record(
                 input,
-                stream,
                 || active.load(Ordering::Acquire),
-                |packet| {
-                    let _ = tx.try_send(Event::Data { generation, packet });
+                |block, _| {
+                    if let Some(packet) = packets.encode(block) {
+                        let _ = tx.try_send(Event::Data { generation, packet });
+                    }
                 },
             ) && active.load(Ordering::Acquire)
             {
@@ -175,57 +202,90 @@ impl Drop for Recorder {
     }
 }
 
-/// Local meter independent of the call. Send only the numeric level to
-/// the UI and enforce the timeout here even when minimized.
-pub struct MicTest {
-    active: Arc<AtomicBool>,
-    levels: Receiver<f32>,
-    until: Instant,
+// Silence suppression is for transmission only. A local preview must keep
+// every frame, including pauses, so both versions of the sample stay aligned.
+struct Packets {
+    stream: u64,
+    quiet: usize,
+    pcm: Vec<u8>,
 }
-impl Drop for MicTest {
-    fn drop(&mut self) {
-        self.active.store(false, Ordering::Release);
-    }
-}
-impl MicTest {
-    pub fn start(id: String) -> Self {
-        let (tx, levels) = bounded(16);
-        let until = Instant::now() + Duration::from_secs(8);
-        let active = Arc::new(AtomicBool::new(true));
-        let running = active.clone();
-        let _ = thread::Builder::new()
-            .name("moxim-medidor".into())
-            .spawn(move || {
-                let _ = record(
-                    Input::Mic(id),
-                    0,
-                    || running.load(Ordering::Acquire) && Instant::now() < until,
-                    |packet| {
-                        let _ = tx.try_send(peak(&packet));
-                    },
-                );
-            });
+
+impl Packets {
+    fn new(stream: u64) -> Self {
         Self {
-            active,
-            levels,
-            until,
+            stream,
+            quiet: 0,
+            pcm: Vec::with_capacity(FRAMES * 4),
         }
     }
-    pub fn level(&self) -> Result<Option<f32>> {
-        if Instant::now() >= self.until {
-            return Ok(None);
+
+    fn encode(&mut self, block: &[f32]) -> Option<Audio> {
+        self.pcm.clear();
+        for sample in block {
+            self.pcm
+                .extend(((sample.clamp(-1., 1.) * 32767.) as i16).to_le_bytes());
         }
-        let mut peak: f32 = 0.;
-        loop {
-            match self.levels.try_recv() {
-                Ok(v) => peak = peak.max(v),
-                Err(crossbeam_channel::TryRecvError::Empty) => return Ok(Some(peak)),
-                Err(crossbeam_channel::TryRecvError::Disconnected)
-                    if Instant::now() >= self.until =>
-                {
-                    return Ok(None);
+        if self.pcm.iter().all(|&x| x == 0) {
+            self.quiet += 1;
+        } else {
+            self.quiet = 0;
+        }
+        (self.quiet < 12).then(|| Audio::pcm(0, self.stream, Arc::from(&self.pcm[..])))
+    }
+}
+
+// Assemble fixed 10 ms frames across arbitrary WASAPI packet boundaries.
+// Only the mono path creates the filter. Game audio remains unmodified stereo.
+struct Blocks {
+    samples: [f32; FRAMES * 2],
+    used: usize,
+    mic: Option<(voice::Filter, Arc<AtomicBool>)>,
+}
+
+impl Blocks {
+    fn new(isolation: Option<Arc<AtomicBool>>) -> Self {
+        Self {
+            samples: [0.; FRAMES * 2],
+            used: 0,
+            mic: isolation.map(|enabled| (voice::Filter::new(), enabled)),
+        }
+    }
+
+    fn feed(
+        &mut self,
+        data: &[u8],
+        flags: wasapi::BufferFlags,
+        mut emit: impl FnMut(&[f32], &[f32]),
+    ) {
+        let size = if self.mic.is_some() {
+            FRAMES
+        } else {
+            FRAMES * 2
+        };
+        if flags.data_discontinuity {
+            self.used = 0;
+            if let Some((filter, _)) = &mut self.mic {
+                filter.reset();
+            }
+        }
+        for b in data.as_chunks::<4>().0 {
+            let sample = f32::from_le_bytes(*b);
+            self.samples[self.used] = if flags.silent || !sample.is_finite() {
+                0.
+            } else {
+                sample.clamp(-1., 1.)
+            };
+            self.used += 1;
+            if self.used == size {
+                if let Some((filter, enabled)) = &mut self.mic {
+                    let raw = self.samples.first_chunk::<FRAMES>().unwrap();
+                    let mut block = *raw;
+                    filter.process(&mut block, enabled.load(Ordering::Relaxed));
+                    emit(&block, raw);
+                } else {
+                    emit(&self.samples, &self.samples);
                 }
-                Err(_) => anyhow::bail!("Confira a entrada e a permissão do Windows."),
+                self.used = 0;
             }
         }
     }
@@ -233,16 +293,22 @@ impl MicTest {
 
 fn record(
     input: Input,
-    stream: u64,
     active: impl Fn() -> bool,
-    mut emit: impl FnMut(Audio),
+    mut emit: impl FnMut(&[f32], &[f32]),
 ) -> Result<()> {
     if !active() {
         return Ok(());
     }
     let _com = Com::start()?;
+    let mut blocks = Blocks::new(match &input {
+        Input::Mic(_, enabled) => Some(enabled.clone()),
+        _ => None,
+    });
+    if !active() {
+        return Ok(());
+    }
     let (mut audio, channels) = match input {
-        Input::Mic(id) => {
+        Input::Mic(id, _) => {
             let devs = DeviceEnumerator::new()?;
             let device = if id.is_empty() {
                 devs.get_default_device(Direction::Capture)?
@@ -290,9 +356,7 @@ fn record(
         return Ok(());
     }
     audio.start_stream()?;
-    let mut packet = Vec::with_capacity(FRAMES * channels * 2);
     let mut data = vec![0u8; FRAMES * channels * 4 * 4];
-    let mut quiet = 0usize;
     while active() {
         // Device removal can stop the event stream.
         // Poll the client after a timeout to detect a disconnection.
@@ -306,23 +370,12 @@ fn record(
             if data.len() < n {
                 data.resize(n, 0);
             }
-            let (count, _flags) = client.read_from_device(&mut data)?;
-            for b in data[..count as usize * channels * 4].as_chunks::<4>().0 {
-                let sample = f32::from_le_bytes(*b);
-                packet.extend(((sample.clamp(-1., 1.) * 32767.) as i16).to_le_bytes());
-                if packet.len() == FRAMES * channels * 2 {
-                    let silent = packet.iter().all(|&x| x == 0);
-                    if silent {
-                        quiet += 1;
-                    } else {
-                        quiet = 0;
-                    }
-                    if quiet < 12 {
-                        emit(Audio::pcm(0, stream, Arc::from(&packet[..])));
-                    }
-                    packet.clear();
-                }
-            }
+            let (count, info) = client.read_from_device(&mut data)?;
+            blocks.feed(
+                &data[..count as usize * channels * 4],
+                info.flags,
+                &mut emit,
+            );
         }
     }
     audio.stop_stream()?;
@@ -425,6 +478,46 @@ impl Track {
     }
 }
 fn play(id: &str, mut vol: Volume, rx: Receiver<Mix>, ready: impl FnOnce()) -> Result<()> {
+    let mut tracks = HashMap::<(Id, u64), Track>::new();
+    render(id, ready, |mix| {
+        loop {
+            match rx.try_recv() {
+                Ok(Mix::Packet(p, gain)) => {
+                    let track = tracks.entry((p.user, p.stream)).or_default();
+                    track.gain = gain;
+                    track.push(p);
+                }
+                Ok(Mix::Volume(v)) => vol = v,
+                Err(crossbeam_channel::TryRecvError::Disconnected) => return false,
+                Err(_) => break,
+            }
+        }
+        if mix.is_empty() {
+            return true;
+        }
+        tracks.retain(|&(_, stream), t| {
+            t.mix(
+                &mut *mix,
+                if stream == 0 {
+                    vol.voice * t.gain
+                } else {
+                    vol.game
+                },
+            );
+            (!t.samples.is_empty() || t.ready)
+                && t.updated
+                    .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(300))
+        });
+        true
+    })
+}
+
+// The caller owns its samples. Private playback has no sender to a session.
+fn render(
+    id: &str,
+    ready: impl FnOnce(),
+    mut fill: impl FnMut(&mut [[f32; 2]]) -> bool,
+) -> Result<()> {
     let _com = Com::start()?;
     let api = DeviceEnumerator::new()?;
     let device = if id.is_empty() {
@@ -451,44 +544,21 @@ fn play(id: &str, mut vol: Volume, rx: Receiver<Mix>, ready: impl FnOnce()) -> R
     )?;
     let handle = audio.set_get_eventhandle()?;
     let client = audio.get_audiorenderclient()?;
-    let mut tracks = HashMap::<(Id, u64), Track>::new();
     let mut mix: Vec<[f32; 2]> = vec![];
     let mut pcm = vec![];
     audio.start_stream()?;
     ready();
-    'main: loop {
+    loop {
         let _ = handle.wait_for_event(80);
-        loop {
-            match rx.try_recv() {
-                Ok(Mix::Packet(p, gain)) => {
-                    let track = tracks.entry((p.user, p.stream)).or_default();
-                    track.gain = gain;
-                    track.push(p);
-                }
-                Ok(Mix::Volume(v)) => vol = v,
-                Err(crossbeam_channel::TryRecvError::Disconnected) => break 'main,
-                Err(_) => break,
-            }
-        }
         let frames = audio.get_available_space_in_frames()? as usize;
+        mix.clear();
+        mix.resize(frames, [0.; 2]);
+        if !fill(&mut mix) {
+            break;
+        }
         if frames == 0 {
             continue;
         }
-        mix.clear();
-        mix.resize(frames, [0.; 2]);
-        tracks.retain(|&(_, stream), t| {
-            t.mix(
-                &mut mix,
-                if stream == 0 {
-                    vol.voice * t.gain
-                } else {
-                    vol.game
-                },
-            );
-            (!t.samples.is_empty() || t.ready)
-                && t.updated
-                    .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(300))
-        });
         pcm.clear();
         for sample in mix.iter().flatten() {
             pcm.extend(sample.clamp(-1., 1.).to_le_bytes());
@@ -538,23 +608,98 @@ mod tests {
     }
 
     #[test]
-    fn medidor_local_encerra_e_descarta_amostras() {
-        let (tx, levels) = bounded(4);
-        let active = Arc::new(AtomicBool::new(true));
-        let mut test = MicTest {
-            active: active.clone(),
-            levels,
-            until: Instant::now() + Duration::from_secs(8),
+    fn stereo_loopback_stays_unfiltered_across_partial_reads() {
+        let mut frames = Blocks::new(None);
+        let mut packets = Packets::new(13);
+        let stereo = [0.25_f32, -0.5]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>()
+            .repeat(FRAMES);
+        let mut result = vec![];
+        for data in stereo.repeat(2).chunks(712) {
+            frames.feed(data, Default::default(), |pcm, original| {
+                assert_eq!(pcm, original);
+                result.push(packets.encode(pcm).unwrap());
+            });
+        }
+        assert_eq!(result.len(), 2);
+        for packet in result {
+            assert_eq!(packet.stream, 13);
+            assert_eq!(packet.data.len(), FRAMES * 4);
+            assert!(
+                packet
+                    .data
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .all(|p| *p == [255, 31, 1, 192])
+            );
+        }
+    }
+
+    #[test]
+    fn switches_on_the_existing_mic_and_discards_a_discontinuous_tail() {
+        let enabled = Arc::new(AtomicBool::new(false));
+        let mut frames = Blocks::new(Some(enabled.clone()));
+        let mut packets = Packets::new(0);
+        let raw = 0.25_f32.to_le_bytes().repeat(FRAMES);
+        let mut peaks = vec![];
+        let mut send = |data: &[f32], _: &[f32]| {
+            let packet = packets.encode(data).unwrap();
+            assert_eq!(packet.stream, 0);
+            assert_eq!(packet.data.len(), FRAMES * 2);
+            peaks.push(peak(&packet));
         };
-        tx.send(peak(&block(0))).unwrap();
-        tx.send(0.15).unwrap();
-        assert_eq!(test.level().unwrap(), Some(0.5));
-        assert_eq!(test.level().unwrap(), Some(0.));
-        test.until = Instant::now();
-        assert_eq!(test.level().unwrap(), None);
-        drop(test);
-        assert!(!active.load(Ordering::Acquire));
-        assert!(tx.send(0.2).is_err());
+        for data in raw.repeat(2).chunks(508) {
+            frames.feed(data, Default::default(), &mut send);
+        }
+        enabled.store(true, Ordering::Relaxed);
+        frames.feed(&raw.repeat(4), Default::default(), &mut send);
+        enabled.store(false, Ordering::Relaxed);
+        frames.feed(&raw.repeat(2), Default::default(), &mut send);
+        frames.feed(&raw[..48], Default::default(), &mut send);
+        frames.feed(
+            &raw,
+            wasapi::BufferFlags {
+                data_discontinuity: true,
+                silent: true,
+                ..Default::default()
+            },
+            &mut send,
+        );
+        frames.feed(&raw, Default::default(), &mut send);
+        assert_eq!(frames.used, 0);
+        assert_eq!(peaks.len(), 10);
+        assert_eq!(peaks[0], 0.);
+        assert_eq!(peaks[1], 8191. / 32768.);
+        assert!(peaks.iter().all(|p| p.is_finite()));
+        assert_eq!(peaks[7], peaks[1]);
+        assert_eq!(peaks[8..], [0., 0.]);
+    }
+
+    #[test]
+    fn invalid_samples_never_poison_the_filter_and_pauses_resume_immediately() {
+        let mut frames = Blocks::new(None);
+        let data = [f32::INFINITY, f32::NAN, -1.5, 1.5]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>()
+            .repeat(FRAMES / 2);
+        frames.feed(&data, Default::default(), |block, _| {
+            assert!(
+                block
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .all(|p| *p == [0., 0., -1., 1.])
+            );
+        });
+        let mut packets = Packets::new(0);
+        for i in 1..=500 {
+            assert_eq!(packets.encode(&[0.; FRAMES]).is_some(), i < 12);
+        }
+        assert!(packets.encode(&[0.0001; FRAMES]).is_some());
     }
 
     #[test]

@@ -10,6 +10,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from notices import ROOT, command, rust_notices
+import voice_model
 
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
 PORTABLE = f"Moxim-Windows-{VERSION}-x64.zip"
@@ -99,6 +100,7 @@ def main():
     ff_root = codec.parent.parent
     app = ROOT / "target" / args.target / "release" / "moxim.exe"
     check_embedded_channel(app)
+    voice_files = voice_model.packaged_files()
     args.output.mkdir(parents=True, exist_ok=True)
     source = source_zip(args.output)
     portable = args.output / PORTABLE
@@ -109,6 +111,8 @@ def main():
         archive.write(app, "Moxim/Moxim.exe")
         archive.write(guide, "Moxim/GuiaMoxim.exe")
         archive.write(codec, "Moxim/ffmpeg.exe")
+        for name, content in voice_files.items():
+            archive.writestr(f"Moxim/{name}", content)
         archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Moxim/LEIA-ME.txt")
         archive.write(ROOT / "LICENSE", "Moxim/licencas/dTalk-MIT.txt")
         archive.write(ff_root / "README.txt", "Moxim/licencas/FFmpeg-README.txt")

@@ -5,6 +5,8 @@ impl Settings {
     pub(super) fn media_overrides(&self, base: &Self) -> MediaOptions {
         MediaOptions {
             microphone: (self.microphone != base.microphone).then(|| self.microphone.clone()),
+            noise_isolation: (self.noise_isolation != base.noise_isolation)
+                .then_some(self.noise_isolation),
             output: (self.output != base.output).then(|| self.output.clone()),
             voice_volume: (self.voice_volume != base.voice_volume).then_some(self.voice_volume),
             game_volume: (self.game_volume != base.game_volume).then_some(self.game_volume),
@@ -32,6 +34,7 @@ impl Settings {
         if let Some(output) = saved.output {
             self.output = output;
         }
+        self.noise_isolation = saved.noise_isolation.unwrap_or(self.noise_isolation);
         self.voice_volume = saved.voice_volume.unwrap_or(self.voice_volume);
         self.game_volume = saved.game_volume.unwrap_or(self.game_volume);
         self.quality = saved.quality.unwrap_or(self.quality);
@@ -45,6 +48,30 @@ impl Settings {
 mod tests {
     use super::*;
     use crate::ui::Quality;
+
+    #[test]
+    fn isolation_defaults_on_and_survives_upgrading_and_room_changes() {
+        let old: Settings = serde_json::from_str(r#"{"microphone":"USB"}"#).unwrap();
+        assert!(old.noise_isolation);
+        let saved: MediaOptions = serde_json::from_str(r#"{"game_volume":0.5}"#).unwrap();
+        assert_eq!(saved.noise_isolation, None);
+        let mut room = old.clone();
+        room.apply_media(saved);
+        room.noise_isolation = false;
+        let diff = room.media_overrides(&old);
+        assert_eq!(diff.noise_isolation, Some(false));
+        let mut reopened = old.clone();
+        reopened.apply_media(serde_json::from_str(&serde_json::to_string(&diff).unwrap()).unwrap());
+        assert!(!reopened.noise_isolation);
+        assert_eq!(reopened.microphone, "USB");
+        assert_eq!(reopened.game_volume, 0.5);
+        reopened.noise_isolation = true;
+        assert_eq!(reopened.media_overrides(&old).noise_isolation, None);
+        let mut new_defaults = old.clone();
+        new_defaults.noise_isolation = false;
+        reopened.inherit_media(&old, &new_defaults);
+        assert!(!reopened.noise_isolation);
+    }
 
     #[test]
     fn home_edits_reach_idle_rooms_without_changing_their_identity() {

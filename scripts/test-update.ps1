@@ -2,7 +2,7 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.4.0",
+    [string]$From = "1.4.2",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"
@@ -64,7 +64,11 @@ function Assert-InstalledBuild([string]$Version, [string]$Directory) {
         $State.DisplayIcon -ne "$Install\$Brand.exe,0") { throw "Incorrect shortcuts or icon" }
     $Zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $Directory "$Brand-Windows-$Version-x64.zip"))
     try {
-        foreach ($Name in @("$Brand.exe", "Guia$Brand.exe", "ffmpeg.exe")) {
+        $Files = @("$Brand.exe", "Guia$Brand.exe", "ffmpeg.exe")
+        if ([Version]$Version -ge [Version]"1.5.0") {
+            $Files += @("dfn3_ll.nnef.tar", "licencas/DeepFilterNet3.txt")
+        }
+        foreach ($Name in $Files) {
             $Stream = $Zip.GetEntry("$Brand/$Name").Open()
             try { $Expected = (Get-FileHash -InputStream $Stream -Algorithm SHA256).Hash }
             finally { $Stream.Dispose() }
@@ -133,7 +137,7 @@ try {
         }
         Write-Output "PASS: replaced Fluxo executables, registered Moxim and updated Start menu shortcuts"
     }
-    Write-Output "PASS: signed HTTPS handoff $From -> $($Meta.version), verified client, guide, codec and user file"
+    Write-Output "PASS: signed HTTPS handoff $From -> $($Meta.version), verified client, guide, codec, voice model and user file"
 } finally {
     $env:DTALK_TEST_DIRECTORY = $null
     $env:DTALK_TEST_STAGING = $null
