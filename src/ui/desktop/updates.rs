@@ -1,4 +1,4 @@
-//! One download worker per desktop. Only an explicit preference can schedule checks.
+//! One download worker per desktop. Installed clients check automatically unless the user opts out.
 use super::*;
 use moxim::updates::{CURRENT, Channel, Staged};
 use std::sync::{
@@ -27,7 +27,6 @@ pub(super) struct Updates {
     directory: PathBuf,
     disabled: Option<&'static str>,
     automatic: bool,
-    first_run: bool,
     state: State,
     next: Instant,
     open: bool,
@@ -39,7 +38,6 @@ pub(super) struct Updates {
 
 impl Updates {
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
-        let directory = dir.join("Updates");
         let channel = Channel::embedded().ok().flatten();
         let disabled = if unattended || !platform::updates::installed() {
             Some(
@@ -52,14 +50,27 @@ impl Updates {
         } else {
             None
         };
-        let preference = storage::read::<bool>(&directory.join("automatic.json")).ok();
-        let enabled = disabled.is_none();
+        Self::configured(dir, channel, disabled)
+    }
+
+    fn configured(
+        dir: &std::path::Path,
+        channel: Option<Channel>,
+        disabled: Option<&'static str>,
+    ) -> Self {
+        let directory = dir.join("Updates");
+        // A missing setting means a new installation. A damaged setting might be an opt-out.
+        let automatic = disabled.is_none()
+            && storage::read::<bool>(&directory.join("automatic.json")).unwrap_or_else(|error| {
+                error
+                    .downcast_ref::<std::io::Error>()
+                    .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            });
         Self {
             channel,
             directory,
             disabled,
-            automatic: enabled && preference == Some(true),
-            first_run: enabled && preference.is_none(),
+            automatic,
             state: State::Idle,
             next: Instant::now(),
             open: false,
@@ -76,7 +87,6 @@ impl Updates {
         }
         if storage::save(&self.directory.join("automatic.json"), &enabled).is_err() {
             self.error = Some("Não foi possível salvar a preferência neste PC.");
-            self.first_run = false;
             self.open = true;
             if !enabled {
                 self.automatic = false;
@@ -87,7 +97,6 @@ impl Updates {
         }
         self.error = None;
         self.automatic = enabled;
-        self.first_run = false;
         if enabled {
             if matches!(self.state, State::Ready(_)) {
                 self.on_exit = !self.attempted;
@@ -171,7 +180,7 @@ impl Updates {
                 Some(None) => State::Current,
                 None => State::Failed,
             };
-            return matches!(self.state, State::Ready(_));
+            return !self.on_exit && matches!(self.state, State::Ready(_));
         }
         false
     }
@@ -191,7 +200,7 @@ impl Updates {
     }
 
     pub(super) fn show(&mut self, ctx: &Context, busy: bool) {
-        if !self.open && !self.first_run {
+        if !self.open {
             return;
         }
         let modal = Modal::new(Id::unique("desktop-updates-dialog"))
@@ -204,7 +213,7 @@ impl Updates {
                     .stroke(Stroke::new(1., rgb(0x41424d))),
             );
         let response = modal.show(ctx, |ui| self.dialog(ctx, ui, busy));
-        if response.should_close() && !self.first_run {
+        if response.should_close() {
             self.open = false;
         }
     }
@@ -230,16 +239,14 @@ impl Updates {
             13.,
             MUTED,
         );
-        if !self.first_run
-            && icon_btn(
-                ui,
-                square(pos2(x + w - 12., y + 16.), 29.),
-                "close-updates",
-                ic::X,
-                "Fechar   Esc",
-                SUB,
-            )
-        {
+        if icon_btn(
+            ui,
+            square(pos2(x + w - 12., y + 16.), 29.),
+            "close-updates",
+            ic::X,
+            "Fechar   Esc",
+            SUB,
+        ) {
             self.open = false;
         }
         if let Some(reason) = self.disabled {
@@ -256,68 +263,32 @@ impl Updates {
             }
             return;
         }
-        let description = "O aplicativo consulta o GitHub e baixa versões assinadas em segundo plano. O GitHub recebe seu IP. Nenhuma informação das salas é enviada.";
-        if self.first_run {
-            strong(
-                ui,
-                pos2(x, y + 65.),
-                "Receber atualizações automáticas neste PC?",
-                16.,
-                FG,
-            );
-            paragraph(ui, rect(x, y + 91., w, 70.), description, 14., SUB);
-            paragraph(
-                ui,
-                rect(x, y + 163., w, 54.),
-                "A instalação acontece quando você sai, sem interromper chamadas. Altere esta escolha em Início → Atualizações.",
-                13.,
-                MUTED,
-            );
-            if button(
-                ui,
-                rect(x, y + 238., 210., 40.),
-                "manual",
-                "",
-                "Verificar manualmente",
-                Btn::Sub,
-            ) {
-                self.preference(false);
-            }
-            if button(
-                ui,
-                rect(x + w - 203., y + 238., 203., 40.),
-                "enable",
-                "",
-                "Ativar atualizações",
-                Btn::Main,
-            ) {
-                self.preference(true);
-            }
-        } else {
-            strong(ui, pos2(x, y + 62.), "Baixar e instalar ao sair", 15., FG);
-            let mut automatic = self.automatic;
-            if switch(
-                ui,
-                rect(x + w - 47., y + 47., 47., 30.),
-                "automatic",
-                &mut automatic,
-            ) {
-                self.preference(automatic);
-            }
-            paragraph(ui, rect(x, y + 83., w, 60.), description, 13., MUTED);
-            self.status(ctx, ui, r, busy);
+        strong(ui, pos2(x, y + 62.), "Atualizações automáticas", 15., FG);
+        let mut automatic = self.automatic;
+        if switch(
+            ui,
+            rect(x + w - 47., y + 47., 47., 30.),
+            "automatic",
+            &mut automatic,
+        ) {
+            self.preference(automatic);
         }
+        let description = if self.automatic {
+            "O Moxim busca atualizações ao abrir e a cada 6 horas. Baixa em segundo plano e instala ao sair. O GitHub recebe seu IP, sem dados das salas."
+        } else {
+            "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
+        };
+        paragraph(ui, rect(x, y + 83., w, 60.), description, 13., MUTED);
+        self.status(ctx, ui, r, busy);
         if let Some(message) = self.error {
             label(ui, pos2(x, y + 220.), message, 12.5, LILAC);
         }
     }
 
-    // Exercise the consent UI without configuring any network or installer access.
+    // Exercise the installed UI in an isolated QA profile, without a download channel.
     #[cfg(debug_assertions)]
-    pub(super) fn preview_consent(&mut self) {
-        self.channel = None;
-        self.disabled = None;
-        self.first_run = true;
+    pub(super) fn preview(dir: &std::path::Path) -> Self {
+        Self::configured(dir, None, None)
     }
 
     fn status(&mut self, ctx: &Context, ui: &Ui, r: Rect, busy: bool) {
@@ -399,7 +370,9 @@ impl Updates {
         }
     }
 
-    pub(super) fn exit(&self) {
+    pub(super) fn exit(&mut self) {
+        // Collect a completed download even if the window closed between frames.
+        self.poll(false);
         self.cancel();
         if let State::Ready(staged) = &self.state
             && (self.on_exit || self.restart)
@@ -426,7 +399,7 @@ mod tests {
         let preference = root.join("Updates/automatic.json");
         storage::save(&preference, &true)?;
         let mut ui = Updates::new(&root, true);
-        assert!(!ui.first_run && !ui.automatic && !ui.due(true));
+        assert!(!ui.open && !ui.automatic && !ui.due(true));
         ui.start();
         ui.preference(false);
         assert!(matches!(ui.state, State::Idle));
@@ -436,15 +409,42 @@ mod tests {
     }
 
     #[test]
-    fn checks_wait_for_consent_and_an_idle_desktop_and_can_be_cancelled() -> Result<()> {
+    fn first_run_is_silent_and_saved_choices_survive_relaunch() -> Result<()> {
         let root = std::env::temp_dir().join(format!("dtalk-choice-{}", moxim::core::random_id()));
-        let mut ui = Updates::new(&root, true);
-        ui.disabled = None;
-        ui.channel = None;
-        ui.first_run = true;
-        assert!(!ui.due(true));
+        let load = || Updates::configured(&root, None, None);
+        let mut ui = load();
+        assert!(ui.automatic && ui.due(true) && !ui.open);
+        assert!(!ui.due(false) && !root.exists());
+        ui.preference(false);
+        let mut manual = load();
+        assert!(!manual.automatic && !manual.due(true) && !manual.open);
+        manual.preference(true);
+        let enabled = load();
+        assert!(enabled.automatic && enabled.due(true) && !enabled.open);
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn broken_preference_never_reenables_background_requests() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("dtalk-invalid-{}", moxim::core::random_id()));
+        let setting = root.join("Updates/automatic.json");
+        fs::create_dir_all(setting.parent().unwrap())?;
+        fs::write(&setting, "fals")?;
+        let mut ui = Updates::configured(&root, None, None);
+        assert!(!ui.automatic && !ui.due(true) && !ui.open);
+        assert_eq!(fs::read_to_string(&setting)?, "fals");
         ui.preference(true);
-        assert!(!ui.first_run && !ui.due(false) && ui.due(true));
+        assert!(storage::read::<bool>(&setting)?);
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    fn checks_wait_for_idle_and_can_be_cancelled() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("dtalk-idle-{}", moxim::core::random_id()));
+        let mut ui = Updates::configured(&root, None, None);
+        assert!(!ui.due(false) && ui.due(true));
         ui.next = Instant::now() + PERIOD;
         assert!(!ui.due(true));
         ui.next = Instant::now();

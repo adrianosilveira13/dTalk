@@ -59,11 +59,11 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
-            "update-consent" => vec![
-                (0.70, Shot("consent")),
-                (1.10, Click(557., 546.)),
-                (1.55, Shot("updates-home")),
-                (1.95, Click(1020., 84.)),
+            "update-default" => vec![
+                (0.70, Shot("updates-home")),
+                (1.15, Click(1020., 84.)),
+                (1.65, Shot("updates-automatic")),
+                (2.05, Click(906., 351.)),
                 (2.40, Shot("manual-check")),
                 (2.85, Hit(Key::Escape)),
                 (3.30, Close),

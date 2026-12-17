@@ -4,15 +4,16 @@
 
 ![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.4.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.4.2 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
 **Já usava o Fluxo?** O aplicativo agora se chama Moxim. Feche o Fluxo e o guia antes de instalar. Abra **Moxim** pelo menu Iniciar. O Moxim reutiliza o perfil anterior na mesma conta do Windows. Mantenha a pasta de dados original.
 
 1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Moxim** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
-2. Se a instalação oferecer **Atualizações**, escolha **Ativar atualizações** ou **Verificar manualmente**. Mude a escolha em **Início → Atualizações**. A consulta ao GitHub revela seu IP. Nenhum dado das salas é enviado pelo atualizador.
-3. No modo automático, o aplicativo procura versões assinadas ao iniciar e a cada seis horas, fora de chamadas. A instalação ocorre ao sair. No modo manual, clique em **Verificar e baixar** e depois em **Atualizar ao sair**. Para instalar imediatamente, encerre a chamada, feche o guia e escolha **Reiniciar e atualizar**.
+2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
+3. No modo automático, o Moxim procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Moxim baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
+4. No modo manual, clique em **Verificar e baixar** e depois em **Atualizar ao sair**. Para instalar imediatamente, encerre a chamada, feche o guia e escolha **Reiniciar e atualizar**.
 
 Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Moxim.exe`, `GuiaMoxim.exe` e `ffmpeg.exe` juntos. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 

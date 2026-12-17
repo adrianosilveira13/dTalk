@@ -2517,7 +2517,7 @@ dependencies = [
 
 [[package]]
 name = "moxim"
-version = "1.4.0"
+version = "1.4.2"
 dependencies = [
  "anyhow",
  "blake3",

@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-moxim-version"];
-    assert.equal(version, "1.4.0");
+    assert.equal(version, "1.4.2");
     assert.ok((await page.title()).endsWith("Moxim " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -61,6 +61,8 @@ try {
       assert.match(help, /Desconectar servidor/);
       assert.match(help, /Esquecer neste PC/);
       assert.match(help, /Início → Atualizações/);
+      assert.match(help, /atualizações automáticas vêm ativadas por padrão/i);
+      assert.doesNotMatch(help, /Ativar atualizações|Verificar manualmente/);
       assert.match(help, /Verificar e baixar/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),

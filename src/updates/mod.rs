@@ -1,4 +1,4 @@
-//! Signed, opt-in Windows desktop updates. The dTalk protocol does not depend on this module.
+//! Signed Windows desktop updates. The dTalk protocol does not depend on this module.
 mod download;
 mod manifest;
 

@@ -7,9 +7,11 @@ Moxim, the dTalk reference client for Windows, has an optional updater. dTalk ro
 ## What users see
 
 1. Install an official Windows x64 build that includes the verification key. Older builds without the updater need this one manual installation. The portable ZIP, QA sessions and unattended peer sessions skip update checks.
-2. On first launch choose **Ativar atualizações** (enable automatic updates) or **Verificar manualmente** (check manually). Change this later under **Início → Atualizações** (Home → Updates).
-3. Automatic mode checks at startup and every six hours while the app is open. A scheduled check waits until the user is out of a call and no connection is opening. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
+2. Starting with 1.4.2, new installations enable automatic updates without a first-run prompt. Change **Atualizações automáticas** under **Início → Atualizações** (Home → Updates). A saved manual preference stays manual. If the preference exists but cannot be read, checks stay manual until the setting is repaired.
+3. Automatic mode checks GitHub at startup and every six hours. A scheduled check waits for calls, connection setup and capture to finish. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
 4. When a download is ready, automatic mode schedules installation for normal exit. **Adiar instalação** postpones it for this session. In manual mode choose **Atualizar ao sair** to install on exit. **Reiniciar e atualizar** explicitly requests a restart and is unavailable during calls, connection setup or capture. Close the local help viewer first.
+
+**Upgrading from 1.4.0.** Automatic mode already checks on startup. In manual mode, open **Início → Atualizações → Verificar e baixar**, then choose **Atualizar ao sair** or **Reiniciar e atualizar**. The upgrade goes directly to 1.4.2.
 
 GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Moxim\Updates`. Saved identities and conversations stay outside that folder.
 
@@ -40,13 +42,13 @@ python scripts/test_release.py
 cargo test --locked -p moxim --lib updates::
 ```
 
-For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. To test the rename, use [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) as the baseline and Moxim 1.4.0 as the newer checkout. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
+For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For the 1.4.2 update, use [Moxim 1.4.0](https://github.com/adrianosilveira13/dTalk/tree/2559b20cc25369018db9a51f1fb0126ead07ba1a) as the baseline. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
 
 ```text
-1.3.1/Fluxo-Teste-Instalador.exe
-1.3.1/Fluxo-Windows-1.3.1-x64.zip
+1.4.0/Moxim-Teste-Instalador.exe
+1.4.0/Moxim-Windows-1.4.0-x64.zip
 Moxim-Teste-Instalador.exe
-Moxim-Windows-1.4.0-x64.zip
+Moxim-Windows-1.4.2-x64.zip
 lib-tests.exe
 ```
 
@@ -54,11 +56,11 @@ Build `lib-tests.exe` from the newer checkout. Copy the library test executable 
 
 ```powershell
 python scripts/test_release.py --fixture $folder
-./scripts/test-update.ps1 -Folder $folder -From 1.3.1
-./scripts/test-update.ps1 -Folder $folder -From 1.3.1 -Restart
+./scripts/test-update.ps1 -Folder $folder -From 1.4.0
+./scripts/test-update.ps1 -Folder $folder -From 1.4.0 -Restart
 ```
 
-To test the upgrade alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -FromFluxo131 -ComAvulso`. The earlier client has no production verification key. The harness uses the newer updater with a simulated installed version and a real local NSIS installation.
+The harness uses a temporary verification key, the newer updater with a simulated installed version and a real local NSIS installation. To test installation alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -ComAvulso`. To exercise the earlier rename, place the [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) test installer and ZIP under `1.3.1/` and add `-FromFluxo131` to the installer test.
 
 The fixture generator creates a fresh key in memory. The harness uses loopback HTTPS and an isolated installation identifier. It checks locked files, the previous version, the installed client, guide and FFmpeg hashes, preservation of an unrelated file, restart behavior and uninstall. Use only test installers that you built yourself. Keep fixtures out of release assets.
 

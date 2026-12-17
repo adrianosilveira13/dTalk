@@ -75,8 +75,8 @@ impl Desktop {
             last_update: Instant::now(),
         };
         #[cfg(debug_assertions)]
-        if qa && std::env::args().any(|a| a == "--test=update-consent") {
-            app.updates.preview_consent();
+        if qa && std::env::args().any(|a| a == "--test=update-default") {
+            app.updates = updates::Updates::preview(&app.home.dir);
         }
         app.refresh();
         app.recent = LocalVault(app.home.dir.clone()).recent();
@@ -217,6 +217,12 @@ impl Desktop {
         }
         self.current().resize(ui, root);
     }
+
+    fn updates_busy(&self) -> bool {
+        self.call().is_some()
+            || self.opening.is_some()
+            || self.open.values().any(|p| p.capture.is_some())
+    }
 }
 
 impl eframe::App for Desktop {
@@ -237,10 +243,7 @@ impl eframe::App for Desktop {
         self.poll_connections(ctx);
         self.poll_purge(ctx);
         self.poll_calls(ctx);
-        if self
-            .updates
-            .poll(self.call().is_none() && self.opening.is_none())
-        {
+        if self.updates.poll(!self.updates_busy()) {
             self.current_mut()
                 .notify("Atualização pronta. Veja Início → Atualizações.");
         }
@@ -270,10 +273,7 @@ impl eframe::App for Desktop {
         } else {
             self.current_mut().dialogs(&ctx);
             if self.current().dialog.is_none() {
-                let busy = self.call().is_some()
-                    || self.opening.is_some()
-                    || self.open.values().any(|p| p.capture.is_some());
-                self.updates.show(&ctx, busy);
+                self.updates.show(&ctx, self.updates_busy());
             }
         }
         self.current().overlay(&ctx, root);

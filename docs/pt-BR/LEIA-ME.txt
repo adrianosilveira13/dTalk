@@ -1,4 +1,4 @@
-Moxim 1.4.0  •  Windows 11 x64
+Moxim 1.4.2  •  Windows 11 x64
 
 Extraia toda a pasta e abra Moxim.exe. Mantenha ffmpeg.exe junto dele.
 Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaMoxim.exe.
@@ -11,11 +11,13 @@ guia antes de instalar o Moxim. Seus servidores e preferências continuam
 na pasta anterior. Mantenha essa pasta no mesmo lugar.
 
 ATUALIZAÇÕES
-Em Início → Atualizações, confira se a sua instalação permite buscar
-versões assinadas. Na primeira vez, escolha se quer ativar a busca
-automática ou verificar manualmente. A consulta ao GitHub revela seu IP.
-Com a opção automática ativa, a instalação ocorre ao sair do aplicativo.
-Para adiar ou reiniciar, use o mesmo menu. Feche o guia antes de instalar.
+Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
+O Moxim consulta o GitHub ao abrir e a cada seis horas, fora das chamadas.
+O GitHub recebe seu IP. O atualizador não envia dados das salas.
+O Moxim baixa a versão verificada em segundo plano e instala ao sair.
+Se você já escolheu o modo manual, ele continua ativo. Para mudar de modo,
+adiar a instalação ou reiniciar, abra Início → Atualizações.
+Feche o guia antes de instalar.
 Versões portáteis e compilações sem chave precisam de atualização manual.
 
 COMO VOLTAR AO SEU SERVIDOR

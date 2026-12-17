@@ -49,7 +49,7 @@ VIAddVersionKey /LANG=1046 "OriginalFilename" "Moxim-Setup-${VERSION}-x64.exe"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${INPUT}/painel.bmp"
 !define MUI_TEXTCOLOR "271F44"
 !define MUI_WELCOMEPAGE_TITLE "Instalar o Moxim"
-!define MUI_WELCOMEPAGE_TEXT "Converse por voz e texto e transmita suas partidas pela internet ou na rede local.$\r$\n$\r$\nEste pacote inclui o FFmpeg e o Guia do Moxim. A instalação vale só para seu usuário do Windows.$\r$\n$\r$\nPara atualizar, feche o Moxim e encerre o guia pelo botão no rodapé da página."
+!define MUI_WELCOMEPAGE_TEXT "O Moxim inclui o FFmpeg e o guia. A instalação vale só para seu usuário do Windows.$\r$\n$\r$\nPor padrão, o Moxim busca atualizações no GitHub e instala ao sair. Você pode mudar isso em Início → Atualizações.$\r$\n$\r$\nPara atualizar, feche o Moxim e encerre o guia pelo botão no rodapé da página."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "Tudo pronto!"

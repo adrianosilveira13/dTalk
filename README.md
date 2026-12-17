@@ -67,7 +67,7 @@ See the [Windows build and usage guide](docs/windows.md) for FFmpeg requirements
 
 ## Windows updates
 
-Moxim supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. Get the installer from [Moxim releases](https://github.com/adrianosilveira13/dTalk-releases/releases/latest). Install it once to upgrade from Fluxo or an early build without the public key. Choose **Ativar atualizações** to enable automatic updates.
+The [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) enables [signed updates](docs/updates.md) by default. Moxim checks GitHub on startup and every six hours when idle, downloads a verified release in the background and installs it on normal exit. Change the setting under **Início → Atualizações** (Home → Updates). Moxim keeps existing manual preferences. Portable copies and builds without a verification key skip these checks. Fluxo and earlier builds without the key need a manual upgrade.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 
