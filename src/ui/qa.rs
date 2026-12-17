@@ -6,6 +6,7 @@ use std::io::Write;
 mod background;
 mod invitation;
 mod navigation;
+mod settings;
 #[derive(Clone, Copy)]
 enum Await {
     Ready,
@@ -59,11 +60,15 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
+            "p2p-preferences" => settings::personal(),
+            "p2p-preferences-small" => settings::compact(),
+            "p2p-live-edit" => settings::live(),
+            "p2p-live-saved" => settings::saved(),
             "update-default" => vec![
                 (0.70, Shot("updates-home")),
                 (1.15, Click(1020., 84.)),
                 (1.65, Shot("updates-automatic")),
-                (2.05, Click(906., 351.)),
+                (2.05, Click(1102., 287.)),
                 (2.40, Shot("manual-check")),
                 (2.85, Hit(Key::Escape)),
                 (3.30, Close),

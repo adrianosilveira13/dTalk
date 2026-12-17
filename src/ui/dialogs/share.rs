@@ -357,7 +357,6 @@ impl App {
                     .unwrap_or_default()
             };
             self.preview_on = !matches!(source, Target::Monitor { .. });
-            self.capture = Some(c);
             if self.focus != self.voice || self.inbox.open.is_some() {
                 self.choose(self.voice);
             }

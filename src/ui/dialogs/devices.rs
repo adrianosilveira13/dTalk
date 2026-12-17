@@ -1,10 +1,9 @@
-//! List input and output by WASAPI ID. Selection stays provisional until
-//! Save. The local test has no access to the call transmission queue.
+//! Select input and output by WASAPI ID. The private test has no access
+//! to the call transmission queue.
 use super::*;
 use crossbeam_channel::{Receiver, TryRecvError};
 
 pub(super) struct AudioPanel {
-    tab: usize,
     inputs: DeviceList,
     outputs: DeviceList,
 }
@@ -12,7 +11,6 @@ pub(super) struct AudioPanel {
 impl AudioPanel {
     pub(super) fn new(qa: bool) -> Self {
         Self {
-            tab: 0,
             inputs: DeviceList::new(qa, false),
             outputs: DeviceList::new(qa, true),
         }
@@ -27,48 +25,14 @@ impl AudioPanel {
         self.inputs.meter.as_ref().map(audio::MicTest::phase)
     }
 
-    pub(super) fn validate(
-        &mut self,
-        current: &Settings,
-        draft: &Settings,
-        audio_page: bool,
-    ) -> Result<Option<String>, &'static str> {
-        let input = current.microphone != draft.microphone;
-        let output = current.output != draft.output;
-        if input && !self.inputs.available(&draft.microphone) {
-            self.tab = 0;
+    pub(super) fn validate(&self, current: &Settings, next: &Settings) -> Result<(), &'static str> {
+        if current.microphone != next.microphone && !self.inputs.available(&next.microphone) {
             return Err("Escolha uma entrada disponível.");
         }
-        if output && !self.outputs.available(&draft.output) {
-            self.tab = 1;
+        if current.output != next.output && !self.outputs.available(&next.output) {
             return Err("Escolha uma saída disponível.");
         }
-        if !input && !output && current.noise_isolation != draft.noise_isolation {
-            let status = if draft.noise_isolation {
-                "Isolamento de ruídos ativado."
-            } else {
-                "Isolamento de ruídos desativado."
-            };
-            return Ok(Some(status.into()));
-        }
-        Ok(if input && output {
-            Some("Entrada e saída selecionadas.".into())
-        } else if output
-            || (!input && audio_page && self.tab == 1 && self.outputs.available(&draft.output))
-        {
-            Some(format!(
-                "Saída selecionada · {}",
-                self.outputs.name(&draft.output)
-            ))
-        } else if input || (audio_page && self.tab == 0 && self.inputs.available(&draft.microphone))
-        {
-            Some(format!(
-                "Entrada selecionada · {}",
-                self.inputs.name(&draft.microphone)
-            ))
-        } else {
-            None
-        })
+        Ok(())
     }
 
     pub(super) fn show(
@@ -76,21 +40,13 @@ impl AudioPanel {
         ui: &mut Ui,
         r: Rect,
         draft: &mut Settings,
+        output: bool,
         mic_status: Option<&str>,
-        primary: Option<&Settings>,
     ) {
-        tabs(
-            ui,
-            rect(r.left(), r.top() + 101., 186., 34.),
-            "device-direction",
-            &["Microfone", "Saída"],
-            &mut self.tab,
-        );
-        if self.tab == 0 {
-            self.inputs.show(ui, r, draft, mic_status, primary);
+        if output {
+            self.outputs.show(ui, r, draft, None);
         } else {
-            self.stop();
-            self.outputs.show(ui, r, draft, None, primary);
+            self.inputs.show(ui, r, draft, mic_status);
         }
     }
 }
@@ -201,46 +157,19 @@ impl DeviceList {
         self.list.get(id).is_some()
     }
 
-    pub(super) fn name(&self, id: &str) -> String {
-        if id.is_empty() {
-            return "Padrão do Windows".into();
-        }
-        self.list
-            .get(id)
-            .map_or_else(|| "Dispositivo indisponível".into(), |d| d.name.clone())
-    }
-
-    pub(super) fn show(
-        &mut self,
-        ui: &mut Ui,
-        r: Rect,
-        draft: &mut Settings,
-        mic_status: Option<&str>,
-        primary: Option<&Settings>,
-    ) {
+    fn show(&mut self, ui: &mut Ui, r: Rect, draft: &mut Settings, mic_status: Option<&str>) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         self.poll(ui.ctx());
-        if let Some(base) = primary
-            && !self.inherits(draft, base)
-            && button(
-                ui,
-                rect(r.right() - 280., y + 104., 170., 29.),
-                "mic-primary",
-                "",
-                "Usar padrão do Moxim",
-                Btn::Soft,
-            )
-        {
-            self.stop();
-            self.error = None;
-            self.reveal = true;
+        caption(
+            ui,
+            x,
+            y + 14.,
             if self.output {
-                draft.output.clone_from(&base.output);
+                "DISPOSITIVO DE SAÍDA"
             } else {
-                draft.microphone.clone_from(&base.microphone);
-                draft.noise_isolation = base.noise_isolation;
-            }
-        }
+                "DISPOSITIVO DE ENTRADA"
+            },
+        );
         let (id, playback) = if self.output {
             (&mut draft.output, "")
         } else {
@@ -248,7 +177,7 @@ impl DeviceList {
         };
         if button(
             ui,
-            rect(r.right() - 106., y + 104., 106., 29.),
+            rect(r.right() - 114., y, 114., 29.),
             "mic-reload",
             ic::ARROWS_CLOCKWISE,
             "Atualizar",
@@ -259,7 +188,12 @@ impl DeviceList {
             self.reveal = true;
             self.refresh();
         }
-        let card = rect(x, y + 137., w, if self.output { 176. } else { 143. });
+        let card = rect(
+            x,
+            y + 40.,
+            w,
+            r.height() - if self.output { 221. } else { 234. },
+        );
         bg(ui, card, 11, BASE);
         border(ui, card, 11, LINE);
         let inset = card.shrink(5.);
@@ -269,9 +203,11 @@ impl DeviceList {
                 .id_salt(("devices", self.output)),
         );
         child.set_clip_rect(inset);
+        child.spacing_mut().item_spacing.y = 1.;
         let rows = self.list.items.len() + 1;
         let mut pick = None;
-        let scroll_width = if rows as f32 * 33. > inset.height() {
+        let row_height = ((inset.height() - 4.) / 5.).clamp(28., 34.);
+        let scroll_width = if rows as f32 * (row_height + 1.) - 1. > inset.height() {
             8.
         } else {
             0.
@@ -291,10 +227,10 @@ impl DeviceList {
             .auto_shrink([false, false])
             .show(&mut child, |ui| {
                 for (key, name) in options {
-                    let size = vec2(inset.width() - scroll_width, 33.);
+                    let size = vec2(inset.width() - scroll_width, row_height);
                     let (_, b) = ui.allocate_space(size);
                     let b = b.shrink2(vec2(0., 0.5));
-                    let a = action(ui, b, ("microphone", key));
+                    let a = action(ui, b, ("audio-device", self.output, key));
                     let selected = key == id.as_str();
                     if selected {
                         bg(ui, b, 7, SELECT);
@@ -356,19 +292,24 @@ impl DeviceList {
         if !self.output {
             row_switch(
                 ui,
-                rect(x, y + 289., w, 30.),
+                rect(x, card.bottom() + 13., w, 32.),
                 "Isolamento de ruídos",
                 &mut draft.noise_isolation,
             );
             label(
                 ui,
-                pos2(x, y + 328.),
+                pos2(x, card.bottom() + 54.),
                 "Reduz o ruído de vento, ventilador, teclado e mouse.",
                 12.5,
                 SUB,
             );
         }
-        let area = rect(x, y + if self.output { 321. } else { 354. }, w, 34.);
+        let area = rect(
+            x,
+            card.bottom() + if self.output { 6. } else { 110. },
+            w,
+            36.,
+        );
         if !self.available(id) || mic_status.is_some() {
             self.stop();
             let (msg, col) = if !self.available(id) {
@@ -395,7 +336,7 @@ impl DeviceList {
             label(
                 ui,
                 pos2(x, area.center().y),
-                "A voz e o som do jogo usam esta saída depois de salvar.",
+                "A voz e o som do jogo usam a saída selecionada.",
                 12.3,
                 SUB,
             );
@@ -403,38 +344,27 @@ impl DeviceList {
             self.test_control(ui, area, id, playback, draft.noise_isolation);
         }
         if self.output {
-            let half = (w - 28.) / 2.;
-            settings::slider(
-                ui,
-                rect(x, y + 366., half, 52.),
-                "Voz dos participantes",
-                &mut draft.voice_volume,
-            );
-            settings::slider(
-                ui,
-                rect(x + half + 28., y + 366., half, 52.),
-                "Som do jogo",
-                &mut draft.game_volume,
-            );
-        }
-        label(
-            ui,
-            pos2(x, r.bottom() - 20.),
-            match primary {
-                Some(base) if self.inherits(draft, base) => "Padrão do Moxim",
-                Some(_) => "Só neste servidor",
-                None => "Ajuste local do Moxim",
-            },
-            12.,
-            MUTED,
-        );
-    }
-
-    fn inherits(&self, draft: &Settings, base: &Settings) -> bool {
-        if self.output {
-            draft.output == base.output
+            for (index, (title, volume)) in [
+                ("Voz dos participantes", &mut draft.voice_volume),
+                ("Som do jogo", &mut draft.game_volume),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                settings::slider(
+                    ui,
+                    rect(x, card.bottom() + 51. + index as f32 * 67., w, 52.),
+                    title,
+                    volume,
+                );
+            }
         } else {
-            draft.microphone == base.microphone && draft.noise_isolation == base.noise_isolation
+            line(
+                ui,
+                pos2(x, card.bottom() + 80.),
+                pos2(r.right(), card.bottom() + 80.),
+                LINE,
+            );
         }
     }
 
@@ -540,7 +470,7 @@ impl DeviceList {
                     13.,
                     SUB,
                 );
-                "A amostra fica na memória deste PC até você sair da aba."
+                "A amostra fica na memória deste PC até você sair desta seção."
             }
         };
         label(
@@ -558,19 +488,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn isolation_alone_is_a_local_override_even_with_the_same_device() {
-        let mut panel = AudioPanel::new(true);
-        let base = Settings::default();
+    fn isolation_works_without_reopening_an_unplugged_device() {
+        let panel = AudioPanel::new(true);
+        let base = Settings {
+            microphone: "offline".into(),
+            ..Default::default()
+        };
         let draft = Settings {
             noise_isolation: false,
             ..base.clone()
         };
-        assert!(!panel.inputs.inherits(&draft, &base));
-        assert!(panel.outputs.inherits(&draft, &base));
-        assert_eq!(
-            panel.validate(&base, &draft, true).unwrap().as_deref(),
-            Some("Isolamento de ruídos desativado.")
-        );
+        assert!(panel.validate(&base, &draft).is_ok());
     }
 
     #[test]
@@ -584,21 +512,16 @@ mod tests {
         };
         let mut draft = current.clone();
         draft.output = "out-0".into();
-        assert_eq!(
-            panel.validate(&current, &draft, true).unwrap().as_deref(),
-            Some("Saída selecionada · Fone de ouvido USB")
-        );
+        assert!(panel.validate(&current, &draft).is_ok());
         current = draft.clone();
         draft.microphone = "qa-1".into();
-        assert!(panel.validate(&current, &draft, true).is_ok());
+        assert!(panel.validate(&current, &draft).is_ok());
         draft.output = draft.microphone.clone();
-        assert!(panel.validate(&current, &draft, true).is_err());
-        assert_eq!(panel.tab, 1);
+        assert!(panel.validate(&current, &draft).is_err());
         draft.microphone = "out-1".into();
-        assert!(panel.validate(&current, &draft, true).is_err());
-        assert_eq!(panel.tab, 0);
+        assert!(panel.validate(&current, &draft).is_err());
         draft.microphone.clear();
         draft.output.clear();
-        assert!(panel.validate(&current, &draft, true).is_ok());
+        assert!(panel.validate(&current, &draft).is_ok());
     }
 }

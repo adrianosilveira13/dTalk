@@ -43,9 +43,7 @@ fn stats(session: &Session, matches: impl Fn(&Stats) -> bool) -> Result<Stats> {
     }
 }
 
-#[test]
-#[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
-fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
+fn call() -> Result<(Session, Controller, Session, Controller, Id)> {
     let channel = Channel::new("Demo", Kind::Voice, 0);
     let room = channel.id;
     let (source, a) = open(Device::create(
@@ -67,6 +65,126 @@ fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
     source.send(Client::Join { room });
     viewer.send(Client::Join { room });
     wait(|| a.view().gauges.voice == 2 && b.view().gauges.voice == 2)?;
+    Ok((source, a, viewer, b, room))
+}
+
+fn stream(session: &Session, room: Id, height: u16) -> Result<u64> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        if let Update::Server(Server::State { rooms, .. }) =
+            session.updates.recv_timeout(Duration::from_secs(4))?
+            && let Some(live) = rooms
+                .iter()
+                .find(|r| r.id == room)
+                .and_then(|r| r.live.as_ref())
+            && live.quality.height == height
+        {
+            return Ok(live.stream);
+        }
+    }
+    bail!("No matching stream")
+}
+
+#[test]
+#[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
+fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
+    let (source, a, viewer, b, room) = call()?;
+    source.act(Action::Go {
+        room,
+        replace: None,
+        capture: Capture {
+            source: Target::Demo,
+            quality: Quality {
+                height: 1080,
+                fps: 60,
+            },
+            rate: Rate::Balanced,
+            cursor: false,
+            audio: false,
+            codec: Codec::Cpu,
+        },
+    });
+    let first = stream(&source, room, 1080)?;
+    stats(&viewer, |s| s.decoded_total >= 55)?;
+    // Both endpoints stay muted. An audio edit must not turn on a microphone.
+    source.act(Action::InputDevice("synthetic input".into()));
+    source.act(Action::OutputDevice("synthetic output".into()));
+    source.act(Action::NoiseIsolation(false));
+    source.act(Action::Volume(Volume {
+        game: 0.25,
+        voice: 0.5,
+    }));
+    source.act(Action::Preview(false));
+    source.act(Action::VideoPreferences {
+        stream: first,
+        quality: Some(Quality {
+            height: 720,
+            fps: 60,
+        }),
+        codec: None,
+        cursor: None,
+    });
+    source.act(Action::VideoPreferences {
+        stream: first,
+        quality: Some(Quality {
+            height: 720,
+            fps: 30,
+        }),
+        codec: Some(Codec::Cpu),
+        cursor: Some(true),
+    });
+    let second = stream(&source, room, 720)?;
+    ensure!(first != second);
+    ensure!(stream(&viewer, room, 720)? == second);
+    let received = stats(&viewer, |s| s.decoded_total >= 40)?;
+    ensure!(
+        source.latest.lock().is_none(),
+        "The edit re-enabled the preview"
+    );
+    ensure!(
+        b.view()
+            .gauges
+            .video
+            .is_some_and(|v| v.height == 720 && v.target_fps == 30)
+    );
+    println!(
+        "New stream decoded {} frames at 720p30",
+        received.decoded_total
+    );
+    // A delayed edit from the previous stream must be ignored.
+    source.act(Action::VideoPreferences {
+        stream: first,
+        quality: Some(Quality::default()),
+        codec: None,
+        cursor: None,
+    });
+    thread::sleep(Duration::from_millis(850));
+    ensure!(b.view().gauges.video.is_some_and(|v| v.height == 720));
+    source.act(Action::VideoPreferences {
+        stream: second,
+        quality: Some(Quality::default()),
+        codec: None,
+        cursor: None,
+    });
+    source.act(Action::StopOwnStream);
+    wait(|| a.view().gauges.video.is_none() && b.view().gauges.video.is_none())?;
+    thread::sleep(Duration::from_millis(850));
+    for c in [&a, &b] {
+        let view = c.view();
+        ensure!(view.gauges.video.is_none() && view.gauges.voice == 2);
+        ensure!(
+            view.totals.reconnects == 0 && view.totals.voice_in == 0 && view.totals.game_in == 0
+        );
+    }
+    a.shutdown();
+    b.shutdown();
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
+fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
+    let (source, a, viewer, b, room) = call()?;
     let quality = Quality {
         height: 1080,
         fps: 30,

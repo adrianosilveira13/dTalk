@@ -61,6 +61,9 @@ pub enum Command {
     CheckLinks,
     /// Live settings. Change `relay_only` on the device before connecting.
     Configure(Choices),
+    /// Apply a local alias on the same queue as shutdown, even if the user
+    /// closes the window while editing their profile.
+    UpdateProfile(room_model::Profile),
     Observe(ProcessSample),
     Mark(crate::metrics::Issue),
     Shutdown,

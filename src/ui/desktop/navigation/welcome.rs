@@ -16,8 +16,12 @@ impl Desktop {
             FG,
         );
         let audio = if self.home.other_call { 188. } else { 106. };
-        self.updates
-            .button(ui, rect(x + w - 292. - audio, y - 17., 144., 34.));
+        if self
+            .updates
+            .button(ui, rect(x + w - 292. - audio, y - 17., 144., 34.))
+        {
+            self.home.updates_dialog();
+        }
         if button(
             ui,
             rect(x + w - 142. - audio, y - 17., audio, 34.),

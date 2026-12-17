@@ -94,8 +94,7 @@ impl Desktop {
                 Ok(keys) => self.calls.keys = Some((id, keys)),
                 Err(e) => {
                     self.current_mut().notify(e.to_string());
-                    self.current_mut().prefs.game_keys = false;
-                    self.preferences();
+                    self.preferences(false);
                 }
             }
         }

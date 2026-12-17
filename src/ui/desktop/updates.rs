@@ -53,7 +53,6 @@ pub(super) struct Updates {
     automatic: bool,
     state: State,
     next: Instant,
-    open: bool,
     on_exit: bool,
     restart: bool,
     attempted: bool,
@@ -97,7 +96,6 @@ impl Updates {
             automatic,
             state: State::Idle,
             next: Instant::now(),
-            open: false,
             on_exit: false,
             restart: false,
             attempted: false,
@@ -111,7 +109,6 @@ impl Updates {
         }
         if storage::save(&self.directory.join("automatic.json"), &enabled).is_err() {
             self.error = Some("Não foi possível salvar a preferência neste PC.");
-            self.open = true;
             if !enabled {
                 self.automatic = false;
                 self.on_exit = false;
@@ -204,87 +201,45 @@ impl Updates {
                 Some(None) => State::Current,
                 None => State::Failed,
             };
-            return !self.open && !self.on_exit && matches!(self.state, State::Ready(_));
+            return !self.on_exit && matches!(self.state, State::Ready(_));
         }
         false
     }
 
-    pub(super) fn button(&mut self, ui: &Ui, r: Rect) {
+    pub(super) fn button(&self, ui: &Ui, r: Rect) -> bool {
         let ready = matches!(self.state, State::Ready(_));
-        if button(
+        button(
             ui,
             r,
             "desktop-updates",
             ic::ARROWS_CLOCKWISE,
             if ready { "Atualizar" } else { "Atualizações" },
             if ready { Btn::Soft } else { Btn::Ghost },
-        ) {
-            self.open = true;
-        }
+        )
     }
 
-    pub(super) fn show(&mut self, ctx: &Context, activity: Activity) {
-        if !self.open {
-            return;
-        }
-        let modal = Modal::new(Id::unique("desktop-updates-dialog"))
-            .backdrop_color(Color32::from_black_alpha(165))
-            .frame(
-                egui::Frame::NONE
-                    .fill(PANEL)
-                    .corner_radius(17)
-                    .inner_margin(24)
-                    .stroke(Stroke::new(1., rgb(0x41424d))),
-            );
-        let response = modal.show(ctx, |ui| self.dialog(ctx, ui, activity));
-        if response.should_close() {
-            self.open = false;
-        }
-    }
-
-    fn dialog(&mut self, ctx: &Context, ui: &mut Ui, activity: Activity) {
-        let (r, _) = ui.allocate_exact_size(vec2(480., 282.), Sense::hover());
+    pub(super) fn panel(&mut self, ui: &mut Ui, r: Rect, activity: Activity) {
         let (x, y, w) = (r.left(), r.top(), r.width());
-        text(
+        let ctx = ui.ctx().clone();
+        glyph(ui, pos2(x + 13., y + 15.), ic::ARROWS_CLOCKWISE, 22., LILAC);
+        strong(
             ui,
-            pos2(x, y + 16.),
-            Align2::LEFT_CENTER,
-            "Atualizações",
-            HEAVY,
-            21.,
+            pos2(x + 37., y + 15.),
+            &format!("Moxim {CURRENT}"),
+            16.,
             FG,
         );
         text(
             ui,
-            pos2(x + w - 45., y + 16.),
+            pos2(r.right(), y + 15.),
             Align2::RIGHT_CENTER,
-            &format!("Versão {CURRENT}"),
+            "Windows  ·  x64",
             BOLD,
             13.,
             MUTED,
         );
-        if icon_btn(
-            ui,
-            square(pos2(x + w - 12., y + 16.), 29.),
-            "close-updates",
-            ic::X,
-            "Fechar   Esc",
-            SUB,
-        ) {
-            self.open = false;
-        }
         if let Some(reason) = self.disabled {
-            paragraph(ui, rect(x, y + 68., w, 90.), reason, 15., SUB);
-            if button(
-                ui,
-                rect(x + w - 120., y + 238., 120., 40.),
-                "ok",
-                "",
-                "Entendi",
-                Btn::Main,
-            ) {
-                self.open = false;
-            }
+            paragraph(ui, rect(x, y + 58., w, 90.), reason, 15., SUB);
             return;
         }
         strong(ui, pos2(x, y + 62.), "Atualizações automáticas", 15., FG);
@@ -303,7 +258,7 @@ impl Updates {
             "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
         };
         paragraph(ui, rect(x, y + 83., w, 60.), description, 13., MUTED);
-        self.status(ctx, ui, r, activity);
+        self.status(&ctx, ui, r, activity);
         if let Some(message) = self.error {
             label(ui, pos2(x, y + 220.), message, 12.5, LILAC);
         }
@@ -437,7 +392,7 @@ mod tests {
         let preference = root.join("Updates/automatic.json");
         storage::save(&preference, &true)?;
         let mut ui = Updates::new(&root, true);
-        assert!(!ui.open && !ui.automatic && !ui.due(true));
+        assert!(!ui.automatic && !ui.due(true));
         ui.start();
         ui.preference(false);
         assert!(matches!(ui.state, State::Idle));
@@ -451,14 +406,14 @@ mod tests {
         let root = std::env::temp_dir().join(format!("dtalk-choice-{}", moxim::core::random_id()));
         let load = || Updates::configured(&root, None, None);
         let mut ui = load();
-        assert!(ui.automatic && ui.due(true) && !ui.open);
+        assert!(ui.automatic && ui.due(true));
         assert!(!ui.due(false) && !root.exists());
         ui.preference(false);
         let mut manual = load();
-        assert!(!manual.automatic && !manual.due(true) && !manual.open);
+        assert!(!manual.automatic && !manual.due(true));
         manual.preference(true);
         let enabled = load();
-        assert!(enabled.automatic && enabled.due(true) && !enabled.open);
+        assert!(enabled.automatic && enabled.due(true));
         fs::remove_dir_all(root)?;
         Ok(())
     }
@@ -470,7 +425,7 @@ mod tests {
         fs::create_dir_all(setting.parent().unwrap())?;
         fs::write(&setting, "fals")?;
         let mut ui = Updates::configured(&root, None, None);
-        assert!(!ui.automatic && !ui.due(true) && !ui.open);
+        assert!(!ui.automatic && !ui.due(true));
         assert_eq!(fs::read_to_string(&setting)?, "fals");
         ui.preference(true);
         assert!(storage::read::<bool>(&setting)?);

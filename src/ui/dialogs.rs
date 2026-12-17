@@ -39,11 +39,6 @@ pub(super) struct Edit {
     kind: Option<Kind>,
     focus: bool,
 }
-pub(super) struct Preferences {
-    draft: Settings,
-    audio: Box<devices::AudioPanel>,
-    page: usize,
-}
 pub(super) enum Dialog {
     PeerPanel(Box<peers::Panel>),
     PeerRelays(Box<peers::Relays>),
@@ -59,18 +54,16 @@ pub(super) enum Dialog {
     Emoji,
     Message(u64),
     Create(Edit),
-    Preferences(Preferences),
+    Preferences(Box<settings::Preferences>),
     Share(Picker),
     Join { code: String, focus: bool },
 }
 
 impl Dialog {
     #[cfg(debug_assertions)]
-    pub(super) fn test_phase(&self) -> Option<(audio::TestPhase, bool)> {
+    pub(super) fn test_phase(&self) -> Option<audio::TestPhase> {
         if let Self::Preferences(form) = self {
-            form.audio
-                .test_phase()
-                .map(|phase| (phase, form.draft.noise_isolation))
+            form.audio.test_phase()
         } else {
             None
         }
@@ -116,7 +109,7 @@ impl Dialog {
                 300.,
             ),
             Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
-            Self::Preferences(_) => ("prefs", "Configurações", 478., 474.),
+            Self::Preferences(_) => ("prefs", "Configurações", 940., 610.),
             Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
             Self::Person(_) => ("person", "Participante", 345., 305.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
@@ -127,11 +120,12 @@ impl Dialog {
     }
 }
 impl App {
-    pub(super) fn dialogs(&mut self, ctx: &Context) {
+    pub(super) fn dialogs(&mut self, ctx: &Context, updates: impl FnOnce(&mut Ui, Rect)) {
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
         let (key, title, w, h) = dialog.frame();
+        let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
         let modal = Modal::new(self.scope.with(("dialog", key)))
             .backdrop_color(Color32::from_black_alpha(165))
@@ -139,10 +133,16 @@ impl App {
                 egui::Frame::NONE
                     .fill(PANEL)
                     .corner_radius(17)
-                    .inner_margin(24)
+                    .inner_margin(if panel { 0 } else { 24 })
                     .stroke(Stroke::new(1., rgb(0x41424d))),
             );
         let response = modal.show(ctx, |ui| {
+            if let Dialog::Preferences(form) = &mut dialog {
+                let size = vec2(w, h).min(ctx.content_rect().size() - vec2(40., 40.));
+                let (r, _) = ui.allocate_exact_size(size, Sense::hover());
+                close = self.preferences(ui, r, form, updates);
+                return;
+            }
             let (r, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
             let (x, y) = (r.left(), r.top());
             text(
@@ -180,7 +180,7 @@ impl App {
                 Dialog::Confirm(kind) => self.confirm(ui, r, kind),
                 Dialog::ServerMenu => self.server_menu(ui, r),
                 Dialog::Person(id) => self.member_info(ui, r, *id),
-                Dialog::Preferences(form) => self.preferences(ui, r, form),
+                Dialog::Preferences(_) => unreachable!(),
                 Dialog::Volume => self.volumes(ui, r),
                 Dialog::Stats => self.video_stats(ui, r),
                 Dialog::Help => self.help(ui, r),
@@ -191,6 +191,10 @@ impl App {
         });
         if !close && !response.should_close() && self.dialog.is_none() {
             self.dialog = Some(dialog);
+        } else if let Dialog::Preferences(mut form) = dialog {
+            self.finish_panel(&mut form);
+        } else {
+            self.flush_prefs();
         }
     }
 

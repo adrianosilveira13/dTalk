@@ -1,30 +1,35 @@
-//! Save only local media choices that differ from the app defaults when opening the server.
+//! An inherited choice follows the application. A server override stays pinned,
+//! even if a new default temporarily matches it.
 use super::{Settings, platform::peers::MediaOptions};
 
+fn choice<T: Clone + PartialEq>(value: &T, default: &T, saved: &Option<T>) -> Option<T> {
+    (value != default || saved.as_ref() == Some(value)).then(|| value.clone())
+}
+
 impl Settings {
-    pub(super) fn media_overrides(&self, base: &Self) -> MediaOptions {
+    pub(super) fn local_media(&self, base: &Self, old: &MediaOptions) -> MediaOptions {
         MediaOptions {
-            microphone: (self.microphone != base.microphone).then(|| self.microphone.clone()),
-            noise_isolation: (self.noise_isolation != base.noise_isolation)
-                .then_some(self.noise_isolation),
-            output: (self.output != base.output).then(|| self.output.clone()),
-            voice_volume: (self.voice_volume != base.voice_volume).then_some(self.voice_volume),
-            game_volume: (self.game_volume != base.game_volume).then_some(self.game_volume),
-            quality: (self.quality != base.quality).then_some(self.quality),
-            codec: (self.codec != base.codec).then_some(self.codec),
-            cursor: (self.cursor != base.cursor).then_some(self.cursor),
-            chat: (self.chat != base.chat).then_some(self.chat),
+            microphone: choice(&self.microphone, &base.microphone, &old.microphone),
+            noise_isolation: choice(
+                &self.noise_isolation,
+                &base.noise_isolation,
+                &old.noise_isolation,
+            ),
+            output: choice(&self.output, &base.output, &old.output),
+            voice_volume: choice(&self.voice_volume, &base.voice_volume, &old.voice_volume),
+            game_volume: choice(&self.game_volume, &base.game_volume, &old.game_volume),
+            quality: choice(&self.quality, &base.quality, &old.quality),
+            codec: choice(&self.codec, &base.codec, &old.codec),
+            cursor: choice(&self.cursor, &base.cursor, &old.cursor),
+            chat: choice(&self.chat, &base.chat, &old.chat),
         }
     }
 
-    /// Refresh inherited settings without replacing this room's alias or
-    /// explicit overrides. Callers defer device changes during an active call.
-    pub(super) fn inherit_media(&mut self, previous: &Self, next: &Self) {
-        let overrides = self.media_overrides(previous);
+    pub(super) fn inherit_media(&mut self, next: &Self, overrides: &MediaOptions) {
         let profile = self.profile.clone();
         *self = next.clone();
         self.profile = profile;
-        self.apply_media(overrides);
+        self.apply_media(overrides.clone());
     }
 
     pub(super) fn apply_media(&mut self, saved: MediaOptions) {
@@ -49,6 +54,34 @@ mod tests {
     use super::*;
     use crate::ui::Quality;
 
+    impl Settings {
+        fn media_overrides(&self, base: &Self) -> MediaOptions {
+            self.local_media(base, &MediaOptions::default())
+        }
+    }
+
+    #[test]
+    fn explicit_choices_survive_a_matching_default_and_other_edits() {
+        let mut defaults = Settings::default();
+        let mut room = defaults.clone();
+        room.microphone = "headset".into();
+        room.noise_isolation = false;
+        let saved = room.media_overrides(&defaults);
+        defaults.microphone = "headset".into();
+        defaults.noise_isolation = false;
+        room.inherit_media(&defaults, &saved);
+        room.game_volume = 0.25;
+        let saved = room.local_media(&defaults, &saved);
+        defaults.microphone.clear();
+        defaults.noise_isolation = true;
+        defaults.voice_volume = 0.3;
+        room.inherit_media(&defaults, &saved);
+        assert_eq!(room.microphone, "headset");
+        assert!(!room.noise_isolation);
+        assert_eq!(room.game_volume, 0.25);
+        assert_eq!(room.voice_volume, 0.3);
+    }
+
     #[test]
     fn isolation_defaults_on_and_survives_upgrading_and_room_changes() {
         let old: Settings = serde_json::from_str(r#"{"microphone":"USB"}"#).unwrap();
@@ -69,12 +102,12 @@ mod tests {
         assert_eq!(reopened.media_overrides(&old).noise_isolation, None);
         let mut new_defaults = old.clone();
         new_defaults.noise_isolation = false;
-        reopened.inherit_media(&old, &new_defaults);
+        reopened.inherit_media(&new_defaults, &reopened.media_overrides(&old));
         assert!(!reopened.noise_isolation);
     }
 
     #[test]
-    fn home_edits_reach_idle_rooms_without_changing_their_identity() {
+    fn home_edits_reach_rooms_without_changing_their_identity() {
         let base = Settings::default();
         let mut room = base.clone();
         room.profile.name = "Alias".into();
@@ -84,7 +117,7 @@ mod tests {
             output: "speakers".into(),
             ..base.clone()
         };
-        room.inherit_media(&base, &updated);
+        room.inherit_media(&updated, &room.media_overrides(&base));
         assert_eq!(room.profile.name, "Alias");
         assert_eq!(room.microphone, "headset");
         assert_eq!(room.output, "headphones");

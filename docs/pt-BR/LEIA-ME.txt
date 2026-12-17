@@ -1,4 +1,4 @@
-Moxim 1.5.0  •  Windows 11 x64
+Moxim 1.6.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -99,6 +99,21 @@ O microfone é separado e começa desligado. A prévia do monitor começa oculta
 para evitar o efeito de espelho. Para testar sem mostrar a tela, use
 Vídeo de teste → Iniciar teste e peça a um amigo que confira a imagem.
 
+CONFIGURAÇÕES
+Clique na engrenagem ao lado do seu nome. Escolha uma seção na barra
+lateral ou pressione Ctrl+F e procure por volume, ruído ou resolução.
+Use as setas e Enter para abrir um resultado. Esc limpa a pesquisa.
+
+O Moxim salva os ajustes automaticamente. Para confirmar o nome em Meu
+perfil, pressione Enter ou saia do campo. O Início define o perfil de
+novos servidores e os padrões de áudio e vídeo. Dentro de um servidor,
+clique em Usar padrão do Moxim para restaurar apenas a seção aberta.
+Atalhos e Atualizações valem para todo o aplicativo neste computador.
+
+Em Transmissão, você pode mudar a resolução, a taxa de quadros, o
+codificador e o cursor durante a chamada. O vídeo pode pausar por
+um instante. A voz continua e a fonte compartilhada permanece a mesma.
+
 ISOLAMENTO DE RUÍDOS
 O isolamento vem ativado. O Moxim processa o microfone neste PC para
 reduzir o barulho de vento, ventilador, teclado e mouse. O volume do jogo
@@ -110,24 +125,20 @@ Em Áudio da chamada, alterne Isolamento de ruídos. A mudança vale na hora
 para esse servidor. Essa opção não liga nem desliga o microfone.
 
 ESCOLHER E TESTAR O MICROFONE
-1. Clique na seta ao lado do microfone ou em Configurações → Áudio.
+1. Clique na seta ao lado do microfone ou em Configurações → Microfone.
    Selecione o dispositivo pelo nome. Para manter a mesma entrada mesmo
    quando o padrão do Windows mudar, escolha a linha do dispositivo.
 2. Com o microfone da chamada desligado e o som ativo, clique em Testar.
    Fale por até oito segundos e observe a barra. Clique em Concluir para
    terminar antes. Clique em Ouvir e alterne Isolamento de ruídos para
    comparar a mesma frase. A amostra fica na memória deste PC e não vai
-   para a sala. Descartar, mudar de entrada ou sair da aba apaga a amostra.
-3. Clique em Salvar. Se o microfone estava desligado, ele permanece assim.
-   Clique no ícone de microfone quando quiser falar. Para trocar enquanto
-   estiver falando, selecione outra entrada e clique em Salvar.
+   para a sala. Descartar, mudar de entrada ou sair da seção apaga a amostra.
+3. A troca de entrada mantém a chamada. Se o microfone estava desligado,
+   ele permanece assim. Clique no microfone quando quiser falar.
 4. Se o dispositivo não aparecer, reconecte-o e clique em Atualizar.
-   Escolha a saída em Configurações → Áudio → Saída e clique em Salvar.
-5. No Início, as escolhas valem como padrão do Moxim. Dentro de um
-   servidor, elas valem para aquele grupo. Para voltar ao padrão geral,
-   clique em Usar padrão do Moxim e salve. Os atalhos globais acompanham
-   a chamada ativa.
-
+5. Em Configurações → Saída de áudio, escolha onde ouvir a chamada e
+   ajuste os volumes de voz e jogo. Padrão do Windows acompanha a escolha
+   do sistema. A troca pode pausar o som enquanto o dispositivo é aberto.
 
 CONVERSAR
 • Clique em um canal de texto sem sair da voz. Enter envia e Shift+Enter

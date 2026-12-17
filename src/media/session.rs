@@ -6,6 +6,7 @@ mod adaptive;
 mod adaptive_test;
 mod output;
 mod playback;
+mod preferences;
 use super::{
     audio::{self, Input, Output, Recorder, Volume},
     sources::Target,
@@ -35,6 +36,12 @@ pub enum Action {
     InputDevice(String),
     NoiseIsolation(bool),
     OutputDevice(String),
+    VideoPreferences {
+        stream: u64,
+        quality: Option<Quality>,
+        codec: Option<Codec>,
+        cursor: Option<bool>,
+    },
     SpeakerVolume(Id, f32),
     Deafen(bool),
     Go {
@@ -61,6 +68,7 @@ pub struct Stats {
 
 pub enum Update {
     Server(Server),
+    Capture(Option<Capture>),
     Notice(String),
     Stats(Stats),
     Speaking(Id),
@@ -105,6 +113,7 @@ impl Session {
                     ffmpeg: video::ffmpeg(),
                     capture: None,
                     pending: None,
+                    video_edit: None,
                     live: None,
                     encoder: None,
                     preparing: None,
@@ -225,6 +234,12 @@ impl Drop for Preparing {
     }
 }
 
+struct PendingCapture {
+    stream: u64,
+    config: Capture,
+    keep_preview: bool,
+}
+
 struct Worker {
     link: peer_rooms::Node,
     rx: Receiver<Action>,
@@ -245,7 +260,8 @@ struct Worker {
     voice_gains: HashMap<Id, f32>,
     ffmpeg: Option<PathBuf>,
     capture: Option<Capture>,
-    pending: Option<(u64, Capture)>,
+    pending: Option<PendingCapture>,
+    video_edit: Option<(Instant, Capture)>,
     live: Option<Broadcast>,
     encoder: Option<Encoder>,
     preparing: Option<Preparing>,
@@ -350,8 +366,11 @@ impl Worker {
             Action::StopOwnStream => {
                 // Cancel a pending replacement as well. A late confirmation
                 // can no longer start a new capture after a local stop.
-                if let Some((stream, _)) = self.pending.take() {
-                    self.send(Client::Stop { stream });
+                self.video_edit = None;
+                if let Some(pending) = self.pending.take() {
+                    self.send(Client::Stop {
+                        stream: pending.stream,
+                    });
                 }
                 if let Some(s) = &self.live
                     && s.user == self.me
@@ -366,6 +385,14 @@ impl Worker {
                     .select(device, |id| start_mic(id, &self.isolation, source));
             }
             Action::OutputDevice(id) => self.out.select(id),
+            Action::VideoPreferences {
+                stream,
+                quality,
+                codec,
+                cursor,
+            } => {
+                self.edit_video(stream, quality, codec, cursor);
+            }
             Action::SpeakerVolume(id, gain) => {
                 self.voice_gains.insert(id, gain.clamp(0., 1.));
             }
@@ -417,7 +444,12 @@ impl Worker {
                     return;
                 }
                 let stream = random_id();
-                self.pending = Some((stream, c));
+                self.video_edit = None;
+                self.pending = Some(PendingCapture {
+                    stream,
+                    config: c,
+                    keep_preview: false,
+                });
                 self.send(Client::Start {
                     room,
                     replace,
@@ -482,14 +514,18 @@ impl Worker {
                     if let Some(l) = self.live.clone()
                         && l.user == self.me
                     {
-                        if let Some((stream, cfg)) = self.pending.take()
-                            && stream == l.stream
+                        if let Some(pending) = self.pending.take()
+                            && pending.stream == l.stream
                         {
+                            let cfg = pending.config;
                             self.capture = Some(cfg);
-                            if let video::Rate::Adaptive(target @ 1..) = cfg.rate {
-                                self.notice(format!("Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.",cfg.quality.height,cfg.quality.fps));
-                            } else {
-                                self.preview = !matches!(cfg.source, Target::Monitor { .. });
+                            self.emit(Update::Capture(Some(cfg)));
+                            if !pending.keep_preview {
+                                if let video::Rate::Adaptive(target @ 1..) = cfg.rate {
+                                    self.notice(format!("Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.",cfg.quality.height,cfg.quality.fps));
+                                } else {
+                                    self.preview = !matches!(cfg.source, Target::Monitor { .. });
+                                }
                             }
                             self.start_capture(cfg, l.stream);
                         } else {
@@ -504,7 +540,7 @@ impl Worker {
                 }
             }
             Server::OffAir { stream, .. } => {
-                if self.pending.is_some_and(|(id, _)| id == *stream) {
+                if self.pending.as_ref().is_some_and(|p| p.stream == *stream) {
                     self.pending = None;
                 }
                 if self
@@ -638,10 +674,13 @@ impl Worker {
         *self.latest.lock() = None;
     }
     fn reset_media(&mut self) {
+        self.video_edit = None;
         self.preparing = None;
         self.game = None;
         self.encoder = None;
-        self.capture = None;
+        if self.capture.take().is_some() {
+            self.emit(Update::Capture(None));
+        }
         self.live = None;
         self.drop_player();
         self.frames = 0;
@@ -735,6 +774,7 @@ impl Worker {
         if self.live.is_none() {
             return;
         }
+        self.apply_video_edit();
         if self.last_source.elapsed() >= Duration::from_millis(600) {
             self.last_source = Instant::now();
             if let Some(cfg) = self.capture

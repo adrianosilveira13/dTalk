@@ -34,6 +34,7 @@ impl Worker {
             return;
         };
         if self.pending.is_some()
+            || self.video_edit.is_some()
             || self.preparing.is_some()
             || self.voice == 0
             || live.user != self.me

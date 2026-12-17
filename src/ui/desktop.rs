@@ -110,6 +110,7 @@ impl Desktop {
         let previous = self.current_mut();
         previous.fullscreen(ctx, false);
         previous.foreground = false;
+        previous.finish_preferences();
         previous.dialog = None;
         previous.peer_code = None;
         previous.toast = None;
@@ -160,7 +161,7 @@ impl Desktop {
             Nav::Close(id) => self.close(ctx, id),
             Nav::Refresh => self.refresh(),
             Nav::EraseReports => self.erase_reports(ctx),
-            Nav::Preferences => self.preferences(),
+            Nav::Preferences => self.preferences(self.current().prefs.game_keys),
             Nav::Voice(room) => self.join_voice(room),
             Nav::Transfer(from, room) => self.transfer(from, room),
             Nav::ReturnToCall => self.show_call(ctx),
@@ -172,8 +173,7 @@ impl Desktop {
         ctx.request_repaint();
     }
 
-    fn preferences(&mut self) {
-        let keys = self.current().prefs.game_keys;
+    fn preferences(&mut self, keys: bool) {
         if self.home.prefs.game_keys != keys {
             self.home.prefs.game_keys = keys;
             self.home.save_prefs();
@@ -255,7 +255,7 @@ impl eframe::App for Desktop {
         self.poll_purge(ctx);
         self.poll_calls(ctx);
         let idle = self.update_activity() == updates::Activity::Idle;
-        if self.updates.poll(idle) {
+        if self.updates.poll(idle) && !self.current().viewing_updates() {
             self.current_mut()
                 .notify("Atualização pronta. Veja Início → Atualizações.");
         }
@@ -283,10 +283,12 @@ impl eframe::App for Desktop {
                 });
             });
         } else {
-            self.current_mut().dialogs(&ctx);
-            if self.current().dialog.is_none() {
-                self.updates.show(&ctx, self.update_activity());
-            }
+            let activity = self.update_activity();
+            let page = self
+                .active
+                .and_then(|id| self.open.get_mut(&id))
+                .unwrap_or(&mut self.home);
+            page.dialogs(&ctx, |ui, r| self.updates.panel(ui, r, activity));
         }
         self.current().overlay(&ctx, root);
         #[cfg(debug_assertions)]
@@ -306,6 +308,10 @@ impl eframe::App for Desktop {
             let _ = pending.job.join();
         }
         self.calls.keys = None;
+        self.home.finish_preferences();
+        for page in self.open.values_mut() {
+            page.finish_preferences();
+        }
         for page in self.open.values() {
             if let Some(mesh) = &page.mesh {
                 let _ = mesh.request(Command::Shutdown);

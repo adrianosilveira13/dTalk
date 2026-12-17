@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-moxim-version"];
-    assert.equal(version, "1.5.0");
+    assert.equal(version, "1.6.0");
     assert.ok((await page.title()).endsWith("Moxim " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -67,12 +67,17 @@ try {
       assert.match(help, /Reiniciar e atualizar/);
       assert.match(help, /encerra a chamada e a transmissão automaticamente/);
       assert.doesNotMatch(help, /para instalar imediatamente, encerre a chamada/i);
+      assert.match(help, /Ctrl \+ F/);
+      assert.match(help, /salva as alterações automaticamente/);
+      assert.match(help, /Usar padrão do Moxim/);
+      assert.match(help, /Configurações → Microfone/);
+      assert.doesNotMatch(help, /Configurações → Áudio|clique em Salvar/i);
       assert.match(help, /Isolamento de ruídos/);
       assert.match(help, /Ouvir.*durante a reprodução/);
       assert.match(help, /memória do PC e não é enviada à sala/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),
-        ["/janela.png", "/criar.png", "/rede.png", "/rotas.png", "/qualidade.png"]);
+        ["/janela.png", "/criar.png", "/configuracoes.png", "/rede.png", "/rotas.png", "/qualidade.png"]);
     }
     if (path === "/medicoes") assert.equal(await $(".book img").count(), 1);
     const ids = await page.locator("[id]").evaluateAll(items => items.map(n => n.id));

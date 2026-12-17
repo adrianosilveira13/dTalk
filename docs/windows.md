@@ -21,11 +21,25 @@ Moxim opens existing profiles in place. Keep the original profile folder. The ne
 
 One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Moxim.exe --audio`.
 
+## Settings
+
+In Moxim 1.6.0, open **Configurações** with the gear next to your name. The sidebar groups profile, microphone, audio output, broadcast, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
+
+![The Moxim settings panel showing a sample profile, search and six sections](pt-BR/guide/configuracoes.png)
+
+Settings save automatically. Finish editing your name with **Enter** or by leaving the field. The text below the sidebar tells you which settings you are changing.
+
+- At **Início**, set the default profile for new servers and the audio and video defaults for servers that follow them. An active call follows changes to the defaults it uses.
+- Inside a server, edit the profile other members see and choose local devices, volumes and stream settings for that server. **Usar padrão do Moxim** resets the open media section to the application defaults. **Padrão do Windows** follows the system device.
+- **Atalhos** and **Atualizações** apply across servers on this computer.
+
+Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
+
 ## Microphone noise isolation
 
-Noise isolation is on by default in 1.5.0. The microphone still starts muted. During a call, use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. Changes take effect on that server without reopening the microphone. To set the default for other servers, use **Início → Configurações → Áudio → Microfone**. Choose **Usar padrão do Moxim** on the server to restore both the microphone device and isolation setting, then save.
+Noise isolation has been on by default since 1.5.0. The microphone still starts muted. During a call, use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. Changes take effect on that server without reopening the microphone. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Moxim** on the server to restore both the microphone device and isolation setting.
 
-Mute the microphone and keep sound on. Open the arrow next to the microphone, click **Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. **Salvar** applies the new preference. **Cancelar** keeps the previous one. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the tab clears it. Neither recording nor playback feeds the room.
+Mute the microphone and keep sound on. Open the arrow next to the microphone, click **Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
 
 The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The filter runs on the CPU with one 10 ms frame of delay in all modes. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. The game audio, incoming voices and dTalk wire format are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
 
@@ -53,7 +67,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.5.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.5.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.6.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.6.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -75,7 +89,7 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
-The navigation test uses synthetic microphone samples and a disposable profile. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search at 930 × 610, live media edits and persistence after reopening. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
 
 To exercise a migration, pass `-VersaoAnterior` with a path to a previous build to the profile test. Additional opt-in tests can contact public infrastructure or exercise local audio devices. Read their requirements before running them.
 
@@ -100,6 +114,8 @@ Review [third-party notices](../NOTICE.md) before distributing any binaries. The
 ## Updates
 
 Open **Início → Atualizações** (Home → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
+
+After downloading, choose **Atualizar ao sair** to keep talking until normal exit. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Moxim. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
 
 Read [Windows updates](updates.md) for the update settings, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
 

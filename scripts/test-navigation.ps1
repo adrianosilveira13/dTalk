@@ -1,5 +1,6 @@
 # Teste de interface do build de desenvolvimento. Nao usa o perfil real,
 # o microfone, o mouse do Windows ou credenciais de outros participantes.
+# Coloque ffmpeg.exe na mesma pasta do executavel para o video sintetico.
 param(
     [string]$Executavel = (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\debug\moxim.exe'),
     [switch]$Manter
@@ -89,7 +90,7 @@ Assert-MoximState audio-direto @{calling=1;modal=$true;isolation=$false}
 Assert-MoximState audio-microfone @{calling=1;modal=$true;isolation=$false}
 Assert-MoximState audio-gravando @{calling=1;preview="Recording";previewIsolation=$false}
 Assert-MoximState audio-amostra @{calling=1;preview="Ready"}
-Assert-MoximState audio-ouvindo @{calling=1;preview="Playing";previewIsolation=$true;isolation=$false}
+Assert-MoximState audio-ouvindo @{calling=1;preview="Playing";previewIsolation=$true;isolation=$true}
 Assert-MoximState audio-com-filtro @{calling=1;preview="Ready"}
 Assert-MoximState audio-descartado @{calling=1;preview="Idle";modal=$true}
 Assert-MoximState audio-aplicado @{calling=1;modal=$false;isolation=$true}
@@ -98,6 +99,47 @@ Invoke-MoximNavigation 'voice-saved' '--qa-save-media'
 Assert-MoximState audio-reaberto @{active=1;modal=$true;isolation=$false;preview="Idle"}
 Assert-MoximState audio-padrao @{active=1;modal=$false;isolation=$true}
 Assert-MoximState audio-outro-servidor @{active=2;isolation=$true}
+Invoke-MoximNavigation 'live-edit' '--qa-save-media'
+foreach ($Tag in @('ajustes-ao-vivo','entrada-ao-vivo','saida-ao-vivo','video-ao-vivo','perfil-ao-vivo',
+                   'chamada-mantida','padrao-durante-chamada','volume-herdado')) {
+    Assert-MoximState $Tag @{calling=1;voices=1;broadcasts=1;reconnects=0;mics=0}
+}
+Assert-MoximState ajustes-ao-vivo @{liveHeight=1080;liveFps=60}
+Assert-MoximState entrada-ao-vivo @{settings="mic";isolation=$false;inputSelected=$true}
+Assert-MoximState saida-ao-vivo @{settings="output";outputSelected=$true;voiceVolume=50}
+Assert-MoximState video-ao-vivo @{settings="video";liveHeight=720;liveFps=30}
+Assert-MoximState perfil-ao-vivo @{settings="profile";avatar=2;testAlias=$true}
+Assert-MoximState chamada-mantida @{modal=$false}
+Assert-MoximState padrao-durante-chamada @{active=0;gameVolume=25;voiceVolume=100;isolation=$true}
+Assert-MoximState volume-herdado @{active=1;gameVolume=25;voiceVolume=50;isolation=$false}
+Invoke-MoximNavigation 'live-saved' '--qa-save-media'
+Assert-MoximState sala-restaurada @{active=1;inputSelected=$true;outputSelected=$true;voiceVolume=50;gameVolume=25;isolation=$false;avatar=2;testAlias=$true;height=720;fps=30}
+Assert-MoximState padroes-restaurados @{inputSelected=$false;outputSelected=$false;voiceVolume=100;gameVolume=25;isolation=$true;height=1080;fps=60;avatar=2;testAlias=$true}
+if (Test-Path (Join-Path $Servidores '*.fpc')) {throw 'Preferencias locais nao foram removidas'}
+Invoke-MoximNavigation 'preferences' '--qa-save-media'
+Assert-MoximState painel-perfil @{settings="profile";testAlias=$false}
+Assert-MoximState painel-nome @{settings="profile";testAlias=$true;avatar=2}
+Assert-MoximState painel-busca @{settings="mic"}
+Assert-MoximState painel-entrada @{settings="mic";inputSelected=$true;isolation=$false}
+Assert-MoximState painel-saida @{settings="output";voiceVolume=40;gameVolume=50;outputSelected=$true}
+Assert-MoximState painel-video @{settings="video";height=720;fps=30;cursor=$false;chatOpen=$false}
+Assert-MoximState painel-atalhos @{settings="keys";gameKeys=$true}
+Assert-MoximState painel-atualizacoes @{settings="updates"}
+Assert-MoximState painel-fechado @{modal=$false}
+Invoke-MoximNavigation 'preferences-small' '--qa-save-media --size=930x610'
+Assert-MoximState painel-reaberto @{settings="profile";testAlias=$true;avatar=2;voiceVolume=40;gameVolume=50;inputSelected=$true;outputSelected=$true;isolation=$false;height=720;fps=30;gameKeys=$true;cursor=$false;chatOpen=$false}
+Assert-MoximState busca-compacta @{settings="output"}
+Assert-MoximState busca-vazia @{settings="empty"}
+Assert-MoximState microfone-compacto @{settings="mic"}
+Assert-MoximState video-compacto @{settings="video"}
+Assert-MoximState atalhos-compactos @{settings="keys"}
+Assert-MoximState compacto-fechado @{modal=$false}
+Assert-MoximState busca-audio @{settings="output"}
+Assert-MoximState busca-proximo @{settings="mic"}
+Assert-MoximState busca-anterior @{settings="output"}
+Assert-MoximState editando-ao-sair @{settings="profile";testAlias=$true}
+$Perfil = [IO.File]::ReadAllText((Join-Path $Lab "perfil.json")) | ConvertFrom-Json
+if ($Perfil.profile.name -cne 'Alex Lima QA') { throw 'Nome pendente nao persistiu ao fechar a janela' }
 Invoke-MoximNavigation 'small' '--size=930x610'
 Assert-MoximState compacto-chat @{active=1;messages=1}
 Assert-MoximState compacto-voz @{active=1;calling=1}

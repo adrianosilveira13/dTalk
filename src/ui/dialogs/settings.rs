@@ -1,88 +1,269 @@
 use super::*;
+mod pages;
+mod sections;
+mod sidebar;
+use sections::Page;
+
+pub(in crate::ui) struct Preferences {
+    page: Page,
+    query: String,
+    name: String,
+    renaming: bool,
+    pub(super) audio: devices::AudioPanel,
+}
+
+impl Preferences {
+    fn commit_name(&mut self, draft: &mut Settings) {
+        if self.renaming
+            && let Some(name) = clean_name(&self.name)
+        {
+            self.name.clone_from(&name);
+            draft.profile.name = name;
+            self.renaming = false;
+        }
+    }
+
+    fn can_restore(&self, choices: &platform::peers::MediaOptions) -> bool {
+        match self.page {
+            Page::Mic => choices.microphone.is_some() || choices.noise_isolation.is_some(),
+            Page::Output => {
+                choices.output.is_some()
+                    || choices.voice_volume.is_some()
+                    || choices.game_volume.is_some()
+            }
+            Page::Video => {
+                choices.quality.is_some()
+                    || choices.cursor.is_some()
+                    || choices.codec.is_some()
+                    || choices.chat.is_some()
+            }
+            _ => false,
+        }
+    }
+
+    fn restore(
+        &mut self,
+        options: &mut platform::peers::MediaOptions,
+        draft: &mut Settings,
+        base: &Settings,
+    ) {
+        match self.page {
+            Page::Mic => {
+                self.audio.stop();
+                options.microphone = None;
+                options.noise_isolation = None;
+            }
+            Page::Output => {
+                options.output = None;
+                options.game_volume = None;
+                options.voice_volume = None;
+            }
+            Page::Video => {
+                options.cursor = None;
+                options.codec = None;
+                options.quality = None;
+                options.chat = None;
+            }
+            _ => return,
+        }
+        draft.inherit_media(base, options);
+    }
+}
 
 impl App {
     pub(in crate::ui) fn settings_dialog(&mut self) {
-        self.open_preferences(0);
+        self.open_preferences(Page::Profile);
     }
     pub(in crate::ui) fn video_preferences(&mut self) {
-        self.open_preferences(2);
+        self.open_preferences(Page::Video);
     }
     pub(in crate::ui) fn microphone_dialog(&mut self) {
-        self.open_preferences(1);
+        self.open_preferences(Page::Mic);
     }
-    fn open_preferences(&mut self, page: usize) {
-        self.dialog = Some(Dialog::Preferences(Preferences {
-            draft: self.prefs.clone(),
+    pub(in crate::ui) fn updates_dialog(&mut self) {
+        self.open_preferences(Page::Updates);
+    }
+    pub(in crate::ui) fn viewing_updates(&self) -> bool {
+        matches!(&self.dialog,Some(Dialog::Preferences(form)) if form.page==Page::Updates)
+    }
+    #[cfg(debug_assertions)]
+    pub(in crate::ui) fn settings_page(&self) -> Option<&'static str> {
+        let Some(Dialog::Preferences(form)) = &self.dialog else {
+            return None;
+        };
+        let query = sections::normalize(&form.query);
+        Some(if form.page.matches(&query) {
+            match form.page {
+                Page::Profile => "profile",
+                Page::Mic => "mic",
+                Page::Output => "output",
+                Page::Video => "video",
+                Page::Keys => "keys",
+                Page::Updates => "updates",
+            }
+        } else {
+            "empty"
+        })
+    }
+    fn open_preferences(&mut self, page: Page) {
+        self.dialog = Some(Dialog::Preferences(Box::new(Preferences {
             page,
-            audio: Box::new(devices::AudioPanel::new(self.qa)),
-        }));
+            query: String::new(),
+            name: self.prefs.profile.name.clone(),
+            renaming: false,
+            audio: devices::AudioPanel::new(self.qa),
+        })));
     }
-    pub(super) fn preferences(&mut self, ui: &mut Ui, r: Rect, form: &mut Preferences) -> bool {
-        let (x, t, w) = (r.left(), r.top(), r.width());
-        tabs(
-            ui,
-            rect(x, t + 54., w, 41.),
-            "prefs-pages",
-            &["Meu perfil", "Áudio", "Transmissão", "Atalhos"],
-            &mut form.page,
-        );
-        let draft = &mut form.draft;
-        if form.page != 1 {
+
+    fn apply_preferences(&mut self, next: Settings, dragging: bool) {
+        if self.prefs == next {
+            // The release frame can have the same value as the last drag frame.
+            if !dragging {
+                self.flush_prefs();
+            }
+            return;
+        }
+        let profile_changed = self.prefs.profile != next.profile;
+        let hotkeys_changed = self.prefs.game_keys != next.game_keys;
+        if profile_changed
+            && let Some(mesh) = &self.mesh
+            && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
+        {
+            self.notify(e.to_string());
+            return;
+        }
+        let previous = std::mem::replace(&mut self.prefs, next);
+        self.apply_media_changes(Some(&previous));
+        if self.mesh.is_none() || hotkeys_changed {
+            self.nav = Some(Nav::Preferences);
+        }
+        // Never write a DPAPI file for every intermediate slider position.
+        self.save_pending |= self
+            .media_defaults
+            .as_ref()
+            .is_none_or(|base| self.prefs.local_media(base, &self.overrides) != self.overrides);
+        if !dragging {
+            self.flush_prefs();
+        }
+    }
+
+    pub(in crate::ui) fn finish_preferences(&mut self) {
+        if let Some(Dialog::Preferences(mut form)) = self.dialog.take() {
+            self.finish_panel(&mut form);
+        }
+        self.flush_prefs();
+    }
+
+    pub(super) fn finish_panel(&mut self, form: &mut Preferences) {
+        form.audio.stop();
+        if form.renaming {
+            let mut next = self.prefs.clone();
+            form.commit_name(&mut next);
+            if form.renaming {
+                self.notify("Nome inválido. Mantivemos o anterior.");
+            }
+            self.apply_preferences(next, false);
+        }
+        self.flush_prefs();
+    }
+
+    pub(super) fn preferences(
+        &mut self,
+        ui: &mut Ui,
+        r: Rect,
+        form: &mut Preferences,
+        updates: impl FnOnce(&mut Ui, Rect),
+    ) -> bool {
+        let previous_page = form.page;
+        let found = form.sidebar(self, ui, r);
+        if !found || form.page != Page::Mic {
             form.audio.stop();
         }
-        let t = t + 18.;
-        match form.page {
-            0 => {
-                let c = pos2(x + 47., t + 174.);
-                avatar(ui, c, 86., draft.profile.avatar);
-                let tx = x + 117.;
-                caption(ui, tx, t + 139., "NOME DE EXIBIÇÃO");
-                input(
-                    ui,
-                    rect(tx, t + 156., w - 117., 44.),
-                    "nick",
-                    &mut draft.profile.name,
-                    "Seu apelido",
-                    MAX_NAME,
-                );
-                caption(ui, x, t + 248., "AVATAR");
-                for i in 0..8 {
-                    let c = pos2(x + 26. + i as f32 * 60.5, t + 299.);
-                    let a = action(ui, square(c, 48.), ("ava", i));
-                    avatar(ui, c, 43., i);
-                    if draft.profile.avatar == i || a.hovered() {
-                        ui.painter().circle_stroke(
-                            c,
-                            25.,
-                            Stroke::new(
-                                2.,
-                                if draft.profile.avatar == i {
-                                    LILAC
-                                } else {
-                                    DIM
-                                },
-                            ),
-                        );
-                    }
-                    if a.clicked() {
-                        draft.profile.avatar = i;
-                    }
-                }
-                label(
-                    ui,
-                    pos2(x, t + 352.),
-                    if self.mesh.is_some() {
-                        "Seu perfil P2P fica salvo neste PC para este servidor."
-                    } else {
-                        "Perfil padrão para novos servidores neste PC."
-                    },
-                    12.5,
-                    MUTED,
-                );
+        let body = Rect::from_min_max(
+            r.min + vec2(sidebar::WIDTH + 34., 100.),
+            r.max - vec2(34., 80.),
+        );
+        let (x, y, w) = (body.left(), r.top(), body.width());
+        let dismiss = icon_btn(
+            ui,
+            square(pos2(body.right() - 15., y + 38.), 34.),
+            "prefs-close",
+            ic::X,
+            "Fechar   Esc",
+            SUB,
+        );
+        let footer_y = r.bottom() - 40.;
+        line(
+            ui,
+            pos2(x, footer_y - 35.),
+            pos2(body.right(), footer_y - 35.),
+            LINE,
+        );
+        let close = button(
+            ui,
+            rect(body.right() - 117., footer_y - 19., 117., 38.),
+            "prefs-done",
+            "",
+            "Fechar",
+            Btn::Main,
+        );
+        if dismiss || close {
+            return true;
+        }
+        let mut next = self.prefs.clone();
+        if previous_page == Page::Profile && (!found || form.page != Page::Profile) {
+            form.commit_name(&mut next);
+        }
+        if !found {
+            let c = body.center();
+            glyph(ui, c - vec2(0., 52.), ic::MAGNIFYING_GLASS, 39., LILAC);
+            middle(ui, c, "Nenhum ajuste encontrado", HEAVY, 21., FG);
+            middle(
+                ui,
+                c + vec2(0., 32.),
+                "Tente outro termo, como microfone, volume ou vídeo.",
+                NORMAL,
+                14.,
+                SUB,
+            );
+            if button(
+                ui,
+                rect(c.x - 80., c.y + 65., 160., 37.),
+                "clear-filter",
+                "",
+                "Limpar busca",
+                Btn::Soft,
+            ) {
+                form.query.clear();
             }
-            1 => {
-                let mic_status = if self.other_call {
-                    Some("Para ajustar o áudio em uso, volte ao servidor da chamada.")
+            self.apply_preferences(next, false);
+            return false;
+        }
+        text(
+            ui,
+            pos2(x, y + 36.),
+            Align2::LEFT_CENTER,
+            form.page.title(),
+            HEAVY,
+            24.,
+            FG,
+        );
+        paragraph(
+            ui,
+            rect(x, y + 58., w, 39.),
+            form.page.hint(self.mesh.is_some(), self.on_air()),
+            13.5,
+            SUB,
+        );
+        match form.page {
+            Page::Profile => {
+                if form.profile(ui, body, &mut next, &self.art) {
+                    form.commit_name(&mut next);
+                }
+            }
+            Page::Mic | Page::Output => {
+                let status = if self.other_call {
+                    Some("Para testar sua voz, use Áudio da chamada no servidor ativo.")
                 } else if self.mic() {
                     Some("Silencie o microfone da chamada para testar sua voz.")
                 } else if self.deaf() {
@@ -91,168 +272,98 @@ impl App {
                     None
                 };
                 form.audio
-                    .show(ui, r, draft, mic_status, self.media_defaults.as_ref());
-            }
-            3 => {
-                row_switch(
-                    ui,
-                    rect(x, t + 121., w, 34.),
-                    "Usar atalhos com o jogo em foco",
-                    &mut draft.game_keys,
-                );
-                paragraph(
-                    ui,
-                    rect(x, t + 168., w, 48.),
-                    "Estes atalhos controlam a chamada em andamento, inclusive quando você abre outro servidor ou está jogando.",
-                    13.,
-                    MUTED,
-                );
-                for (i, (key, action)) in [
-                    ("F8", "Ligar ou desligar o microfone"),
-                    ("F9", "Ativar ou silenciar o som"),
-                    ("F10", "Encerrar sua transmissão"),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let y = t + 239. + i as f32 * 38.;
-                    label(ui, pos2(x, y), action, 13., SUB);
-                    text(
-                        ui,
-                        pos2(r.right(), y),
-                        Align2::RIGHT_CENTER,
-                        &format!("Ctrl + Shift + {key}"),
-                        BOLD,
-                        13.,
-                        LILAC,
-                    );
+                    .show(ui, body, &mut next, form.page == Page::Output, status);
+                if let Err(error) = form.audio.validate(&self.prefs, &next) {
+                    self.notify(error);
+                    next.microphone.clone_from(&self.prefs.microphone);
+                    next.output.clone_from(&self.prefs.output);
                 }
+            }
+            Page::Video => pages::video(ui, body, &mut next),
+            Page::Keys => pages::shortcuts(ui, body, &mut next),
+            Page::Updates => updates(ui, body),
+        }
+        let dragging = form.page == Page::Output && ui.input(|i| i.pointer.primary_down());
+        self.apply_preferences(next, dragging);
+        if let Some(base) = &self.media_defaults
+            && form.can_restore(&self.overrides)
+            && button(
+                ui,
+                rect(body.right() - 337., footer_y - 19., 209., 38.),
+                "restore-category",
+                ic::ARROW_COUNTER_CLOCKWISE,
+                "Usar padrão do Moxim",
+                Btn::Soft,
+            )
+        {
+            let mut restored = self.prefs.clone();
+            form.restore(&mut self.overrides, &mut restored, base);
+            // A pinned choice may now equal the default. Clear it on disk too.
+            self.save_pending = true;
+            self.apply_preferences(restored, false);
+        }
+        if form.page != Page::Updates {
+            if self.save_failed {
+                if button(
+                    ui,
+                    rect(x, footer_y - 18., 207., 36.),
+                    "prefs-retry",
+                    ic::WARNING_CIRCLE,
+                    "Tentar salvar de novo",
+                    Btn::Sub,
+                ) {
+                    self.save_prefs();
+                }
+            } else {
+                let pending = self.save_pending || (form.page == Page::Profile && form.renaming);
+                glyph(
+                    ui,
+                    pos2(x + 10., footer_y),
+                    if pending {
+                        ic::PENCIL_SIMPLE
+                    } else {
+                        ic::CHECK_CIRCLE
+                    },
+                    18.,
+                    if pending { MUTED } else { GREEN },
+                );
                 label(
                     ui,
-                    pos2(x, t + 358.),
-                    "Use F1 para consultar os atalhos da janela do Moxim.",
+                    pos2(x + 28., footer_y),
+                    if pending {
+                        "Editando…"
+                    } else {
+                        "Salvamento automático"
+                    },
                     12.5,
-                    MUTED,
-                );
-            }
-            _ => {
-                caption(ui, x, t + 129., "CODIFICADOR H.264");
-                let mut idx = Codec::ALL
-                    .iter()
-                    .position(|v| *v == draft.codec)
-                    .unwrap_or(0);
-                cycle(
-                    ui,
-                    rect(x, t + 146., w, 40.),
-                    "codec",
-                    draft.codec.label(),
-                    Codec::ALL.len(),
-                    &mut idx,
-                );
-                draft.codec = Codec::ALL[idx];
-                caption(ui, x, t + 215., "RESOLUÇÃO PADRÃO");
-                caption(ui, x + 288., t + 215., "TAXA DE QUADROS");
-                let mut res = match draft.quality.height {
-                    720 => 0,
-                    1440 => 2,
-                    _ => 1,
-                };
-                let mut fps = usize::from(draft.quality.fps == 60);
-                tabs(
-                    ui,
-                    rect(x, t + 231., 270., 38.),
-                    "resolution",
-                    &["720p", "1080p", "1440p"],
-                    &mut res,
-                );
-                tabs(
-                    ui,
-                    rect(x + 288., t + 231., w - 288., 38.),
-                    "fps",
-                    &["30 FPS", "60 FPS"],
-                    &mut fps,
-                );
-                draft.quality = Quality {
-                    height: [720, 1080, 1440][res],
-                    fps: [30, 60][fps],
-                };
-                row_switch(
-                    ui,
-                    rect(x, t + 281., w, 32.),
-                    "Capturar cursor por padrão",
-                    &mut draft.cursor,
-                );
-                paragraph(
-                    ui,
-                    rect(x, t + 329., w, 50.),
-                    "Aplica-se à próxima transmissão. Se a placa não iniciar a codificação, o Moxim tenta usar a CPU.",
-                    13.,
-                    MUTED,
+                    SUB,
                 );
             }
         }
-        let (cancel, submit) = footer(ui, r, "Salvar");
-        if submit {
-            let Some(name) = clean_name(&draft.profile.name) else {
-                form.page = 0;
-                self.notify("Escolha um nome válido.");
-                return false;
-            };
-            let audio_message = match form.audio.validate(&self.prefs, draft, form.page == 1) {
-                Ok(message) => message,
-                Err(e) => {
-                    form.page = 1;
-                    self.notify(e);
-                    return false;
-                }
-            };
-            form.audio.stop();
-            draft.profile.name = name;
-            let changed_profile = draft.profile != self.prefs.profile;
-            self.prefs = draft.clone();
-            self.apply_devices();
-            if changed_profile {
-                self.send(Client::UpdateProfile {
-                    profile: self.prefs.profile.clone(),
-                });
-            }
-            if let Some(message) = audio_message {
-                self.notify(message);
-            }
-            self.nav = Some(Nav::Preferences);
-            self.save_prefs();
-            return true;
-        }
-        cancel
+        false
     }
     pub(super) fn volumes(&mut self, ui: &Ui, r: Rect) -> bool {
         let (x, y, w) = (r.left(), r.top(), r.width());
-        let a = slider(
+        let mut next = self.prefs.clone();
+        slider(
             ui,
             rect(x, y + 59., w, 52.),
             "Som do jogo",
-            &mut self.prefs.game_volume,
+            &mut next.game_volume,
         );
-        let b = slider(
+        slider(
             ui,
             rect(x, y + 130., w, 52.),
             "Voz dos participantes",
-            &mut self.prefs.voice_volume,
+            &mut next.voice_volume,
         );
-        if a || b {
-            self.act(Action::Volume(self.prefs.volume()));
-        }
-        let was_enabled = self.prefs.noise_isolation;
         row_switch(
             ui,
             rect(x, y + 194., w, 36.),
             "Isolamento de ruídos",
-            &mut self.prefs.noise_isolation,
+            &mut next.noise_isolation,
         );
-        let isolation_changed = was_enabled != self.prefs.noise_isolation;
-        if isolation_changed {
-            self.act(Action::NoiseIsolation(self.prefs.noise_isolation));
-        }
+        self.apply_preferences(next, ui.input(|i| i.pointer.primary_down()));
         if button(
             ui,
             rect(x, y + 259., w, 39.),
@@ -270,11 +381,7 @@ impl App {
             Btn::Sub,
         ) {
             self.toggle_deaf();
-            self.save_prefs();
             return true;
-        }
-        if isolation_changed || ui.input(|i| i.pointer.any_released()) {
-            self.save_prefs();
         }
         false
     }

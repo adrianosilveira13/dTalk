@@ -40,7 +40,18 @@ use std::{
 };
 use theme::*;
 
-#[derive(Clone, Serialize, Deserialize)]
+fn qa_preferences(_dir: &std::path::Path) -> bool {
+    #[cfg(debug_assertions)]
+    {
+        _dir.ends_with("MoximStudio-QA") && std::env::args().any(|a| a == "--qa-save-media")
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        false
+    }
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
     profile: Profile,
@@ -88,7 +99,10 @@ pub struct App {
     dir: PathBuf,
     prefs: Settings,
     media_defaults: Option<Settings>,
+    overrides: platform::peers::MediaOptions,
     defaults_changed: bool,
+    save_pending: bool,
+    save_failed: bool,
     qa: bool,
     art: TextureHandle,
     logo: TextureHandle,
@@ -145,7 +159,7 @@ impl App {
         if zoom < 1. {
             ctx.set_zoom_factor(zoom);
         }
-        let mut prefs = if qa {
+        let mut prefs = if qa && !qa_preferences(&dir) {
             Settings::default()
         } else {
             storage::read(&dir.join("perfil.json")).unwrap_or_default()
@@ -153,7 +167,7 @@ impl App {
         if !prefs.quality.valid() {
             prefs.quality = Quality::default();
         }
-        if qa {
+        if qa && (!qa_preferences(&dir) || !dir.join("perfil.json").is_file()) {
             prefs.profile.name = "Alex".into();
         }
         prefs.profile.name = clean_name(&prefs.profile.name).unwrap_or_else(|| "Jogador".into());
@@ -177,9 +191,9 @@ impl App {
         prefs.profile = device.summary().profile.clone();
         let vault = platform::peers::LocalVault(self.dir.clone());
         let options = vault.media_options(device.summary().server);
-        if let Ok(options) = options.as_ref() {
-            prefs.apply_media(options.clone());
-        }
+        let unreadable = options.is_err();
+        let overrides = options.unwrap_or_default();
+        prefs.apply_media(overrides.clone());
         let mut page = Self::blank(
             self.dir.clone(),
             prefs,
@@ -189,7 +203,8 @@ impl App {
             self.renderer.clone(),
         );
         page.media_defaults = Some(self.prefs.clone());
-        if options.is_err() {
+        page.overrides = overrides;
+        if unreadable {
             page.notify(
                 "Não foi possível ler as preferências deste servidor. Usando os padrões do Moxim.",
             );
@@ -203,27 +218,58 @@ impl App {
         );
         page.session = Some(session);
         page.mesh = Some(control);
-        page.apply_devices();
+        page.apply_media_changes(None);
         Ok(page)
     }
 
     fn refresh_defaults(&mut self, defaults: &Settings) {
-        if !self.defaults_changed || self.voice != 0 || self.joining || self.dialog.is_some() {
+        if !self.defaults_changed {
             return;
         }
         self.defaults_changed = false;
         if let Some(old) = self.media_defaults.as_mut() {
-            self.prefs.inherit_media(old, defaults);
+            let previous = self.prefs.clone();
+            self.prefs.inherit_media(defaults, &self.overrides);
             old.clone_from(defaults);
-            self.apply_devices();
+            self.apply_media_changes(Some(&previous));
         }
     }
 
-    fn apply_devices(&self) {
-        self.act(Action::NoiseIsolation(self.prefs.noise_isolation));
-        self.act(Action::InputDevice(self.prefs.microphone.clone()));
-        self.act(Action::OutputDevice(self.prefs.output.clone()));
-        self.act(Action::Volume(self.prefs.volume()));
+    fn apply_media_changes(&mut self, previous: Option<&Settings>) {
+        let next = &self.prefs;
+        if previous.is_none_or(|old| old.noise_isolation != next.noise_isolation) {
+            self.act(Action::NoiseIsolation(next.noise_isolation));
+        }
+        if previous.is_none_or(|old| old.microphone != next.microphone) {
+            self.act(Action::InputDevice(next.microphone.clone()));
+        }
+        if previous.is_none_or(|old| old.output != next.output) {
+            self.act(Action::OutputDevice(next.output.clone()));
+        }
+        if previous.is_none_or(|old| {
+            old.voice_volume != next.voice_volume || old.game_volume != next.game_volume
+        }) {
+            self.act(Action::Volume(next.volume()));
+        }
+        let Some(old) = previous else { return };
+        if old.chat != next.chat {
+            self.chat_open = next.chat;
+            if next.chat {
+                self.unread.remove(&self.focus);
+            } else {
+                self.search = None;
+            }
+        }
+        if let Some(live) = self.live().filter(|s| s.user == self.me)
+            && (old.quality != next.quality || old.cursor != next.cursor || old.codec != next.codec)
+        {
+            self.act(Action::VideoPreferences {
+                stream: live.stream,
+                quality: (old.quality != next.quality).then_some(next.quality),
+                cursor: (old.cursor != next.cursor).then_some(next.cursor),
+                codec: (old.codec != next.codec).then_some(next.codec),
+            });
+        }
     }
 
     fn blank(
@@ -240,6 +286,9 @@ impl App {
             prefs,
             media_defaults: None,
             defaults_changed: false,
+            overrides: Default::default(),
+            save_pending: false,
+            save_failed: false,
             qa,
             art,
             logo,
@@ -301,29 +350,30 @@ impl App {
         self.mesh.as_ref().is_some_and(|m| m.view().info.owner)
     }
     fn save_prefs(&mut self) {
-        // Only the opt-in restart test saves media in its disposable QA vault.
-        #[cfg(debug_assertions)]
-        if self.qa
-            && !(self.mesh.is_some()
-                && self.dir.ends_with("MoximStudio-QA")
-                && std::env::args().any(|a| a == "--qa-save-media"))
-        {
+        self.save_pending = false;
+        self.save_failed = false;
+        if let Some(base) = &self.media_defaults {
+            self.overrides = self.prefs.local_media(base, &self.overrides);
+        }
+        if self.qa && !qa_preferences(&self.dir) {
             return;
         }
-        if let (Some(mesh), Some(defaults)) = (&self.mesh, &self.media_defaults) {
+        if let Some(mesh) = &self.mesh {
             if platform::peers::LocalVault(self.dir.clone())
-                .save_media_options(
-                    mesh.view().info.server,
-                    &self.prefs.media_overrides(defaults),
-                )
+                .save_media_options(mesh.view().info.server, &self.overrides)
                 .is_err()
             {
+                self.save_failed = true;
                 self.notify("Ajustes aplicados, mas não foi possível salvá-los neste servidor.");
             }
-        } else if self.mesh.is_none()
-            && storage::save(&self.dir.join("perfil.json"), &self.prefs).is_err()
-        {
+        } else if storage::save(&self.dir.join("perfil.json"), &self.prefs).is_err() {
+            self.save_failed = true;
             self.notify("Não foi possível salvar as preferências.");
+        }
+    }
+    fn flush_prefs(&mut self) {
+        if self.save_pending {
+            self.save_prefs();
         }
     }
     fn notify(&mut self, msg: impl Into<String>) {
@@ -516,6 +566,7 @@ impl App {
         {
             match u {
                 Update::Server(s) => self.server_event(s, ctx),
+                Update::Capture(capture) => self.capture = capture,
                 Update::Stats(s) => self.stats = s,
                 Update::Notice(msg) => self.notify(msg),
                 Update::Speaking(id) => {
@@ -523,6 +574,7 @@ impl App {
                     ctx.request_repaint_after(Duration::from_millis(400));
                 }
                 Update::Closed => {
+                    self.capture = None;
                     self.voice = 0;
                     self.joining = false;
                     self.connected = false;

@@ -1,0 +1,177 @@
+//! A single ordered index drives both navigation and search. Queries never
+//! include other users' names, server data or the Windows device list.
+use super::*;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Page {
+    Profile,
+    Mic,
+    Output,
+    Video,
+    Keys,
+    Updates,
+}
+
+impl Page {
+    pub const ALL: [Self; 6] = [
+        Self::Profile,
+        Self::Mic,
+        Self::Output,
+        Self::Video,
+        Self::Keys,
+        Self::Updates,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Profile => "Meu perfil",
+            Self::Mic => "Microfone",
+            Self::Output => "Saída de áudio",
+            Self::Video => "Transmissão",
+            Self::Keys => "Atalhos",
+            Self::Updates => "Atualizações",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::Profile => ic::USER_CIRCLE,
+            Self::Mic => ic::MICROPHONE,
+            Self::Output => ic::HEADPHONES,
+            Self::Video => ic::MONITOR_PLAY,
+            Self::Keys => ic::KEYBOARD,
+            Self::Updates => ic::ARROWS_CLOCKWISE,
+        }
+    }
+
+    pub fn group(self) -> Option<&'static str> {
+        match self {
+            Self::Profile => Some("CONTA"),
+            Self::Mic => Some("VOZ E VÍDEO"),
+            Self::Keys => Some("APLICATIVO"),
+            _ => None,
+        }
+    }
+
+    pub fn global(self) -> bool {
+        matches!(self, Self::Keys | Self::Updates)
+    }
+
+    pub fn hint(self, room: bool, live: bool) -> &'static str {
+        match self {
+            Self::Profile if room => "Este é o perfil que os participantes deste servidor veem.",
+            Self::Profile => "Novos servidores e convites usarão este nome e avatar.",
+            Self::Mic => "Escolha a entrada e ouça como sua voz vai soar.",
+            Self::Output => "Escolha onde ouvir a chamada e ajuste os volumes.",
+            Self::Video if live => {
+                "O vídeo pode pausar por um instante ao aplicar as mudanças. A voz continua."
+            }
+            Self::Video => "Defina como compartilhar a tela e acompanhar o chat.",
+            Self::Keys => "Controle a chamada sem sair do jogo.",
+            Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
+        }
+    }
+
+    fn keywords(self) -> &'static str {
+        match self {
+            Self::Profile => {
+                "meu conta nome exibicao apelido avatar jogador usuario identidade perfil foto icone imagem nickname"
+            }
+            Self::Mic => {
+                "audio entrada voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente vento mouse ventilador dispositivo headset padrao windows"
+            }
+            Self::Output => {
+                "audio saida som voz participantes conversa ouvir controle volume jogo jogos game gameplay fones ouvido alto falantes caixa headset dispositivo windows padrao mixer"
+            }
+            Self::Video => {
+                "video tela compartilhar compartilhamento transmitir transmissao resolucao qualidade 720p 1080p 1440p 30 60 fps taxa quadros codificador codec h264 h 264 amd amf nvidia nvenc intel qsv cpu x264 cursor mouse ponteiro chat conversa mensagens"
+            }
+            Self::Keys => {
+                "atalhos teclado teclas jogo foco microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
+            }
+            Self::Updates => {
+                "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"
+            }
+        }
+    }
+
+    pub fn matches(self, query: &str) -> bool {
+        query
+            .split_whitespace()
+            .filter(|word| {
+                !matches!(
+                    *word,
+                    "de" | "da" | "do" | "dos" | "das" | "e" | "a" | "o" | "com" | "ao" | "para"
+                )
+            })
+            .all(|word| {
+                self.keywords()
+                    .split_whitespace()
+                    .any(|term| term.starts_with(word))
+            })
+    }
+
+    // Prefer the intended page over incidental words such as 'microfone' in Shortcuts.
+    pub fn first(query: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .filter(|page| page.matches(query))
+            .min_by_key(|page| !normalize(page.title()).contains(query))
+    }
+}
+
+pub(super) fn normalize(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| match c {
+            'á' | 'à' | 'ã' | 'â' | 'ä' => Some('a'),
+            'é' | 'ê' | 'è' | 'ë' => Some('e'),
+            'í' | 'ì' | 'î' | 'ï' => Some('i'),
+            'õ' | 'ó' | 'ô' | 'ò' | 'ö' => Some('o'),
+            'ú' | 'ü' | 'ù' | 'û' => Some('u'),
+            'ç' => Some('c'),
+            '\u{300}'..='\u{36f}' => None,
+            c if c.is_alphanumeric() => Some(c),
+            _ => Some(' '),
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn titles_and_common_terms_find_their_settings() {
+        for page in Page::ALL {
+            assert_eq!(Page::first(&normalize(page.title())), Some(page));
+        }
+        for (query, page) in [
+            ("  FONE  de ouvido", Page::Output),
+            ("saída", Page::Output),
+            ("SAI\u{301}DA", Page::Output),
+            ("isolamento de Ruídos", Page::Mic),
+            ("cancelamento de ruído", Page::Mic),
+            ("fones de ouvido", Page::Output),
+            ("compartilhamento de tela", Page::Video),
+            ("som do jogo", Page::Output),
+            ("microfone", Page::Mic),
+            ("testar áudio", Page::Mic),
+            ("voz volume", Page::Output),
+            ("exibição", Page::Profile),
+            ("H.264", Page::Video),
+            ("60 FPS", Page::Video),
+            ("atalhos", Page::Keys),
+            ("teclado", Page::Keys),
+            ("Ctrl + Shift + F9", Page::Keys),
+            ("ATUALIZAÇÕES", Page::Updates),
+            ("reiniciar", Page::Updates),
+        ] {
+            assert_eq!(Page::first(&normalize(query)), Some(page), "{query}");
+        }
+        assert_eq!(Page::first("laranja"), None);
+    }
+}

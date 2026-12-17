@@ -100,6 +100,7 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/janela.png" => ("image/png", include_bytes!("janela.png")),
         "/chamada.png" => ("image/png", include_bytes!("chamada.png")),
         "/criar.png" => ("image/png", include_bytes!("criar.png")),
+        "/configuracoes.png" => ("image/png", include_bytes!("configuracoes.png")),
         "/rotas.png" => ("image/png", include_bytes!("rotas.png")),
         "/rede.png" => ("image/png", include_bytes!("rede.png")),
         "/qualidade.png" => ("image/png", include_bytes!("qualidade.png")),

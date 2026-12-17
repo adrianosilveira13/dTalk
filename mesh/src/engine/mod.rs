@@ -378,6 +378,9 @@ impl<'a> Engine<'a> {
                 self.changed();
                 self.save()?;
             }
+            Command::UpdateProfile(profile) => {
+                self.client(room_model::Client::UpdateProfile { profile }.into())?;
+            }
             Command::Shutdown => self.ended = true,
         }
         self.refresh();
