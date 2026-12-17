@@ -21,7 +21,7 @@ def fixture_config(key):
 
 
 def make_fixture(directory):
-    setup = directory / "Fluxo-Teste-Instalador.exe"
+    setup = directory / "Moxim-Teste-Instalador.exe"
     key = Ed25519PrivateKey.generate()
     config = fixture_config(key)
     signed = release.sign(config, release.VERSION, setup, key, int(time.time()))
@@ -126,6 +126,9 @@ class Signing(unittest.TestCase):
                     release.publish(self.config, "no-network", "Test")
             else:
                 release.publish(self.config, "no-network", "Test")
+        draft = next(c for c in calls if c[1:3] == ["release", "create"])
+        self.assertEqual(draft[draft.index("--title") + 1], f"Moxim {release.VERSION} for Windows")
+        self.assertIn(str(self.dir / f"Moxim-Setup-{release.VERSION}-x64.exe"), draft)
         return [c[2] for c in calls if c[1] == "release"]
 
     def test_only_a_verified_draft_can_be_published(self):

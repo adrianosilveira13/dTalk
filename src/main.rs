@@ -14,7 +14,5 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!(
-        "The reference client runs on Windows. Test the dTalk engine with cargo test --workspace."
-    );
+    eprintln!("Moxim runs on Windows. Test the dTalk engine with cargo test --workspace.");
 }

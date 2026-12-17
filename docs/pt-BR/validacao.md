@@ -1,16 +1,16 @@
-# Validação do Fluxo 1.3.0
+# Validação do cliente na versão 1.3.0 (anterior ao Moxim)
 
-A versão 1.3.0 reúne os servidores P2P em uma janela. Verificamos a navegação, a volta após fechar o Fluxo, a continuidade da voz e do vídeo, o uso opcional de relays e as métricas locais. Os exemplos de vídeo usaram material sintético. Os números abaixo descrevem este computador e não preveem o desempenho entre duas casas.
+A versão 1.3.0 reúne os servidores P2P em uma janela. Verificamos a navegação, a volta após fechar o aplicativo, a continuidade da voz e do vídeo, o uso opcional de relays e as métricas locais. Os exemplos de vídeo usaram material sintético. Os números abaixo descrevem este computador e não preveem o desempenho entre duas casas.
 
 ## Barra lateral e dados locais
 
-O roteiro `test-navigation.ps1` verificou 46 etapas no Windows 11 x64, com perfis descartáveis, sem acionar o microfone real. O teste confere o identificador da janela em cada execução do Fluxo e usa eventos entregues apenas à interface de teste.
+O roteiro `test-navigation.ps1` verificou 46 etapas no Windows 11 x64, com perfis descartáveis, sem acionar o microfone real. O teste confere o identificador da janela em cada execução do cliente e usa eventos entregues apenas à interface de teste.
 
 - Criou dois servidores na mesma janela, enviou uma mensagem no primeiro e conferiu a separação dos rascunhos. Navegar preservou a chamada. A tentativa de mudar de canal em outro servidor pediu confirmação. O cancelamento manteve a voz anterior.
 - Reiniciou o aplicativo e encontrou as mesmas duas identidades, com o último servidor destacado. A tela inicial permaneceu sem conexões de servidor até o clique. A mensagem reapareceu no grupo correto.
 - Repetiu o acesso em 930 × 610, testou a desconexão e verificou que esquecer um servidor exige digitar o nome. O arquivo de teste do modo antigo permaneceu intacto.
 - Voltou ao Início durante uma admissão pendente, retomou a tela e cancelou sem criar um acesso. Usou um convite de teste válido e verificou que repetir o código abre a mesma identidade.
-- Habilitou a coleta em dois servidores, marcou falhas, apagou os registros pelo Início e confirmou que ambos continuaram conectados. As coletas pararam e os arquivos permaneceram ausentes depois de fechar o Fluxo.
+- Habilitou a coleta em dois servidores, marcou falhas, apagou os registros pelo Início e confirmou que ambos continuaram conectados. As coletas pararam e os arquivos permaneceram ausentes depois de fechar o aplicativo.
 
 O teste dos executáveis de distribuição criou um servidor Isolado com a versão 1.2.0 e reabriu o mesmo identificador na 1.3.0. A primeira sessão ficou sem métricas. A segunda gravou um relatório autorizado e o atalho protegido para o último servidor.
 
@@ -43,8 +43,8 @@ A compilação Windows desta etapa passou nos 117 testes Rust do workspace, incl
 
 | Cenário | Resultado observado |
 | --- | --- |
-| Fluxo no Windows 11 x64 | Três janelas nativas com perfis temporários de teste. O proprietário conferiu o contato dos outros dois e saiu. O receptor manteve o vídeo de um convidado em 1080p60. O relatório e o painel no Edge mediram 60,05 quadros/s nos 11,624 segundos de vídeo comparáveis depois da saída. [Ver a janela após a saída](/chamada.png) |
-| Executável de distribuição | Duas execuções reais do Fluxo no Windows criaram e reabriram o mesmo servidor em um perfil temporário. A primeira manteve a coleta desligada. A segunda gravou uma sessão após a autorização. O índice foi verificado com a DPAPI da conta do Windows. |
+| Cliente no Windows 11 x64 | Três janelas nativas com perfis temporários de teste. O proprietário conferiu o contato dos outros dois e saiu. O receptor manteve o vídeo de um convidado em 1080p60. O relatório e o painel no Edge mediram 60,05 quadros/s nos 11,624 segundos de vídeo comparáveis depois da saída. [Ver a janela após a saída](/chamada.png) |
+| Executável de distribuição | Duas execuções reais do cliente no Windows criaram e reabriram o mesmo servidor em um perfil temporário. A primeira manteve a coleta desligada. A segunda gravou uma sessão após a autorização. O índice foi verificado com a DPAPI da conta do Windows. |
 | Modo Isolado em loopback | Oito clientes trocaram voz e vídeo. O proprietário perdeu a conexão e retornou usando a identidade salva. Os sete participantes permanentes ficaram no canal. |
 | Híbrido, transporte de internet | Os testes cobriram a saída do proprietário com três membros, voz por datagramas com quatro e a perda de um espectador que repassava vídeo com cinco. |
 | Comunitário, transporte de internet | Cinco membros. O voluntário que repassou vídeo sem assistir não recebeu quadros decifrados nem o som do jogo. Os dois espectadores receberam os 60 quadros e os 60 blocos de áudio do trecho de teste. |
@@ -55,7 +55,7 @@ A compilação Windows desta etapa passou nos 117 testes Rust do workspace, incl
 | Reconexão entre implementações | 50 de 50 execuções no Linux e 20 de 20 no Windows, com três dispositivos em loopback. Python verificou o contato do segundo convidado Rust, confirmou o encerramento da conexão do proprietário, trocou mensagens e reconectou ao convidado sem o proprietário. O histórico retornou com a assinatura original. |
 | Privacidade e falhas locais | Os testes exercitam isolamento por servidor e canal, rejeição de adulterações, bloqueio de dispositivo, gravação interrompida, identidade em uso, convite de uso único e recuperação de contato. |
 
-A captura mostra uma cena gerada pelo Fluxo e apelidos fictícios. O teste das três janelas verificou a participação no canal de voz com os microfones desligados. A entrega de áudio foi medida separadamente com blocos sintéticos na biblioteca.
+A captura mostra uma cena gerada pelo cliente e apelidos fictícios. O teste das três janelas verificou a participação no canal de voz com os microfones desligados. A entrega de áudio foi medida separadamente com blocos sintéticos na biblioteca.
 
 ## Atualização do aplicativo
 
@@ -74,7 +74,7 @@ Nos testes de 24 segundos, três participantes abriram um canal. Um convidado tr
 
 A contagem começa **quando o quadro já está codificado**. Ela exclui a captura, a codificação, a apresentação física no monitor e o atraso de uma rede residencial remota. Cada lado da comparação reuniu 660 quadros a 60 FPS ou 330 a 30 FPS, após dois segundos iniciais. A aplicação reportou uma troca de coordenação e nenhum descarte de vídeo ou fila nessas quatro execuções.
 
-No teste cruzado, o proprietário e a origem rodaram no WSL e o espectador no Fluxo para Windows. Nos cinco primeiros testes de partida a frio, a fila do vídeo estourou enquanto o FFmpeg abria e o receptor reiniciou o decodificador repetidamente. Com a inicialização em segundo plano e a fila de início limitada, seis repetições consecutivas no modo Híbrido chegaram à imagem e seguiram após a saída do proprietário. As leituras instantâneas do receptor ficaram entre 59,86 e 60,95 FPS após a saída.
+No teste cruzado, o proprietário e a origem rodaram no WSL e o espectador no cliente para Windows. Nos cinco primeiros testes de partida a frio, a fila do vídeo estourou enquanto o FFmpeg abria e o receptor reiniciou o decodificador repetidamente. Com a inicialização em segundo plano e a fila de início limitada, seis repetições consecutivas no modo Híbrido chegaram à imagem e seguiram após a saída do proprietário. As leituras instantâneas do receptor ficaram entre 59,86 e 60,95 FPS após a saída.
 
 As tentativas de Windows Graphics Capture na janela sintética durante a validação do P2P não produziram quadros com a tela desligada. A entrega com o vídeo de teste foi medida mesmo nessa situação. Para avaliar a captura completa, repita o teste de janela com uma tela ativa e valide seu jogo.
 
@@ -94,7 +94,7 @@ Em um teste curto das três janelas com a medição de decodificação ativa, o 
 
 ### Transmissão com as janelas minimizadas
 
-No Windows, a revisão `1bf083f` executou três janelas do Fluxo com perfis descartáveis. Depois que o proprietário saiu, o teste manteve as outras duas minimizadas por 30 minutos e confirmou a restauração de ambas. O vídeo de teste usou 1080p60 com codificação AMD. Cada contagem considera apenas o intervalo entre leituras confirmadas na própria janela minimizada.
+No Windows, a revisão `1bf083f` executou três janelas do cliente com perfis descartáveis. Depois que o proprietário saiu, o teste manteve as outras duas minimizadas por 30 minutos e confirmou a restauração de ambas. O vídeo de teste usou 1080p60 com codificação AMD. Cada contagem considera apenas o intervalo entre leituras confirmadas na própria janela minimizada.
 
 | Processo | Tempo observado em segundo plano | Quadros | Média |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ Em outra rodada de 12 minutos com a exportação de 55 campos, o transmissor cod
 
 ### Três janelas usando somente o relay privado
 
-O roteiro `test-p2p.ps1` importou uma rede de teste pela interface do Fluxo e abriu três janelas Híbridas no Windows com **Só relay**. Depois da saída do proprietário, as duas janelas restantes ficaram minimizadas por 30 minutos e voltaram à tela. O transmissor codificou 107.942 quadros em 1.799,010 s e o receptor decodificou 107.976 em 1.799,594 s. A média foi de 60,00 FPS nos dois intervalos independentes.
+O roteiro `test-p2p.ps1` importou uma rede de teste pela interface do cliente e abriu três janelas Híbridas no Windows com **Só relay**. Depois da saída do proprietário, as duas janelas restantes ficaram minimizadas por 30 minutos e voltaram à tela. O transmissor codificou 107.942 quadros em 1.799,010 s e o receptor decodificou 107.976 em 1.799,594 s. A média foi de 60,00 FPS nos dois intervalos independentes.
 
 Na sessão completa do receptor, chegaram e foram decodificados 109.165 quadros, sem lacunas nem descartes de fila registrados. A primeira imagem levou 993 ms. A média sozinha esconde uma pausa. O maior intervalo de decodificação depois da saída foi de **459 ms**, enquanto o segundo maior máximo por amostra foi de 65 ms. Esses dados não identificam a causa da pausa.
 
@@ -123,7 +123,7 @@ O Edge importou um arquivo JSON de 248.684.681 bytes com **259.200 amostras simu
 
 Ao tentar adicionar outras cinco sessões, o conjunto chegaria a 302.400 amostras. O painel avisou sobre o limite de 300 mil, preservou os dados e manteve a sessão selecionada. O navegador não fez nenhuma requisição durante a análise, entre o fim do carregamento do guia e a limpeza do painel.
 
-Para repetir no Windows, abra o **Guia do Fluxo** instalado. Em uma cópia do repositório com Node.js, `playwright-core` e Microsoft Edge disponíveis, rode `node scripts/test-volume.mjs --instalado`. Reserve 300 MiB temporários. O teste gera apenas dados fictícios e remove os lotes ao terminar.
+Para repetir no Windows, abra o **Guia do Moxim** instalado. Em uma cópia do repositório com Node.js, `playwright-core` e Microsoft Edge disponíveis, rode `node scripts/test-volume.mjs --instalado`. Reserve 300 MiB temporários. O teste gera apenas dados fictícios e remove os lotes ao terminar.
 
 ## CGNAT e mudança de rota
 
@@ -174,7 +174,7 @@ O laboratório conectou os dois convidados diretamente, depois da saída do prop
 
 O transmissor do laboratório tem duas versões pré-codificadas da cena. Quando o motor sugeriu reduzir a taxa, ele trocou para a versão de 750 kbps, abaixo da meta sugerida. Não houve reconexão. A contagem termina na entrega dos quadros. Para comparar os perfis, repita os [dois ensaios de upload](/protocol#network-lab-constrained-upload).
 
-Em um teste separado no Windows, o codificador do Fluxo e o decodificador de um convidado estavam em uma chamada Isolada. Uma estimativa simulada de 1.800 kbps fez a transmissão real do vídeo de teste passar de 1080p30 a 6.000 kbps para 720p30 a 1.300 kbps. O receptor decodificou imagens nos dois formatos e permaneceu no canal. O teste também encerrou a transmissão durante outro ajuste. Para repetir com o FFmpeg disponível, execute `cargo test --locked -p fluxo --lib the_viewer_decodes_the_reduced_stream -- --ignored` no Windows.
+Em um teste separado no Windows, o codificador do cliente e o decodificador de um convidado estavam em uma chamada Isolada. Uma estimativa simulada de 1.800 kbps fez a transmissão real do vídeo de teste passar de 1080p30 a 6.000 kbps para 720p30 a 1.300 kbps. O receptor decodificou imagens nos dois formatos e permaneceu no canal. O teste também encerrou a transmissão durante outro ajuste. Para repetir com o FFmpeg disponível, execute `cargo test --locked -p moxim --lib the_viewer_decodes_the_reduced_stream -- --ignored` no Windows.
 
 ## Histórico durante a chamada
 
@@ -184,7 +184,7 @@ Para reproduzir, use `cargo test --locked -p peer-rooms --test checkpoints`. O t
 
 ## Voz e vídeo sob carga
 
-Em um teste de envio com a fila parada, dois quadros no limite de tamanho e um terceiro de metade desse tamanho consumiam todo o espaço da conexão. O bloco de voz seguinte não conseguia entrar. O Fluxo agora reserva espaço para cada tipo de tráfego dentro do mesmo limite de memória. Repetindo o teste, os dois primeiros quadros entraram, o terceiro foi recusado e a voz e o controle passaram à frente dos quadros na fila da LAN.
+Em um teste de envio com a fila parada, dois quadros no limite de tamanho e um terceiro de metade desse tamanho consumiam todo o espaço da conexão. O bloco de voz seguinte não conseguia entrar. O cliente agora reserva espaço para cada tipo de tráfego dentro do mesmo limite de memória. Repetindo o teste, os dois primeiros quadros entraram, o terceiro foi recusado e a voz e o controle passaram à frente dos quadros na fila da LAN.
 
 Na recepção, uma rajada de 11 quadros de tamanho máximo antes esgotava a memória da fila e encerrava o enlace. Agora o cliente descarta o excesso de mídia e conta os descartes em `queue_dropped`. Com esses 11 quadros e, separadamente, com 800 pacotes pequenos, a fila ainda recebeu voz, controle e um novo quadro após o esvaziamento. Os testes `cargo test --locked -p peer-rooms --lib transport::links` passaram no Windows e no Linux. O teste mede filas locais. O tempo de resposta de um link saturado entre duas casas depende da rede.
 
@@ -192,7 +192,7 @@ Na recepção, uma rajada de 11 quadros de tamanho máximo antes esgotava a mem�
 
 Um teste determinístico atrasou um bloco a cada 20 entre 1.000 blocos de 10 ms, alternando atrasos de 16 e 28 ms. Assim o bloco seguinte chegou 6 ou 18 ms antes dele. O receptor recuperou a ordem dos 50 blocos atrasados. A saída do decodificador coincidiu byte a byte com a referência em ordem, tanto em voz mono quanto em áudio estéreo. A comparação usa o mesmo sinal codificado nos dois caminhos.
 
-Em uma sequência de oito blocos com perdas de um e quatro, o receptor decodificou os três blocos recebidos e pediu ao Opus três de substituição. A reconstrução é limitada a dois blocos por lacuna. O Fluxo entrega blocos em ordem imediatamente. No QUIC, quando faltam um ou dois blocos, o receptor espera até 12 ms. Se o receptor já recuperou um bloco fora de ordem nos últimos dois segundos, esse limite passa a 22 ms para aquela faixa de áudio.
+Em uma sequência de oito blocos com perdas de um e quatro, o receptor decodificou os três blocos recebidos e pediu ao Opus três de substituição. A reconstrução é limitada a dois blocos por lacuna. O cliente entrega blocos em ordem imediatamente. No QUIC, quando faltam um ou dois blocos, o receptor espera até 12 ms. Se o receptor já recuperou um bloco fora de ordem nos últimos dois segundos, esse limite passa a 22 ms para aquela faixa de áudio.
 
 ### Perda e variação do atraso
 
@@ -311,10 +311,10 @@ No Windows, com o FFmpeg disponível, execute os roteiros pelo PowerShell. O pri
 ```powershell
 cargo build --locked
 cargo build --release --locked
-./scripts/test-p2p-profile.ps1 -Executavel ./target/release/fluxo.exe
-./scripts/test-navigation.ps1 -Executavel ./target/debug/fluxo.exe
-./scripts/test-p2p.ps1 -Executavel ./target/debug/fluxo.exe
-./scripts/test-p2p.ps1 -Executavel ./target/debug/fluxo.exe -SegundosMinimizado 1800
+./scripts/test-p2p-profile.ps1 -Executavel ./target/release/moxim.exe
+./scripts/test-navigation.ps1 -Executavel ./target/debug/moxim.exe
+./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
+./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe -SegundosMinimizado 1800
 cargo run --locked --example video_test -- --janela
 cargo run --locked --example video_test -- --1440
 cargo run --locked --example video_test -- --cpu --720 --30

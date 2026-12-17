@@ -3,7 +3,7 @@ use eframe::{
     egui, egui_glow,
     glow::{self, HasContext},
 };
-use fluxo::media::video::Frame;
+use moxim::media::video::Frame;
 use parking_lot::Mutex;
 use std::sync::Arc;
 

@@ -1,6 +1,6 @@
 //! Keep native media preferences out of identity snapshots and wire messages.
 use super::*;
-use fluxo::{core::Quality, media::video::Codec};
+use moxim::{core::Quality, media::video::Codec};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize, Default, PartialEq)]
@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn local_input_is_bound_to_a_server_and_removed_with_it() -> Result<()> {
-        let root = std::env::temp_dir().join(format!("fluxo-media-{}", fluxo::core::random_id()));
+        let root = std::env::temp_dir().join(format!("moxim-media-{}", moxim::core::random_id()));
         let mut vault = LocalVault(root.clone());
         let device = || {
             Device::create(

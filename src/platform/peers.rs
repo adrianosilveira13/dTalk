@@ -10,6 +10,8 @@ mod relays;
 pub use media::MediaOptions;
 pub use relays::RelayInfo;
 
+// DPAPI entropy belongs to the on-disk format. Renaming the application must
+// never change it, including for metrics, relays and per-room media settings.
 const RECENT: &[u8] = b"Fluxo/P2P/recent/1";
 const INDEX: &[u8] = b"Fluxo/P2P/index/1";
 const PRIVATE: &[u8] = b"Fluxo/P2P/device/1";
@@ -189,7 +191,7 @@ impl Vault for SessionVault {
         let snapshot = report.clone();
         self.saving = Some(
             std::thread::Builder::new()
-                .name("fluxo-metricas".into())
+                .name("moxim-metricas".into())
                 .spawn(move || vault.persist_report(&snapshot))?,
         );
         previous
@@ -215,7 +217,7 @@ mod tests {
     };
     #[test]
     fn encrypted_directory_is_scoped_and_reloadable() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-vault-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-vault-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let mut vault = LocalVault(tmp.clone());
         let d = Device::create(

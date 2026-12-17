@@ -1,6 +1,6 @@
 //! Local types shared by the media client and user interface.
 pub mod storage;
-pub use fluxo_protocol::*;
+pub use room_model::*;
 use std::time::SystemTime;
 
 pub fn now() -> u64 {

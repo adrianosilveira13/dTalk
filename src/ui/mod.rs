@@ -18,7 +18,8 @@ use anyhow::Result;
 use dialogs::Dialog;
 use eframe::egui::{self, *};
 use egui_phosphor::regular as ic;
-use fluxo::{
+use inbox::{Inbox, Thread};
+use moxim::{
     core::{
         Chat, Client, DirectAction, DirectUpdate, Guild, Id as Uid, Kind, MAX_CHAT, MAX_NAME,
         MAX_TEXT, Person, Profile, Quality, Room, Server, clean_name, now, storage,
@@ -30,7 +31,6 @@ use fluxo::{
         video::{Capture, Codec, Rate},
     },
 };
-use inbox::{Inbox, Thread};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -155,7 +155,7 @@ impl App {
             prefs.profile.name = "Alex".into();
         }
         prefs.profile.name = clean_name(&prefs.profile.name).unwrap_or_else(|| "Jogador".into());
-        prefs.profile.avatar %= fluxo::core::AVATARS;
+        prefs.profile.avatar %= moxim::core::AVATARS;
         prefs.game_volume = prefs.game_volume.clamp(0., 1.);
         prefs.voice_volume = prefs.voice_volume.clamp(0., 1.);
         let renderer = renderer::Renderer::create(
@@ -165,7 +165,7 @@ impl App {
         )
         .map_err(anyhow::Error::msg)?;
         let art = texture(ctx, include_bytes!("../../assets/vale.png"), "Vale");
-        let logo = texture(ctx, include_bytes!("../../assets/fluxo.png"), "Fluxo");
+        let logo = texture(ctx, include_bytes!("../../assets/moxim.png"), "Moxim");
 
         Ok(Self::blank(dir, prefs, qa, art, logo, renderer))
     }
@@ -189,7 +189,7 @@ impl App {
         page.media_defaults = Some(self.prefs.clone());
         if options.is_err() {
             page.notify(
-                "Não foi possível ler as preferências deste servidor. Usando os padrões do Fluxo.",
+                "Não foi possível ler as preferências deste servidor. Usando os padrões do Moxim.",
             );
         }
         let wake = ctx.clone();
@@ -244,7 +244,7 @@ impl App {
             nav: None,
             voice_gains: HashMap::new(),
             session: None,
-            scope: Id::unique(("page", fluxo::core::random_id())),
+            scope: Id::unique(("page", moxim::core::random_id())),
             foreground: true,
             mesh: None,
             peer_code: None,
@@ -328,7 +328,7 @@ impl App {
     fn send(&self, c: Client) {
         self.act(Action::Send(c));
     }
-    fn frame(&self) -> Option<Arc<fluxo::media::video::Frame>> {
+    fn frame(&self) -> Option<Arc<moxim::media::video::Frame>> {
         self.session.as_ref()?.latest.lock().clone()
     }
     fn channel(&self, id: Uid) -> Option<&Room> {
@@ -352,7 +352,7 @@ impl App {
     fn deaf(&self) -> bool {
         self.person(self.me).is_some_and(|p| p.deaf)
     }
-    fn live(&self) -> Option<&fluxo::core::Broadcast> {
+    fn live(&self) -> Option<&moxim::core::Broadcast> {
         self.channel(self.voice)?.live.as_ref()
     }
     fn on_air(&self) -> bool {

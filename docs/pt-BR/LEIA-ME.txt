@@ -1,9 +1,14 @@
-Fluxo 1.3.1  •  Windows 11 x64
+Moxim 1.4.0  •  Windows 11 x64
 
-Extraia toda a pasta e abra Fluxo.exe. Mantenha ffmpeg.exe junto dele.
-Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaFluxo.exe.
+Extraia toda a pasta e abra Moxim.exe. Mantenha ffmpeg.exe junto dele.
+Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaMoxim.exe.
 O aplicativo de voz, chat e transmissão é nativo. O guia usa o navegador
 apenas para os manuais e para analisar arquivos que você escolhe.
+
+DO FLUXO PARA O MOXIM
+O cliente mudou de nome. Se você usava o Fluxo, feche o aplicativo e o
+guia antes de instalar o Moxim. Seus servidores e preferências continuam
+na pasta anterior. Mantenha essa pasta no mesmo lugar.
 
 ATUALIZAÇÕES
 Em Início → Atualizações, confira se a sua instalação permite buscar
@@ -14,7 +19,7 @@ Para adiar ou reiniciar, use o mesmo menu. Feche o guia antes de instalar.
 Versões portáteis e compilações sem chave precisam de atualização manual.
 
 COMO VOLTAR AO SEU SERVIDOR
-Abra o Fluxo. Na barra esquerda, clique no nome do grupo que está salvo
+Abra o Moxim. Na barra esquerda, clique no nome do grupo que está salvo
 neste usuário do Windows. O Início também mostra o último servidor usado.
 Entre em Gameplay quando quiser falar. O microfone começa desligado.
 
@@ -67,7 +72,7 @@ Em Painel P2P → Métricas, escolha se deseja salvar dados de qualidade.
 Com a coleta ativa, marque falhas de voz, vídeo ou conexão durante o uso.
 As amostras locais ficam protegidas por até 30 dias, em até 30 sessões.
 Anote o código em Esta sessão. É possível exportar durante a chamada.
-Para concluir a sessão, desconecte esse servidor ou feche o Fluxo.
+Para concluir a sessão, desconecte esse servidor ou feche o Moxim.
 Em Início → Métricas locais, escolha o registro e clique em Exportar JSON
 e CSV. Todas deste PC inclui as sessões dos demais servidores.
 Use Abrir painel para analisar o JSON. Confira os arquivos legíveis antes
@@ -83,7 +88,7 @@ TRANSMITIR
    o áudio e a qualidade. Clique nas métricas para ver os dados da transmissão.
 
 A aba Telas mostra tudo o que aparecer no monitor, inclusive notificações.
-Nessa opção o áudio abrange o computador, exceto a árvore do processo do Fluxo.
+Nessa opção o áudio abrange o computador, exceto a árvore do processo do Moxim.
 O microfone é separado e começa desligado. A prévia do monitor começa oculta
 para evitar o efeito de espelho. Para testar sem mostrar a tela, use
 Vídeo de teste → Iniciar teste e peça a um amigo que confira a imagem.
@@ -100,9 +105,9 @@ ESCOLHER O MICROFONE E A SAÍDA
    estiver falando, selecione outra entrada e clique em Salvar.
 4. Se o dispositivo não aparecer, reconecte-o e clique em Atualizar.
    Escolha a saída em Configurações → Áudio → Saída e clique em Salvar.
-5. No Início, as escolhas valem como padrão do Fluxo. Dentro de um
+5. No Início, as escolhas valem como padrão do Moxim. Dentro de um
    servidor, elas valem para aquele grupo. Para voltar ao padrão geral,
-   clique em Usar padrão do Fluxo e salve. Os atalhos globais acompanham
+   clique em Usar padrão do Moxim e salve. Os atalhos globais acompanham
    a chamada ativa.
 
 
@@ -123,9 +128,9 @@ canal. Novos membros podem ler o histórico retido nos canais a que têm
 acesso. Não envie sua pasta de dados. Se for proprietário, excluir sua
 identidade local pode eliminar a única chave administrativa.
 
-O perfil e os servidores ficam em %LOCALAPPDATA%\Fluxo. Os convites
+O perfil e os servidores ficam em %LOCALAPPDATA%\Moxim. Os convites
 copiados podem continuar no histórico da área de transferência do Windows.
-O Fluxo não grava o conteúdo de áudio ou vídeo das chamadas.
+O Moxim não grava o conteúdo de áudio ou vídeo das chamadas.
 
 SE PRECISAR
 • Para imagem congelada, restaure a janela e use o modo janela sem bordas.

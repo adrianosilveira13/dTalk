@@ -16,7 +16,7 @@ impl Background {
         if !matches!(test, "p2p-source" | "p2p-sink") {
             return Self::default();
         }
-        let Some(seconds) = std::env::var("FLUXO_QA_MINIMIZED")
+        let Some(seconds) = std::env::var("MOXIM_QA_MINIMIZED")
             .ok()
             .and_then(|s| s.parse::<u32>().ok())
             .filter(|s| (10..=3600).contains(s))

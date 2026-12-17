@@ -301,7 +301,7 @@ impl App {
             label(
                 ui,
                 pos2(x, t + 438.),
-                "Se faltar upload, o Fluxo pode reduzir a qualidade até 720p a 30 FPS.",
+                "Se faltar upload, o Moxim pode reduzir a qualidade até 720p a 30 FPS.",
                 12.,
                 SUB,
             );

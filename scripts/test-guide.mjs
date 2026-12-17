@@ -45,9 +45,9 @@ try {
   for (const path of routes) {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
-    const version = response.headers()["x-fluxo-version"];
-    assert.equal(version, "1.3.1");
-    assert.ok((await page.title()).endsWith("Fluxo " + version));
+    const version = response.headers()["x-moxim-version"];
+    assert.equal(version, "1.4.0");
+    assert.ok((await page.title()).endsWith("Moxim " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
     await $("img").evaluateAll(list => Promise.all(list.map(img => {
@@ -203,7 +203,7 @@ try {
     await input.setInputFiles({name: "bad.json", mimeType: "application/json", buffer: malformed});
     await $("#status").getByText(/completo/).waitFor();
     assert.equal(await $("#which option").count(), n);
-    await csv("fluxo-comparacao.csv", await $("#comparison tbody tr").count());
+    await csv("moxim-comparacao.csv", await $("#comparison tbody tr").count());
     console.log("Sessões locais importadas sem duplicação", n);
   }
   await $("#reset").click();

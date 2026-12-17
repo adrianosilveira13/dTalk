@@ -3,19 +3,19 @@
 param(
     [ValidateRange(0,3600)] [int]$SegundosMinimizado = 0,
     [string]$RedeLoopback,
-    [string]$Executavel = (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\debug\fluxo.exe')
+    [string]$Executavel = (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\debug\moxim.exe')
 )
 $ErrorActionPreference = 'Stop'
 if ($SegundosMinimizado -gt 0 -and $SegundosMinimizado -lt 10) {
     throw 'Use de 10 a 3600 segundos para testar em segundo plano.'
 }
 $Exe = (Resolve-Path -LiteralPath $Executavel).Path
-if ((Get-Item -LiteralPath $Exe).Name -ne 'fluxo.exe') {
-    throw 'Use o fluxo.exe gerado por cargo build.'
+if ((Get-Item -LiteralPath $Exe).Name -ne 'moxim.exe') {
+    throw 'Use o moxim.exe gerado por cargo build.'
 }
-$Raiz = Join-Path $env:TEMP ("Fluxo-P2P-" + [Guid]::NewGuid().ToString('N'))
+$Raiz = Join-Path $env:TEMP ("Moxim-P2P-" + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $Raiz
-$Saida = Join-Path $Raiz 'FluxoStudio-QA'
+$Saida = Join-Path $Raiz 'MoximStudio-QA'
 $Inicio = New-Object System.Diagnostics.ProcessStartInfo
 $Inicio.FileName = $Exe
 $Inicio.Arguments = '--qa --p2p --test=p2p-host'
@@ -24,7 +24,7 @@ $Inicio.UseShellExecute = $false
 $Inicio.CreateNoWindow = $true
 $Inicio.RedirectStandardInput = $true
 $Inicio.EnvironmentVariables['LOCALAPPDATA'] = $Raiz
-$Inicio.EnvironmentVariables['FLUXO_QA_MINIMIZED'] = [string]$SegundosMinimizado
+$Inicio.EnvironmentVariables['MOXIM_QA_MINIMIZED'] = [string]$SegundosMinimizado
 $Inicio.EnvironmentVariables['PATH'] = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:PATH"
 $Rede = $null
 if ($RedeLoopback) {
@@ -32,7 +32,7 @@ if ($RedeLoopback) {
     # confere o endereco e nao usa a area de transferencia do Windows.
     $ArquivoRede = Get-Item -LiteralPath $RedeLoopback
     if ($ArquivoRede.Length -gt 8192) { throw 'Codigo de teste longo demais.' }
-    $Inicio.EnvironmentVariables['FLUXO_QA_LOCAL_RELAY'] = '1'
+    $Inicio.EnvironmentVariables['MOXIM_QA_LOCAL_RELAY'] = '1'
     $Inicio.Arguments = '--qa --test=p2p-network'
     $Bytes = [IO.File]::ReadAllBytes($ArquivoRede.FullName)
     $Importar = [Diagnostics.Process]::Start($Inicio)
@@ -97,17 +97,17 @@ try {
     $Processo.Dispose()
 }
 
-function Read-FluxoTrial([string]$Papel) {
+function Read-MoximTrial([string]$Papel) {
     $Arquivo = Join-Path $Saida "p2p-$Papel\ui-events.log"
     if (Test-Path -LiteralPath $Arquivo -PathType Leaf) {
         # O app pode estar adicionando uma nova linha durante a leitura.
-        $Fluxo = [IO.File]::Open($Arquivo, [IO.FileMode]::Open, [IO.FileAccess]::Read,
+        $Moxim = [IO.File]::Open($Arquivo, [IO.FileMode]::Open, [IO.FileAccess]::Read,
             [IO.FileShare]::ReadWrite)
         try {
-            $Leitor = [IO.StreamReader]::new($Fluxo, [Text.Encoding]::UTF8)
+            $Leitor = [IO.StreamReader]::new($Moxim, [Text.Encoding]::UTF8)
             try { return $Leitor.ReadToEnd() } finally { $Leitor.Dispose() }
         } finally {
-            $Fluxo.Dispose()
+            $Moxim.Dispose()
         }
     }
     return ''
@@ -116,17 +116,17 @@ function Read-FluxoTrial([string]$Papel) {
 $Aguardar = [Diagnostics.Stopwatch]::StartNew()
 do {
     Start-Sleep -Milliseconds 200
-    $Fonte = Read-FluxoTrial source
-    $Receptor = Read-FluxoTrial sink
+    $Fonte = Read-MoximTrial source
+    $Receptor = Read-MoximTrial sink
     if ($Aguardar.Elapsed.TotalSeconds -gt 25) {
         throw "Nao foi possivel confirmar as tres janelas. Confira a compilacao e o FFmpeg. Pasta $Saida"
     }
 } until ($Fonte.Contains('p2p-source stable') -and $Receptor.Contains('p2p-sink stable'))
 
-if ((Read-FluxoTrial host) -notmatch 'p2p-host before-close .*people=3 connected=true live=Some') {
+if ((Read-MoximTrial host) -notmatch 'p2p-host before-close .*people=3 connected=true live=Some') {
     throw 'O proprietario nao observou os tres participantes na transmissao.'
 }
-if ((Read-FluxoTrial host) -notmatch 'mutual=1 pairs=1') {
+if ((Read-MoximTrial host) -notmatch 'mutual=1 pairs=1') {
     throw 'A consulta de contatos entre os dois convidados nao foi confirmada na interface.'
 }
 if ($Fonte -notmatch 'p2p-source stable .*people=2 connected=true live=Some') {
@@ -171,14 +171,14 @@ foreach ($Papel in @('host', 'source', 'sink')) {
         Start-Sleep -Milliseconds 200
     }
     if ($SegundosMinimizado -gt 0 -and $Papel -ne 'host') {
-        $Eventos = Read-FluxoTrial $Papel
+        $Eventos = Read-MoximTrial $Papel
         if ($Eventos -notmatch 'minimized_ms=(\d+) frames=(\d+) restored=true') {
             throw "Sem medicao da janela $Papel em segundo plano."
         }
         $Tempo = [long]$Matches[1]
         $Quadros = [long]$Matches[2]
         if ($Tempo -lt 1000 * $SegundosMinimizado -or $Quadros -le 0) {
-            throw "Fluxo interrompido em segundo plano em $Papel."
+            throw "Moxim interrompido em segundo plano em $Papel."
         }
         if ($Eventos -notmatch "p2p-$Papel restored .*people=2 connected=true live=Some") {
             throw "Chamada perdida em segundo plano em $Papel."
@@ -202,7 +202,7 @@ try {
 } finally {
     $Processo.Dispose()
 }
-$Pacote = @(Get-ChildItem (Join-Path $Saida 'Exportacoes\Fluxo-*\metricas.json'))
+$Pacote = @(Get-ChildItem (Join-Path $Saida 'Exportacoes\Moxim-*\metricas.json'))
 if ($Pacote.Count -ne 1) { throw 'Exportacao de teste ausente ou em duplicidade.' }
 $Json = [IO.File]::ReadAllText($Pacote[0].FullName) | ConvertFrom-Json
 $Tabela = @(Import-Csv -LiteralPath (Join-Path $Pacote[0].DirectoryName 'metricas.csv'))

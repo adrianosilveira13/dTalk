@@ -29,7 +29,7 @@ def create(path: Path, release: bool) -> str:
     if release and (f"v{VERSION}" not in tags or git("rev-list", "-1", f"v{VERSION}") != head):
         raise ValueError(f"Tag the release commit as v{VERSION}.")
     git("bundle", "create", path, "HEAD", "refs/heads/main", *["refs/tags/" + t for t in tags])
-    with tempfile.TemporaryDirectory(prefix="fluxo-verify-") as td:
+    with tempfile.TemporaryDirectory(prefix="moxim-verify-") as td:
         # A clone must not depend on any objects from the original repository.
         checkout = Path(td) / "clone"
         git("clone", "--quiet", path, checkout)
@@ -44,9 +44,9 @@ def create(path: Path, release: bool) -> str:
 
 def check_sources(source: Path) -> None:
     with ZipFile(source) as archive:
-        expected = {"Fluxo-fonte/MANIFEST.txt"}
+        expected = {"Moxim-fonte/MANIFEST.txt"}
         for file in rust_sources():
-            name = "Fluxo-fonte/" + file.relative_to(ROOT).as_posix()
+            name = "Moxim-fonte/" + file.relative_to(ROOT).as_posix()
             if archive.read(name) != file.read_bytes():
                 raise ValueError("The source archive is from another revision. Rebuild the packages.")
             expected.add(name)
@@ -61,13 +61,13 @@ def main():
     args = parser.parse_args()
     dest = args.output.resolve()
     dest.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="fluxo-repo-", dir=dest) as tmp:
-        staged = Path(tmp) / f"Fluxo-{VERSION}.bundle"
+    with tempfile.TemporaryDirectory(prefix="moxim-repo-", dir=dest) as tmp:
+        staged = Path(tmp) / f"Moxim-{VERSION}.bundle"
         head = create(staged, not args.test)
         print("Verified clone", head)
         if args.test:
             return
-        sources = dest / f"Fluxo-fonte-{VERSION}.zip"
+        sources = dest / f"Moxim-fonte-{VERSION}.zip"
         check_sources(sources)
         relay = dest / RELAY
         extras = []

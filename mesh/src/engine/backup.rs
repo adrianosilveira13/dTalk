@@ -27,7 +27,7 @@ impl Engine<'_> {
         {
             self.dirty = true;
             self.app
-                .error("O histórico não foi salvo. O Fluxo tentará de novo.");
+                .error("Não foi possível salvar o histórico. O aplicativo tentará de novo.");
         }
     }
 

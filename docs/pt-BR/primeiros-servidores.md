@@ -1,20 +1,22 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Fluxo e clique no nome dele na barra esquerda. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
+**Já criou ou entrou em um servidor?** Abra o Moxim e clique no nome dele na barra esquerda. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
 
-![Ao reabrir o Fluxo, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
+![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Fluxo 1.3.1 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.4.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Fluxo** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
+**Já usava o Fluxo?** O aplicativo agora se chama Moxim. Feche o Fluxo e o guia antes de instalar. Abra **Moxim** pelo menu Iniciar. O Moxim reutiliza o perfil anterior na mesma conta do Windows. Mantenha a pasta de dados original.
+
+1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Moxim** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
 2. Se a instalação oferecer **Atualizações**, escolha **Ativar atualizações** ou **Verificar manualmente**. Mude a escolha em **Início → Atualizações**. A consulta ao GitHub revela seu IP. Nenhum dado das salas é enviado pelo atualizador.
 3. No modo automático, o aplicativo procura versões assinadas ao iniciar e a cada seis horas, fora de chamadas. A instalação ocorre ao sair. No modo manual, clique em **Verificar e baixar** e depois em **Atualizar ao sair**. Para instalar imediatamente, encerre a chamada, feche o guia e escolha **Reiniciar e atualizar**.
 
-Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Fluxo.exe`, `GuiaFluxo.exe` e `ffmpeg.exe` juntos. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
+Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Moxim.exe`, `GuiaMoxim.exe` e `ffmpeg.exe` juntos. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
-**O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Fluxo** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
+**O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Moxim** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
 
 ## 2. Crie um servidor
 
@@ -25,21 +27,21 @@ Versões antigas sem o atualizador precisam de uma instalação manual inicial. 
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
 
-Você pode abrir outro servidor sem sair da chamada. O cartão verde na barra permite silenciar o microfone, desligar o som ou sair. Clique no cartão para voltar à chamada. Se escolher a voz de outro servidor, o Fluxo pede confirmação antes de encerrar a chamada e a transmissão atuais.
+Você pode abrir outro servidor sem sair da chamada. O cartão verde na barra permite silenciar o microfone, desligar o som ou sair. Clique no cartão para voltar à chamada. Se escolher a voz de outro servidor, o Moxim pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
 ### Áudio em cada servidor
 
-Em **Início → Configurações → Áudio**, selecione o microfone e a saída padrão do Fluxo. A escolha vale para servidores que usam esses padrões. Uma chamada em andamento mantém o áudio atual. **Áudio da chamada** leva ao servidor em uso.
+Em **Início → Configurações → Áudio**, selecione o microfone e a saída padrão do Moxim. A escolha vale para servidores que usam esses padrões. Uma chamada em andamento mantém o áudio atual. **Áudio da chamada** leva ao servidor em uso.
 
-Para definir um dispositivo só para um grupo, abra o servidor e entre em **Configurações → Áudio**. Escolha o dispositivo na lista e clique em **Salvar**. Para herdar a escolha geral novamente, use **Usar padrão do Fluxo → Salvar** em cada aba desejada. Também é possível usar o **Padrão do Windows**.
+Para definir um dispositivo só para um grupo, abra o servidor e entre em **Configurações → Áudio**. Escolha o dispositivo na lista e clique em **Salvar**. Para herdar a escolha geral novamente, use **Usar padrão do Moxim → Salvar** em cada aba desejada. Também é possível usar o **Padrão do Windows**.
 
-O Fluxo mantém volumes e preferências de transmissão por servidor. Os atalhos globais acompanham a única chamada ativa.
+O Moxim mantém volumes e preferências de transmissão por servidor. Os atalhos globais acompanham a única chamada ativa.
 
 ### Conexão
 
-Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Fluxo usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
+Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Moxim usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
 
-**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Fluxo lembra a escolha para esse servidor. Para mudar depois, clique em **… → Desconectar servidor**, volte a **… → Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
+**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Moxim lembra a escolha para esse servidor. Para mudar depois, clique em **… → Desconectar servidor**, volte a **… → Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
 
 O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
 
@@ -67,9 +69,9 @@ Antes de sair, abra **Painel P2P → Conexão → Ver rotas**. A lista mostra co
 
 Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando os dois informam contato entre si. Com três pessoas no canal, há uma dupla a conferir. Com cinco, há seis duplas. Aguarde a confirmação e pergunte se todos se ouvem. Se faltar um contato, confira os canais e tente de novo. O resultado é um indício recente e expira em 15 segundos. Ele não prevê uma mudança de rede.
 
-![Consulta com dois convidados em rotas diretas no mesmo computador. O Fluxo recebeu os dois relatos de contato.](/rotas.png)
+![Consulta com dois convidados em rotas diretas no mesmo computador. O Moxim recebeu os dois relatos de contato.](/rotas.png)
 
-Agora o proprietário pode usar **… → Desconectar servidor** ou fechar o Fluxo. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
+Agora o proprietário pode usar **… → Desconectar servidor** ou fechar o Moxim. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
 
 Se a pessoa que transmite sair, o vídeo dela acaba. Outra pessoa pode começar a transmitir. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
 
@@ -77,9 +79,9 @@ Se a pessoa que transmite sair, o vídeo dela acaba. Outra pessoa pode começar 
 
 Abra o jogo antes de escolher **Transmitir → Janelas**. Selecione apenas a janela desejada. **Telas** inclui o monitor e pode mostrar notificações. Para enviar som, confira **Incluir som do aplicativo**. O controle do microfone é independente.
 
-Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Fluxo aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
+Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Moxim aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
 
-![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Fluxo.](/qualidade.png)
+![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Moxim.](/qualidade.png)
 
 Se as filas de envio continuarem cheias para a maioria dos destinatários imediatos, a taxa adaptativa reduz a qualidade por etapas. O vídeo pode pausar por um instante a cada troca. A resolução e a frequência podem cair até **720p a 30 FPS** e a meta até 750 kbps. A voz permanece conectada. Para recuperar a qualidade depois que o upload melhorar, abra **Ajustar transmissão**, confira a seleção e clique em **Aplicar**. A qualidade não volta a subir sozinha.
 
@@ -109,17 +111,17 @@ Nos dois modos de internet, participantes com conexão direta podem descobrir se
 
 Cada participante escolhe **Painel P2P → Contribuição** no servidor aberto. **Nunca** é o padrão. No Híbrido, quem desejar pode escolher **Enquanto assisto**. No Comunitário existe ainda **Mesmo sem assistir**. Um voluntário que estiver sem assistir repassa os quadros cifrados sem receber a chave de vídeo ou o áudio do jogo. Ele continua participando da conversa de voz.
 
-Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Fluxo avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
+Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Moxim avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
 
 Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um espectador com margem de upload pode experimentar **20 Mbps** e **1 GiB** para ajudar em 1080p60. Para um voluntário sem assistir, o sistema precisa conseguir atender pelo menos dois espectadores. Experimente **40 Mbps** apenas se tiver folga. O repasse usa no máximo um intermediário e até três destinos por voluntário. Se precisar parar, selecione **Nunca** e aplique.
 
 ## Volte sem outro convite
 
-Use o mesmo usuário do Windows e clique no servidor na barra da esquerda. **Seu servidor** identifica os grupos que você criou. **Salvo neste PC** identifica os grupos em que entrou. O Fluxo abre no Início e espera sua escolha antes de conectar. Para um grupo com nome repetido, confira o trecho do ID sob o nome ou passe o mouse sobre o ícone.
+Use o mesmo usuário do Windows e clique no servidor na barra da esquerda. **Seu servidor** identifica os grupos que você criou. **Salvo neste PC** identifica os grupos em que entrou. O Moxim abre no Início e espera sua escolha antes de conectar. Para um grupo com nome repetido, confira o trecho do ID sob o nome ou passe o mouse sobre o ícone.
 
 - **Início** mantém as conexões abertas, inclusive a chamada.
 - **… → Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
-- **Fechar o Fluxo** encerra todas as suas conexões nesse PC. Ao reabrir, clique no nome do servidor e depois no canal de voz.
+- **Fechar o Moxim** encerra todas as suas conexões nesse PC. Ao reabrir, clique no nome do servidor e depois no canal de voz.
 - **… → Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
 
 Se o grupo não aparecer, clique na seta circular ao lado de **Servidores** e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
@@ -138,14 +140,14 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 - **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
 - **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Conexão → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
-- Para esquecer um servidor, desconecte-o, abra **… → Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Fluxo não tem uma central de recuperação.
-- O Fluxo guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
+- Para esquecer um servidor, desconecte-o, abra **… → Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Moxim não tem uma central de recuperação.
+- O Moxim guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
 
 ## Resolva problemas frequentes
 
 | Sintoma | O que verificar |
 | --- | --- |
-| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Fluxo atual e envie um convite `P2P1-`. |
+| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Moxim atual e envie um convite `P2P1-`. |
 | Convite vencido ou já utilizado | Se já entrou neste PC, abra o servidor salvo. Para outro dispositivo, peça um novo convite. Confira o relógio do Windows. |
 | Só aparece uma pessoa | Verifique se todos abriram a mesma identidade de servidor e se têm um canal em comum. Tente um código de reconexão recente. |
 | A chamada usa relay | A rota direta pode estar bloqueada pelo roteador, CGNAT ou pela rede. Teste uma qualidade menor. A velocidade do retransmissor público varia. |

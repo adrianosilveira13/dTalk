@@ -81,7 +81,7 @@ impl Session {
         let (audio_tx, audio_rx) = bounded(96);
         let frames = latest.clone();
         let worker = thread::Builder::new()
-            .name("fluxo-midia".into())
+            .name("moxim-midia".into())
             .spawn(move || {
                 let engine = Worker {
                     link,
@@ -394,7 +394,7 @@ impl Worker {
                     return;
                 }
                 if self.ffmpeg.is_none() {
-                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Fluxo.");
+                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Moxim.");
                     return;
                 }
                 if !c.source.available() {
@@ -520,7 +520,7 @@ impl Worker {
         let cancelled = Arc::new(AtomicBool::new(false));
         let stop = cancelled.clone();
         if thread::Builder::new()
-            .name("fluxo-captura".into())
+            .name("moxim-captura".into())
             .spawn(move || {
                 if !stop.load(Ordering::Acquire) {
                     let result = Encoder::prepare(&path, cfg, stream, &stop);

@@ -88,6 +88,7 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
     let r = fixture();
     let signed = sign(&r);
     assert_eq!(c.authenticate(&signed).unwrap(), r);
+    assert_eq!(r.asset(), "Moxim-Setup-1.10.0-x64.exe");
     let mut tampered: Envelope = serde_json::from_slice(&signed).unwrap();
     tampered.signed.push(' ');
     assert!(
@@ -375,10 +376,15 @@ fn windows_installer_handoff() -> Result<()> {
     let root =
         PathBuf::from(std::env::var_os("DTALK_TEST_DIRECTORY").context("Use the update harness")?);
     let old = std::env::var("DTALK_TEST_FROM")?;
+    let (identity, executable) = if root.join(&old).join("Fluxo-Teste-Instalador.exe").is_file() {
+        ("FluxoValidacaoInstalador", "Fluxo.exe")
+    } else {
+        ("MoximValidacaoInstalador", "Moxim.exe")
+    };
     let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").context("No local app data")?)
         .join("Programs")
-        .join("FluxoValidacaoInstalador")
-        .join("Fluxo.exe");
+        .join(identity)
+        .join(executable);
     let _lock = OpenOptions::new()
         .read(true)
         .share_mode(1)
@@ -392,7 +398,7 @@ fn windows_installer_handoff() -> Result<()> {
         r.product == PRODUCT && r.version == CURRENT,
         "Not the expected fixture"
     );
-    let bytes = read_limited(&root.join("Fluxo-Teste-Instalador.exe"), MAX_INSTALLER)?;
+    let bytes = read_limited(&root.join("Moxim-Teste-Instalador.exe"), MAX_INSTALLER)?;
     let (feed, server) = serve(vec![index(signed), image(&r, bytes)])?;
     // A fixture has a fresh signing key. Never reuse another run's trusted history.
     let staging = root.join(std::env::var("DTALK_TEST_STAGING")?);

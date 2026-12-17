@@ -8,7 +8,7 @@ dTalk defines the bytes two peers exchange. Your client can use its own interfac
 | --- | --- | --- |
 | Write a client in Rust | [Rust quickstart](../mesh/examples/quickstart.rs) and [engine API](../mesh/README.md) | Two synthetic devices exchange chat after the owner leaves. |
 | Use another language | [Encoding rules](protocol/encoding.md), [transport](protocol/transports.md) and [Python implementation](../examples/python/wire.py) | Your encoder reproduces a signed object and your decoder rejects a changed byte. |
-| Adapt an existing desktop app | [Windows client](windows.md) and [UI](../src/ui) | Your build can join a new test room with its own disposable identity. |
+| Adapt an existing desktop app | [Moxim for Windows](windows.md) and [UI](../src/ui) | Your build can join a new test room with its own disposable identity. |
 
 The Rust engine lives in `mesh/`. The directory named `protocol/` holds the local `room-model` crate. The network specification is in [docs/protocol](protocol/README.md). Local commands, events and storage formats can differ between clients.
 
@@ -31,5 +31,16 @@ Choose a private keystore for identities, ask before accessing microphones or sc
 ## Distribute a fork
 
 Choose a unique application identifier, executable name, settings directory, registry keys and installer shortcuts. Keep device identities separate from other installed clients. Provide your own release location and signing keys. Display the protocol draft you support independently of your application version.
+
+If you fork Moxim, review these places before running the fork on a computer that already has a client installed.
+
+| Component | What to change |
+| --- | --- |
+| [Profile selection](../src/profile_path.rs) | Use your own directory. Remove the fallback that opens a previous Fluxo profile. |
+| [Installer](../installer/moxim.nsi) and [installation check](../src/platform/updates.rs) | Choose independent product names and paths. Remove the Fluxo upgrade path so your installer cannot replace an existing client. |
+| [Windows resources](../assets/moxim.rc), [window](../src/ui/shell.rs) and [icon](../assets/moxim.svg) | Update the product name, executable, icon and help viewer for your client. |
+| [Update channel](updates.md#set-up-a-channel) | Leave checks disabled until you have an independent repository, product ID and verification key. |
+
+Test both applications side by side with disposable profiles. Installing, upgrading and uninstalling your fork should leave the other application's files and Start menu entries intact.
 
 Preserve the [license notices](../NOTICE.md). Share compatibility problems with a small synthetic example in the [issue tracker](https://github.com/adrianosilveira13/dTalk/issues). Use [private reporting](../SECURITY.md) for vulnerabilities.

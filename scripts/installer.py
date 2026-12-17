@@ -13,9 +13,9 @@ from zipfile import ZipFile
 from package_client import PORTABLE, ROOT, VERSION, check_embedded_channel, source_zip, write_hashes
 from sdk import sdk_zip
 
-SETUP = f"Fluxo-Setup-{VERSION}-x64.exe"
-TEST_SETUP = "Fluxo-Teste-Instalador.exe"
-BINARIES = ["Fluxo.exe", "GuiaFluxo.exe", "ffmpeg.exe"]
+SETUP = f"Moxim-Setup-{VERSION}-x64.exe"
+TEST_SETUP = "Moxim-Teste-Instalador.exe"
+BINARIES = ["Moxim.exe", "GuiaMoxim.exe", "ffmpeg.exe"]
 UNINSTALL = "Desinstalar.exe"
 # Accept only the distribution layout. Never copy from a local installation.
 DOCS = ["LEIA-ME.txt", "licencas/Rust/COPYRIGHT-library.html"]
@@ -33,22 +33,22 @@ PAYLOAD = BINARIES + DOCS
 
 def unpack(archive: Path, stage: Path):
     with ZipFile(archive) as src:
-        if sorted(src.namelist()) != sorted("Fluxo/" + f for f in PAYLOAD):
+        if sorted(src.namelist()) != sorted("Moxim/" + f for f in PAYLOAD):
             raise ValueError("Unexpected file list in the portable archive.")
         for name in PAYLOAD:
             out = stage / name
             out.parent.mkdir(parents=True, exist_ok=True)
-            with src.open("Fluxo/" + name) as body, out.open("xb") as fh:
+            with src.open("Moxim/" + name) as body, out.open("xb") as fh:
                 shutil.copyfileobj(body, fh, length=1024 * 1024)
             if name in BINARIES:
                 with out.open("rb") as fh:
                     if fh.read(2) != b"MZ":
                         raise ValueError("The archive contains an invalid executable.")
-    check_embedded_channel(stage / "Fluxo.exe")
+    check_embedded_channel(stage / "Moxim.exe")
     guide = stage / "LEIA-ME.txt"
     txt = guide.read_text(encoding="utf8")
-    txt = txt.replace("Extraia toda a pasta e abra Fluxo.exe. Mantenha ffmpeg.exe junto dele.",
-                      "Abra o Fluxo pelo menu Iniciar. O FFmpeg já está instalado junto dele.")
+    txt = txt.replace("Extraia toda a pasta e abra Moxim.exe. Mantenha ffmpeg.exe junto dele.",
+                      "Abra o Moxim pelo menu Iniciar. O FFmpeg já está instalado junto dele.")
     guide.write_text(txt, encoding="utf8", newline="\r\n")
 
 
@@ -82,7 +82,7 @@ def main():
     name = TEST_SETUP if args.test else SETUP
     if not re.fullmatch(r"\d+\.\d+\.\d+", VERSION):
         raise ValueError("Invalid release version.")
-    with tempfile.TemporaryDirectory(prefix="fluxo-build-", dir=dest) as td:
+    with tempfile.TemporaryDirectory(prefix="moxim-build-", dir=dest) as td:
         stage = Path(td)
         unpack(package, stage)
         manifest(stage)
@@ -93,7 +93,7 @@ def main():
                "-DINPUT=" + str(stage), "-DSETUP=" + str(stage / name), "-DVERSION=" + VERSION]
         if args.test:
             cmd.append("-DTESTE")
-        subprocess.run([*cmd, ROOT / "installer/fluxo.nsi"], check=True)
+        subprocess.run([*cmd, ROOT / "installer/moxim.nsi"], check=True)
         (stage / name).replace(dest / name)
     if not args.test:
         write_hashes(dest, dest / name, package, source_zip(dest), sdk_zip(dest))

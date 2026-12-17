@@ -1,4 +1,8 @@
-Reference client artwork
+Moxim artwork
+
+The Moxim symbol combines a speech bubble with an M-shaped audio waveform. Its vector source is assets/moxim.svg. To reproduce the checked-in PNG and multi-resolution Windows icon, run node scripts/render_icon.mjs with sharp 0.34.3 available. The installer reads the full-size image from that icon.
+
+The screenshots in docs/moxim.png and docs/pt-BR/guide were captured from Moxim with disposable test profiles, synthetic video and a loopback relay configuration. The original wallpaper prompt below uses the application's former name.
 
 The idle screen uses assets/vale.png. It was generated with ImageGen using the following prompt.
 

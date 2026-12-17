@@ -73,7 +73,7 @@ impl Desktop {
         let qa = self.home.qa;
         let wake = ctx.clone();
         let task = std::thread::Builder::new()
-            .name("fluxo-abrir".into())
+            .name("moxim-abrir".into())
             .spawn(move || {
                 let ready = request.prepare(vault, qa);
                 wake.request_repaint();

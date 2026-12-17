@@ -1,6 +1,6 @@
-# Windows updates
+# Moxim updates for Windows
 
-The Windows reference client has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
+Moxim, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
 
 **Distribution status.** The [channel configuration](../installer/update-channel.json) ships with `public_key` set to `null` until the project owner provisions a signing key. An unconfigured build never contacts GitHub for updates. A commit on `main` only changes source code. Look for published builds in [Windows releases](https://github.com/adrianosilveira13/dTalk-releases/releases).
 
@@ -11,7 +11,7 @@ The Windows reference client has an optional updater. dTalk rooms, relay operato
 3. Automatic mode checks at startup and every six hours while the app is open. A scheduled check waits until the user is out of a call and no connection is opening. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
 4. When a download is ready, automatic mode schedules installation for normal exit. **Adiar instalação** postpones it for this session. In manual mode choose **Atualizar ao sair** to install on exit. **Reiniciar e atualizar** explicitly requests a restart and is unavailable during calls, connection setup or capture. Close the local help viewer first.
 
-GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in `%LOCALAPPDATA%\Fluxo\Updates`. Saved identities and conversations stay outside that folder.
+GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Moxim\Updates`. Saved identities and conversations stay outside that folder.
 
 If the download fails, the installed application stays in place. A failed installer handoff requires a deliberate retry. Close the guide, check your computer clock, open **Atualizações** and try again. If verification keeps failing, stop and [report the problem privately](../SECURITY.md). Never bypass signature verification to install a rejected update.
 
@@ -23,7 +23,7 @@ The manifest contains a `signed` JSON string and a lowercase hex `signature`. Th
 
 ```text
 /releases/latest/download/windows-x64.json
-/releases/download/vX.Y.Z/Fluxo-Setup-X.Y.Z-x64.exe
+/releases/download/vX.Y.Z/Moxim-Setup-X.Y.Z-x64.exe
 ```
 
 [Verification](../src/updates/manifest.rs) rejects expired metadata, a publication time more than five minutes ahead, a downgrade and a changed file for a previously accepted version. Metadata is limited to 16 KiB and installers to 256 MiB. A verified local record preserves the highest accepted version even after the record expires. The [download worker](../src/updates/mod.rs) checks the bytes before staging and again immediately before launching the installer. The installer waits up to 60 seconds for the caller to exit. It never kills another process to replace a file.
@@ -37,26 +37,28 @@ Use the [Windows build prerequisites](windows.md#package-a-windows-build) and a 
 ```sh
 python -m pip install "cryptography>=44"
 python scripts/test_release.py
-cargo test --locked -p fluxo --lib updates::
+cargo test --locked -p moxim --lib updates::
 ```
 
-For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For example, use the initial source revision [0bfc739](https://github.com/adrianosilveira13/dTalk/tree/0bfc739e91a6b671a985cf9717a842adde3a4947) for 1.3.0 and the newer checkout for 1.3.1. Set up a temporary directory with this layout.
+For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. To test the rename, use [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) as the baseline and Moxim 1.4.0 as the newer checkout. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
 
 ```text
-1.3.0/Fluxo-Teste-Instalador.exe
-1.3.0/Fluxo-Windows-1.3.0-x64.zip
-Fluxo-Teste-Instalador.exe
-Fluxo-Windows-1.3.1-x64.zip
+1.3.1/Fluxo-Teste-Instalador.exe
+1.3.1/Fluxo-Windows-1.3.1-x64.zip
+Moxim-Teste-Instalador.exe
+Moxim-Windows-1.4.0-x64.zip
 lib-tests.exe
 ```
 
-Build `lib-tests.exe` from the newer checkout. Copy the library test executable printed by `cargo test --locked -p fluxo --target x86_64-pc-windows-gnu --lib --no-run` and rename the copy. On a disposable Windows test account, set `$folder` to that temporary directory and run from the newer checkout.
+Build `lib-tests.exe` from the newer checkout. Copy the library test executable printed by `cargo test --locked -p moxim --target x86_64-pc-windows-gnu --lib --no-run` and rename the copy. On a disposable Windows test account, set `$folder` to that temporary directory and run from the newer checkout.
 
 ```powershell
 python scripts/test_release.py --fixture $folder
-./scripts/test-update.ps1 -Folder $folder -From 1.3.0
-./scripts/test-update.ps1 -Folder $folder -From 1.3.0 -Restart
+./scripts/test-update.ps1 -Folder $folder -From 1.3.1
+./scripts/test-update.ps1 -Folder $folder -From 1.3.1 -Restart
 ```
+
+To test the upgrade alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -FromFluxo131 -ComAvulso`. The earlier client has no production verification key. The harness uses the newer updater with a simulated installed version and a real local NSIS installation.
 
 The fixture generator creates a fresh key in memory. The harness uses loopback HTTPS and an isolated installation identifier. It checks locked files, the previous version, the installed client, guide and FFmpeg hashes, preservation of an unrelated file, restart behavior and uninstall. Use only test installers that you built yourself. Keep fixtures out of release assets.
 

@@ -38,7 +38,7 @@ async function exportBatch(dir, from, count) {
   }
 }
 
-const dir = await mkdtemp(join(tmpdir(), "Fluxo-volume-"));
+const dir = await mkdtemp(join(tmpdir(), "Moxim-volume-"));
 let browser;
 try {
   const full = await exportBatch(dir, 0, 30);

@@ -48,7 +48,7 @@ The draft interoperability set is the Iroh 1.7.0 production map. The trailing DN
 | `A41P5bBDyS4` | `https://euc1-1.relay.n0.iroh.link./` |
 | `LjZYeZT0Ofg` | `https://aps1-1.relay.n0.iroh.link./` |
 
-A deployment can agree on a private trusted map out of band. All its clients must support those codes. Fluxo defaults to the listed set. It can also use a single explicitly imported private relay per room. Rotating to a new home relay requires a fresh signed advertisement. Existing invitations contain only their original hint. When using the Rust implementation with the optional `custom-relays` feature, call `install_relay_profile` with trusted HTTPS URLs before the first Internet operation. No message can change this profile or install trust anchors. The [network lab](../../tests/network-lab/README.md) demonstrates a private relay.
+A deployment can agree on a private trusted map out of band. All its clients must support those codes. Moxim defaults to the listed set. It can also use a single explicitly imported private relay per room. Rotating to a new home relay requires a fresh signed advertisement. Existing invitations contain only their original hint. When using the Rust implementation with the optional `custom-relays` feature, call `install_relay_profile` with trusted HTTPS URLs before the first Internet operation. No message can change this profile or install trust anchors. The [network lab](../../tests/network-lab/README.md) demonstrates a private relay.
 
 ### Optional private network credential
 

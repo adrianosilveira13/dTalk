@@ -244,7 +244,7 @@ impl Checks {
             "manual" => vec![],
             _ => vec![(0.55, Shot("")), (1., Close)],
         };
-        if test == "p2p-host" && std::env::var("FLUXO_QA_LOCAL_RELAY").as_deref() == Ok("1") {
+        if test == "p2p-host" && std::env::var("MOXIM_QA_LOCAL_RELAY").as_deref() == Ok("1") {
             for step in &mut plan {
                 step.0 += 2.;
             }
@@ -321,7 +321,7 @@ impl Checks {
                 }
             }
             PasteNetwork => {
-                if std::env::var("FLUXO_QA_LOCAL_RELAY").as_deref() == Ok("1") {
+                if std::env::var("MOXIM_QA_LOCAL_RELAY").as_deref() == Ok("1") {
                     use std::io::Read;
                     let mut code = String::new();
                     if std::io::stdin()
@@ -430,7 +430,7 @@ impl App {
             Await(condition) => self.checks.waiting = Some((condition, Instant::now())),
             Shot(name) => {
                 let tag = if name.is_empty() {
-                    format!("fluxo-{}", self.checks.test)
+                    format!("moxim-{}", self.checks.test)
                 } else {
                     name.into()
                 };

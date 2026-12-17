@@ -46,7 +46,7 @@ def sdk_zip(destination: Path) -> Path:
         # Cargo removes only the unused applications from the existing lock.
         subprocess.run(["cargo", "tree", "--workspace", "--offline", "--depth", "0"],
                        cwd=root, check=True, stdout=subprocess.DEVNULL)
-        if 'name = "fluxo"' in (root / "Cargo.lock").read_text(encoding="utf8"):
+        if 'name = "moxim"' in (root / "Cargo.lock").read_text(encoding="utf8"):
             raise ValueError("Unexpected desktop dependency")
         with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
             for f in sorted(root.rglob("*")):

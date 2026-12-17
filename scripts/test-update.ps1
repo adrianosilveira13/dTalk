@@ -2,20 +2,23 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.3.0",
+    [string]$From = "1.3.1",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"
 $Folder = (Resolve-Path -LiteralPath $Folder).Path
 if ($From -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a numeric base version" }
-$Product = "FluxoValidacaoInstalador"
-$Install = Join-Path $env:LOCALAPPDATA "Programs\$Product"
+$Product = "MoximValidacaoInstalador"
+$Previous = if (Test-Path -LiteralPath "$Folder\$From\Fluxo-Teste-Instalador.exe") { "Fluxo" } else { "Moxim" }
+$PreviousId = "$($Previous)ValidacaoInstalador"
+$Install = Join-Path $env:LOCALAPPDATA "Programs\$PreviousId"
+$PreviousRegistry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$PreviousId"
 $Registry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Product"
 $Menu = [Environment]::GetFolderPath("Programs")
 $Uninstall = Join-Path $Install "Desinstalar.exe"
 $Test = Join-Path $Folder "lib-tests.exe"
-$Setup = Join-Path $Folder "Fluxo-Teste-Instalador.exe"
-$Base = Join-Path $Folder "$From\Fluxo-Teste-Instalador.exe"
+$Setup = Join-Path $Folder "Moxim-Teste-Instalador.exe"
+$Base = Join-Path $Folder "$From\$Previous-Teste-Instalador.exe"
 $Marker = Join-Path $Install "retained.txt"
 $Token = [Guid]::NewGuid().ToString()
 $Staging = Join-Path $Folder "staging-$Token"
@@ -25,7 +28,8 @@ if ($Meta.product -ne "org.example.dtalk.fixture" -or $Meta.repository -ne "test
     $Meta.sha256 -ne (Get-FileHash -LiteralPath $Setup -Algorithm SHA256).Hash) {
     throw "Expected an isolated, newer fixture matching the test setup"
 }
-$Targets = @($Install, $Registry, "$Menu\$Product.lnk", "$Menu\Guia-$Product.lnk")
+$Targets = @($Install, $Registry, "$Menu\$Product.lnk", "$Menu\Guia-$Product.lnk",
+    "$env:LOCALAPPDATA\Programs\$Product", $PreviousRegistry, "$Menu\$PreviousId.lnk", "$Menu\Guia-$PreviousId.lnk")
 foreach ($Path in $Targets) {
     if (Test-Path -LiteralPath $Path) { throw "The installer test identity is already in use" }
 }
@@ -34,8 +38,8 @@ function Invoke-TestSetup([string]$File, [int]$Expected) {
     if ($Process.ExitCode -ne $Expected) { throw "Installer returned $($Process.ExitCode), expected $Expected" }
 }
 function Get-TestClient {
-    Get-Process -Name Fluxo -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -eq (Join-Path $Install "Fluxo.exe") } |
+    Get-Process -Name Moxim -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -eq (Join-Path $Install "Moxim.exe") } |
         Select-Object -First 1
 }
 function Close-TestClient($Client) {
@@ -48,14 +52,20 @@ function Close-TestClient($Client) {
     }
 }
 function Assert-InstalledBuild([string]$Version, [string]$Directory) {
-    $State = Get-ItemProperty -LiteralPath $Registry
+    $Brand = if ($Version -eq $From) { $Previous } else { "Moxim" }
+    $Identity = "$($Brand)ValidacaoInstalador"
+    $State = Get-ItemProperty -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Identity"
     if ($State.DisplayVersion -ne $Version -or $State.InstallLocation -ne $Install) {
         throw "Unexpected installed version or installation path"
     }
-    $Zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $Directory "Fluxo-Windows-$Version-x64.zip"))
+    $Shell = New-Object -ComObject WScript.Shell
+    if ($Shell.CreateShortcut("$Menu\$Identity.lnk").TargetPath -ne "$Install\$Brand.exe" -or
+        $Shell.CreateShortcut("$Menu\Guia-$Identity.lnk").TargetPath -ne "$Install\Guia$Brand.exe" -or
+        $State.DisplayIcon -ne "$Install\$Brand.exe,0") { throw "Incorrect shortcuts or icon" }
+    $Zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $Directory "$Brand-Windows-$Version-x64.zip"))
     try {
-        foreach ($Name in @("Fluxo.exe", "GuiaFluxo.exe", "ffmpeg.exe")) {
-            $Stream = $Zip.GetEntry("Fluxo/$Name").Open()
+        foreach ($Name in @("$Brand.exe", "Guia$Brand.exe", "ffmpeg.exe")) {
+            $Stream = $Zip.GetEntry("$Brand/$Name").Open()
             try { $Expected = (Get-FileHash -InputStream $Stream -Algorithm SHA256).Hash }
             finally { $Stream.Dispose() }
             $Actual = (Get-FileHash -LiteralPath (Join-Path $Install $Name) -Algorithm SHA256).Hash
@@ -67,13 +77,13 @@ function Assert-InstalledBuild([string]$Version, [string]$Directory) {
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 try {
     Invoke-TestSetup $Base 0
-    if ((Get-ItemProperty -LiteralPath $Registry).InstallLocation -ne $Install) {
+    if ((Get-ItemProperty -LiteralPath $PreviousRegistry).InstallLocation -ne $Install) {
         throw "The disposable installer did not register the expected directory"
     }
     Set-Content -LiteralPath $Marker -Value $Token -Encoding Ascii
     Assert-InstalledBuild $From (Join-Path $Folder $From)
     Write-Output "PASS: established isolated installation $From"
-    $Locked = [IO.File]::Open((Join-Path $Install "GuiaFluxo.exe"), "Open", "Read", "Read")
+    $Locked = [IO.File]::Open((Join-Path $Install "Guia$Previous.exe"), "Open", "Read", "Read")
     try { Invoke-TestSetup $Setup 32 } finally { $Locked.Dispose() }
     Assert-InstalledBuild $From (Join-Path $Folder $From)
     Write-Output "PASS: a locked guide left the existing build intact"
@@ -91,7 +101,7 @@ try {
     $Process = [System.Diagnostics.Process]::Start($Start)
     if (!$Process.WaitForExit(90000) -or $Process.ExitCode -ne 0) { throw "The signed handoff test failed" }
     $End = [DateTime]::UtcNow.AddSeconds(60)
-    while ((Get-ItemProperty -LiteralPath $Registry).DisplayVersion -ne $Meta.version) {
+    while ((Get-ItemProperty -LiteralPath $Registry -ErrorAction SilentlyContinue).DisplayVersion -ne $Meta.version) {
         if ([DateTime]::UtcNow -ge $End) { throw "Timed out waiting for the upgrade" }
         Start-Sleep -Milliseconds 300
     }
@@ -116,6 +126,13 @@ try {
         Write-Output "PASS: the update left the client closed"
     }
     Assert-InstalledBuild $Meta.version $Folder
+    if ($Previous -ne "Moxim") {
+        foreach ($Old in @("$Install\Fluxo.exe", "$Install\GuiaFluxo.exe", $PreviousRegistry,
+                            "$Menu\$PreviousId.lnk", "$Menu\Guia-$PreviousId.lnk")) {
+            if (Test-Path -LiteralPath $Old) { throw "The previous product was left behind" }
+        }
+        Write-Output "PASS: replaced Fluxo executables, registered Moxim and updated Start menu shortcuts"
+    }
     Write-Output "PASS: signed HTTPS handoff $From -> $($Meta.version), verified client, guide, codec and user file"
 } finally {
     $env:DTALK_TEST_DIRECTORY = $null
@@ -123,11 +140,19 @@ try {
     $env:DTALK_TEST_FROM = $null
     $env:DTALK_TEST_RESTART = $null
     Close-TestClient (Get-TestClient)
-    if ((Test-Path -LiteralPath $Uninstall) -and (Test-Path -LiteralPath $Registry) -and
-        (Get-ItemProperty -LiteralPath $Registry).InstallLocation -eq $Install) {
+    $Active = if (Test-Path -LiteralPath $Registry) { $Registry } else { $PreviousRegistry }
+    if ((Test-Path -LiteralPath $Uninstall) -and (Test-Path -LiteralPath $Active) -and
+        (Get-ItemProperty -LiteralPath $Active).InstallLocation -eq $Install) {
         Invoke-TestSetup $Uninstall 0
+        # A successful launcher exit need not mean the NSIS child is done.
+        $CleanupDeadline = [DateTime]::UtcNow.AddSeconds(15)
+        while ((Test-Path -LiteralPath $Active) -or (Test-Path -LiteralPath $Uninstall) -or
+               (Test-Path -LiteralPath "$Menu\$Product.lnk") -or (Test-Path -LiteralPath "$Menu\Guia-$Product.lnk")) {
+            if ([DateTime]::UtcNow -ge $CleanupDeadline) { throw "The test uninstaller did not finish" }
+            Start-Sleep -Milliseconds 200
+        }
     }
-    if (!(Test-Path -LiteralPath $Registry) -and (Test-Path -LiteralPath $Marker) -and
+    if (!(Test-Path -LiteralPath $Active) -and (Test-Path -LiteralPath $Marker) -and
         (Get-Content -LiteralPath $Marker) -eq $Token) {
         $RestartProfile = Join-Path $Install "RestartProfile"
         if ($Restart -and (Test-Path -LiteralPath $RestartProfile)) {
@@ -141,6 +166,6 @@ try {
     }
 }
 foreach ($Path in $Targets) {
-    if (Test-Path -LiteralPath $Path) { throw "Disposable installation left a test resource" }
+    if (Test-Path -LiteralPath $Path) { throw "Disposable installation left $([IO.Path]::GetFileName($Path))" }
 }
 Write-Output "PASS: disposable installation removed"

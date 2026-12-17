@@ -8,7 +8,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Could not render the guide" }
     $Options = @("docs/pt-BR/guide/main.rs", "--edition", "2024", "--target", $Target,
                 "-C", "opt-level=s", "-C", "strip=symbols", "--remap-path-prefix=$env:USERPROFILE=build")
-    $OutputFile = "dist/GuiaFluxo.exe"
+    $OutputFile = "dist/GuiaMoxim.exe"
     if ($Test) {
         $Options += @("--cfg", "guia_teste")
         $OutputFile = "dist/Guia-Teste.exe"
@@ -22,7 +22,7 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { throw "Could not compile guide resources" }
     $Options += @("-C", "link-arg=$((Resolve-Path -LiteralPath $ResourceFile).Path)", "-o", $OutputFile)
-    rustc @Opcoes
+    rustc @Options
     if ($LASTEXITCODE -ne 0) { throw "Could not build the guide" }
     Get-Item -LiteralPath $OutputFile
 } finally {

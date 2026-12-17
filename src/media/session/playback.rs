@@ -77,7 +77,7 @@ impl Player {
     ) -> Result<Self> {
         let (tx, opening) = bounded(1);
         thread::Builder::new()
-            .name("fluxo-decoder".into())
+            .name("moxim-decoder".into())
             .spawn(move || {
                 // Dropping the player cancels the delivery. A late result is
                 // dropped with its process guard and never sees another stream.

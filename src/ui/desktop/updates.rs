@@ -1,6 +1,6 @@
 //! One download worker per desktop. Only an explicit preference can schedule checks.
 use super::*;
-use fluxo::updates::{CURRENT, Channel, Staged};
+use moxim::updates::{CURRENT, Channel, Staged};
 use std::sync::{
     atomic::{AtomicBool, AtomicU8, Ordering},
     mpsc,
@@ -422,7 +422,7 @@ mod tests {
     #[test]
     fn unattended_launch_ignores_a_saved_opt_in() -> Result<()> {
         let root =
-            std::env::temp_dir().join(format!("dtalk-unattended-{}", fluxo::core::random_id()));
+            std::env::temp_dir().join(format!("dtalk-unattended-{}", moxim::core::random_id()));
         let preference = root.join("Updates/automatic.json");
         storage::save(&preference, &true)?;
         let mut ui = Updates::new(&root, true);
@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn checks_wait_for_consent_and_an_idle_desktop_and_can_be_cancelled() -> Result<()> {
-        let root = std::env::temp_dir().join(format!("dtalk-choice-{}", fluxo::core::random_id()));
+        let root = std::env::temp_dir().join(format!("dtalk-choice-{}", moxim::core::random_id()));
         let mut ui = Updates::new(&root, true);
         ui.disabled = None;
         ui.channel = None;

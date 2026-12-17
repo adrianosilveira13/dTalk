@@ -226,7 +226,7 @@ impl DeviceList {
                 rect(r.right() - 280., y + 104., 170., 29.),
                 "mic-primary",
                 "",
-                "Usar padrão do Fluxo",
+                "Usar padrão do Moxim",
                 Btn::Soft,
             )
         {
@@ -388,9 +388,9 @@ impl DeviceList {
             ui,
             pos2(x, r.bottom() - 20.),
             match primary {
-                Some(base) if base == *id => "Padrão do Fluxo",
+                Some(base) if base == *id => "Padrão do Moxim",
                 Some(_) => "Só neste servidor",
-                None => "Ajuste local do Fluxo",
+                None => "Ajuste local do Moxim",
             },
             12.,
             MUTED,

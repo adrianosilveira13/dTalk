@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn pin_and_replace_relay_access_under_dpapi() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-relay-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("dtalk-relay-{}", moxim::core::random_id()));
         let vault = LocalVault(tmp.clone());
         let generate = || rcgen::generate_simple_self_signed(["127.0.0.1".to_owned()]);
         let host = generate()?;

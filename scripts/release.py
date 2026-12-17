@@ -130,7 +130,7 @@ def revision():
 
 def setup_name(version):
     version_tuple(version)
-    return f"Fluxo-Setup-{version}-x64.exe"
+    return f"Moxim-Setup-{version}-x64.exe"
 
 
 def prepare(config, key_path, ffmpeg):
@@ -194,7 +194,7 @@ def publish(config, cli, notes):
     body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · Windows 11 x64\n\n"
             f"SHA-256 of `{installer.name}`\n\n`{release['sha256']}`\n")
     gh("release", "create", version_tag, str(installer), str(signed), "--repo", repo, "--draft",
-       "--title", f"Windows reference client {VERSION}", "--notes", body)
+       "--title", f"Moxim {VERSION} for Windows", "--notes", body)
     with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
         gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
            "--pattern", installer.name, "--pattern", MANIFEST)

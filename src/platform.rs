@@ -36,10 +36,10 @@ pub enum Guide {
     Metrics,
 }
 pub fn open_guide(page: Guide) -> Result<()> {
-    let exe = env::current_exe()?.with_file_name("GuiaFluxo.exe");
+    let exe = env::current_exe()?.with_file_name("GuiaMoxim.exe");
     ensure!(
         exe.is_file(),
-        "GuiaFluxo.exe ausente. Extraia o pacote completo do Fluxo."
+        "GuiaMoxim.exe ausente. Extraia o pacote completo do Moxim."
     );
     Command::new(exe)
         .arg(match page {
@@ -67,7 +67,7 @@ pub fn packages(dir: &std::path::Path) -> Result<()> {
     let folder = dir.join("Pacotes");
     ensure!(folder.is_dir(), "A pasta de pacotes não está disponível.");
     let setup = folder.join(concat!(
-        "Fluxo-Setup-",
+        "Moxim-Setup-",
         env!("CARGO_PKG_VERSION"),
         "-x64.exe"
     ));
@@ -140,7 +140,7 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 pub fn report(detail: &str) {
-    eprintln!("Fluxo · {detail}");
+    eprintln!("Moxim · {detail}");
     if cfg!(debug_assertions) && env::args().any(|s| s == "--qa") {
         return;
     }
@@ -149,7 +149,7 @@ pub fn report(detail: &str) {
         MessageBoxW(
             std::ptr::null_mut(),
             wide(detail).as_ptr(),
-            wide("Fluxo").as_ptr(),
+            wide("Moxim").as_ptr(),
             MB_OK | MB_ICONERROR,
         );
     }
@@ -160,11 +160,17 @@ type Instance = OwnedHandle;
 fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
     // SAFETY: the mutex is local to the session and user. Only our window is affected.
     unsafe {
+        // Use the original mutex when both client generations share a vault.
+        let product = if dir.ends_with("Fluxo") {
+            "Fluxo"
+        } else {
+            "Moxim"
+        };
         let h = CreateMutexW(
             std::ptr::null(),
             0,
             wide(&format!(
-                "Local\\Fluxo.Native.{}",
+                "Local\\{product}.Native.{}",
                 blake3::hash(dir.as_os_str().as_encoded_bytes()).to_hex()
             ))
             .as_ptr(),
@@ -173,7 +179,10 @@ fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
         let already = GetLastError() == ERROR_ALREADY_EXISTS;
         let handle = Instance::from_raw_handle(h);
         if already {
-            let window = FindWindowW(std::ptr::null(), wide("Fluxo").as_ptr());
+            let mut window = FindWindowW(std::ptr::null(), wide("Moxim").as_ptr());
+            if window.is_null() && product == "Fluxo" {
+                window = FindWindowW(std::ptr::null(), wide("Fluxo").as_ptr());
+            }
             if !window.is_null() {
                 if IsIconic(window) != 0 {
                     ShowWindow(window, SW_RESTORE);
@@ -190,8 +199,12 @@ pub fn run() -> Result<()> {
     let args: Vec<_> = env::args().collect();
     let qa = cfg!(debug_assertions) && args.iter().any(|s| s == "--qa");
     let is_peer = args.iter().any(|s| s == "--p2p");
-    let mut dir = PathBuf::from(env::var_os("LOCALAPPDATA").context("Perfil local indisponível.")?)
-        .join("Fluxo");
+    let local = PathBuf::from(env::var_os("LOCALAPPDATA").context("Perfil local indisponível.")?);
+    let mut dir = if qa {
+        local.join("MoximStudio-QA")
+    } else {
+        moxim::profile_path::location(&local)
+    };
     let _instance = if qa {
         None
     } else {
@@ -201,7 +214,6 @@ pub fn run() -> Result<()> {
         Some(instance)
     };
     if qa {
-        dir.set_file_name("FluxoStudio-QA");
         if let Some(test) = args.iter().find_map(|s| s.strip_prefix("--test="))
             && matches!(test, "p2p-host" | "p2p-source" | "p2p-sink" | "p2p-cross")
         {
@@ -219,11 +231,11 @@ pub fn run() -> Result<()> {
         None
     };
     let title = if peer.is_some() {
-        "Fluxo · Servidor P2P"
+        "Moxim · Servidor P2P"
     } else {
-        "Fluxo"
+        "Moxim"
     };
-    let img = image::load_from_memory(include_bytes!("../assets/fluxo.png"))?.into_rgba8();
+    let img = image::load_from_memory(include_bytes!("../assets/moxim.png"))?.into_rgba8();
     let icon = egui::IconData {
         width: img.width(),
         height: img.height(),

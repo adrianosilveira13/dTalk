@@ -176,9 +176,9 @@ impl LocalVault {
         let parent = self.0.join("Exportacoes");
         fs::create_dir_all(&parent)?;
         let dir = parent.join(format!(
-            "Fluxo-{}-{:08x}",
-            fluxo::core::now(),
-            fluxo::core::random_id() as u32
+            "Moxim-{}-{:08x}",
+            moxim::core::now(),
+            moxim::core::random_id() as u32
         ));
         fs::create_dir(&dir)?;
         let json = dir.join("metricas.json");
@@ -232,7 +232,7 @@ impl ReportExport {
         ensure!(!self.busy(), "Uma exportação já está em andamento.");
         self.0 = Some(
             std::thread::Builder::new()
-                .name("fluxo-exportacao".into())
+                .name("moxim-exportacao".into())
                 .spawn(move || vault.export(only.as_deref()))
                 .context("Não foi possível iniciar a exportação.")?,
         );
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn a_pending_write_never_resurrects_a_discarded_or_older_recording() -> Result<()> {
         use peer_rooms::Vault;
-        let tmp = std::env::temp_dir().join(format!("fluxo-writes-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-writes-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let v = LocalVault(tmp.clone());
         let mut writer = v.clone().session(None);
@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn long_recordings_are_bounded_and_readable_after_an_upgrade() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-long-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-long-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let v = LocalVault(tmp.clone());
         let report = Report {
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn background_export_freezes_scope_and_finishes_on_close() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-job-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-job-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let v = LocalVault(tmp.clone());
         let mut worker = ReportExport::default();
@@ -395,7 +395,7 @@ mod tests {
 
     #[test]
     fn diagnostics_stay_private_until_export_and_can_be_erased() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-qa-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-qa-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let v = LocalVault(tmp.clone());
         assert!(v.report_file("../../sensitive").is_err());

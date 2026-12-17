@@ -77,20 +77,27 @@ impl App {
             ui,
             pos2(x + 16., y),
             Align2::LEFT_CENTER,
-            "Fluxo",
+            "Moxim",
             DISPLAY,
             16.,
             SUB,
         );
+        let details_x = x + 28. + width(ui, "Moxim", DISPLAY, 16.);
         if let Some(mesh) = &self.mesh {
             let title = if mesh.view().info.owner {
                 "P2P   •   Proprietário"
             } else {
                 "P2P   •   Participante"
             };
-            label(ui, pos2(x + 72., y), title, 11.5, LILAC);
+            label(ui, pos2(details_x, y), title, 11.5, LILAC);
         } else {
-            label(ui, pos2(x + 71., y), env!("CARGO_PKG_VERSION"), 11.5, MUTED);
+            label(
+                ui,
+                pos2(details_x, y),
+                concat!(env!("CARGO_PKG_VERSION"), "   ·   Powered by dTalk"),
+                11.5,
+                MUTED,
+            );
         }
         let (status, col) = self.route_label();
         if self.on_air() {

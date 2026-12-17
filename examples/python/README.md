@@ -25,4 +25,4 @@ The client is intentionally limited to the bundled fixtures. It reserves a priva
 
 The fourth script independently reproduces [the public conformance file](../../mesh/tests/vectors.json) and compares it byte for byte. Its fixed test seeds are public. Never copy them into an application. Only maintainers making an intentional change to the wire fixtures should pass `--write` to replace the committed data.
 
-The reference scripts were exercised with CPython 3.12.10 on Windows and 3.14.4 on Linux, noiseprotocol 0.3.1 and cryptography 46.0.5. Python is not needed to run Fluxo.
+The reference scripts were exercised with CPython 3.12.10 on Windows and 3.14.4 on Linux, noiseprotocol 0.3.1 and cryptography 46.0.5. Python is not needed to run Moxim.

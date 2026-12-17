@@ -15,7 +15,7 @@ try {
     $env:CARGO_ENCODED_RUSTFLAGS = $Options -join [char]31
     cargo build --locked --release --target $Target
     if ($LASTEXITCODE -ne 0) { throw "Build failed" }
-    Get-Item "target\$Target\release\fluxo.exe"
+    Get-Item "target\$Target\release\moxim.exe"
 } finally {
     $env:CARGO_ENCODED_RUSTFLAGS = $PreviousFlags
     Pop-Location

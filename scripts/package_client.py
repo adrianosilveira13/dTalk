@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from notices import ROOT, command, rust_notices
 
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
-PORTABLE = f"Fluxo-Windows-{VERSION}-x64.zip"
+PORTABLE = f"Moxim-Windows-{VERSION}-x64.zip"
 CHECKSUMS = f"SHA256SUMS-{VERSION}.txt"
 
 
@@ -65,14 +65,14 @@ def check_zip(path: Path):
 
 
 def source_zip(destination: Path) -> Path:
-    source = destination / f"Fluxo-fonte-{VERSION}.zip"
+    source = destination / f"Moxim-fonte-{VERSION}.zip"
     with ZipFile(source, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
         manifest = []
         for item in rust_sources():
             relative = item.relative_to(ROOT).as_posix()
-            archive.write(item, "Fluxo-fonte/" + relative)
+            archive.write(item, "Moxim-fonte/" + relative)
             manifest.append(relative)
-        archive.writestr("Fluxo-fonte/MANIFEST.txt", "".join(name + "\n" for name in manifest))
+        archive.writestr("Moxim-fonte/MANIFEST.txt", "".join(name + "\n" for name in manifest))
     return source
 
 
@@ -97,29 +97,29 @@ def main():
     args = parser.parse_args()
     codec = args.ffmpeg.resolve(strict=True)
     ff_root = codec.parent.parent
-    app = ROOT / "target" / args.target / "release" / "fluxo.exe"
+    app = ROOT / "target" / args.target / "release" / "moxim.exe"
     check_embedded_channel(app)
     args.output.mkdir(parents=True, exist_ok=True)
     source = source_zip(args.output)
     portable = args.output / PORTABLE
-    guide = ROOT / "dist" / "GuiaFluxo.exe"
+    guide = ROOT / "dist" / "GuiaMoxim.exe"
     if not guide.is_file():
         raise FileNotFoundError("Build the local guide with scripts/build_guide.sh before packaging.")
     with ZipFile(portable, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
-        archive.write(app, "Fluxo/Fluxo.exe")
-        archive.write(guide, "Fluxo/GuiaFluxo.exe")
-        archive.write(codec, "Fluxo/ffmpeg.exe")
-        archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Fluxo/LEIA-ME.txt")
-        archive.write(ROOT / "LICENSE", "Fluxo/licencas/dTalk-MIT.txt")
-        archive.write(ff_root / "README.txt", "Fluxo/licencas/FFmpeg-README.txt")
-        archive.write(ff_root / "LICENSE", "Fluxo/licencas/FFmpeg-GPL.txt")
+        archive.write(app, "Moxim/Moxim.exe")
+        archive.write(guide, "Moxim/GuiaMoxim.exe")
+        archive.write(codec, "Moxim/ffmpeg.exe")
+        archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Moxim/LEIA-ME.txt")
+        archive.write(ROOT / "LICENSE", "Moxim/licencas/dTalk-MIT.txt")
+        archive.write(ff_root / "README.txt", "Moxim/licencas/FFmpeg-README.txt")
+        archive.write(ff_root / "LICENSE", "Moxim/licencas/FFmpeg-GPL.txt")
         for p in sorted((ROOT / "licenses").glob("*.txt")):
-            archive.write(p, f"Fluxo/licencas/{p.name}")
-        archive.writestr("Fluxo/licencas/dependencias.txt", rust_notices(args.target))
+            archive.write(p, f"Moxim/licencas/{p.name}")
+        archive.writestr("Moxim/licencas/dependencias.txt", rust_notices(args.target))
         std = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust"
-        archive.write(std / "COPYRIGHT-library.html", "Fluxo/licencas/Rust/COPYRIGHT-library.html")
+        archive.write(std / "COPYRIGHT-library.html", "Moxim/licencas/Rust/COPYRIGHT-library.html")
         for p in sorted((std / "licenses").glob("*.txt")):
-            archive.write(p, f"Fluxo/licencas/Rust/licenses/{p.name}")
+            archive.write(p, f"Moxim/licencas/Rust/licenses/{p.name}")
     from sdk import sdk_zip
     write_hashes(args.output, portable, source, sdk_zip(args.output))
 

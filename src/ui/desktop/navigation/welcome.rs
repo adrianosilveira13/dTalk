@@ -57,7 +57,7 @@ impl Desktop {
             pos2(x, y),
             Align2::LEFT_CENTER,
             if self.saved.is_empty() {
-                "Personalize o Fluxo"
+                "Personalize o Moxim"
             } else {
                 "Adicionar servidor"
             },
@@ -171,7 +171,7 @@ impl Desktop {
                 rect(x + w - 185., y, 185., 37.),
                 "share-app",
                 ic::FOLDER_OPEN,
-                "Enviar o Fluxo",
+                "Enviar o Moxim",
                 Btn::Soft,
             )
             && let Err(e) = platform::packages(&self.home.dir)
@@ -226,7 +226,7 @@ impl Desktop {
         } else if server.is_some() {
             "SALVO NESTE PC"
         } else {
-            "BEM-VINDO AO FLUXO"
+            "BEM-VINDO AO MOXIM"
         };
         if started {
             ui.painter().circle_filled(pos2(x + 4., y - 77.), 4., GREEN);

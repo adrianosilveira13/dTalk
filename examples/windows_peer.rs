@@ -111,7 +111,7 @@ fn main() -> Result<()> {
         .nth(1)
         .context("Pass a generated 1080p60 source.flv")?;
     let app =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/x86_64-pc-windows-gnu/debug/fluxo.exe");
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("target/x86_64-pc-windows-gnu/debug/moxim.exe");
     ensure!(app.is_file(), "Build the Windows debug app first");
     let mut input = flv::Reader::open(BufReader::new(File::open(path)?), 17)?;
     let frames: Vec<_> = (0..180)

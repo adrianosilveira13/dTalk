@@ -1,6 +1,6 @@
 # dTalk
 
-**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, a Windows reference client and a second implementation of the isolated profile in Python.
+**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, [Moxim for Windows](docs/windows.md) and a second implementation of the isolated profile in Python.
 
 [Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Windows releases](https://github.com/adrianosilveira13/dTalk-releases/releases)
 
@@ -44,31 +44,35 @@ A transport relay can forward encrypted traffic. A volunteer in a channel can he
 | Implement dTalk in a new language | [Wire specification](docs/protocol/README.md), [JSON Schema](docs/protocol/schema.json) and [public test vectors](mesh/tests/vectors.json) |
 | Embed dTalk in Rust | [Library guide](mesh/README.md), [network engine](mesh/src) and [local data model](protocol/src/lib.rs) |
 | Study a second implementation | [Python text, voice, video and reconnection fixtures](examples/python) |
-| Fork the desktop application | [Windows client](docs/windows.md), [UI](src/ui), [media](src/media) and [Windows integration](src/platform) |
+| Fork the desktop application | [Moxim for Windows](docs/windows.md), [fork checklist](docs/implementing-a-client.md#distribute-a-fork), [UI](src/ui), [media](src/media) and [Windows integration](src/platform) |
 | Operate a relay or test connectivity | [Self-hosted relay](mesh/relay/README.md) and [network lab](tests/network-lab/README.md) |
 
 The wire specification defines interoperability. A client can have its own branding, user interface, storage and distribution channel. The Python examples cover outgoing isolated sessions. Support for a device depends on the networking, cryptography and codecs available on that platform.
 
 ## Build the Windows client
 
-The reference app targets Windows 11 x64. Its current executable is named `Fluxo.exe` and its interface and bundled user guide are in Brazilian Portuguese. **dTalk** is the name of the protocol. The library and Python examples run independently of this application.
+<img src="assets/moxim.png" alt="" width="68" align="right">
+
+**[Moxim](docs/windows.md)** is the dTalk reference client for Windows 11 x64. It brings voice, text chat and screen sharing together in one native window. The application and bundled guide are in Brazilian Portuguese. The [English walkthrough](docs/windows.md#run-two-devices) explains the controls.
+
+[![Moxim home screen with controls for creating a server or joining by invitation](docs/moxim.png)](docs/windows.md)
 
 With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer PowerShell at the repository root.
 
 ```powershell
-cargo build --locked --release --bin fluxo
+cargo build --locked --release --bin moxim
 ```
 
 See the [Windows build and usage guide](docs/windows.md) for FFmpeg requirements, cross-compilation, testing and packaging.
 
 ## Windows updates
 
-The reference client supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. The [release repository](https://github.com/adrianosilveira13/dTalk-releases) is reserved for distribution. Publishing source here does not ship an installer.
+Moxim supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. The [release repository](https://github.com/adrianosilveira13/dTalk-releases) is reserved for distribution. Publishing source here does not ship an installer.
 
-Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. All dTalk clients can interoperate without sharing a publisher or a signing key.
+Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 
 ## Contribute
 
 [Contribution guide](CONTRIBUTING.md) · [File an issue](https://github.com/adrianosilveira13/dTalk/issues) · [Report a vulnerability privately](SECURITY.md)
 
-The dTalk protocol, original source code, Windows reference client and documentation are available under the [MIT License](LICENSE). See [third-party notices and artwork](NOTICE.md) for separate terms.
+The dTalk protocol, original source code, Moxim client and documentation are available under the [MIT License](LICENSE). See [third-party notices and artwork](NOTICE.md) for separate terms.

@@ -1,4 +1,4 @@
-use fluxo::media::session::Stats;
+use moxim::media::session::Stats;
 use peer_rooms::metrics::ProcessSample;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::{

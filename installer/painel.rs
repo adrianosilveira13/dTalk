@@ -4,20 +4,19 @@ use std::{env, fs, io};
 const W: usize = 328;
 const H: usize = 628;
 
-fn inside(x: f64, y: f64, polygon: &[(i32, i32)]) -> bool {
-    let mut last = polygon[polygon.len() - 1];
-    let mut yes = false;
-    for &next in polygon {
-        let (x1, y1) = (last.0 as f64, last.1 as f64);
-        let (x2, y2) = (next.0 as f64, next.1 as f64);
-        if (y1 > y) != (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 {
-            yes = !yes;
-        }
-        last = next;
-    }
-    yes
+// Use the same 256px BGRA icon as the desktop. See scripts/render_icon.mjs.
+fn icon() -> &'static [u8] {
+    let data = include_bytes!("../assets/moxim.ico");
+    let entries = u16::from_le_bytes([data[4], data[5]]) as usize;
+    let frame = data[6..6 + 16 * entries]
+        .chunks_exact(16)
+        .find(|frame| frame[..2] == [0, 0] && frame[6..8] == [32, 0])
+        .expect("Missing full-size Moxim icon");
+    let start = u32::from_le_bytes(frame[12..16].try_into().unwrap()) as usize;
+    assert_eq!(&data[start..start + 4], &40u32.to_le_bytes());
+    &data[start + 40..start + 40 + 256 * 256 * 4]
 }
-fn color(x: f64, y: f64) -> [f64; 3] {
+fn color(x: f64, y: f64, logo: &[u8]) -> [f64; 3] {
     let halo = (-((x - 82.).powi(2) / 5400. + (y - 99.).powi(2) / 6800.)).exp();
     let fade = (1.0 - y / 314.).powi(2);
     let mut rgb = [
@@ -25,51 +24,15 @@ fn color(x: f64, y: f64) -> [f64; 3] {
         16. + 40. * halo + 4. * fade,
         46. + 121. * halo + 43. * fade,
     ];
-    let (u, v) = ((x - 82.) * 2.15 + 128., (y - 117.) * 2.15 + 128.);
-    if inside(
-        u,
-        v,
-        &[
-            (52, 96),
-            (79, 59),
-            (85, 54),
-            (92, 52),
-            (211, 52),
-            (215, 54),
-            (214, 58),
-            (187, 95),
-            (181, 100),
-            (175, 102),
-            (55, 102),
-            (51, 100),
-        ],
-    ) || inside(
-        u,
-        v,
-        &[
-            (34, 154),
-            (56, 122),
-            (63, 116),
-            (70, 115),
-            (166, 115),
-            (170, 117),
-            (169, 122),
-            (147, 153),
-            (141, 158),
-            (134, 160),
-            (109, 160),
-            (75, 206),
-            (69, 210),
-            (63, 208),
-            (39, 192),
-            (35, 187),
-            (37, 181),
-            (52, 160),
-            (37, 160),
-            (33, 158),
-        ],
-    ) {
-        return [255. - v * 0.12, 255. - v * 0.14, 255.];
+    let u = ((x - 82.) * 2.4 + 128.).floor() as i32;
+    let v = ((y - 111.) * 2.4 + 128.).floor() as i32;
+    if (0..256).contains(&u) && (0..256).contains(&v) {
+        let index = (((255 - v) * 256 + u) * 4) as usize;
+        let pixel = &logo[index..index + 4];
+        let alpha = pixel[3] as f64 / 255.;
+        for (i, value) in rgb.iter_mut().enumerate() {
+            *value += alpha * (pixel[2 - i] as f64 - *value);
+        }
     }
     if y > 163. {
         for i in 0..22 {
@@ -88,6 +51,7 @@ fn color(x: f64, y: f64) -> [f64; 3] {
     rgb
 }
 fn main() -> io::Result<()> {
+    let logo = icon();
     let size = (54 + W * H * 3) as u32;
     let mut data = Vec::with_capacity(size as usize);
     data.extend(b"BM");
@@ -115,6 +79,7 @@ fn main() -> io::Result<()> {
                 let c = color(
                     (col as f64 + 0.25 + 0.5 * (i % 2) as f64) * 0.5,
                     (row as f64 + 0.25 + 0.5 * (i / 2) as f64) * 0.5,
+                    logo,
                 );
                 for k in 0..3 {
                     pixel[k] += c[k] * 0.25;

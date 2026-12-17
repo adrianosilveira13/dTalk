@@ -71,7 +71,7 @@ pub(super) fn open(input: &[u8], purpose: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
 
 pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
     fs::create_dir_all(path.parent().context("Sem pasta local.")?)?;
-    let tmp = path.with_extension(format!("{}.tmp", fluxo::core::random_id()));
+    let tmp = path.with_extension(format!("{}.tmp", moxim::core::random_id()));
     let mut file = fs::File::options()
         .write(true)
         .create_new(true)

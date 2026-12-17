@@ -49,6 +49,7 @@ pub struct Request {
 }
 
 pub(super) fn exclusive(key: PublicKey) -> Result<Instance> {
+    // Both desktop generations must lock the same device before writing it.
     let name = wide(&format!(
         "Local\\Fluxo.Peer.{}",
         blake3::hash(key.as_bytes()).to_hex()
@@ -170,7 +171,7 @@ mod tests {
     use peer_rooms::model::Kind;
     #[test]
     fn identical_server_names_keep_distinct_identities_and_networks() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-multi-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-multi-{}", moxim::core::random_id()));
         let vault = LocalVault(tmp.clone());
         let mut list = Vec::new();
         for i in 0..3 {
@@ -228,7 +229,7 @@ mod tests {
 
     #[test]
     fn windows_do_not_race_on_a_saved_identity() -> Result<()> {
-        let tmp = std::env::temp_dir().join(format!("fluxo-entry-{}", fluxo::core::random_id()));
+        let tmp = std::env::temp_dir().join(format!("moxim-entry-{}", moxim::core::random_id()));
         let profile = Profile {
             name: "QA".into(),
             avatar: 1,

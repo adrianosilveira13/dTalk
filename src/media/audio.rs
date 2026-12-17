@@ -103,7 +103,7 @@ impl Devices {
     fn enumerate(direction: Direction) -> Receiver<Result<Self>> {
         let (tx, rx) = bounded(1);
         let _ = thread::Builder::new()
-            .name("fluxo-dispositivos".into())
+            .name("moxim-dispositivos".into())
             .spawn(move || {
                 let _ = tx.send(Self::scan(direction));
             });
@@ -194,7 +194,7 @@ impl MicTest {
         let active = Arc::new(AtomicBool::new(true));
         let running = active.clone();
         let _ = thread::Builder::new()
-            .name("fluxo-medidor".into())
+            .name("moxim-medidor".into())
             .spawn(move || {
                 let _ = record(
                     Input::Mic(id),

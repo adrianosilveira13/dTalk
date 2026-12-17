@@ -128,7 +128,7 @@ impl App {
                 label(
                     ui,
                     pos2(x, t + 358.),
-                    "Use F1 para consultar os atalhos da janela do Fluxo.",
+                    "Use F1 para consultar os atalhos da janela do Moxim.",
                     12.5,
                     MUTED,
                 );
@@ -183,7 +183,7 @@ impl App {
                 paragraph(
                     ui,
                     rect(x, t + 329., w, 50.),
-                    "Aplica-se à próxima transmissão. Se a placa não iniciar a codificação, o Fluxo tenta usar a CPU.",
+                    "Aplica-se à próxima transmissão. Se a placa não iniciar a codificação, o Moxim tenta usar a CPU.",
                     13.,
                     MUTED,
                 );

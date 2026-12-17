@@ -6,7 +6,7 @@ use windows_sys::Win32::System::Registry::{
 };
 
 fn location() -> Option<PathBuf> {
-    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo");
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Moxim");
     let value = wide("InstallLocation");
     let mut data = [0u16; 1024];
     let mut size = std::mem::size_of_val(&data) as u32;
@@ -37,10 +37,16 @@ pub fn installed() -> bool {
     else {
         return false;
     };
-    let root = PathBuf::from(root).join("Programs").join("Fluxo");
-    (dir == root || dir == root.join("App"))
+    // A registered Fluxo upgrade keeps the original program folder. Standalone
+    // binaries are ineligible, even when another copy is installed on the PC.
+    let programs = PathBuf::from(root).join("Programs");
+    let allowed = ["Moxim", "Fluxo"].iter().any(|name| {
+        let root = programs.join(name);
+        dir == root || dir == root.join("App")
+    });
+    allowed
         && dir.join("Desinstalar.exe").is_file()
-        && fs::canonicalize(dir.join("Fluxo.exe")).is_ok_and(|registered| {
+        && fs::canonicalize(dir.join("Moxim.exe")).is_ok_and(|registered| {
             fs::canonicalize(exe).is_ok_and(|running| registered == running)
         })
 }
@@ -51,7 +57,7 @@ pub fn guide_available() -> bool {
     let Ok(exe) = env::current_exe() else {
         return false;
     };
-    let file = exe.with_file_name("GuiaFluxo.exe");
+    let file = exe.with_file_name("GuiaMoxim.exe");
     !file.exists()
         || fs::OpenOptions::new()
             .write(true)

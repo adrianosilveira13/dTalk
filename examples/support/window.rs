@@ -3,7 +3,7 @@
 use super::call::{await_ready, command, invite, person};
 use super::check::latency;
 use anyhow::{Context, Result, bail, ensure};
-use fluxo::{
+use moxim::{
     core::random_id,
     media::{sources::Target, video::*},
 };

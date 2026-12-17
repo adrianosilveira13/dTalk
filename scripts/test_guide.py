@@ -31,7 +31,7 @@ def request(method, path, status, *, host=HOST, origin=None, extras=None):
     assert "unsafe-" not in csp
     assert response.getheader("Cache-Control") == "no-store"
     assert not response.getheader("Access-Control-Allow-Origin")
-    assert response.getheader("X-Fluxo-Guide") == "1"
+    assert response.getheader("X-Moxim-Guide") == "1"
     conn.close()
 
 
@@ -40,7 +40,7 @@ if __name__ == "__main__":
         request("HEAD", route, 200)
     request("GET", "/", 404, host="remote.invalid")
     request("GET", "/", 404, extras=[("Host", HOST)])
-    for path in ("/../Cargo.toml", "/%2e%2e/perfil.json", "/metricas.json", "/Fluxo.exe",
+    for path in ("/../Cargo.toml", "/%2e%2e/perfil.json", "/metricas.json", "/Moxim.exe",
                  "/pacotes/", "/?file=perfil.json", "/.git/config", "/C:/Windows"):
         request("GET", path, 404)
     actions = ("instalador", "executavel", "portatil", "repositorio", "bundle", "fonte",

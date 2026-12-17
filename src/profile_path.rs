@@ -1,0 +1,50 @@
+//! One location for the desktop and its standalone guide. Reuse a recognized
+//! pre-rename profile in place so an upgrade never moves or duplicates identities.
+use std::path::{Path, PathBuf};
+
+fn has_profile(dir: &Path) -> bool {
+    dir.join("perfil.json").is_file()
+        || dir.join("Servidores").is_dir()
+        || dir.join("Redes").is_dir()
+        || dir.join("Metricas").is_dir()
+        || dir.join("Updates/automatic.json").is_file()
+}
+
+pub fn location(local: &Path) -> PathBuf {
+    let current = local.join("Moxim");
+    let previous = local.join("Fluxo");
+    if !has_profile(&current) && has_profile(&previous) {
+        previous
+    } else {
+        current
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn old_profiles_stay_in_place_and_a_distinct_new_profile_takes_priority() {
+        let root = std::env::temp_dir().join(format!("moxim-profile-{}", crate::core::random_id()));
+        let old = root.join("Fluxo");
+        let new = root.join("Moxim");
+        assert_eq!(location(&root), new);
+        fs::create_dir_all(old.join("Pacotes")).unwrap();
+        assert_eq!(location(&root), new);
+        fs::create_dir_all(old.join("Servidores")).unwrap();
+        fs::write(old.join("Servidores/test.fp2"), b"sentinel").unwrap();
+        assert_eq!(location(&root), old);
+        assert!(!new.exists());
+        fs::create_dir_all(new.join("Pacotes")).unwrap();
+        assert_eq!(location(&root), old);
+        fs::write(new.join("perfil.json"), b"{}").unwrap();
+        assert_eq!(location(&root), new);
+        assert_eq!(
+            fs::read(old.join("Servidores/test.fp2")).unwrap(),
+            b"sentinel"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+}

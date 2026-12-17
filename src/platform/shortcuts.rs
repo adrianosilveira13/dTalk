@@ -1,7 +1,7 @@
 //! Windows sends only the three registered shortcuts. The application
 //! does not inspect keyboard state or inject code into the game.
 use super::*;
-use fluxo::media::session::{Action, Session};
+use moxim::media::session::{Action, Session};
 use std::{ptr::null_mut, thread};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
@@ -17,7 +17,7 @@ impl GameKeys {
         let dispatch = session.control();
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
         let task = thread::Builder::new()
-            .name("fluxo-atalhos".into())
+            .name("moxim-atalhos".into())
             .spawn(move || {
                 // SAFETY: the message queue and registrations belong to this thread.
                 // No handles to other windows are used.

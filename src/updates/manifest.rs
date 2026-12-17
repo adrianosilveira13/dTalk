@@ -164,6 +164,6 @@ impl Release {
     }
 
     pub(super) fn asset(&self) -> String {
-        format!("Fluxo-Setup-{}-x64.exe", self.version)
+        format!("Moxim-Setup-{}-x64.exe", self.version)
     }
 }

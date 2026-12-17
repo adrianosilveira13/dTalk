@@ -1,6 +1,14 @@
-# Windows reference client
+# Moxim for Windows
 
-The Windows 11 x64 client demonstrates dTalk Draft 1 with channels, voice, chat, invitations and screen sharing. The application currently uses the name **Fluxo**. This guide gives the English meaning of the Brazilian Portuguese controls so you can follow along with the existing interface.
+**Moxim** is the Windows 11 x64 reference client for dTalk Draft 1. It supports channels, voice, text chat, invitations and screen sharing. The name is a Brazilian Portuguese adaptation of the Japanese telephone greeting *moshi moshi*. This walkthrough explains the controls in English.
+
+![Two saved servers on the Moxim home screen](pt-BR/guide/janela.png)
+
+## Upgrading from Fluxo
+
+Moxim 1.4.0 introduces the new name. Close the previous application and guide before installing. The installer recognizes a registered per-user Fluxo installation, replaces its program files in place and updates the Start menu entries to **Moxim** and **Guia do Moxim**. A separate portable copy stays untouched. An installation without the updater or its verification key needs a manual first upgrade.
+
+Moxim opens existing profiles in place. Keep the original profile folder. The new name has no effect on the wire protocol, invitation format or device identity.
 
 ## Run two devices
 
@@ -11,7 +19,7 @@ The Windows 11 x64 client demonstrates dTalk Draft 1 with channels, voice, chat,
 5. Open the same voice channel on both devices. The microphone starts muted. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen.
 6. Inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
 
-One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Fluxo.exe --audio`.
+One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Moxim.exe --audio`.
 
 ## Build from source
 
@@ -26,7 +34,7 @@ rustup target add x86_64-pc-windows-msvc
 ./scripts/build.ps1
 ```
 
-The expected binary is `target/x86_64-pc-windows-msvc/release/fluxo.exe`. The GNU toolchain is the cross-build path tested for the initial public source tree. The MSVC path requires independent verification. For a local debug build on Windows, use `cargo build --locked`.
+The expected binary is `target/x86_64-pc-windows-msvc/release/moxim.exe`. The GNU toolchain is the cross-build path tested for the initial public source tree. The MSVC path requires independent verification. For a local debug build on Windows, use `cargo build --locked`. Distributions use `Moxim.exe` and `GuiaMoxim.exe`.
 
 ### Linux or WSL
 
@@ -37,16 +45,16 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/fluxo.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. The reference build used FFmpeg 8.1.2 with `gfxcapture`, H.264 and libx264. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. The reference build used FFmpeg 8.1.2 with `gfxcapture`, H.264 and libx264. Only use binaries from sources you trust.
 
 ## Test
 
 Run `cargo test --workspace --locked` for the default suite. On Windows, run the desktop checks in a test session with an interactive desktop. The profile test creates a disposable local profile. The navigation and call scripts need debug builds. Keep the test binary separate from your regular installation.
 
 ```powershell
-./scripts/test-p2p-profile.ps1 -Executavel ./target/release/fluxo.exe
-./scripts/test-navigation.ps1 -Executavel ./target/debug/fluxo.exe
-./scripts/test-p2p.ps1 -Executavel ./target/debug/fluxo.exe
+./scripts/test-p2p-profile.ps1 -Executavel ./target/release/moxim.exe
+./scripts/test-navigation.ps1 -Executavel ./target/debug/moxim.exe
+./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
 To exercise a migration, pass `-VersaoAnterior` with a path to a previous build to the profile test. Additional opt-in tests can contact public infrastructure or exercise local audio devices. Read their requirements before running them.
@@ -76,6 +84,6 @@ Read [Windows updates](updates.md) for the consent flow, offline tests, signing 
 
 ## Storage and privacy
 
-The installed application uses the current Windows user account. Server credentials, saved state and authorized history are protected locally under `%LOCALAPPDATA%\Fluxo`. The uninstaller preserves that directory. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
+Moxim stores a new profile in `%LOCALAPPDATA%\Moxim`. A recognized profile in `%LOCALAPPDATA%\Fluxo` remains in that location. If both contain profile data, Moxim uses the Moxim profile without merging them. Device secrets and protected history remain tied to the Windows user account. The uninstaller preserves profile data. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
 
 Diagnostics are optional and local. The app can export JSON and CSV when requested. Review exports before sharing them. Refer to the [protocol security boundaries](protocol/conformance.md#security-boundaries) for transport and membership limits.

@@ -234,7 +234,7 @@ async function open(items) {
       try {
         input = JSON.parse(await file.text());
       } catch {
-        throw new Error("Não foi possível ler o JSON. Exporte novamente no Fluxo.");
+        throw new Error("Não foi possível ler o JSON. Exporte novamente no Moxim.");
       }
       next = merge(next, input);
     }
@@ -263,7 +263,7 @@ function exportSummary() {
   }
   const url = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], {type:"text/csv;charset=utf-8"}));
   const a = document.createElement("a");
-  a.download = demo ? "exemplo-ficticio.csv" : "fluxo-comparacao.csv";
+  a.download = demo ? "exemplo-ficticio.csv" : "moxim-comparacao.csv";
   a.href = url;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
