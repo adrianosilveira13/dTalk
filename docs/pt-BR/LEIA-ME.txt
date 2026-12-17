@@ -104,7 +104,7 @@ TV, ainda podem passar. Use fones de ouvido para evitar eco.
 
 Durante a chamada, clique no botão de ajustes ao lado do botão vermelho.
 Em Áudio da chamada, alterne Isolamento de ruídos. A mudança vale na hora
-para esse servidor. O microfone continua desligado até você ativá-lo.
+para esse servidor. Essa opção não liga nem desliga o microfone.
 
 ESCOLHER E TESTAR O MICROFONE
 1. Clique na seta ao lado do microfone ou em Configurações → Áudio.

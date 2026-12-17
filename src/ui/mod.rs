@@ -302,6 +302,7 @@ impl App {
     }
     fn save_prefs(&mut self) {
         // Only the opt-in restart test saves media in its disposable QA vault.
+        #[cfg(debug_assertions)]
         if self.qa
             && !(self.mesh.is_some()
                 && self.dir.ends_with("MoximStudio-QA")

@@ -249,7 +249,8 @@ impl App {
             "Isolamento de ruídos",
             &mut self.prefs.noise_isolation,
         );
-        if was_enabled != self.prefs.noise_isolation {
+        let isolation_changed = was_enabled != self.prefs.noise_isolation;
+        if isolation_changed {
             self.act(Action::NoiseIsolation(self.prefs.noise_isolation));
         }
         if button(
@@ -272,7 +273,7 @@ impl App {
             self.save_prefs();
             return true;
         }
-        if ui.input(|i| i.pointer.any_released()) {
+        if isolation_changed || ui.input(|i| i.pointer.any_released()) {
             self.save_prefs();
         }
         false
