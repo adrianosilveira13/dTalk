@@ -27,7 +27,7 @@ python examples/python/media.py
 python examples/python/handover.py
 ```
 
-On Windows, activate the virtual environment with `.\.venv\Scripts\Activate.ps1`. For changes to the desktop, follow the [Windows test instructions](docs/windows.md). The relay operator and network lab have their own Cargo manifests and test requirements.
+On Windows, activate the virtual environment with `.\.venv\Scripts\Activate.ps1`. For changes to the desktop, follow the [Windows test instructions](docs/windows.md). For updater changes, [run the local signing and handoff tests](docs/updates.md#test-without-publishing) with disposable keys. The relay operator and network lab have their own Cargo manifests and test requirements.
 
 ## Protocol changes
 

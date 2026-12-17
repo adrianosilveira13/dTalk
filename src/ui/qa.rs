@@ -59,6 +59,21 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
+            "update-consent" => vec![
+                (0.70, Shot("consent")),
+                (1.10, Click(557., 546.)),
+                (1.55, Shot("updates-home")),
+                (1.95, Click(1020., 84.)),
+                (2.40, Shot("manual-check")),
+                (2.85, Hit(Key::Escape)),
+                (3.30, Close),
+            ],
+            "update-compact" => vec![
+                (0.85, Shot("updates-small")),
+                (1.2, Click(570., 69.)),
+                (1.68, Shot("offline-build")),
+                (2.05, Close),
+            ],
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-resume" => navigation::resume(),
             "p2p-clear" => navigation::clear_reports(),

@@ -68,6 +68,12 @@ The test installer uses separate registry entries and a test directory. Validate
 
 Review [third-party notices](../NOTICE.md) before distributing any binaries. The source repository and the [distribution repository](https://github.com/adrianosilveira13/dTalk-releases) have separate purposes. Publishing a source commit does not publish an installer.
 
+## Updates
+
+Open **Início → Atualizações** (Home → Updates) to see whether the current installation supports signed updates. An installed build with a configured key offers a choice between manual and automatic checks. The portable build skips these checks.
+
+Read [Windows updates](updates.md) for the consent flow, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
+
 ## Storage and privacy
 
 The installed application uses the current Windows user account. Server credentials, saved state and authorized history are protected locally under `%LOCALAPPDATA%\Fluxo`. The uninstaller preserves that directory. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.

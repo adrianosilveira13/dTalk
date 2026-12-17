@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-from package_client import PORTABLE, ROOT, VERSION, source_zip, write_hashes
+from package_client import PORTABLE, ROOT, VERSION, check_embedded_channel, source_zip, write_hashes
 from sdk import sdk_zip
 
 SETUP = f"Fluxo-Setup-{VERSION}-x64.exe"
@@ -44,6 +44,7 @@ def unpack(archive: Path, stage: Path):
                 with out.open("rb") as fh:
                     if fh.read(2) != b"MZ":
                         raise ValueError("The archive contains an invalid executable.")
+    check_embedded_channel(stage / "Fluxo.exe")
     guide = stage / "LEIA-ME.txt"
     txt = guide.read_text(encoding="utf8")
     txt = txt.replace("Extraia toda a pasta e abra Fluxo.exe. Mantenha ffmpeg.exe junto dele.",

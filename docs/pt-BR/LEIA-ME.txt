@@ -1,9 +1,17 @@
-Fluxo 1.3.0  •  Windows 11 x64
+Fluxo 1.3.1  •  Windows 11 x64
 
 Extraia toda a pasta e abra Fluxo.exe. Mantenha ffmpeg.exe junto dele.
 Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaFluxo.exe.
 O aplicativo de voz, chat e transmissão é nativo. O guia usa o navegador
 apenas para os manuais e para analisar arquivos que você escolhe.
+
+ATUALIZAÇÕES
+Em Início → Atualizações, confira se a sua instalação permite buscar
+versões assinadas. Na primeira vez, escolha se quer ativar a busca
+automática ou verificar manualmente. A consulta ao GitHub revela seu IP.
+Com a opção automática ativa, a instalação ocorre ao sair do aplicativo.
+Para adiar ou reiniciar, use o mesmo menu. Feche o guia antes de instalar.
+Versões portáteis e compilações sem chave precisam de atualização manual.
 
 COMO VOLTAR AO SEU SERVIDOR
 Abra o Fluxo. Na barra esquerda, clique no nome do grupo que está salvo
@@ -11,8 +19,8 @@ neste usuário do Windows. O Início também mostra o último servidor usado.
 Entre em Gameplay quando quiser falar. O microfone começa desligado.
 
 PRIMEIRO SERVIDOR
-1. Envie Fluxo-Setup-1.3.0-x64.exe aos amigos em particular. O botão
-   Enviar o Fluxo localiza o instalador quando ele existe neste PC.
+1. Quem ainda não tem o aplicativo precisa instalá-lo de uma fonte
+   confiável. Quem já o instalou pode conferir Início → Atualizações.
 2. Clique em Criar servidor, dê um nome, confira seu apelido e escolha
    Criar e abrir. Para casas diferentes, mantenha o padrão Híbrido.
    Use Opções avançadas se quiser escolher outra política.

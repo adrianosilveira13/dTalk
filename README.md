@@ -61,6 +61,12 @@ cargo build --locked --release --bin fluxo
 
 See the [Windows build and usage guide](docs/windows.md) for FFmpeg requirements, cross-compilation, testing and packaging.
 
+## Windows updates
+
+The reference client supports [opt-in, signed updates](docs/updates.md). An installed build with a configured verification key can check GitHub, download a newer version in the background and install it on exit. Source builds without a key and portable copies skip update checks. The [release repository](https://github.com/adrianosilveira13/dTalk-releases) is reserved for distribution. Publishing source here does not ship an installer.
+
+Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. All dTalk clients can interoperate without sharing a publisher or a signing key.
+
 ## Contribute
 
 [Contribution guide](CONTRIBUTING.md) · [File an issue](https://github.com/adrianosilveira13/dTalk/issues) · [Report a vulnerability privately](SECURITY.md)

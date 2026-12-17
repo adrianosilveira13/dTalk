@@ -19,6 +19,7 @@ mod protection;
 mod resources;
 pub use resources::Sampler;
 mod shortcuts;
+pub mod updates;
 pub use shortcuts::GameKeys;
 
 pub type Prepared = (peer_rooms::Device, Option<OwnedHandle>);

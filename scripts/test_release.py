@@ -1,0 +1,140 @@
+"""Test the release signer and prepare an isolated fixture for the Windows handoff test."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+import release
+from package_client import check_embedded_channel
+
+
+def fixture_config(key):
+    return {"repository": "test/fixture", "product": "org.example.dtalk.fixture",
+            "public_key": key.public_key().public_bytes_raw().hex()}
+
+
+def make_fixture(directory):
+    setup = directory / "Fluxo-Teste-Instalador.exe"
+    key = Ed25519PrivateKey.generate()
+    config = fixture_config(key)
+    signed = release.sign(config, release.VERSION, setup, key, int(time.time()))
+    release.verify(config, release.VERSION, setup, signed, int(time.time()))
+    (directory / "test-channel.json").write_text(json.dumps(config), encoding="ascii")
+    (directory / release.MANIFEST).write_bytes(signed)
+    print("Temporary test channel ready. The private key was never written to disk.")
+
+
+class Signing(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.dir = Path(directory.name)
+        self.file = self.dir / release.setup_name(release.VERSION)
+        self.file.write_bytes(b"MZ synthetic installer")
+        self.key = Ed25519PrivateKey.generate()
+        self.config = fixture_config(self.key)
+        self.now = 1_800_000_000
+        self.data = release.sign(self.config, release.VERSION, self.file, self.key, self.now)
+
+    def test_key_storage(self):
+        path = self.dir / "offline.pem"
+        secret = b"test passphrase only"
+        public = release.generate(path, secret)
+        self.assertIn(b"BEGIN ENCRYPTED PRIVATE KEY", path.read_bytes())
+        key = load_pem_private_key(path.read_bytes(), secret)
+        self.assertEqual(public, key.public_key().public_bytes_raw().hex())
+        with self.assertRaises(FileExistsError):
+            release.generate(path, secret)
+        with self.assertRaises(ValueError):
+            release.generate(release.ROOT / "unsafe.pem", secret)
+
+    def test_stale_client_from_another_build_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "different update channel"):
+            check_embedded_channel(self.file)
+        self.file.write_bytes(b"MZ test" + release.CHANNEL.read_bytes() + b"end")
+        check_embedded_channel(self.file)
+
+    def test_signed_release(self):
+        record = release.verify(self.config, release.VERSION, self.file, self.data, self.now)
+        self.assertEqual(record["size"], self.file.stat().st_size)
+        self.assertEqual(record["sha256"], release.digest(self.file))
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, self.file, self.data, self.now + release.LIFETIME)
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, self.file, self.data, self.now - 301)
+        self.file.write_bytes(b"MZ wrong file")
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, self.file, self.data, self.now)
+
+    def test_invalid_channel_and_bad_signature(self):
+        duplicate = self.data.replace(b'{\n  "signed"', b'{\n  "signed": "", "signed"', 1)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            release.verify(self.config, release.VERSION, self.file, duplicate, self.now)
+        envelope = json.loads(self.data)
+        envelope["signature"] = envelope["signature"].upper()
+        with self.assertRaisesRegex(ValueError, "Malformed"):
+            release.verify(self.config, release.VERSION, self.file, json.dumps(envelope).encode(), self.now)
+        bad = {**self.config, "repository": "../elsewhere"}
+        with self.assertRaises(ValueError):
+            release.sign(bad, release.VERSION, self.file, self.key, self.now)
+        with self.assertRaises(ValueError):
+            release.sign(self.config, release.VERSION, self.file, Ed25519PrivateKey.generate(), self.now)
+        with self.assertRaises(InvalidSignature):
+            release.verify(self.config, release.VERSION, self.file,
+                           self.data.replace(b"stable", b"beta"), self.now)
+        for version in ["1.2.3.exe", "../path", "0.1", "01.02.03", "2.0.65536"]:
+            with self.assertRaises(ValueError):
+                release.version_tuple(version)
+
+    def test_publish_is_disabled_without_a_real_channel(self):
+        with patch.object(release.subprocess, "check_output") as run, self.assertRaises(ValueError):
+            release.publish({**self.config, "public_key": None}, "gh", "Example")
+        run.assert_not_called()
+
+    def dry_publish(self, damage_draft):
+        calls = []
+        sha = "0" * 40
+        (self.dir / "release-commit.txt").write_text(sha, encoding="ascii")
+        (self.dir / release.MANIFEST).write_bytes(self.data)
+
+        def fake(argv, **kwargs):
+            calls.append(argv)
+            if argv[1:3] == ["api", "user"]:
+                return "test"
+            if argv[1] == "api" and argv[2].endswith("/commits/main"):
+                return sha
+            if argv[1] == "api":
+                return ""
+            if argv[1:3] == ["release", "download"]:
+                target = Path(argv[argv.index("--dir") + 1])
+                (target / release.MANIFEST).write_bytes(self.data)
+                (target / self.file.name).write_bytes(b"MZ wrong" if damage_draft else self.file.read_bytes())
+            return ""
+
+        with patch.object(release, "DIST", self.dir), patch.object(release, "revision", return_value=sha), \
+                patch.object(release.time, "time", return_value=self.now), \
+                patch.object(release.subprocess, "check_output", side_effect=fake):
+            if damage_draft:
+                with self.assertRaises(ValueError):
+                    release.publish(self.config, "no-network", "Test")
+            else:
+                release.publish(self.config, "no-network", "Test")
+        return [c[2] for c in calls if c[1] == "release"]
+
+    def test_only_a_verified_draft_can_be_published(self):
+        self.assertEqual(self.dry_publish(True), ["create", "download"])
+        self.assertEqual(self.dry_publish(False), ["create", "download", "edit"])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--fixture":
+        make_fixture(Path(sys.argv[2]))
+    else:
+        unittest.main()

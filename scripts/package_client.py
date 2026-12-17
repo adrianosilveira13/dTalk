@@ -16,6 +16,15 @@ PORTABLE = f"Fluxo-Windows-{VERSION}-x64.zip"
 CHECKSUMS = f"SHA256SUMS-{VERSION}.txt"
 
 
+def check_embedded_channel(executable: Path):
+    """Catch a stale Cargo cache or a portable ZIP built for another release channel."""
+    expected = (ROOT / "installer/update-channel.json").read_bytes()
+    # The Rust updater embeds the exact UTF-8 file using include_str!. This is a
+    # packaging consistency check. The updater authenticates downloads separately.
+    if not expected.strip() or expected not in executable.read_bytes():
+        raise ValueError("The executable has a different update channel. Rebuild in a clean target directory.")
+
+
 def rust_sources():
     """Prefer Git's tracked list. Standalone source ZIPs include a fixed manifest."""
     if (ROOT / ".git").exists():
@@ -29,7 +38,7 @@ def rust_sources():
                "licenses", "scripts", "docs", "installer"}
     suffixes = {".rs", ".toml", ".txt", ".md", ".sh", ".ps1", ".nsi", ".py", ".html",
                 ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
-    data = {"mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
+    data = {"installer/update-channel.json", "mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
             "mesh/relay/Cargo.lock"}
     for name in sorted(names):
         path = ROOT / name
@@ -89,6 +98,7 @@ def main():
     codec = args.ffmpeg.resolve(strict=True)
     ff_root = codec.parent.parent
     app = ROOT / "target" / args.target / "release" / "fluxo.exe"
+    check_embedded_channel(app)
     args.output.mkdir(parents=True, exist_ok=True)
     source = source_zip(args.output)
     portable = args.output / PORTABLE

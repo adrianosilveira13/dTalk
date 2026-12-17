@@ -4,13 +4,15 @@
 
 ![Ao reabrir o Fluxo, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Fluxo 1.3.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Fluxo 1.3.1 no Windows 11 x64.
 
-## 1. Distribua o aplicativo
+## 1. Instale e atualize o aplicativo
 
-1. Em **Início**, clique em **Enviar o Fluxo** se estiver disponível. Outra opção é abrir [Arquivos desta versão](/pacotes) e clicar em **Mostrar instalador**. O Explorador do Windows seleciona `Fluxo-Setup-1.3.0-x64.exe` quando o arquivo está neste PC.
-2. Envie esse arquivo em particular aos amigos. Quem receber deve fechar versões anteriores, executar o instalador e abrir **Fluxo** pelo menu Iniciar. O pacote já inclui o FFmpeg e o guia.
-3. Quem preferir usar o pacote portátil deve extrair a pasta inteira e manter `Fluxo.exe`, `GuiaFluxo.exe` e `ffmpeg.exe` juntos. Esta compilação não possui assinatura Authenticode. Confira a origem e a soma SHA-256 antes de executar uma cópia recebida.
+1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Fluxo** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
+2. Se a instalação oferecer **Atualizações**, escolha **Ativar atualizações** ou **Verificar manualmente**. Mude a escolha em **Início → Atualizações**. A consulta ao GitHub revela seu IP. Nenhum dado das salas é enviado pelo atualizador.
+3. No modo automático, o aplicativo procura versões assinadas ao iniciar e a cada seis horas, fora de chamadas. A instalação ocorre ao sair. No modo manual, clique em **Verificar e baixar** e depois em **Atualizar ao sair**. Para instalar imediatamente, encerre a chamada, feche o guia e escolha **Reiniciar e atualizar**.
+
+Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Fluxo.exe`, `GuiaFluxo.exe` e `ffmpeg.exe` juntos. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
 **O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Fluxo** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
 

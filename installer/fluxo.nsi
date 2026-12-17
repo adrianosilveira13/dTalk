@@ -20,6 +20,7 @@ SetFont "Segoe UI" 10
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
 !include "${INPUT}/manifest.nsh"
@@ -58,6 +59,7 @@ VIAddVersionKey /LANG=1046 "OriginalFilename" "Fluxo-Setup-${VERSION}-x64.exe"
 
 Var Stage
 Var Backup
+Var RestartClient
 
 ; Both operations are restricted to the current user directory.
 !macro Prepare
@@ -72,6 +74,42 @@ Var Backup
     Abort
   ${EndIf}
 !macroend
+
+; Only a normal exit from a registered installation can request a silent restart.
+; Never force a process to close. Existing lock checks still cover the guide and FFmpeg.
+Function WaitForClient
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/DTALKWAIT=" $1
+  IfErrors normal_install
+  ReadRegStr $2 HKCU "${APPKEY}" "InstallLocation"
+  ${If} $2 != "$INSTDIR"
+  ${OrIfNot} ${FileExists} "$INSTDIR\Fluxo.exe"
+  ${OrIf} $1 <= 0
+    SetErrorLevel 1605
+    Abort
+  ${EndIf}
+  System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i r1) p.r2 ?e'
+  Pop $3
+  ${If} $2 != 0
+    System::Call 'kernel32::WaitForSingleObject(p r2, i 60000) i.r3'
+    System::Call 'kernel32::CloseHandle(p r2)'
+    ${If} $3 != 0
+      SetErrorLevel 32
+      Abort
+    ${EndIf}
+  ${ElseIf} $3 != 87
+    ; ERROR_INVALID_PARAMETER indicates that the process already exited.
+    SetErrorLevel 32
+    Abort
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/DTALKRESTART" $1
+  IfErrors normal_install
+  StrCpy $RestartClient "yes"
+normal_install:
+  ClearErrors
+FunctionEnd
 
 Function .onInit
   !insertmacro Prepare
@@ -91,6 +129,7 @@ Function .onInit
     SetErrorLevel 1633
     Abort
   ${EndIf}
+  Call WaitForClient
 FunctionEnd
 
 Function un.onInit
@@ -201,6 +240,19 @@ Section "Fluxo"
   Call Discard
   StrCpy $0 "$Stage"
   Call Discard
+  ${If} $RestartClient == "yes"
+    SetOutPath "$INSTDIR"
+    !ifdef TESTE
+      ; A test restart must never open an existing user profile.
+      StrCpy $0 "$INSTDIR\RestartProfile"
+      System::Call 'kernel32::SetEnvironmentVariableW(w "LOCALAPPDATA", w r0) i.r1'
+      ${If} $1 != 0
+        Exec '"$INSTDIR\Fluxo.exe"'
+      ${EndIf}
+    !else
+      Exec '"$INSTDIR\Fluxo.exe"'
+    !endif
+  ${EndIf}
   SetErrorLevel 0
   Goto done
 rollback:

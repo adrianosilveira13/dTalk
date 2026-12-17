@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Prepare signed Windows updates locally. Only the separate publish command contacts GitHub."""
+from __future__ import annotations
+
+import argparse
+import getpass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+ROOT = Path(__file__).resolve().parents[1]
+CHANNEL = ROOT / "installer/update-channel.json"
+DIST = ROOT / "dist"
+MANIFEST = "windows-x64.json"
+DOMAIN = b"dTalk desktop update v1\0"
+LIMIT = 256 * 1024 * 1024
+LIFETIME = 90 * 86400
+PROJECT = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+VERSION = PROJECT["workspace"]["package"]["version"]
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def version_tuple(version):
+    require(re.fullmatch(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){2}", version),
+            "Use a numeric major.minor.patch version")
+    parts = tuple(map(int, version.split(".")))
+    require(max(parts) <= 65535, "A Windows version field exceeds 65535")
+    return parts
+
+
+def check_channel(config):
+    require(set(config) == {"repository", "product", "public_key"}, "Unexpected channel fields")
+    token = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}"
+    require(re.fullmatch(token, config["product"]), "Invalid product identifier")
+    require(re.fullmatch(f"{token}/{token}", config["repository"]), "Invalid repository")
+    require(re.fullmatch(r"[a-f0-9]{64}", config["public_key"] or ""), "Set the channel public key before building")
+
+
+def private_location(path):
+    path = Path(path).expanduser().absolute()
+    target = path.resolve()
+    require(not path.is_relative_to(ROOT) and not target.is_relative_to(ROOT),
+            "Store the private key outside the checkout")
+    return target
+
+
+def generate(path, passphrase):
+    require(len(passphrase) >= 12, "Choose a passphrase of at least 12 characters")
+    target = private_location(path)
+    target.parent.mkdir(exist_ok=True, mode=0o700, parents=True)
+    key = Ed25519PrivateKey.generate()
+    data = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                             serialization.BestAvailableEncryption(passphrase))
+    with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+        out.write(data)
+    return key.public_key().public_bytes_raw().hex()
+
+
+def digest(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def record(config, version, installer, issued):
+    check_channel(config)
+    version_tuple(version)
+    require(installer.is_file() and not installer.is_symlink(), "Use a regular installer file")
+    size = installer.stat().st_size
+    require(0 < size <= LIMIT, "Installer outside the permitted size range")
+    with installer.open("rb") as stream:
+        require(stream.read(2) == b"MZ", "Expected a Windows installer")
+    return {"schema": 1, "product": config["product"], "repository": config["repository"],
+            "channel": "stable", "target": "windows-x86_64", "version": version,
+            "published": issued, "expires": issued + LIFETIME, "size": size, "sha256": digest(installer)}
+
+
+def sign(config, version, installer, key, issued):
+    release = record(config, version, installer, issued)
+    public = key.public_key().public_bytes_raw().hex()
+    require(public == config["public_key"], "The private key does not match the embedded channel")
+    signed = json.dumps(release, sort_keys=True, separators=(",", ":"))
+    signature = key.sign(DOMAIN + signed.encode()).hex()
+    return (json.dumps({"signed": signed, "signature": signature}, indent=2) + "\n").encode()
+
+
+def verify(config, version, installer, manifest, now):
+    check_channel(config)
+    require(len(manifest) <= 16 * 1024, "Oversized update metadata")
+    env = json.loads(manifest.decode("utf-8"), object_pairs_hook=unique_fields)
+    require(set(env) == {"signed", "signature"}, "Incorrect envelope")
+    require(re.fullmatch("[0-9a-f]{128}", env["signature"]), "Malformed signature")
+    pub = Ed25519PublicKey.from_public_bytes(bytes.fromhex(config["public_key"]))
+    pub.verify(bytes.fromhex(env["signature"]), DOMAIN + env["signed"].encode())
+    release = json.loads(env["signed"], object_pairs_hook=unique_fields)
+    issued = release["published"]
+    require(type(issued) is int and 0 < issued <= now + 300, "Invalid publication time")
+    require(release == record(config, version, installer, issued), "Installer or channel does not match")
+    require(now < release["expires"], "Expired manifest")
+    return release
+
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    require(len(fields) == len(pairs), "Duplicate JSON field")
+    return fields
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def revision():
+    require(not git("status", "--porcelain"), "Use a clean checkout for distribution builds")
+    return git("rev-parse", "HEAD")
+
+
+def setup_name(version):
+    version_tuple(version)
+    return f"Fluxo-Setup-{version}-x64.exe"
+
+
+def prepare(config, key_path, ffmpeg):
+    check_channel(config)
+    head = revision()
+    ffmpeg = ffmpeg.resolve(strict=True)
+    require(ffmpeg.is_file(), "Point --ffmpeg to ffmpeg.exe in its original distribution")
+    key_path = private_location(key_path)
+    require(key_path.is_file(), "The signing key is missing")
+    for cmd in [
+        [sys.executable, "scripts/test_release.py"],
+        ["bash", "scripts/build.sh"],
+        ["bash", "scripts/build_guide.sh"],
+        [sys.executable, "scripts/package_client.py", str(ffmpeg)],
+        [sys.executable, "scripts/installer.py"],
+    ]:
+        subprocess.run(cmd, cwd=ROOT, check=True)
+    require(revision() == head, "Source changed while building")
+    installer = DIST / setup_name(VERSION)
+    prompt = getpass.getpass("Release key passphrase: ").encode()
+    key = serialization.load_pem_private_key(key_path.read_bytes(), password=prompt)
+    require(isinstance(key, Ed25519PrivateKey), "Expected an Ed25519 key")
+    stamp = int(time.time())
+    data = sign(config, VERSION, installer, key, stamp)
+    verify(config, VERSION, installer, data, stamp)
+    (DIST / MANIFEST).write_bytes(data)
+    (DIST / "release-commit.txt").write_text(head + "\n", encoding="ascii")
+    print(f"Prepared Windows {VERSION} at {head}. No upload was made.")
+
+
+def publish(config, cli, notes):
+    """Publish only after checking the exact local assets and the server's draft copies."""
+    check_channel(config)
+    head = revision()
+    require((DIST / "release-commit.txt").read_text().strip() == head, "Prepare this revision first")
+    installer = DIST / setup_name(VERSION)
+    signed = DIST / MANIFEST
+    release = verify(config, VERSION, installer, signed.read_bytes(), int(time.time()))
+    repo = config["repository"]
+    version_tag = f"v{VERSION}"
+    source = PROJECT["package"]["repository"]
+    require(re.fullmatch(r"https://github.com/[\w.-]+/[\w.-]+", source), "Invalid source repository")
+    require(notes.strip(), "Write release notes in English")
+
+    def gh(*args):
+        return subprocess.check_output([cli, *args], text=True, cwd=ROOT).strip()
+
+    account = gh("api", "user", "--jq", ".login")
+    require(account == repo.split("/")[0], "Sign in as the release repository owner")
+    published_head = gh("api", "repos/" + source.removeprefix("https://github.com/") +
+                        "/commits/main", "--jq", ".sha")
+    require(published_head == head, "Publish the reviewed source on main first")
+    prior = gh("api", f"repos/{repo}/releases?per_page=100", "--paginate", "--jq",
+               ".[] | {tag_name, draft, prerelease} | @json")
+    for line in prior.splitlines():
+        r = json.loads(line)
+        require(r["tag_name"] != version_tag, "A release or draft already exists")
+        if not r["draft"] and not r["prerelease"]:
+            require(version_tuple(r["tag_name"].removeprefix("v")) < version_tuple(VERSION),
+                    "Refusing to publish an older release")
+    body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · Windows 11 x64\n\n"
+            f"SHA-256 of `{installer.name}`\n\n`{release['sha256']}`\n")
+    gh("release", "create", version_tag, str(installer), str(signed), "--repo", repo, "--draft",
+       "--title", f"Windows reference client {VERSION}", "--notes", body)
+    with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
+        gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
+           "--pattern", installer.name, "--pattern", MANIFEST)
+        downloaded = (Path(folder) / MANIFEST).read_bytes()
+        require(downloaded == signed.read_bytes(), "The draft manifest changed")
+        verify(config, VERSION, Path(folder) / installer.name, downloaded, int(time.time()))
+    print(gh("release", "edit", version_tag, "--repo", repo, "--draft=false", "--latest"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest="action", required=True)
+    keygen = actions.add_parser("keygen", help="Create an encrypted offline key outside this checkout")
+    keygen.add_argument("--key", required=True, type=Path)
+    local = actions.add_parser("prepare", help="Test, build and sign locally")
+    local.add_argument("--key", required=True, type=Path)
+    local.add_argument("--ffmpeg", required=True, type=Path)
+    actions.add_parser("verify", help="Verify the local installer and manifest")
+    upload = actions.add_parser("publish", help="Upload, re-download, verify and publish a signed build")
+    upload.add_argument("--gh", default="gh", help="GitHub CLI or an account-specific wrapper")
+    upload.add_argument("--notes", required=True, type=Path, help="English release notes in Markdown")
+    args = parser.parse_args()
+    config = json.loads(CHANNEL.read_bytes(), object_pairs_hook=unique_fields)
+    if args.action == "keygen":
+        secret = getpass.getpass("New private key passphrase: ")
+        require(secret == getpass.getpass("Repeat passphrase: "), "Passphrases differ")
+        print("Public verification key for installer/update-channel.json")
+        print(generate(args.key, secret.encode()))
+    elif args.action == "prepare":
+        prepare(config, args.key, args.ffmpeg)
+    elif args.action == "verify":
+        verify(config, VERSION, DIST / setup_name(VERSION), (DIST / MANIFEST).read_bytes(), int(time.time()))
+        print(f"Verified Windows {VERSION}")
+    else:
+        publish(config, args.gh, args.notes.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    main()

@@ -15,6 +15,7 @@ mod navigation;
 #[cfg(debug_assertions)]
 mod observations;
 mod reports;
+mod updates;
 use calls::Calls;
 use connection::Opening;
 
@@ -35,6 +36,7 @@ pub(super) enum Nav {
 
 pub struct Desktop {
     home: App,
+    updates: updates::Updates,
     saved: Vec<Summary>,
     unreadable: usize,
     open: BTreeMap<KeyId, App>,
@@ -58,6 +60,7 @@ impl Desktop {
             zoom,
         } = launch;
         let mut app = Self {
+            updates: updates::Updates::new(&dir, qa || peer.is_some()),
             home: App::home(cc, dir, qa, zoom)?,
             saved: Vec::new(),
             unreadable: 0,
@@ -71,6 +74,10 @@ impl Desktop {
             purge: None,
             last_update: Instant::now(),
         };
+        #[cfg(debug_assertions)]
+        if qa && std::env::args().any(|a| a == "--test=update-consent") {
+            app.updates.preview_consent();
+        }
         app.refresh();
         app.recent = LocalVault(app.home.dir.clone()).recent();
         if let Some(device) = peer {
@@ -230,6 +237,13 @@ impl eframe::App for Desktop {
         self.poll_connections(ctx);
         self.poll_purge(ctx);
         self.poll_calls(ctx);
+        if self
+            .updates
+            .poll(self.call().is_none() && self.opening.is_none())
+        {
+            self.current_mut()
+                .notify("Atualização pronta. Veja Início → Atualizações.");
+        }
         #[cfg(debug_assertions)]
         if self.home.qa {
             self.current_mut().qa_logic(ctx);
@@ -255,6 +269,12 @@ impl eframe::App for Desktop {
             });
         } else {
             self.current_mut().dialogs(&ctx);
+            if self.current().dialog.is_none() {
+                let busy = self.call().is_some()
+                    || self.opening.is_some()
+                    || self.open.values().any(|p| p.capture.is_some());
+                self.updates.show(&ctx, busy);
+            }
         }
         self.current().overlay(&ctx, root);
         #[cfg(debug_assertions)]
@@ -308,5 +328,6 @@ impl eframe::App for Desktop {
         if let Some(gl) = gl {
             self.home.renderer.destroy(gl);
         }
+        self.updates.exit();
     }
 }
