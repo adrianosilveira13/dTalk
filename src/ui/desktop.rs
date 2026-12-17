@@ -218,10 +218,21 @@ impl Desktop {
         self.current().resize(ui, root);
     }
 
-    fn updates_busy(&self) -> bool {
-        self.call().is_some()
-            || self.opening.is_some()
-            || self.open.values().any(|p| p.capture.is_some())
+    fn update_activity(&self) -> updates::Activity {
+        use updates::Activity;
+        if self.opening.is_some() {
+            Activity::Connecting
+        } else if self
+            .open
+            .values()
+            .any(|p| p.capture.is_some() || (p.voice != 0 && p.on_air()))
+        {
+            Activity::Sharing
+        } else if self.call().is_some() {
+            Activity::Calling
+        } else {
+            Activity::Idle
+        }
     }
 }
 
@@ -243,7 +254,8 @@ impl eframe::App for Desktop {
         self.poll_connections(ctx);
         self.poll_purge(ctx);
         self.poll_calls(ctx);
-        if self.updates.poll(!self.updates_busy()) {
+        let idle = self.update_activity() == updates::Activity::Idle;
+        if self.updates.poll(idle) {
             self.current_mut()
                 .notify("Atualização pronta. Veja Início → Atualizações.");
         }
@@ -273,7 +285,7 @@ impl eframe::App for Desktop {
         } else {
             self.current_mut().dialogs(&ctx);
             if self.current().dialog.is_none() {
-                self.updates.show(&ctx, self.updates_busy());
+                self.updates.show(&ctx, self.update_activity());
             }
         }
         self.current().overlay(&ctx, root);

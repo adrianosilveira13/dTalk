@@ -8,6 +8,30 @@ use std::sync::{
 
 const PERIOD: Duration = Duration::from_secs(6 * 60 * 60);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Activity {
+    Idle,
+    Connecting,
+    Calling,
+    Sharing,
+}
+
+impl Activity {
+    // Desktop::on_exit stops voice and capture before handing off to the installer.
+    fn can_restart(self) -> bool {
+        self != Self::Connecting
+    }
+
+    fn restart_hint(self) -> Option<&'static str> {
+        match self {
+            Self::Idle => None,
+            Self::Connecting => Some("Aguarde a conexão terminar para reiniciar."),
+            Self::Calling => Some("Ao reiniciar, o Moxim encerrará a chamada."),
+            Self::Sharing => Some("Ao reiniciar, o Moxim encerrará a chamada e a transmissão."),
+        }
+    }
+}
+
 struct Worker {
     cancel: Arc<AtomicBool>,
     percent: Arc<AtomicU8>,
@@ -180,7 +204,7 @@ impl Updates {
                 Some(None) => State::Current,
                 None => State::Failed,
             };
-            return !self.on_exit && matches!(self.state, State::Ready(_));
+            return !self.open && !self.on_exit && matches!(self.state, State::Ready(_));
         }
         false
     }
@@ -199,7 +223,7 @@ impl Updates {
         }
     }
 
-    pub(super) fn show(&mut self, ctx: &Context, busy: bool) {
+    pub(super) fn show(&mut self, ctx: &Context, activity: Activity) {
         if !self.open {
             return;
         }
@@ -212,13 +236,13 @@ impl Updates {
                     .inner_margin(24)
                     .stroke(Stroke::new(1., rgb(0x41424d))),
             );
-        let response = modal.show(ctx, |ui| self.dialog(ctx, ui, busy));
+        let response = modal.show(ctx, |ui| self.dialog(ctx, ui, activity));
         if response.should_close() {
             self.open = false;
         }
     }
 
-    fn dialog(&mut self, ctx: &Context, ui: &mut Ui, busy: bool) {
+    fn dialog(&mut self, ctx: &Context, ui: &mut Ui, activity: Activity) {
         let (r, _) = ui.allocate_exact_size(vec2(480., 282.), Sense::hover());
         let (x, y, w) = (r.left(), r.top(), r.width());
         text(
@@ -279,7 +303,7 @@ impl Updates {
             "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
         };
         paragraph(ui, rect(x, y + 83., w, 60.), description, 13., MUTED);
-        self.status(ctx, ui, r, busy);
+        self.status(ctx, ui, r, activity);
         if let Some(message) = self.error {
             label(ui, pos2(x, y + 220.), message, 12.5, LILAC);
         }
@@ -291,7 +315,7 @@ impl Updates {
         Self::configured(dir, None, None)
     }
 
-    fn status(&mut self, ctx: &Context, ui: &Ui, r: Rect, busy: bool) {
+    fn status(&mut self, ctx: &Context, ui: &Ui, r: Rect, activity: Activity) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let summary = match &self.state {
             State::Idle => "Verifique se há uma versão nova.".to_owned(),
@@ -345,15 +369,12 @@ impl Updates {
                     self.on_exit = !self.on_exit;
                     self.error = None;
                 }
-                if busy {
-                    label(
-                        ui,
-                        pos2(x, y + 202.),
-                        "Encerre a chamada antes de reiniciar.",
-                        13.,
-                        MUTED,
-                    );
-                } else if button(ui, right, "restart", "", "Reiniciar e atualizar", Btn::Main) {
+                if let Some(hint) = activity.restart_hint() {
+                    label(ui, pos2(x, y + 202.), hint, 13., MUTED);
+                }
+                if activity.can_restart()
+                    && button(ui, right, "restart", "", "Reiniciar e atualizar", Btn::Main)
+                {
                     if platform::updates::guide_available() {
                         self.restart = true;
                         ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -391,6 +412,23 @@ impl Updates {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn ready_update_allows_explicit_restart_during_voice_and_screen_share() {
+        assert!(Activity::Idle.can_restart());
+        assert!(Activity::Idle.restart_hint().is_none());
+        assert!(!Activity::Connecting.can_restart());
+        for activity in [Activity::Calling, Activity::Sharing] {
+            assert!(activity.can_restart());
+            assert!(activity.restart_hint().unwrap().contains("chamada"));
+        }
+        assert!(
+            Activity::Sharing
+                .restart_hint()
+                .unwrap()
+                .contains("transmissão")
+        );
+    }
 
     #[test]
     fn unattended_launch_ignores_a_saved_opt_in() -> Result<()> {

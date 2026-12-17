@@ -64,6 +64,9 @@ try {
       assert.match(help, /atualizações automáticas vêm ativadas por padrão/i);
       assert.doesNotMatch(help, /Ativar atualizações|Verificar manualmente/);
       assert.match(help, /Verificar e baixar/);
+      assert.match(help, /Reiniciar e atualizar/);
+      assert.match(help, /encerra a chamada e a transmissão automaticamente/);
+      assert.doesNotMatch(help, /para instalar imediatamente, encerre a chamada/i);
       assert.match(help, /Isolamento de ruídos/);
       assert.match(help, /Ouvir.*durante a reprodução/);
       assert.match(help, /memória do PC e não é enviada à sala/);
