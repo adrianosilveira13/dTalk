@@ -63,7 +63,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Moxim 1.8.0 adds [quick audio controls](docs/windows.md#quick-audio-controls). Open the arrow beside the microphone to select a device and voice profile, adjust your level and see the outgoing signal. The headphones arrow controls where and how loudly you hear the call. Both levels start at 100% and range from 0% to 200%.
+Moxim 1.9.0 adds eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
+
+For [quick audio controls](docs/windows.md#quick-audio-controls), open the arrow beside the microphone to select a device and voice profile, adjust your level and see the outgoing signal. The headphones arrow controls where and how loudly you hear the call. Both levels start at 100% and range from 0% to 200%.
 
 Open [settings](docs/windows.md#settings) with the gear beside the headphones to customize [voice profiles](docs/windows.md#voice-profiles), echo cancellation, automatic gain and [push-to-talk](docs/windows.md#push-to-talk).
 

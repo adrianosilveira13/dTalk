@@ -70,7 +70,11 @@ pub(super) fn menus() -> Vec<(f32, Step)> {
         (21.36, Hit(Key::End)),
         (21.68, Click(630., 311.)),
         (22.02, Shot("rapido-fechado")),
-        (22.38, Close),
+        (22.35, Modified(Key::M, Modifiers::CTRL | Modifiers::SHIFT)),
+        (22.73, Shot("atalho-mic-ativo")),
+        (23.05, Modified(Key::M, Modifiers::CTRL | Modifiers::SHIFT)),
+        (23.46, Shot("atalho-mic-silenciado")),
+        (23.82, Close),
     ]
 }
 

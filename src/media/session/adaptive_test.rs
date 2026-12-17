@@ -89,6 +89,8 @@ fn stream(session: &Session, room: Id, height: u16) -> Result<u64> {
 #[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
 fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     let (source, a, viewer, b, room) = call()?;
+    let source_cues = source.observe_sounds();
+    let viewer_cues = viewer.observe_sounds();
     source.act(Action::Go {
         room,
         replace: None,
@@ -169,6 +171,16 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     source.act(Action::StopOwnStream);
     wait(|| a.view().gauges.video.is_none() && b.view().gauges.video.is_none())?;
     thread::sleep(Duration::from_millis(850));
+    for cues in [&source_cues, &viewer_cues] {
+        let played: Vec<_> = cues
+            .try_iter()
+            .filter(|c| matches!(c, audio::Sound::StreamStarted | audio::Sound::StreamEnded))
+            .collect();
+        assert_eq!(
+            played,
+            [audio::Sound::StreamStarted, audio::Sound::StreamEnded]
+        );
+    }
     for c in [&a, &b] {
         let view = c.view();
         ensure!(view.gauges.video.is_none() && view.gauges.voice == 2);

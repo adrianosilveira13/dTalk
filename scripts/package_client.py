@@ -41,6 +41,10 @@ def rust_sources():
                 ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
     data = {"installer/update-channel.json", "mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
             "mesh/relay/Cargo.lock"}
+    data.update("assets/sounds/" + sound + ".mp3" for sound in (
+        "channeljoin", "conected", "disconnect", "microphone_on", "microphone_off",
+        "streamopenning", "streamclossing", "private_message",
+    ))
     for name in sorted(names):
         path = ROOT / name
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):

@@ -25,9 +25,9 @@ One voice call can be active at a time. Switching calls ends your outgoing strea
 
 Moxim displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
 
-Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
+Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
 
-![The Moxim settings panel showing a sample profile, search and seven sections](pt-BR/guide/configuracoes.png)
+![The Moxim settings panel showing a sample profile, search and eight sections](pt-BR/guide/configuracoes.png)
 
 Settings save automatically. Finish editing your name with **Enter** or by leaving the field. The text below the sidebar tells you which settings you are changing.
 
@@ -36,6 +36,16 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 - **Atalhos** and **Atualizações** apply across servers on this computer.
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
+
+## Notification sounds
+
+Open **Configurações → Sons e avisos**. The eight switches start on. Use the play button to audition an enabled sound on the selected output. **Volume dos avisos** starts at 50% and ranges from 0% to 100% independently of call, voice and game levels. Set defaults at Home or override this section in a server.
+
+![Notification volume and eight sound switches in Moxim](pt-BR/guide/sons.png)
+
+On entry, the joining participant hears a different sound from everyone already in the voice channel. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
+
+The Windows client decodes the eight embedded stereo MP3s once at 48 kHz. The local mixer adds them to the selected WASAPI output and its acoustic echo reference. The clips never enter the voice or game packet encoder. The client tracks confirmed channel membership and the broadcaster across repeated snapshots and quality changes. Explicit exits are immediate. A missing peer has six seconds to reconnect before a departure is announced.
 
 ## Quick audio controls
 
@@ -103,7 +113,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.8.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.8.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.9.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.9.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

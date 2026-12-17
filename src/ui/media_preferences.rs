@@ -16,6 +16,7 @@ impl Settings {
             output_volume: choice(&self.output_volume, &base.output_volume, &old.output_volume),
             voice_volume: choice(&self.voice_volume, &base.voice_volume, &old.voice_volume),
             game_volume: choice(&self.game_volume, &base.game_volume, &old.game_volume),
+            sounds: choice(&self.sounds, &base.sounds, &old.sounds),
             quality: choice(&self.quality, &base.quality, &old.quality),
             codec: choice(&self.codec, &base.codec, &old.codec),
             cursor: choice(&self.cursor, &base.cursor, &old.cursor),
@@ -42,6 +43,9 @@ impl Settings {
         self.output_volume = saved.output_volume.unwrap_or(self.output_volume);
         self.voice_volume = saved.voice_volume.unwrap_or(self.voice_volume);
         self.game_volume = saved.game_volume.unwrap_or(self.game_volume);
+        if let Some(sounds) = saved.sounds {
+            self.sounds = sounds;
+        }
         self.quality = saved.quality.unwrap_or(self.quality);
         self.codec = saved.codec.unwrap_or(self.codec);
         self.cursor = saved.cursor.unwrap_or(self.cursor);
@@ -56,6 +60,32 @@ mod tests {
         Quality,
         audio::{Processing, VoiceMode, VoiceProfile},
     };
+
+    #[test]
+    fn legacy_and_local_alerts_are_independent_of_call_levels() {
+        use crate::ui::audio::Sound;
+        let mut home: Settings =
+            serde_json::from_str(r#"{"output_volume":0.0,"voice_volume":0.7}"#).unwrap();
+        assert_eq!(home.sounds.volume, 0.5);
+        assert!(Sound::ALL.iter().all(|&cue| home.sounds.enabled(cue)));
+        let mut room = home.clone();
+        room.sounds.volume = 0.3;
+        room.sounds.set_enabled(Sound::Join, false);
+        let overrides = room.media_overrides(&home);
+        assert_eq!(overrides.output_volume, None);
+        assert_eq!(overrides.voice_volume, None);
+        home.sounds.volume = 1.;
+        home.sounds.set_enabled(Sound::Message, false);
+        home.output_volume = 2.;
+        let restored = serde_json::from_value(serde_json::to_value(overrides).unwrap()).unwrap();
+        room.inherit_media(&home, &restored);
+        assert_eq!(room.sounds.volume, 0.3);
+        assert!(!room.sounds.enabled(Sound::Join));
+        assert!(room.sounds.enabled(Sound::Message));
+        assert_eq!(room.volume().voice, 1.4);
+        room.inherit_media(&home, &MediaOptions::default());
+        assert!(room.sounds == home.sounds);
+    }
 
     impl Settings {
         fn media_overrides(&self, base: &Self) -> MediaOptions {

@@ -4,6 +4,9 @@
 mod adaptive;
 #[cfg(test)]
 mod adaptive_test;
+mod alerts;
+#[cfg(test)]
+mod alerts_test;
 mod output;
 mod playback;
 mod preferences;
@@ -35,6 +38,8 @@ pub enum Action {
     DemoCapacity(u32),
     #[cfg(test)]
     TestButton(bool),
+    #[cfg(test)]
+    TestSounds(Sender<audio::Sound>),
     Send(Client),
     ToggleMic,
     ToggleSound,
@@ -44,6 +49,8 @@ pub enum Action {
     Processing(audio::Processing),
     PushToTalk(Option<TalkKey>),
     OutputDevice(String),
+    Sounds(audio::SoundSettings),
+    PreviewSound(audio::Sound),
     VideoPreferences {
         stream: u64,
         quality: Option<Quality>,
@@ -123,6 +130,7 @@ impl Session {
                     #[cfg(test)]
                     test_button: None,
                     out: output::Speakers::new(filters.reference.clone()),
+                    alerts: alerts::Alerts::default(),
                     filters,
                     input_peak: meter,
                     game: None,
@@ -286,6 +294,7 @@ struct Worker {
     game: Option<Recorder>,
     vol: Volume,
     out: output::Speakers,
+    alerts: alerts::Alerts,
     speaking: HashMap<Id, Instant>,
     voice_gains: HashMap<Id, f32>,
     ffmpeg: Option<PathBuf>,
@@ -393,6 +402,8 @@ impl Worker {
             #[cfg(test)]
             Action::TestButton(down) => self.test_button = Some(down),
             #[cfg(test)]
+            Action::TestSounds(tap) => self.out.test_sounds = Some(tap),
+            #[cfg(test)]
             Action::DemoCapacity(admitted_kbps) => {
                 if let Some(live) = self.live.as_ref().filter(|b| b.demo) {
                     self.apply_pressure(peer_rooms::VideoPressure {
@@ -463,6 +474,12 @@ impl Worker {
                     .select(device, |id| start_mic(id, &self.filters, source));
             }
             Action::OutputDevice(id) => self.out.select(id),
+            Action::Sounds(prefs) => self.out.configure_alerts(prefs),
+            Action::PreviewSound(cue) => {
+                if !self.deaf {
+                    self.out.alert(cue, self.vol, &self.audio_tx);
+                }
+            }
             Action::VideoPreferences {
                 stream,
                 quality,
@@ -575,6 +592,7 @@ impl Worker {
                 room,
                 rooms,
                 contacts,
+                online,
                 ..
             } => {
                 self.voice_gains
@@ -589,6 +607,11 @@ impl Worker {
                     self.speaking.clear();
                 }
                 let channel = rooms.iter().find(|r| r.id == *room);
+                for sound in self.alerts.state(self.me, channel, online, Instant::now()) {
+                    if !self.deaf {
+                        self.out.alert(sound, self.vol, &self.audio_tx);
+                    }
+                }
                 let live = channel.and_then(|r| r.live.clone());
                 let mine = channel.and_then(|r| r.members.iter().find(|p| p.id == self.me));
                 self.watching = mine.is_some_and(|m| m.watching);
@@ -621,6 +644,11 @@ impl Worker {
                 }
                 if !self.watching && self.encoder.is_none() {
                     self.drop_player();
+                }
+            }
+            Server::Direct { peer, update } => {
+                if let Some(sound) = self.alerts.direct(self.me, *peer, update) {
+                    self.out.alert(sound, self.vol, &self.audio_tx);
                 }
             }
             Server::OffAir { stream, .. } => {
@@ -855,6 +883,12 @@ impl Worker {
         }
     }
     fn update(&mut self) {
+        for sound in self.alerts.expire(Instant::now()) {
+            if !self.deaf {
+                self.out.alert(sound, self.vol, &self.audio_tx);
+            }
+        }
+        self.out.release_if_idle();
         if self.live.is_none() {
             return;
         }

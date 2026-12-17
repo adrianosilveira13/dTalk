@@ -53,6 +53,12 @@ impl Desktop {
         state["inputVolume"] = ((page.prefs.input_volume * 100.).round() as i32).into();
         state["outputVolume"] = ((page.prefs.output_volume * 100.).round() as i32).into();
         state["deaf"] = page.deaf().into();
+        state["soundVolume"] = ((page.prefs.sounds.volume * 100.).round() as i32).into();
+        state["sounds"] = audio::Sound::ALL
+            .iter()
+            .filter(|&&s| page.prefs.sounds.enabled(s))
+            .count()
+            .into();
         state["pushToTalk"] = page.prefs.talk.enabled.into();
         state["talkChanged"] = (page.prefs.talk.key != TalkKey::default()).into();
         if let Ok(mut file) = std::fs::OpenOptions::new()

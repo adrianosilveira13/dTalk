@@ -1,4 +1,4 @@
-Moxim 1.8.0  •  Windows 11 x64
+Moxim 1.9.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -115,6 +115,18 @@ Atalhos e Atualizações valem para todo o aplicativo neste computador.
 Em Transmissão, você pode mudar a resolução, a taxa de quadros, o
 codificador e o cursor durante a chamada. O vídeo pode pausar por
 um instante. A voz continua e a fonte compartilhada permanece a mesma.
+
+SONS E AVISOS
+Em Configurações → Sons e avisos, use o botão de reprodução para ouvir
+cada som e o interruptor para ligá-lo ou desligá-lo. Os oito avisos começam
+ligados. O volume começa em 50% e vai de 0% a 100%, separado da voz e do jogo.
+• Você ouve um som ao entrar. Quem já estava no canal ouve outro.
+  Só quem fica na chamada ouve quando alguém sai.
+• Só você ouve quando ativa ou silencia seu microfone.
+• Todos na chamada ouvem o início e o fim de uma transmissão.
+• Só quem recebe uma mensagem privada nova ouve o aviso, mesmo fora da voz.
+• Ao ensurdecer, você silencia os avisos da chamada. As mensagens privadas
+  têm controle próprio. Os sons já vêm no Moxim e tocam neste PC.
 
 MENUS RÁPIDOS DE ÁUDIO
 Use as setas da barra da chamada ou da barra do perfil. O clique no

@@ -9,6 +9,7 @@ pub(in crate::ui) struct Preferences {
     query: String,
     name: String,
     renaming: bool,
+    sound_preview: Option<audio::SoundPreview>,
     pub(super) audio: devices::AudioPanel,
 }
 
@@ -26,6 +27,7 @@ impl Preferences {
     fn can_restore(&self, choices: &platform::peers::MediaOptions) -> bool {
         match self.page {
             Page::Voice => choices.voice.is_some(),
+            Page::Sounds => choices.sounds.is_some(),
             Page::Mic => {
                 choices.microphone.is_some()
                     || choices.voice.is_some()
@@ -55,6 +57,7 @@ impl Preferences {
     ) {
         match self.page {
             Page::Voice => options.voice = None,
+            Page::Sounds => options.sounds = None,
             Page::Mic => {
                 self.audio.stop();
                 options.microphone = None;
@@ -110,6 +113,7 @@ impl App {
                 Page::Mic => "mic",
                 Page::Voice => "voice",
                 Page::Output => "output",
+                Page::Sounds => "sounds",
                 Page::Video => "video",
                 Page::Keys => "keys",
                 Page::Updates => "updates",
@@ -124,6 +128,7 @@ impl App {
             query: String::new(),
             name: self.prefs.profile.name.clone(),
             renaming: false,
+            sound_preview: None,
             audio: devices::AudioPanel::new(
                 self.qa,
                 self.session
@@ -199,6 +204,9 @@ impl App {
         let found = form.sidebar(self, ui, r);
         if !found || form.page != Page::Mic {
             form.audio.stop();
+        }
+        if !found || form.page != Page::Sounds {
+            form.sound_preview = None;
         }
         let body = Rect::from_min_max(
             r.min + vec2(sidebar::WIDTH + 34., 100.),
@@ -307,11 +315,38 @@ impl App {
                 }
             }
             Page::Video => pages::video(ui, body, &mut next),
+            Page::Sounds => {
+                if let Some(cue) = pages::sounds(ui, body, &mut next.sounds)
+                    && !self.qa
+                {
+                    if self.deaf() {
+                        self.notify("Ative o som da chamada para ouvir o aviso.");
+                    } else if self.session.is_some() {
+                        self.act(Action::PreviewSound(cue));
+                    } else {
+                        form.sound_preview = Some(audio::SoundPreview::start(
+                            next.output.clone(),
+                            cue,
+                            next.sounds.volume,
+                        ));
+                    }
+                }
+                if let Some(player) = &form.sound_preview {
+                    match player.playing(&next.sounds) {
+                        Ok(true) => ui.ctx().request_repaint_after(Duration::from_millis(80)),
+                        Ok(false) => form.sound_preview = None,
+                        Err(e) => {
+                            form.sound_preview = None;
+                            self.notify(e.to_string());
+                        }
+                    }
+                }
+            }
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
         }
-        let dragging =
-            matches!(form.page, Page::Mic | Page::Output) && ui.input(|i| i.pointer.primary_down());
+        let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
+            && ui.input(|i| i.pointer.primary_down());
         self.apply_preferences(next, dragging);
         if let Some(base) = &self.media_defaults
             && form.can_restore(&self.overrides)

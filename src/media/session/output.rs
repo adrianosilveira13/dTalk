@@ -6,6 +6,10 @@ use super::*;
 pub(super) struct Speakers {
     id: String,
     reference: audio::Reference,
+    alerts: Option<audio::SoundSettings>,
+    alerts_only: bool,
+    #[cfg(test)]
+    pub(super) test_sounds: Option<Sender<audio::Sound>>,
     active: Option<Output>,
     failed: Option<Instant>,
 }
@@ -37,18 +41,55 @@ impl Speakers {
         }
     }
 
+    pub fn configure_alerts(&mut self, prefs: audio::SoundSettings) {
+        if let Some(out) = &self.active {
+            out.configure_alerts(&prefs);
+        }
+        self.alerts = Some(prefs);
+    }
+
+    pub fn alert(&mut self, cue: audio::Sound, vol: Volume, tx: &Sender<audio::Event>) {
+        let Some(prefs) = &self.alerts else { return };
+        if prefs.enabled(cue) && prefs.volume > 0. {
+            #[cfg(test)]
+            if let Some(tap) = &self.test_sounds {
+                let _ = tap.send(cue);
+                return;
+            }
+            if self.active.is_none() {
+                self.alerts_only = true;
+            }
+            let volume = prefs.volume;
+            if let Some(out) = self.output(vol, tx) {
+                out.alert(cue, volume);
+            }
+        }
+    }
+
+    // A notification alone must not keep an endpoint open indefinitely.
+    pub fn release_if_idle(&mut self) {
+        if self.alerts_only && self.active.as_ref().is_some_and(|out| !out.playing_alert()) {
+            self.active = None;
+        }
+    }
+
     pub fn play(&mut self, packet: Audio, gain: f32, vol: Volume, tx: &Sender<audio::Event>) {
+        self.alerts_only = false;
+        if let Some(out) = self.output(vol, tx) {
+            out.push(packet, gain);
+        }
+    }
+
+    fn output(&mut self, vol: Volume, tx: &Sender<audio::Event>) -> Option<&Output> {
         if self
             .failed
             .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
         {
-            return;
+            return None;
         }
-        self.active
-            .get_or_insert_with(|| {
-                Output::start(self.id.clone(), vol, tx.clone(), self.reference.clone())
-            })
-            .push(packet, gain);
+        Some(self.active.get_or_insert_with(|| {
+            Output::start(self.id.clone(), vol, tx.clone(), self.reference.clone())
+        }))
     }
 
     pub fn ready(&mut self, generation: u64) -> bool {

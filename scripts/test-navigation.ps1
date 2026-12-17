@@ -137,6 +137,8 @@ Assert-MoximState rapido-duplo-clique @{quickAudio='input';inputVolume=100;outpu
 Assert-MoximState rapido-teclado @{quickAudio='input';inputVolume=101;outputVolume=50}
 Assert-MoximState rapido-inicio @{quickAudio='input';inputVolume=0;outputVolume=50}
 Assert-MoximState rapido-fechado @{quickAudio='closed';inputVolume=200;outputVolume=50;mics=0}
+Assert-MoximState atalho-mic-ativo @{mics=1;deaf=$false}
+Assert-MoximState atalho-mic-silenciado @{mics=0;deaf=$false}
 Invoke-MoximNavigation 'quick-saved' '--qa-save-media --size=930x610'
 Assert-MoximState rapido-reaberto @{inputVolume=200;outputVolume=50;voiceMode='Direct';inputSelected=$true;outputSelected=$true}
 Assert-MoximState rapido-restaurou-entrada @{inputVolume=100;outputVolume=50;inputSelected=$false;outputSelected=$true;voiceMode='Focused'}
@@ -198,6 +200,14 @@ Assert-MoximState busca-anterior @{settings="output"}
 Assert-MoximState editando-ao-sair @{settings="profile";testAlias=$true}
 $Perfil = [IO.File]::ReadAllText((Join-Path $Lab "perfil.json")) | ConvertFrom-Json
 if ($Perfil.profile.name -cne 'Alex Lima QA') { throw 'Nome pendente nao persistiu ao fechar a janela' }
+Invoke-MoximNavigation 'sounds' '--qa-save-media'
+Assert-MoximState sons-iniciais @{settings='sounds';sounds=8;soundVolume=50}
+Assert-MoximState sons-desligados @{sounds=0;soundVolume=25;voiceVolume=40;gameVolume=50}
+Assert-MoximState sons-ajustados @{sounds=2;soundVolume=25}
+Invoke-MoximNavigation 'sounds-saved' '--qa-save-media --size=930x610'
+Assert-MoximState sons-busca @{settings='sounds';sounds=2;soundVolume=25}
+Assert-MoximState sons-salvos @{settings='sounds';sounds=2;soundVolume=25}
+Assert-MoximState sons-sem-volume @{sounds=2;soundVolume=0;voiceVolume=40;gameVolume=50}
 Invoke-MoximNavigation 'rail' '--size=930x610'
 Assert-MoximState barra-nome @{active=0;saved=2}
 foreach ($Tag in @('barra-voz','barra-engrenagem','barra-microfone','barra-de-volta','barra-trocou','barra-opcoes','barra-retomou','barra-criar','barra-convite')) {

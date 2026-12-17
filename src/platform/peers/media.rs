@@ -2,7 +2,10 @@
 use super::*;
 use moxim::{
     core::Quality,
-    media::{audio::VoiceProfile, video::Codec},
+    media::{
+        audio::{SoundSettings, VoiceProfile},
+        video::Codec,
+    },
 };
 use serde::{Deserialize, Serialize};
 
@@ -19,6 +22,8 @@ pub struct MediaOptions {
     pub output_volume: Option<f32>,
     pub voice_volume: Option<f32>,
     pub game_volume: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sounds: Option<SoundSettings>,
     pub quality: Option<Quality>,
     pub codec: Option<Codec>,
     pub cursor: Option<bool>,
@@ -37,10 +42,14 @@ impl MediaOptions {
                     .into_iter()
                     .flatten()
                     .all(|v| (0.0..=2.0).contains(&v))
-                && [self.voice_volume, self.game_volume]
-                    .into_iter()
-                    .flatten()
-                    .all(|v| (0.0..=1.0).contains(&v)),
+                && [
+                    self.voice_volume,
+                    self.game_volume,
+                    self.sounds.as_ref().map(|s| s.volume)
+                ]
+                .into_iter()
+                .flatten()
+                .all(|v| (0.0..=1.0).contains(&v)),
             "Preferências locais de mídia inválidas."
         );
         Ok(())
@@ -119,7 +128,11 @@ mod tests {
         let a = device()?;
         let b = device()?;
         let (x, y) = (a.public_key(), b.public_key());
+        let mut sounds = SoundSettings::default();
+        sounds.volume = 0.33;
+        sounds.set_enabled(moxim::media::audio::Sound::PeerLeft, false);
         let mut prefs = MediaOptions {
+            sounds: Some(sounds),
             microphone: Some("test-input".into()),
             input_volume: Some(2.),
             output_volume: Some(0.),

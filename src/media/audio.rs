@@ -1,5 +1,7 @@
 //! WASAPI runs on dedicated threads. Opening an input device requires
 //! explicit user action. Each block holds 10 ms of samples.
+mod alerts;
+pub use alerts::{Sound, SoundPreview, SoundSettings};
 #[cfg(test)]
 mod call_test;
 mod preview;
@@ -449,6 +451,7 @@ pub struct Output {
     tx: Sender<(Audio, f32)>,
     // A full packet queue must never discard a volume change, especially 0%.
     volume: Arc<Mutex<Volume>>,
+    alerts: Arc<Mutex<alerts::Mixer>>,
     reference: Reference,
 }
 impl Drop for Output {
@@ -462,12 +465,15 @@ impl Output {
         let (tx, rx) = bounded(96);
         let volume = Arc::new(Mutex::new(vol));
         let playback = volume.clone();
+        let alerts = Arc::new(Mutex::new(alerts::Mixer::default()));
+        let local = alerts.clone();
         reference.connect(generation);
         let tap = reference.clone();
         thread::spawn(move || {
             if play(
                 &id,
                 &playback,
+                &local,
                 rx,
                 |mix| tap.push(generation, mix),
                 || {
@@ -482,6 +488,7 @@ impl Output {
         Self {
             tx,
             volume,
+            alerts,
             generation,
             reference,
         }
@@ -491,6 +498,15 @@ impl Output {
     }
     pub fn volume(&self, v: Volume) {
         *self.volume.lock() = v;
+    }
+    pub(super) fn alert(&self, cue: Sound, volume: f32) {
+        self.alerts.lock().start(cue, volume);
+    }
+    pub(super) fn configure_alerts(&self, prefs: &SoundSettings) {
+        self.alerts.lock().configure(prefs);
+    }
+    pub(super) fn playing_alert(&self) -> bool {
+        self.alerts.lock().playing()
     }
 }
 
@@ -536,11 +552,13 @@ impl Track {
 fn play(
     id: &str,
     volume: &Mutex<Volume>,
+    alerts: &Mutex<alerts::Mixer>,
     rx: Receiver<(Audio, f32)>,
-    mut played: impl FnMut(&[[f32; 2]]),
+    mut played: impl FnMut(&mut [[f32; 2]]),
     ready: impl FnOnce(),
 ) -> Result<()> {
     let mut tracks = HashMap::<(Id, u64), Track>::new();
+    alerts::Mixer::prepare();
     render(id, ready, |mix| {
         loop {
             match rx.try_recv() {
@@ -570,6 +588,8 @@ fn play(
                 && t.updated
                     .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(300))
         });
+        // Independent of the call faders, but part of the acoustic echo reference.
+        alerts.lock().mix(mix);
         played(mix);
         true
     })

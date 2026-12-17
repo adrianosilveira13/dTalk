@@ -69,6 +69,8 @@ impl Checks {
         let mut plan = match test.as_str() {
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),
+            "p2p-sounds" => settings::sounds(),
+            "p2p-sounds-saved" => settings::sounds_saved(),
             "p2p-live-edit" => settings::live(),
             "p2p-live-saved" => settings::saved(),
             "update-default" => vec![

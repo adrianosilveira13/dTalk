@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.8.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.9.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -33,17 +33,30 @@ Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique n
 
 ### Encontre um ajuste e escolha onde ele vale
 
-Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Atalhos** ou **Atualizações**.
+Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos** ou **Atualizações**.
 
-![O painel de configurações mostra as sete seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
+![O painel de configurações mostra as oito seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
 O Moxim salva as alterações automaticamente. Em **Meu perfil**, pressione **Enter** ou saia do campo para confirmar um nome válido. O rodapé da barra lateral indica onde o ajuste vale.
 
 - No **Início**, você define o perfil para novos servidores e o padrão de áudio e vídeo. Alterar esse padrão também afeta uma chamada que usa a opção geral.
-- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio** e **Transmissão**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
+- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão** e **Sons e avisos**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
 - **Atalhos** e **Atualizações** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
+
+### Escolha quais avisos ouvir
+
+Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **Volume dos avisos** começa em 50%. Use o botão de reprodução ao lado de um som ligado para ouvi-lo neste PC. Para desligar só aquele aviso, clique no interruptor da linha.
+
+![Os oito interruptores de Sons e avisos e a barra de volume em 50%.](/sons.png)
+
+- **Entrada e saída.** Você ouve um som ao entrar, mesmo no canal vazio. Quem já estava lá ouve outro. Quando alguém sai, só quem continua na chamada ouve o aviso de saída.
+- **Microfone.** Só você ouve quando ativa ou silencia seu microfone.
+- **Transmissão.** Quem está na chamada ouve o início e o fim. Mudar a qualidade do vídeo mantém a transmissão e não repete os avisos.
+- **Mensagem privada.** Só o destinatário ouve a chegada de uma mensagem nova, mesmo fora de uma chamada. Abrir a conversa, editar a mensagem ou escrever em um canal de texto não dispara esse som.
+
+O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem privada recebida**. O Moxim já inclui os arquivos e reproduz cada som localmente.
 
 ### Use as setas do microfone e do fone
 

@@ -1,5 +1,86 @@
 use super::*;
 
+pub(super) fn sounds(ui: &Ui, r: Rect, prefs: &mut audio::SoundSettings) -> Option<audio::Sound> {
+    use audio::Sound::*;
+    let x = r.left();
+    slider(
+        ui,
+        rect(x, r.top(), r.width(), 50.),
+        "Volume dos avisos",
+        &mut prefs.volume,
+    );
+    let top = r.top() + 63.;
+    let height = (r.bottom() - top - 5.) / audio::Sound::ALL.len() as f32;
+    let mut play = None;
+    for (index, cue) in audio::Sound::ALL.into_iter().enumerate() {
+        let (icon, title) = match cue {
+            Join => (ic::SIGN_IN, "Entrar em um canal de voz"),
+            PeerJoined => (ic::USER_PLUS, "Alguém entrou no canal"),
+            PeerLeft => (ic::USER_MINUS, "Alguém saiu do canal"),
+            MicOn => (ic::MICROPHONE, "Meu microfone foi ativado"),
+            MicOff => (ic::MICROPHONE_SLASH, "Meu microfone foi silenciado"),
+            StreamStarted => (ic::MONITOR_PLAY, "Início da transmissão"),
+            StreamEnded => (ic::STOP_CIRCLE, "Fim da transmissão"),
+            Message => (ic::CHAT_CIRCLE, "Mensagem privada recebida"),
+        };
+        let y = top + height * (index as f32 + 0.5);
+        let right = r.right();
+        if index > 0 {
+            line(
+                ui,
+                pos2(x, y - height / 2.),
+                pos2(right, y - height / 2.),
+                LINE,
+            );
+        }
+        let mut enabled = prefs.enabled(cue);
+        let row = rect(x, y - height / 2., r.width() - 118., height);
+        let label = action(ui, row, ("sound", title));
+        glyph(
+            ui,
+            pos2(x + 13., y),
+            icon,
+            21.,
+            if enabled { LILAC } else { MUTED },
+        );
+        strong(
+            ui,
+            pos2(x + 37., y),
+            title,
+            14.,
+            if enabled || label.hovered() { FG } else { SUB },
+        );
+        let preview = square(pos2(right - 81., y), 31.);
+        if enabled && prefs.volume > 0. {
+            if icon_btn(
+                ui,
+                preview,
+                &format!("listen-{title}"),
+                ic::PLAY,
+                &format!("Ouvir · {title}"),
+                SUB,
+            ) {
+                play = Some(cue);
+            }
+        } else {
+            glyph(ui, preview.center(), ic::PLAY, 19., DIM);
+        }
+        if label.clicked() {
+            enabled = !enabled;
+        }
+        switch(
+            ui,
+            rect(right - 48., y - 16., 48., 32.),
+            title,
+            &mut enabled,
+        );
+        if enabled != prefs.enabled(cue) {
+            prefs.set_enabled(cue, enabled);
+        }
+    }
+    play
+}
+
 impl Preferences {
     pub(super) fn profile(
         &mut self,

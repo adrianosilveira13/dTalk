@@ -72,6 +72,7 @@ struct Settings {
     output_volume: f32,
     game_volume: f32,
     voice_volume: f32,
+    sounds: audio::SoundSettings,
     cursor: bool,
     chat: bool,
     game_keys: bool,
@@ -93,6 +94,7 @@ impl Default for Settings {
             output_volume: 1.,
             game_volume: 0.8,
             voice_volume: 1.,
+            sounds: audio::SoundSettings::default(),
             cursor: true,
             chat: true,
             game_keys: false,
@@ -193,6 +195,7 @@ impl App {
         prefs.voice_volume = prefs.voice_volume.clamp(0., 1.);
         prefs.input_volume = prefs.input_volume.clamp(0., 2.);
         prefs.output_volume = prefs.output_volume.clamp(0., 2.);
+        prefs.sounds.volume = prefs.sounds.volume.clamp(0., 1.);
         let renderer = renderer::Renderer::create(
             cc.gl
                 .as_deref()
@@ -285,6 +288,9 @@ impl App {
         }
         if previous.is_none_or(|old| old.output != next.output) {
             self.act(Action::OutputDevice(next.output.clone()));
+        }
+        if !self.qa && previous.is_none_or(|old| old.sounds != next.sounds) {
+            self.act(Action::Sounds(next.sounds.clone()));
         }
         if previous.is_none_or(|old| {
             old.output_volume != next.output_volume

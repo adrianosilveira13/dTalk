@@ -27,10 +27,10 @@ pub(super) fn personal() -> Vec<(f32, Step)> {
         (7.36, Click(1105., 487.)),
         (7.65, Click(1105., 564.)),
         (8.01, Shot("painel-video")),
-        (8.32, Click(317., 548.)),
+        (8.32, Click(317., 590.)),
         (8.60, Click(1104., 241.)),
         (8.91, Shot("painel-atalhos")),
-        (9.23, Click(344., 591.)),
+        (9.23, Click(344., 629.)),
         (9.58, Shot("painel-atualizacoes")),
         (9.92, Click(1069., 695.)),
         (10.2, Shot("painel-fechado")),
@@ -51,9 +51,9 @@ pub(super) fn compact() -> Vec<(f32, Step)> {
         (3.54, Click(581., 396.)),
         (3.88, Click(120., 255.)),
         (4.17, Shot("microfone-compacto")),
-        (4.50, Click(114., 372.)),
+        (4.50, Click(114., 354.)),
         (4.84, Shot("video-compacto")),
-        (5.18, Click(112., 442.)),
+        (5.18, Click(112., 458.)),
         (5.51, Shot("atalhos-compactos")),
         (5.76, Hit(Key::Escape)),
         (6.05, Shot("compacto-fechado")),
@@ -179,7 +179,7 @@ pub(super) fn talk() -> Vec<(f32, Step)> {
         (1.22, Await(Await::Ready)),
         (1.57, Click(160., 216.)),
         (1.94, Click(262., 575.)),
-        (2.27, Click(115., 445.)),
+        (2.27, Click(115., 458.)),
         (2.61, Shot("tecla-inicio")),
         (2.93, Click(790., 210.)),
         (3.31, Click(855., 210.)),
@@ -196,11 +196,45 @@ pub(super) fn talk() -> Vec<(f32, Step)> {
 pub(super) fn talk_saved() -> Vec<(f32, Step)> {
     vec![
         (0.70, Click(36., 826.)),
-        (1.16, Click(318., 551.)),
+        (1.16, Click(318., 590.)),
         (1.52, Shot("tecla-salva")),
         (1.86, Click(1104., 316.)),
         (2.21, Click(901., 316.)),
         (2.57, Shot("tecla-desligada")),
         (2.88, Close),
+    ]
+}
+
+pub(super) fn sounds() -> Vec<(f32, Step)> {
+    let mut plan = vec![
+        (0.70, Click(36., 826.)),
+        (1.10, Click(318., 517.)),
+        (1.48, Shot("sons-iniciais")),
+        (1.80, Click(657., 265.)),
+    ];
+    for i in 0..8 {
+        plan.push((2.1 + i as f32 * 0.21, Click(1102., 310. + i as f32 * 45.25)));
+    }
+    plan.extend([
+        (4.05, Shot("sons-desligados")),
+        (4.35, Click(1102., 310.)),
+        (4.65, Click(1102., 627.)),
+        (5.02, Shot("sons-ajustados")),
+        (5.35, Close),
+    ]);
+    plan
+}
+
+pub(super) fn sounds_saved() -> Vec<(f32, Step)> {
+    vec![
+        (0.65, Click(36., 576.)),
+        (1.10, Modified(Key::F, Modifiers::CTRL)),
+        (1.45, Type("mensagem privada")),
+        (1.86, Shot("sons-busca")),
+        (2.20, Hit(Key::Escape)),
+        (2.63, Shot("sons-salvos")),
+        (3.00, Click(303., 160.)),
+        (3.40, Shot("sons-sem-volume")),
+        (3.73, Close),
     ]
 }

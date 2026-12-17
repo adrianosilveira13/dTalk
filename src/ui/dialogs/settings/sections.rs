@@ -9,17 +9,19 @@ pub(super) enum Page {
     Voice,
     Output,
     Video,
+    Sounds,
     Keys,
     Updates,
 }
 
 impl Page {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Profile,
         Self::Mic,
         Self::Voice,
         Self::Output,
         Self::Video,
+        Self::Sounds,
         Self::Keys,
         Self::Updates,
     ];
@@ -31,6 +33,7 @@ impl Page {
             Self::Voice => "Perfil de voz",
             Self::Output => "Saída de áudio",
             Self::Video => "Transmissão",
+            Self::Sounds => "Sons e avisos",
             Self::Keys => "Atalhos",
             Self::Updates => "Atualizações",
         }
@@ -43,6 +46,7 @@ impl Page {
             Self::Voice => ic::WAVEFORM,
             Self::Output => ic::HEADPHONES,
             Self::Video => ic::MONITOR_PLAY,
+            Self::Sounds => ic::BELL,
             Self::Keys => ic::KEYBOARD,
             Self::Updates => ic::ARROWS_CLOCKWISE,
         }
@@ -74,6 +78,9 @@ impl Page {
                 "O vídeo pode pausar por um instante ao aplicar as mudanças. A voz continua."
             }
             Self::Video => "Defina como compartilhar a tela e acompanhar o chat.",
+            Self::Sounds => {
+                "Escolha o que ouvir neste PC. O volume da voz e do jogo permanece igual."
+            }
             Self::Keys => "Controle a chamada sem sair do jogo.",
             Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
         }
@@ -92,6 +99,9 @@ impl Page {
             }
             Self::Output => {
                 "audio saida som voz participantes conversa ouvir controle volume jogo jogos game gameplay fones ouvido alto falantes caixa headset dispositivo windows padrao mixer"
+            }
+            Self::Sounds => {
+                "som sons volume avisos alertas notificacoes efeitos eventos chamada entrar entrada sair saida canal conectou desconectou participante microfone ativar silenciar transmissao compartilhar tela mensagem mensagens privadas diretas dm ouvir"
             }
             Self::Video => {
                 "video tela compartilhar compartilhamento transmitir transmissao resolucao qualidade 720p 1080p 1440p 30 60 fps taxa quadros codificador codec h264 h 264 amd amf nvidia nvenc intel qsv cpu x264 cursor mouse ponteiro chat conversa mensagens"
@@ -181,6 +191,10 @@ mod tests {
             ("voz volume", Page::Output),
             ("volume de entrada", Page::Mic),
             ("volume de saída", Page::Output),
+            ("sons e avisos", Page::Sounds),
+            ("notificações", Page::Sounds),
+            ("volume dos avisos", Page::Sounds),
+            ("mensagem privada", Page::Sounds),
             ("exibição", Page::Profile),
             ("H.264", Page::Video),
             ("60 FPS", Page::Video),

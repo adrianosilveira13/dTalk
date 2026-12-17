@@ -115,6 +115,7 @@ impl Preferences {
         let found = self.search(ui, rect(x, y + 68., w, 39.));
         let query = sections::normalize(&self.query);
         let mut top = y + 118.;
+        let step = ((r.height() - 290.) / Page::ALL.len() as f32).clamp(32., 39.);
         if !query.is_empty() {
             caption(ui, x + 9., top + 8., "RESULTADOS");
             top += 25.;
@@ -129,7 +130,7 @@ impl Preferences {
                 caption(ui, x + 9., top + 10., group);
                 top += 26.;
             }
-            let item = rect(x, top, w, 36.);
+            let item = rect(x, top, w, step - 3.);
             let a = action(ui, item, ("prefs-page", page.title()));
             if a.clicked() {
                 self.page = page;
@@ -156,9 +157,14 @@ impl Preferences {
                 if current { FG } else { color },
             );
             if current {
-                bg(ui, rect(item.right() - 10., top + 10., 3., 16.), 2, LILAC);
+                bg(
+                    ui,
+                    rect(item.right() - 10., item.center().y - 8., 3., 16.),
+                    2,
+                    LILAC,
+                );
             }
-            top += 39.;
+            top += step;
         }
         if !found {
             label(ui, pos2(x + 9., top + 14.), "Nenhum resultado", 13., MUTED);
