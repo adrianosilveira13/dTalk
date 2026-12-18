@@ -1,0 +1,417 @@
+//! Only direct, authenticated publishers can advance their own slots.
+//! No library operation is a media packet or a remote play command.
+use super::*;
+use crate::{
+    identity::{Signed, decode, encode},
+    soundboard::{Change, Clip, Id, Key, Labels, Library, Record, Request, Track, size},
+};
+use crossbeam_channel::Sender;
+use storage::{Disk, Done, Work};
+mod storage;
+#[cfg(test)]
+mod tests;
+mod transfer;
+type Reply = Sender<Result<Option<Clip>>>;
+const CHUNK: usize = 12 * 1024;
+const WAIT: Duration = Duration::from_secs(12);
+
+#[derive(Default)]
+pub(super) struct Link {
+    pub offered: bool,
+    sent: BTreeMap<Key, u64>,
+    last_update: Option<Instant>,
+    last_get: Option<Instant>,
+    last_edit: Option<Instant>,
+    requested: Option<u64>,
+    queued: Option<(Id, u64)>,
+    upload: Option<Upload>,
+}
+struct Upload {
+    id: Id,
+    request: u64,
+    clip: Clip,
+    offset: usize,
+}
+struct Download {
+    id: Id,
+    reply: Reply,
+    request: u64,
+    bytes: Vec<u8>,
+    last: Instant,
+    requested: bool,
+}
+struct Editing {
+    id: Id,
+    labels: Labels,
+    reply: Reply,
+    at: Instant,
+}
+struct Pending {
+    epoch: u64,
+    key: Key,
+    previous: Option<Arc<Record>>,
+    reply: Option<Reply>,
+}
+pub(super) struct Session {
+    disk: Disk,
+    confirmed: u64,
+    saving: Vec<Pending>,
+    editing: Option<Editing>,
+    preview: Option<Download>,
+    pinning: bool,
+    trim: bool,
+}
+impl Session {
+    pub(super) fn new(vault: &dyn Vault, m: &Membership) -> Result<Self> {
+        Ok(Self {
+            disk: Disk::new(m.me.server, vault.sound_store())?,
+            confirmed: m.board.epoch,
+            saving: vec![],
+            editing: None,
+            preview: None,
+            pinning: false,
+            trim: true,
+        })
+    }
+}
+
+impl Engine<'_> {
+    fn board_link(&self, key: PublicKey) -> bool {
+        let charter = &self.m.directory.charter;
+        !self.ended
+            && charter.permits(&self.m.me)
+            && self.peers.get(&key).is_some_and(|p| {
+                p.board.offered
+                    && p.permit.device == key
+                    && charter.permits(&p.permit)
+                    && self.m.me.overlaps(&p.permit)
+            })
+    }
+    fn may_edit(&self, device: PublicKey) -> bool {
+        device == self.info.server || self.m.board.view.permissions.edit
+    }
+    fn board_change(&mut self, change: Change, reply: Option<&Reply>) -> Result<()> {
+        let me = self.key.public();
+        let revision = self.m.board.next_revision(me)?;
+        let record = Record::create(self.info.server, &self.key, revision, change)?;
+        ensure!(
+            self.board.saving.len() < 128,
+            "Aguarde a gravação da biblioteca."
+        );
+        let key = record.key();
+        let previous = self.m.board.records.get(&(me, key.clone())).cloned();
+        self.m.board.insert(record)?;
+        self.m.board.refresh();
+        self.dirty = true;
+        self.board.saving.push(Pending {
+            epoch: self.m.board.epoch,
+            key,
+            previous,
+            reply: reply.cloned(),
+        });
+        self.refresh();
+        if let Err(error) = self.start_backup() {
+            self.rollback_sounds();
+            return Err(error);
+        }
+        Ok(())
+    }
+    pub(super) fn confirm_board(&mut self, epoch: u64) {
+        if self.board.confirmed == epoch {
+            return;
+        }
+        self.board.confirmed = epoch;
+        self.board.trim = true;
+        self.board.saving.retain(|change| {
+            if change.epoch > epoch {
+                return true;
+            }
+            if let Some(reply) = &change.reply {
+                let _ = reply.try_send(Ok(None));
+            }
+            false
+        });
+    }
+    /// Undo only local writes that have not been announced. Remote updates
+    /// received during the checkpoint and older durable slots must survive.
+    pub(super) fn rollback_sounds(&mut self) {
+        if self.board.saving.is_empty() {
+            return;
+        }
+        let me = self.key.public();
+        let mut replies = Vec::new();
+        for pending in self.board.saving.drain(..).rev() {
+            let key = (me, pending.key);
+            if let Some(old) = pending.previous {
+                self.m.board.records.insert(key, old);
+            } else {
+                self.m.board.records.remove(&key);
+            }
+            if let Some(reply) = pending.reply {
+                replies.push(reply);
+            }
+        }
+        self.m.board.epoch += 1;
+        self.m.board.refresh();
+        self.dirty = true;
+        self.refresh();
+        for reply in replies {
+            let _ = reply.try_send(Err(anyhow::anyhow!(
+                "Falha ao salvar o som. Confira o espaço no disco e tente de novo."
+            )));
+        }
+    }
+    pub(super) fn board_action(&mut self, action: Request, reply: &Reply) -> Result<()> {
+        let me = self.key.public();
+        ensure!(
+            !self.ended && self.m.directory.charter.permits(&self.m.me),
+            "Servidor indisponível."
+        );
+        match action {
+            Request::Category(name) => {
+                let name = crate::soundboard::category(&name)
+                    .context("Escolha um nome de categoria válido.")?;
+                ensure!(
+                    !self.m.board.view.has_category(&name),
+                    "Esta categoria já existe."
+                );
+                self.board_change(Change::Category { name }, Some(reply))
+            }
+            Request::Permissions(permissions) => {
+                ensure!(
+                    me == self.info.server,
+                    "Só o proprietário pode alterar as permissões."
+                );
+                self.board_change(Change::Rules { permissions }, Some(reply))
+            }
+            Request::Add(labels, clip) => {
+                labels.validate()?;
+                ensure!(
+                    self.m.board.view.has_category(&labels.category),
+                    "Categoria não encontrada."
+                );
+                ensure!(!self.board.pinning, "Aguarde o envio do som anterior.");
+                self.m.board.vacant(me)?;
+                self.board
+                    .disk
+                    .push(Work::Pin(labels, clip, reply.clone()))?;
+                self.board.pinning = true;
+                Ok(())
+            }
+            Request::Remove(id) => {
+                ensure!(me == id.author, "Só quem enviou o som pode excluí-lo.");
+                self.m
+                    .board
+                    .view
+                    .find(id)
+                    .context("O som mudou. Selecione-o de novo.")?;
+                self.board_change(
+                    Change::Slot {
+                        slot: id.slot,
+                        sound: None,
+                    },
+                    Some(reply),
+                )
+            }
+            Request::Edit(id, labels) => {
+                ensure!(
+                    self.may_edit(me),
+                    "Você não tem permissão para editar sons."
+                );
+                labels.validate()?;
+                self.m
+                    .board
+                    .view
+                    .find(id)
+                    .context("O som mudou. Selecione-o de novo.")?;
+                ensure!(
+                    self.m.board.view.has_category(&labels.category),
+                    "Categoria não encontrada."
+                );
+                if me == id.author {
+                    return self.relabel(id, labels, Some(reply));
+                }
+                ensure!(
+                    self.board_link(id.author),
+                    "Quem enviou o som precisa estar online para editá-lo."
+                );
+                ensure!(
+                    self.board.editing.is_none(),
+                    "Uma edição está em andamento."
+                );
+                self.send(
+                    id.author,
+                    Op::SoundEdit {
+                        slot: id.slot,
+                        revision: id.revision,
+                        labels: labels.clone(),
+                    },
+                );
+                self.board.editing = Some(Editing {
+                    id,
+                    labels,
+                    at: Instant::now(),
+                    reply: reply.clone(),
+                });
+                Ok(())
+            }
+            Request::Preview(id) => self.fetch_sound(id, reply),
+        }
+    }
+    fn relabel(&mut self, id: Id, labels: Labels, reply: Option<&Reply>) -> Result<()> {
+        let old = self.m.board.view.find(id).context("Som indisponível.")?;
+        ensure!(id.author == self.key.public(), "Identidade incorreta.");
+        let track = Track {
+            labels,
+            frames: old.frames,
+            hash: old.hash,
+        };
+        self.board_change(
+            Change::Slot {
+                slot: id.slot,
+                sound: Some(track),
+            },
+            reply,
+        )
+    }
+    pub(super) fn board_edit(
+        &mut self,
+        from: PublicKey,
+        slot: u8,
+        revision: u64,
+        labels: Labels,
+    ) -> Result<()> {
+        ensure!(self.board_link(from), "Unexpected sound edit");
+        let id = Id {
+            author: self.key.public(),
+            slot,
+            revision,
+        };
+        // A stale request may cross a permission change, deletion or
+        // an unrelated edit. It must never recreate or replace a sound.
+        if !self.may_edit(from) || self.m.board.view.find(id).is_none() {
+            return Ok(());
+        }
+        labels.validate()?;
+        let link = &mut self.peers.get_mut(&from).unwrap().board;
+        if link
+            .last_edit
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(250))
+        {
+            return Ok(());
+        }
+        link.last_edit = Some(Instant::now());
+        self.relabel(id, labels, None)
+    }
+    pub(super) fn board_update(&mut self, from: PublicKey, signed: Signed) -> Result<()> {
+        ensure!(self.board_link(from), "Unexpected soundboard update");
+        let record = Record::open(self.info.server, from, signed)?;
+        let key = record.key();
+        if !self.m.board.receive(record)? {
+            return Ok(());
+        }
+        self.m.board.refresh();
+        self.dirty = true;
+        self.refresh();
+        if let Some(edit) = &self.board.editing
+            && edit.id.author == from
+            && key == Key::Slot(edit.id.slot)
+        {
+            let edit = self.board.editing.take().unwrap();
+            let matched = self.m.board.view.sounds.iter().any(|s| {
+                s.id.author == from && s.id.slot == edit.id.slot && s.labels == edit.labels
+            });
+            let _ = edit.reply.try_send(if matched {
+                Ok(None)
+            } else {
+                Err(anyhow::anyhow!(
+                    "O som mudou em outro PC. Confira os dados."
+                ))
+            });
+        }
+        Ok(())
+    }
+    fn announce_sounds(&mut self, to: PublicKey) {
+        let now = Instant::now();
+        let me = self.key.public();
+        let link = &mut self.peers.get_mut(&to).unwrap().board;
+        if !self.board.saving.is_empty()
+            || link
+                .last_update
+                .is_some_and(|t| t.elapsed() < Duration::from_millis(200))
+        {
+            return;
+        }
+        if let Some(((_, key), r)) = self
+            .m
+            .board
+            .records
+            .range((me, Key::Rules)..=(me, Key::Slot(u8::MAX)))
+            .find(|((_, k), r)| link.sent.get(k) != Some(&r.revision))
+        {
+            link.last_update = Some(now);
+            link.sent.insert(key.clone(), r.revision);
+            let update = r.signed.clone();
+            self.send(to, Op::SoundUpdate { update });
+        }
+    }
+    pub(super) fn poll_sounds(&mut self) {
+        while let Some(task) = self.board.disk.next() {
+            match task {
+                Done::Pinned(labels, clip, reply, saved) => {
+                    self.board.pinning = false;
+                    let result = saved.and_then(|_| {
+                        let slot = self.m.board.vacant(self.key.public())?;
+                        let track = Track {
+                            labels,
+                            hash: clip.sha256(),
+                            frames: clip.frames(),
+                        };
+                        self.board_change(
+                            Change::Slot {
+                                slot,
+                                sound: Some(track),
+                            },
+                            Some(&reply),
+                        )
+                    });
+                    if let Err(e) = result {
+                        self.board.trim = true;
+                        let _ = reply.try_send(Err(e));
+                    }
+                }
+                Done::Loaded(id, request, to, clip) => self.sound_loaded(id, request, to, clip),
+                Done::Error => self.app.error("Falha ao limpar os áudios deste servidor."),
+            }
+        }
+        if self.board.trim
+            && !self.board.pinning
+            && self.board.confirmed == self.m.board.epoch
+            && self
+                .board
+                .disk
+                .push(Work::Retain(self.m.board.view.clone(), self.key.public()))
+                .is_ok()
+        {
+            self.board.trim = false;
+        }
+        if self
+            .board
+            .editing
+            .as_ref()
+            .is_some_and(|e| e.at.elapsed() > WAIT)
+        {
+            let e = self.board.editing.take().unwrap();
+            let _ = e.reply.try_send(Err(anyhow::anyhow!(
+                "A edição não foi confirmada. Confira a conexão e as permissões."
+            )));
+        }
+        self.check_preview();
+        for to in self.peers.keys().copied().collect::<Vec<_>>() {
+            if self.board_link(to) {
+                self.announce_sounds(to);
+                self.send_chunk(to);
+            }
+        }
+    }
+}

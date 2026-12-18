@@ -54,6 +54,7 @@ pub enum Action {
     OutputDevice(String),
     Sounds(audio::SoundSettings),
     PreviewSound(audio::Sound),
+    Audition(audio::Playback),
     VideoPreferences {
         stream: u64,
         quality: Option<Quality>,
@@ -499,6 +500,11 @@ impl Worker {
             }
             Action::OutputDevice(id) => self.out.select(id),
             Action::Sounds(prefs) => self.out.configure_alerts(prefs),
+            Action::Audition(playback) => {
+                if !self.deaf {
+                    self.out.audition(playback, self.vol, &self.audio_tx);
+                }
+            }
             Action::PreviewSound(cue) => {
                 if !self.deaf {
                     self.out.alert(cue, self.vol, &self.audio_tx);

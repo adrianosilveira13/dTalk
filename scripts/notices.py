@@ -64,7 +64,10 @@ def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Mang
             idx = licenses.setdefault(content, len(licenses) + 1)
             numbers.append(str(idx))
         docs.extend([name, item["license"], item["repository"] or
-                     "https://crates.io/crates/"+item["name"], "Notices " + ", ".join(numbers), ""])
+                     "https://crates.io/crates/"+item["name"]])
+        if item["name"].startswith("symphonia") and item["license"] == "MPL-2.0":
+            docs.append(f"Source https://crates.io/api/v1/crates/{item['name']}/{item['version']}/download")
+        docs.extend(["Notices " + ", ".join(numbers), ""])
     for text, number in licenses.items():
         docs.extend([f"========== {number} ==========", text, ""])
     return "\n".join(docs)

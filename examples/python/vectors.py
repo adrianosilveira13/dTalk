@@ -133,6 +133,15 @@ def vectors():
         body = dict(server=server, device=device, version=version, photo=photo)
         return dict(t="photo_update", update=sign(guest, "profile-photo", body))
 
+    def sound_update(key, revision, **change):
+        author = key.public_key().public_bytes_raw().hex()
+        body = dict(server=server, author=author, revision=revision, change=change)
+        return dict(t="sound_update", update=sign(key, "soundboard", body))
+
+    # One padded 20 ms stereo Opus silence packet with 480 audible frames.
+    clip = struct.pack("<I", 480) + bytes([0xff, 0x41, 235, 0xff, 0xfe]) + bytes(235)
+    labels = dict(name="Rufar", category="Trilha", icon=dict(emoji=3))
+    sound = dict(labels=labels, frames=480, hash=encode(digest(clip)))
     controls = [
         enroll, dict(t="grant", owner=host_card, proof=guest_card["proof"], catalog=catalog),
         dict(t="refuse"), dict(t="hello", card=guest_card), dict(t="welcome", card=host_card),
@@ -158,6 +167,14 @@ def vectors():
         dict(t="photo_cache_data", author=device, version=clock, png=PHOTO),
         dict(t="photo_cached", author=device, available=False,
              update=photo_update(clock + 1, "removed")["update"]),
+        dict(t="ping", nonce=int.from_bytes(b"dTsnd001", "big")),
+        sound_update(owner, clock, kind="rules", permissions=dict(edit=False, broadcast=True)),
+        sound_update(guest, clock, kind="category", name="Trilha"),
+        sound_update(guest, clock + 1, kind="slot", slot=0, sound=sound),
+        dict(t="sound_get", slot=0, revision=clock + 1, request=44),
+        dict(t="sound_chunk", request=44, offset=0, data=encode(clip)),
+        dict(t="sound_edit", slot=0, revision=clock + 1, labels=dict(labels, name="Tambor")),
+        sound_update(guest, clock + 2, kind="slot", slot=0, sound=None),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

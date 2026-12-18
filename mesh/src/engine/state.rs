@@ -190,6 +190,7 @@ impl Engine<'_> {
             links.iter().filter(|l| l.in_voice).count() as u32 + u32::from(self.presence.room != 0);
         let mut view = self.app.view.lock().unwrap_or_else(|e| e.into_inner());
         view.ready = true;
+        view.soundboard = self.m.board.view.clone();
         view.download_photos = self.photos.downloads;
         view.share_cached_photos = self.photos.sharing;
         view.check = check;
@@ -266,6 +267,9 @@ impl Engine<'_> {
                         clock: now(),
                     },
                 );
+                if nonce == crate::wire::SOUND_OFFER {
+                    self.peers.get_mut(&from).unwrap().board.offered = true;
+                }
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
                 }
@@ -305,6 +309,22 @@ impl Engine<'_> {
                     self.refresh();
                 }
             }
+            Op::SoundUpdate { update } => self.board_update(from, update)?,
+            Op::SoundEdit {
+                slot,
+                revision,
+                labels,
+            } => self.board_edit(from, slot, revision, labels)?,
+            Op::SoundGet {
+                slot,
+                revision,
+                request,
+            } => self.sound_get(from, slot, revision, request)?,
+            Op::SoundChunk {
+                request,
+                offset,
+                data,
+            } => self.sound_chunk(from, request, offset, &data)?,
             Op::PhotoUpdate { update } => self.receive_photo_update(from, update)?,
             Op::PhotoGet { version } => self.serve_photo(from, version)?,
             Op::PhotoData { version, png } => self.receive_photo(from, version, &png)?,

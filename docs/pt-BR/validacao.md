@@ -1,13 +1,28 @@
-# Testes do Manga 1.17.0
+# Testes do Manga 1.18.0
 
-## Microfone e avisos
+## Soundboard na chamada
+
+- Usamos três participantes de teste e uma biblioteca com 12 sons de dois autores. Verificamos que todos conseguem criar categorias e enviar arquivos. O proprietário editou o nome de um som de outra pessoa e continuou sem poder excluí-lo. Conferimos também os pedidos de exclusão diretamente entre participantes.
+- No Windows, testamos MP3, WAV, OGG Vorbis e OGG Opus. Aceitamos 1,25 segundo e 60 segundos, recusamos 60,001 segundos e verificamos a mensagem para arquivos inválidos.
+- Pausamos e retomamos pelo cartão. Trocamos de som durante a reprodução e depois de avançar com a prévia pausada. Nos dois casos, o primeiro som recomeçou do início. Conferimos a saída em 0%, 50% e 100% com áudio sintético, zerado antes de chegar aos alto-falantes.
+- Durante uma chamada, pedimos um áudio de um minuto, trocamos a seleção e repetimos o download enquanto a biblioteca mudava. Conferimos a duração, a integridade e a ausência de pacotes de voz da prévia. Simulamos falhas de gravação ao adicionar e excluir. A versão salva continuou disponível.
+- A primeira transferência de um som precisa do autor conectado. A prévia desta versão toca só no PC de quem clicou.
+
+## Fotos da biblioteca e do perfil
+
+- Adicionamos um ícone com foto, reabrimos o recorte na edição e cancelamos. Conferimos que o ícone original permaneceu na grade. Testamos também o recorte de uma imagem nova e de uma foto de perfil salva, com o compartilhamento ligado e desligado.
+- Comparamos a prévia com a imagem salva após mover, ampliar, girar e espelhar. O recorte remove os dados de cor escondidos em pixels transparentes.
+
+## Resultados da versão 1.17.0
+
+### Microfone e avisos
 
 - Entramos na voz por um clique, enviamos um sinal de teste pelo microfone simulado e conferimos os pacotes Opus decodificados no outro participante. Verificamos o silêncio depois de silenciar e a volta do áudio ao sair e entrar novamente. A leitura do chat e a volta à mesma chamada preservaram a escolha.
 - Conferimos os avisos **Microfone ligado** e **Microfone silenciado**, o clique em cada um, o atalho de teclado e o ajuste de volume em **Entrada em 0%**. Também testamos a troca de canal, **Apertar para falar**, a chamada sem som, a entrada indisponível e o teste privado do microfone.
 - Decodificamos os oito avisos. Os dois eventos de entrada usam a mesma gravação e mantêm controles separados. A ativação automática do microfone tocou apenas o aviso de entrada.
 - Usamos perfis temporários e áudio gerado para os ensaios de voz. O resultado com o seu microfone depende do dispositivo selecionado e da permissão de captura do Windows.
 
-## Fotos com o autor offline
+### Fotos com o autor offline
 
 - Em três participantes autorizados, uma pessoa recebeu a foto, o autor saiu e a terceira pessoa voltou sem a imagem. Com o compartilhamento desligado, vimos o avatar padrão. Ao religá-lo, conferimos a cópia e a recuperação automática ao reconectar. Repetimos o teste no Windows com o cache protegido após reiniciar os dois convidados.
 - Conferimos a assinatura do autor, a versão, a integridade, a separação entre servidores e as permissões de canal. Testamos a revogação, uma resposta sem pedido, a interrupção do envio e uma cópia antiga depois da remoção.

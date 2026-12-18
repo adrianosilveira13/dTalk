@@ -187,9 +187,8 @@ fn cross_language_profile_photo_and_removal() -> Result<()> {
     let mut ops = f
         .control
         .into_iter()
-        .rev()
+        .skip(20)
         .take(10)
-        .rev()
         .map(serde_json::from_value::<Op>);
     assert!(matches!(ops.next().unwrap()?, Op::Ping {nonce} if nonce == PHOTO_OFFER));
     let Op::PhotoUpdate { update } = ops.next().unwrap()? else {
@@ -239,5 +238,56 @@ fn cross_language_profile_photo_and_removal() -> Result<()> {
         matches!(ops.next().unwrap()?, Op::PhotoCached {author, update, available: false}
         if author == f.device && update == removed.signed)
     );
+    Ok(())
+}
+
+#[test]
+fn cross_language_soundboard() -> Result<()> {
+    use crate::{
+        soundboard::{Catalog, Clip, Record},
+        wire::SOUND_OFFER,
+    };
+    let f = fixture();
+    let mut ops = f
+        .control
+        .into_iter()
+        .skip(30)
+        .map(serde_json::from_value::<Op>);
+    let mut catalog = Catalog::default();
+    assert!(matches!(ops.next().unwrap()?,Op::Ping{nonce} if nonce==SOUND_OFFER));
+    for author in [f.server, f.device, f.device] {
+        let Op::SoundUpdate { update } = ops.next().unwrap()? else {
+            unreachable!()
+        };
+        catalog.insert(Record::open(f.server, author, update)?)?;
+    }
+    catalog.refresh();
+    assert!(catalog.view.has_category("Trilha"));
+    let sound = &catalog.view.sounds[0];
+    assert_eq!(sound.labels.name, "Rufar");
+    assert!(
+        matches!(ops.next().unwrap()?,Op::SoundGet{slot:0,revision,request:44} if revision==sound.id.revision)
+    );
+    let Op::SoundChunk {
+        request: 44,
+        offset: 0,
+        data,
+    } = ops.next().unwrap()?
+    else {
+        unreachable!()
+    };
+    let clip = Clip::from_bytes(decode(&data)?)?;
+    assert_eq!(clip.sha256(), sound.hash);
+    assert_eq!(clip.decode()?.len(), 480);
+    assert!(
+        matches!(ops.next().unwrap()?,Op::SoundEdit{slot:0,revision,labels}
+        if revision==sound.id.revision && labels.name=="Tambor")
+    );
+    let Op::SoundUpdate { update } = ops.next().unwrap()? else {
+        unreachable!()
+    };
+    catalog.insert(Record::open(f.server, f.device, update)?)?;
+    catalog.refresh();
+    assert!(catalog.view.sounds.is_empty());
     Ok(())
 }

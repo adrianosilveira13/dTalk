@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.17.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.18.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -56,6 +56,24 @@ Ler o chat ou abrir um servidor não liga o microfone. Se você silenciar e volt
 
 Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
+### Monte a biblioteca de sons do servidor
+
+Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir** para abrir o **Soundboard**. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
+
+1. Clique no **+** ao lado das abas, escreva um nome e confirme. Use a seta para encontrar as outras categorias.
+2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até **1 minuto** e 128 MiB. Um áudio de exatamente 1:00 é aceito.
+3. Confira o nome e a categoria. Escolha um **Emoji** ou clique em **Foto** e ajuste o recorte. Confira a miniatura e clique em **Adicionar som**.
+
+![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](/adicionar-som.png)
+
+**Ouça só no seu PC.** Clique no cartão do som para iniciar a prévia privada. Clique nele de novo para pausar e mais uma vez para continuar do mesmo ponto. Arraste na faixa de áudio para avançar ou voltar. Ao escolher outro cartão, você encerra o som anterior, mesmo se estiver pausado. Na próxima vez ele começa do início.
+
+![Na biblioteca da Equipe Norte, Lo-fi está pausado aos 23 segundos de um minuto. A indicação de autoria fica abaixo da faixa.](/soundboard.png)
+
+**Só quem enviou pode excluir.** Selecione um envio seu e use a lixeira. O proprietário do servidor também só pode excluir os próprios envios. O lápis altera nome, categoria ou ícone e mantém a autoria. No escudo, o proprietário pode permitir a edição por outros membros.
+
+Para receber sons de outra pessoa pela primeira vez ou editar um envio dela, conectem-se ao mesmo servidor com acesso a um canal em comum. Depois que o áudio chega, a cópia local permite ouvi-lo enquanto estiver no cache. Limpar o cache preserva os sons que você enviou. Na 1.18.0, a prévia fica fora da transmissão de voz. A captura de **Som do PC** também exclui o áudio do próprio Manga.
+
 ### Converse em particular no servidor
 
 A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra o total e os nomes de todos os membros, inclusive quem está **Offline**. Quem entrou com acesso a um só canal vê as pessoas que têm acesso a esse canal. Para ver também quem já estava offline na primeira entrada, atualize o Manga do proprietário para a versão 1.15.0 ou posterior. Sem contato com o proprietário, o Manga conserva a última lista conhecida.
@@ -88,7 +106,11 @@ O Manga salva as alterações automaticamente. Em **Meu perfil**, pressione **En
 
 Em **Meu perfil**, confira **Compartilhar foto** antes de escolher a imagem. A opção começa ligada em perfis novos. Se já usava uma foto na 1.15.0, ela continua privada até você ativar a opção.
 
-Clique em **Adicionar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máximo 25 megapixels e 8.192 pixels por lado. O Manga recorta o centro da imagem e guarda uma cópia quadrada sem os metadados. Use **Trocar foto** para substituí-la ou a lixeira para voltar ao avatar padrão. O arquivo original permanece intacto.
+Clique em **Adicionar foto** ou **Trocar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máximo 25 megapixels e 8.192 pixels por lado. Arraste a imagem para enquadrar. Use a roda do mouse ou o controle de **Zoom** para ampliar. Você pode girar, espelhar e ajustar brilho e contraste.
+
+Confira a prévia circular e clique em **Aplicar recorte**. **Cancelar** mantém a foto anterior e a escolha de compartilhamento. O Manga guarda só o recorte, sem os metadados da imagem. O arquivo original permanece intacto. Use **Ajustar foto** para reenquadrar a cópia salva ou a lixeira para voltar ao avatar padrão.
+
+![O painel Ajustar foto de perfil mostra o enquadramento à esquerda e a miniatura circular ao lado dos ajustes.](/recorte-perfil.png)
 
 A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Se mudar **Compartilhar foto** dentro de um servidor, esse grupo passa a ter sua própria escolha.
 

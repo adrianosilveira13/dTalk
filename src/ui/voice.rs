@@ -165,8 +165,14 @@ impl App {
     }
     fn call_controls(&mut self, ui: &Ui, r: Rect) {
         let c = r.center();
-        let size = if r.height() < 78. { 42. } else { 48. };
+        let board = self.mesh.is_some();
+        let count = if board { 6. } else { 5. };
+        let size =
+            ((r.width() - 128.) / count).clamp(31., if r.height() < 78. { 42. } else { 48. });
         let delta = size + 10.;
+        if let Some(Dialog::Soundboard(panel)) = self.dialog.as_mut() {
+            panel.controls = r;
+        }
         let mic = self.mic();
         let mic_tip = self.mic_tip();
         let deaf = self.deaf();
@@ -207,22 +213,32 @@ impl App {
                     "Transmitir tela   Ctrl+Shift+S"
                 },
             ),
+            (5, ic::WAVEFORM, "Soundboard"),
             (3, ic::FADERS, "Volumes e isolamento de ruídos"),
             (4, ic::PHONE_DISCONNECT, "Desconectar da voz   Ctrl+Shift+H"),
         ] {
+            if i == 5 && !board {
+                continue;
+            }
+            let index = match i {
+                5 => 3,
+                3 | 4 if board => i + 1,
+                _ => i,
+            };
             let offset = match i {
                 0 => -35.,
                 1 => -6.,
                 4 => 35.,
                 _ => 23.,
             };
-            let center = c + vec2((i as f32 - 2.) * delta + offset, 0.);
+            let center = c + vec2((index as f32 - (count - 1.) / 2.) * delta + offset, 0.);
             let rr = square(center, size);
             let a = action(ui, rr, ("controle", i));
             let active = i == 0 && !mic || i == 1 && deaf;
             let mut fill = if i == 4 {
                 RED
-            } else if i == 2 && live {
+            } else if i == 2 && live || i == 5 && matches!(self.dialog, Some(Dialog::Soundboard(_)))
+            {
                 VIOLET
             } else if active {
                 rgb(0x3b2932)
@@ -267,6 +283,7 @@ impl App {
                     1 => self.toggle_deaf(),
                     2 => self.stream_action(),
                     3 => self.dialog = Some(Dialog::Volume),
+                    5 => self.dialog = Some(Dialog::Soundboard(Box::new(board::Board::new(r)))),
                     _ => self.disconnect(),
                 }
             }

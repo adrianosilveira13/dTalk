@@ -4,7 +4,7 @@
 
 | Symbol | Representation |
 | --- | --- |
-| `u8`, `u16`, `u32`, `u64` | Unsigned integers with the indicated width. Binary integers are big-endian except inside a standard cryptographic primitive. In JSON use integer numbers without fraction or exponent. |
+| `u8`, `u16`, `u32`, `u64` | Unsigned integers with the indicated width. Binary integers are big-endian except inside a standard cryptographic primitive or an explicitly defined file format. In JSON use integer numbers without fraction or exponent. |
 | `ms` | A `u64` Unix timestamp in milliseconds, UTC. Use a monotonic timer for intervals and local timeouts. |
 | `key` | An Ed25519 public key, 32 bytes. In JSON use exactly 64 lowercase hexadecimal digits. In signed binary inputs use the 32 raw bytes. |
 | `b64` | RFC 4648 URL-safe base64 with no padding, whitespace or line breaks. Reject noncanonical encodings. |
@@ -38,11 +38,12 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `route` | Subject device | Address advertisement JSON | 512 |
 | `history` | Authorized device | Note JSON | 7,168 |
 | `profile-photo` | Author device | PhotoUpdate JSON | 384 |
+| `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
 | `lan-initiator` | Dialing device | Noise handshake hash | 32 |
 | `lan-responder` | Accepting device | Noise handshake hash | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |
 
-Only the first six rows use envelopes. The other signatures appear as binary bytes. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
+Only the first seven rows use envelopes. The other signatures appear as binary bytes. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
 
 ## Identifiers and authority
 

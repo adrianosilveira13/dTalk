@@ -30,6 +30,7 @@ pub(super) struct Edit {
     focus: bool,
 }
 pub(super) enum Dialog {
+    Soundboard(Box<board::Board>),
     PeerPanel(Box<peers::Panel>),
     PeerRelays(Box<peers::Relays>),
     PeerReports(Box<peers::Reports>),
@@ -63,6 +64,7 @@ impl Dialog {
 
     fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
+            Self::Soundboard(_) => unreachable!(),
             Self::PeerReports(_) => ("peer-reports", "Métricas locais", 606., 500.),
             Self::PeerRecovery(_) => ("peer-recover", "Reconectar ao servidor", 606., 500.),
             Self::PeerLive(_) => ("peer-live", "Painel P2P", 606., 500.),
@@ -122,8 +124,20 @@ impl App {
         quality: impl FnOnce(&mut Ui, Rect),
     ) {
         let Some(mut dialog) = self.dialog.take() else {
+            self.crop = None;
             return;
         };
+        if self.crop.is_some() {
+            self.show_crop(ctx, &mut dialog);
+            self.dialog = Some(dialog);
+            return;
+        }
+        if let Dialog::Soundboard(board) = &mut dialog {
+            if self.voice != 0 && !board.show(self, ctx) {
+                self.dialog = Some(dialog);
+            }
+            return;
+        }
         if matches!(dialog, Dialog::PeerLive(_)) && !self.admin() {
             self.peer_code = None;
             return;
@@ -190,7 +204,7 @@ impl App {
                 Dialog::Confirm(kind) => self.confirm(ui, r, kind),
                 Dialog::ServerMenu => self.server_menu(ui, r),
                 Dialog::Person(id) => self.member_info(ui, r, *id),
-                Dialog::Preferences(_) => unreachable!(),
+                Dialog::Preferences(_) | Dialog::Soundboard(_) => unreachable!(),
                 Dialog::Volume => self.volumes(ui, r),
                 Dialog::Quality => {
                     quality(ui, r);

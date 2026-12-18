@@ -54,6 +54,15 @@ impl Speakers {
         self.alerts = Some(prefs);
     }
 
+    pub fn audition(&mut self, playback: audio::Playback, vol: Volume, tx: &Sender<audio::Event>) {
+        if self.active.is_none() {
+            self.alerts_only = true;
+        }
+        if let Some(out) = self.output(vol, tx) {
+            out.audition(playback);
+        }
+    }
+
     pub fn alert(&mut self, cue: audio::Sound, vol: Volume, tx: &Sender<audio::Event>) {
         let Some(prefs) = &self.alerts else { return };
         if prefs.enabled(cue) && prefs.volume > 0. {
@@ -129,6 +138,7 @@ mod tests {
         let (tx, rx) = bounded(4);
         let packet = || Audio::pcm(5, 0, vec![0; 960].into());
         let muted = Volume {
+            preview: 0.,
             voice: 0.,
             game: 0.,
         };

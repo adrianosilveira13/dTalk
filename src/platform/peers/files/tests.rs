@@ -374,3 +374,49 @@ fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_me
     clean.control.shutdown();
     Ok(())
 }
+
+#[test]
+fn sound_originals_survive_eviction_and_authority_never_follows_a_digest() -> Result<()> {
+    use peer_rooms::soundboard::{Clip, Store as Sounds};
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let b = server(&mut vault, "B")?;
+    let clip = Clip::encode(&[[1200, -2000]; 1000])?;
+    let h = clip.sha256();
+    Sounds::store(&mut vault, a, &clip, true)?;
+    let report = vault.files(Change::Inspect)?;
+    assert!(report.total > 0 && report.cached == 0);
+    assert_eq!(
+        report
+            .servers
+            .iter()
+            .find(|u| u.name == "A")
+            .unwrap()
+            .sounds,
+        report.total
+    );
+    assert!(Sounds::load(&mut vault, b, h)?.is_none());
+    Sounds::store(&mut vault, b, &clip, false)?;
+    assert_eq!(
+        Sounds::load(&mut vault, b, h)?.unwrap().bytes(),
+        clip.bytes()
+    );
+    let store = Store::load(&vault)?;
+    assert_eq!(store.sizes.len(), 1);
+    let bytes = fs::read(store.object(store.sizes.keys().next().unwrap()))?;
+    assert!(!bytes.windows(clip.bytes().len()).any(|b| b == clip.bytes()));
+    let cleaned = vault.files(Change::Clear)?;
+    assert_eq!(cleaned.total, report.total);
+    assert!(Sounds::load(&mut vault, b, h)?.is_none());
+    assert!(Sounds::load(&mut vault, a, h)?.is_some());
+    Sounds::store(&mut vault, b, &clip, false)?;
+    Sounds::retain(&mut vault, a, &[h, h], &[h, h])?;
+    assert!(Sounds::load(&mut vault, a, h)?.is_some());
+    Sounds::retain(&mut vault, a, &[], &[])?;
+    assert!(Sounds::load(&mut vault, a, h)?.is_none());
+    assert_eq!(vault.files(Change::Inspect)?.cached, report.total);
+    Sounds::retain(&mut vault, b, &[], &[])?;
+    assert_eq!(vault.files(Change::Inspect)?.total, 0);
+    Ok(())
+}

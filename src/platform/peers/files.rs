@@ -11,7 +11,9 @@ use std::{
 };
 
 mod photo;
-pub use photo::pixels;
+mod sounds;
+pub use photo::{SIDE as PHOTO_SIDE, load_photo, pixels};
+pub use sounds::import::import_sound;
 #[cfg(test)]
 mod tests;
 
@@ -91,6 +93,10 @@ struct Index {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     shared: Option<bool>,
     cache: BTreeMap<String, Copy>,
+    // Originals are separate from disposable previews, including when
+    // multiple authors upload the same recording.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    originals: BTreeMap<String, [u8; 32]>,
 }
 
 fn now() -> u64 {
@@ -200,7 +206,11 @@ impl Store {
                 let index: Index =
                     serde_json::from_slice(&read(&file, index_purpose(id).as_bytes())?)?;
                 ensure!(
-                    index.cache.keys().all(|k| valid(k))
+                    index
+                        .cache
+                        .keys()
+                        .chain(index.originals.keys())
+                        .all(|k| valid(k))
                         && !matches!(&index.photo, Photo::Selected(k) if !valid(k)),
                     "Índice de mídia inválido."
                 );
@@ -225,7 +235,7 @@ impl Store {
     fn read_object(&self, key: &str) -> Result<Vec<u8>> {
         ensure!(
             valid(key) && self.sizes.contains_key(key),
-            "Imagem indisponível."
+            "Arquivo indisponível."
         );
         let data = read(&self.object(key), object_purpose(key).as_bytes())?;
         ensure!(
@@ -236,7 +246,9 @@ impl Store {
     }
     fn previously_managed(&self, key: &str) -> bool {
         self.original.values().any(|i| {
-            i.cache.contains_key(key) || matches!(&i.photo, Photo::Selected(id) if id == key)
+            i.cache.contains_key(key)
+                || i.originals.contains_key(key)
+                || matches!(&i.photo, Photo::Selected(id) if id == key)
         })
     }
 
@@ -245,7 +257,7 @@ impl Store {
         if self.read_object(&key).is_err() {
             ensure!(
                 !self.object(&key).try_exists()? || self.previously_managed(&key),
-                "Há um arquivo desconhecido no destino da foto."
+                "Há um arquivo desconhecido no destino da mídia."
             );
             self.ensure_base()?;
             ordinary_dir(&self.base.join(OBJECTS))?;
@@ -317,6 +329,11 @@ impl Store {
                 Photo::Selected(key) => Some(key.clone()),
                 _ => None,
             })
+            .chain(
+                self.indexes
+                    .values()
+                    .flat_map(|i| i.originals.keys().cloned()),
+            )
             .collect()
     }
 
@@ -362,8 +379,9 @@ impl Store {
 
     fn commit(&mut self) -> Result<()> {
         self.trim(now(), u64::from(self.policy.mib) * 1024 * 1024);
-        self.indexes
-            .retain(|_, i| !i.cache.is_empty() || i.photo != Photo::Inherit);
+        self.indexes.retain(|_, i| {
+            !i.cache.is_empty() || !i.originals.is_empty() || i.photo != Photo::Inherit
+        });
         let mut keep = self.pinned();
         for (id, index) in &self.indexes {
             keep.extend(index.cache.keys().cloned());
@@ -400,7 +418,9 @@ impl Store {
 
 pub enum PhotoChange {
     Load,
+    #[cfg(test)]
     Choose(PathBuf, bool),
+    Cropped(image::RgbaImage, bool),
     Share(bool),
     Remove,
     Restore,
@@ -431,7 +451,9 @@ impl LocalVault {
         // Decode the user's input outside both locks so it cannot delay a
         // profile save or a folder move. Cancelling never changes the index.
         let change = match action {
+            #[cfg(test)]
             PhotoChange::Choose(ref path, _) => Some(photo::import(path)?),
+            PhotoChange::Cropped(ref pixels, _) => Some(photo::cropped(pixels)?),
             _ => None,
         };
         let _dir = folder::DIRECTORY.read_recursive();
@@ -441,7 +463,12 @@ impl LocalVault {
         store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
         let selection = match action {
             PhotoChange::Load => None,
+            #[cfg(test)]
             PhotoChange::Choose(_, share) => Some((
+                Photo::Selected(store.put(change.as_ref().unwrap())?),
+                Some(share),
+            )),
+            PhotoChange::Cropped(_, share) => Some((
                 Photo::Selected(store.put(change.as_ref().unwrap())?),
                 Some(share),
             )),
@@ -541,6 +568,7 @@ impl LocalVault {
                 if let Photo::Selected(key) = &index.photo {
                     items.insert(key, Kind::Image);
                 }
+                items.extend(index.originals.keys().map(|k| (k, Kind::Sound)));
                 for (key, kind) in items {
                     let bytes = store.sizes.get(key).copied().unwrap_or(0);
                     match kind {

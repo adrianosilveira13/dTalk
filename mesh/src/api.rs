@@ -36,6 +36,10 @@ pub trait Vault: Send + 'static {
     fn photo_cache(&self) -> Option<Box<dyn crate::PhotoCache>> {
         None
     }
+    /// Store the user's own sound uploads independently of temporary previews.
+    fn sound_store(&self) -> Option<Box<dyn crate::soundboard::Store>> {
+        None
+    }
     fn record(&mut self, _report: &Report) -> Result<()> {
         Ok(())
     }
@@ -96,6 +100,10 @@ pub enum Command {
     DownloadPhotos(bool),
     /// Serve other members’ verified thumbnails within their original scope.
     ShareCachedPhotos(bool),
+    Soundboard(
+        crate::soundboard::Request,
+        Sender<Result<Option<crate::soundboard::Clip>>>,
+    ),
     Observe(ProcessSample),
     Mark(crate::metrics::Issue),
     Shutdown,
@@ -178,6 +186,7 @@ pub struct View {
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
+    pub soundboard: Arc<crate::soundboard::Library>,
     pub download_photos: bool,
     pub share_cached_photos: bool,
     pub links: Arc<[LinkInfo]>,
@@ -248,6 +257,15 @@ impl Controller {
     pub fn view(&self) -> View {
         self.view.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
+    /// The reply contains audio only for an explicit local preview request.
+    pub fn soundboard(
+        &self,
+        request: crate::soundboard::Request,
+    ) -> Result<Receiver<Result<Option<crate::soundboard::Clip>>>> {
+        let (send, reply) = bounded(1);
+        self.request(Command::Soundboard(request, send))?;
+        Ok(reply)
+    }
     pub fn request(&self, cmd: Command) -> Result<()> {
         ensure!(
             self.tx.try_send(cmd).is_ok(),
@@ -306,6 +324,7 @@ impl App {
             tickets: Vec::new(),
             members: Arc::from([]),
             roster: Arc::from([]),
+            soundboard: Arc::default(),
             download_photos: false,
             share_cached_photos: false,
             links: Arc::from([]),

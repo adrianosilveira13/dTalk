@@ -275,13 +275,21 @@ impl LocalVault {
 /// Run on a dedicated STA so calls, rendering and audio continue while
 /// Windows shows its native folder picker. No shell command is constructed.
 pub fn choose_parent() -> Result<Option<PathBuf>> {
-    pick(true)
+    pick(Pick::Directory)
 }
 pub fn choose_photo() -> Result<Option<PathBuf>> {
-    pick(false)
+    pick(Pick::Photo)
 }
 
-fn pick(directory: bool) -> Result<Option<PathBuf>> {
+pub fn choose_sound() -> Result<Option<PathBuf>> {
+    pick(Pick::Sound)
+}
+enum Pick {
+    Directory,
+    Photo,
+    Sound,
+}
+fn pick(file: Pick) -> Result<Option<PathBuf>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
         Win32::{Foundation::ERROR_CANCELLED, System::Com::*, UI::Shell::*},
@@ -301,11 +309,18 @@ fn pick(directory: bool) -> Result<Option<PathBuf>> {
         let _apartment = Apartment;
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-        let mode = if directory {
+        let mode = if matches!(file, Pick::Directory) {
             dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
             FOS_PICKFOLDERS
+        } else if matches!(file, Pick::Sound) {
+            dialog.SetTitle(w!("Manga · Escolher áudio de até 1 minuto"))?;
+            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
+                pszName: w!("Áudios MP3, WAV ou OGG"),
+                pszSpec: w!("*.mp3;*.wav;*.ogg"),
+            }])?;
+            FOS_FILEMUSTEXIST
         } else {
-            dialog.SetTitle(w!("Manga · Escolher foto de perfil"))?;
+            dialog.SetTitle(w!("Manga · Escolher foto"))?;
             dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
                 pszName: w!("Imagens PNG ou JPEG"),
                 pszSpec: w!("*.png;*.jpg;*.jpeg"),

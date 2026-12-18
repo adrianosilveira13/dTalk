@@ -144,6 +144,7 @@ impl Engine<'_> {
             presence: None,
             selective: false,
             photo: Default::default(),
+            board: Default::default(),
             away: false,
             roster: None,
             last: now,
@@ -187,6 +188,12 @@ impl Engine<'_> {
             key,
             Op::Ping {
                 nonce: crate::wire::PHOTO_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::SOUND_OFFER,
             },
         );
         self.sync(key);
@@ -481,6 +488,7 @@ impl Engine<'_> {
         self.flush_pages();
         self.poll_backup();
         self.poll_photos();
+        self.poll_sounds();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;
         }
@@ -520,6 +528,7 @@ impl Engine<'_> {
         }
         self.send_rosters();
         if let Err(e) = self.periodic_backup() {
+            self.rollback_sounds();
             self.app.error(e.to_string());
         }
         self.refresh();

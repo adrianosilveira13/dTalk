@@ -5,6 +5,7 @@ mod identity;
 mod photo;
 pub use photo::{Photo, PhotoCache};
 pub mod sound;
+pub mod soundboard;
 pub use identity::short_id;
 pub use iroh::PublicKey;
 mod policy;

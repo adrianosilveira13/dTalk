@@ -12,11 +12,15 @@ mod quick;
 mod screens;
 mod settings;
 mod sidebar;
+mod soundboard;
 #[derive(Clone, Copy, Debug)]
 enum Await {
     Ready,
     Invite,
     Three,
+    Sounds(usize),
+    Playing,
+    Import,
     Party,
     Whispers,
     Alone,
@@ -94,6 +98,7 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
+            "p2p-soundboard" => soundboard::library(),
             "p2p-screens" => screens::call(),
             "p2p-centered" => screens::centered(),
             "p2p-personal" => network::personal(),
@@ -535,6 +540,14 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::Playing => {
+                    matches!(&self.dialog,Some(Dialog::Soundboard(b)) if b.rendering())
+                }
+                Await::Sounds(n) => self
+                    .mesh
+                    .as_ref()
+                    .is_some_and(|m| m.view().soundboard.sounds.len() == n),
+                Await::Import => matches!(&self.dialog,Some(Dialog::Soundboard(b)) if b.imported()),
                 Await::Party => people == self.checks.guests.len() + 1,
                 Await::Whispers => self.direct_unread() as usize == self.checks.guests.len(),
                 Await::Alone => self.online.len() == 1,

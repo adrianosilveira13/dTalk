@@ -1,4 +1,6 @@
+mod board;
 mod chat;
+mod crop;
 mod desktop;
 mod dialogs;
 pub use desktop::Desktop;
@@ -138,6 +140,7 @@ impl Settings {
 
     fn volume(&self) -> Volume {
         Volume {
+            preview: 1.,
             game: self.game_volume,
             voice: self.voice_volume,
         }
@@ -150,6 +153,7 @@ pub struct App {
     upload: peer_rooms::upload::Control,
     folder: dialogs::Folder,
     photo: photo::Photo,
+    crop: Option<Box<crop::Editor>>,
     prefs: Settings,
     media_defaults: Option<Settings>,
     overrides: platform::peers::MediaOptions,
@@ -352,7 +356,12 @@ impl App {
                 || old.voice_volume != next.voice_volume
                 || old.game_volume != next.game_volume
         }) {
-            self.act(Action::Volume(next.volume()));
+            let mut volume = next.volume();
+            // Drive the real playback cursor without making test fixtures audible.
+            if self.qa {
+                volume.preview = 0.;
+            }
+            self.act(Action::Volume(volume));
         }
         let Some(old) = previous else { return };
         if old.chat != next.chat {
@@ -441,6 +450,7 @@ impl App {
             strip: voice::Strip::default(),
             folder: dialogs::Folder::default(),
             photo: photo::Photo::default(),
+            crop: None,
             stats: Stats::default(),
             quick_audio: None,
             dialog: None,

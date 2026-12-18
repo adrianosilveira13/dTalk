@@ -63,7 +63,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.17.0 turns on the microphone when you join a [voice channel](docs/windows.md). Look for **Microfone ligado** next to the participant count. Click it or press **Ctrl + Shift + M** to mute. Returning to the same call preserves your choice. Push-to-talk and deafening still take precedence. The release refreshes the entry, departure and microphone cues.
+Manga 1.18.0 adds a [Soundboard](docs/windows.md#soundboard) to the call controls. Everyone can create categories and upload clips up to one minute long. Only the uploader can delete a clip. Click a sound to listen privately, pause or resume. Choose an emoji or crop a photo for the tile. The same editor is available for [profile photos](docs/windows.md#profile-photos).
+
+Manga turns on the microphone when you join a [voice channel](docs/windows.md). Look for **Microfone ligado** next to the participant count. Click it or press **Ctrl + Shift + M** to mute. Returning to the same call preserves your choice. Push-to-talk and deafening still take precedence.
 
 Manga lists [connected, idle and offline members](docs/windows.md#channels-and-members) in each server. Select a connected person to open a private conversation without leaving the call. Windows activity in any app keeps you online. Five minutes of inactivity changes your status to **Ausente**.
 

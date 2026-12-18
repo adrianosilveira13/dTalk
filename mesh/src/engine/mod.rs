@@ -36,6 +36,7 @@ mod links;
 mod partition;
 mod photos;
 mod roster;
+mod soundboard;
 mod state;
 mod stream;
 mod uplink;
@@ -52,6 +53,7 @@ struct Peer {
     presence: Option<Presence>,
     selective: bool,
     photo: photos::Link,
+    board: soundboard::Link,
     away: bool,
     // None until the remote explicitly offers this extension. On the owner
     // keep the last sent list per link, on guests only the owner's live list.
@@ -104,6 +106,7 @@ struct Engine<'a> {
     seen: HashSet<PublicKey>,
     presence: Presence,
     photos: photos::Session,
+    board: soundboard::Session,
     away: bool,
     focus: Id,
     coordinator: Id,
@@ -201,7 +204,9 @@ impl<'a> Engine<'a> {
         let presence = Presence::idle(info.profile.clone());
         let now = Instant::now();
         let photos = photos::Session::new(vault, &m);
+        let board = soundboard::Session::new(vault, &m)?;
         let mut e = Self {
+            board,
             photos,
             app,
             vault,
@@ -307,6 +312,7 @@ impl<'a> Engine<'a> {
         self.dirty = false;
         self.last_save = Instant::now();
         self.confirm_photo();
+        self.confirm_board(self.m.board.epoch);
         // The new counter is now durable, including across an immediate crash.
         if let Some((route, card)) = self.pending_route.take() {
             self.route = route;
@@ -466,6 +472,11 @@ impl<'a> Engine<'a> {
             Command::SetPhoto(photo) => self.set_photo(photo)?,
             Command::DownloadPhotos(on) => self.download_photos(on),
             Command::ShareCachedPhotos(on) => self.share_cached_photos(on),
+            Command::Soundboard(action, reply) => {
+                if let Err(e) = self.board_action(action, &reply) {
+                    let _ = reply.try_send(Err(e));
+                }
+            }
             Command::Shutdown => self.ended = true,
         }
         self.refresh();

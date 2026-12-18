@@ -135,6 +135,7 @@ impl Desktop {
         previous.foreground = false;
         previous.finish_preferences();
         previous.dialog = None;
+        previous.crop = None;
         previous.peer_code = None;
         previous.toast = None;
         ctx.memory_mut(|m| {

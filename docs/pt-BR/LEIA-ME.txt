@@ -1,4 +1,4 @@
-Manga 1.17.0  •  Windows 11 x64
+Manga 1.18.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -16,9 +16,19 @@ o local da subpasta Servidores. Confira o destino e clique em Mover agora.
 O Manga verifica a cópia antes de remover os arquivos da origem.
 Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
 
+SONS DO SERVIDOR
+Na chamada, clique nas ondas ao lado do botão de transmissão para abrir
+o Soundboard. Use + para criar uma categoria e Adicionar para escolher
+um MP3, WAV ou OGG de até 1 minuto. Use um emoji ou recorte uma foto.
+Todos podem enviar. Só quem enviou pode excluir o próprio som.
+Clique no cartão para ouvir só neste PC, pausar e continuar. Escolher
+outro som encerra o anterior. O primeiro download depende do autor online.
+
 FOTO E CACHE
 Em Configurações → Meu perfil, use Adicionar foto ou Trocar foto.
-Escolha um PNG ou JPEG de até 16 MiB. A lixeira remove a foto do perfil.
+Escolha um PNG ou JPEG de até 16 MiB. Arraste, amplie ou gire a foto.
+Confira a prévia e use Aplicar recorte. O arquivo original fica intacto.
+Cancelar preserva a foto anterior. A lixeira remove a foto do perfil.
 Confira Compartilhar foto antes de escolher o arquivo. A opção começa
 ligada em perfis novos. Uma foto da versão 1.15.0 continua privada até
 você ativar a opção. Membros autorizados com a versão 1.16.0 ou mais

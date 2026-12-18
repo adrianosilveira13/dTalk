@@ -11,6 +11,10 @@ A client should publish the profiles and features it implements. For example, th
 | Invalid signature or destination | Stop before enrollment. Never send the token to a different endpoint. |
 | Link without an approved membership | No presence, chat, history or media. |
 | Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
+| No soundboard offer or only a pong | Do not send sound operations. Other features continue. |
+| Owner tries to delete a guest's sound, or a slot is replayed after removal | Only the author's signed later revision can update that slot. |
+| Switch sounds during a download or pause | The earlier recording cannot start or resume. Require matching, contiguous chunks and a verified digest. |
+| Valid clip at 2,880,000 frames or one frame over | Allow the first. Reject the second before allocating payload space. |
 | No photo offer or only a pong | Keep the standard avatar. Never send photo operations. |
 | Another server, wrong author or altered image | Reject before display or caching. |
 | Newer photo followed by removal and replay | Retain the removal, including across restart. |

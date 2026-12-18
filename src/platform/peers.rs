@@ -7,7 +7,7 @@ use std::{fs, io::Read, path::PathBuf};
 
 pub mod files;
 mod folder;
-pub use folder::{choose_parent, choose_photo};
+pub use folder::{choose_parent, choose_photo, choose_sound};
 mod media;
 mod relays;
 pub use media::MediaOptions;
@@ -185,6 +185,9 @@ impl LocalVault {
 }
 
 impl Vault for LocalVault {
+    fn sound_store(&self) -> Option<Box<dyn peer_rooms::soundboard::Store>> {
+        Some(Box::new(self.clone()))
+    }
     fn record(&mut self, report: &peer_rooms::metrics::Report) -> Result<()> {
         self.persist_report(report)
     }
@@ -230,6 +233,9 @@ impl Drop for SessionVault {
 }
 
 impl Vault for SessionVault {
+    fn sound_store(&self) -> Option<Box<dyn peer_rooms::soundboard::Store>> {
+        Some(Box::new(self.local.clone()))
+    }
     fn download_photos(&self) -> bool {
         self.download_photos
     }

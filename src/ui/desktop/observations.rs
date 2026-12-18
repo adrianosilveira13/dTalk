@@ -64,6 +64,12 @@ impl Desktop {
         let (visible, sharing, received) = page.photo.observation();
         state["photo"] = visible.into();
         state["sharePhoto"] = sharing.into();
+        state["crop"] = page.crop.is_some().into();
+        if let Some(Dialog::Soundboard(board)) = &page.dialog
+            && let Some(mesh) = &page.mesh
+        {
+            board.record(&mut state, &mesh.view());
+        }
         state["memberPhotos"] = received.into();
         state["downloadPhotos"] = page.prefs.download_photos.into();
         state["shareCachedPhotos"] = page.prefs.share_cached_photos.into();

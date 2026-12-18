@@ -5,7 +5,7 @@ use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, imageo
 use std::io::Cursor;
 
 const MAX_INPUT: u64 = 16 * 1024 * 1024;
-const SIDE: u32 = 384;
+pub const SIDE: u32 = 384;
 const PREVIEW: u32 = 128;
 
 fn decode(input: &[u8]) -> Result<DynamicImage> {
@@ -52,13 +52,45 @@ fn encode(image: &DynamicImage, edge: u32) -> Result<Vec<u8>> {
     Ok(out.into_inner())
 }
 
-pub(super) fn import(path: &Path) -> Result<Vec<u8>> {
+pub fn load_photo(path: &Path) -> Result<image::RgbaImage> {
     folder::ordinary(path, false)?;
     let mut raw = Vec::new();
     fs::File::open(path)?
         .take(MAX_INPUT + 1)
         .read_to_end(&mut raw)?;
-    encode(&decode(&raw)?, SIDE)
+    Ok(decode(&raw)?.into_rgba8())
+}
+
+#[cfg(test)]
+pub(super) fn import(path: &Path) -> Result<Vec<u8>> {
+    encode(&DynamicImage::ImageRgba8(load_photo(path)?), SIDE)
+}
+
+pub(super) fn cropped(pixels: &image::RgbaImage) -> Result<Vec<u8>> {
+    ensure!(pixels.dimensions() == (SIDE, SIDE), "Recorte inválido.");
+    let mut out = Cursor::new(Vec::new());
+    pixels.write_to(&mut out, ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
+
+impl LocalVault {
+    pub fn current_photo(&self, server: Option<PublicKey>) -> Result<image::RgbaImage> {
+        let data = {
+            let _dir = folder::DIRECTORY.read_recursive();
+            let _cache = CACHE.lock();
+            let store = Store::load(self)?;
+            let key = store
+                .selected(&scope(server))
+                .context("Escolha uma foto primeiro.")?;
+            store.read_object(&key)?
+        };
+        let photo = decode(&data)?;
+        ensure!(
+            photo.width() == SIDE && photo.height() == SIDE,
+            "Foto local inválida."
+        );
+        Ok(photo.into_rgba8())
+    }
 }
 
 pub(super) fn preview(input: &[u8]) -> Result<Vec<u8>> {

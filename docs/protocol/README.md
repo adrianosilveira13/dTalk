@@ -13,7 +13,7 @@ The first device creates a server, picks its policy and signs a directory. The o
 1. [Encodings and trust](encoding.md) describes the data types and signature inputs.
 2. [Transport profiles](transports.md) defines two mutually authenticated ways to carry the same frames.
 3. [Admission and access control](admission.md) describes invitation, membership and directory objects.
-4. [Discovery and sessions](sessions.md) gives the connection state machine, contact exchange and recovery.
+4. [Discovery and sessions](sessions.md) gives the connection state machine, contact exchange, [optional soundboard](sessions.md#optional-soundboard) and recovery.
 5. [Chat replication](chat.md) covers histories, edits, deletions, reactions and private messages.
 6. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
 7. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.

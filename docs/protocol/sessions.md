@@ -99,6 +99,32 @@ After receiving the direct photo offer, an implementation supporting cache excha
 5. **Bound work.** Manga advertises at most one changed cache entry per 100 ms tick per link. Direct and cache operations share one outstanding download and one pending response per link, each direction paced at 650 ms. Coalesce downloads of the same hash. After five seconds without a response another source can take over. Retry the same source no sooner than 20 seconds after its attempt. Discard connection-local offers on disconnection. An eligible returning source can supply the pending image without a new author revision.
 6. **Respect preferences.** Cache sharing and automatic downloading are independent. Turning off sharing cancels queued cache responses and suppresses further cache advertisements from that helper. Turning it back on advertises eligible revisions again. Neither action changes publication of the device's own image.
 
+### Optional soundboard
+
+Offer with a `ping` whose nonce is `7229530219800965169` (ASCII `dTsnd001`, big-endian). Require the peer's offer on each authenticated link. A `pong` alone never enables this extension. Check both current grants and require at least one common channel. Use these reliable control operations.
+
+```text
+{"t":"sound_update","update":Envelope}
+{"t":"sound_edit","slot":u8,"revision":u64,"labels":SoundLabels}
+{"t":"sound_get","slot":u8,"revision":u64,"request":u64}
+{"t":"sound_chunk","request":u64,"offset":u32,"data":b64}
+
+SoundUpdate = {"server":key,"author":key,"revision":u64,"change":Change}
+Change = {"kind":"category","name":string}
+       | {"kind":"rules","permissions":{"edit":bool,"broadcast":bool}}
+       | {"kind":"slot","slot":u8,"sound":SoundTrack|null}
+SoundTrack = {"labels":SoundLabels,"frames":u32,"hash":hash}
+SoundLabels = {"name":string,"category":string,"icon":{"emoji":u8}|{"photo":b64}}
+```
+
+1. **Authority.** Only the signed author sends a `sound_update`. Verify the `soundboard` envelope with the link's device key. Check server and author. Allow up to 1,024 raw JSON bytes, or 23,552 for a sound with a photo. Revisions are positive and increase at the author. Keep the newest record per author and slot (0–127), category name or rules. Ignore old revisions and reject conflicting records at equal revisions. Keep the signed `null` deletion across restarts. Reusing a slot requires a higher revision. The owner cannot erase another device's recording.
+2. **Labels.** Apply the name restrictions in [encoding](encoding.md). Collapse whitespace to single spaces and trim. Require 1–32 Unicode scalar values for sound names and 1–36 for categories. Compare categories after Unicode lowercasing. Reserve `Todos` for the combined view. Start with `Reações`, `Jogos` and `Efeitos`. Anyone can add new categories and sounds. Merge duplicate category names for display, including names referenced by sounds. Accept up to 128 category announcements per author, 512 per library and 512 active sounds per library. Capacity alone must never disconnect a peer.
+3. **Icons.** A photo is exactly 64 × 64 pixels in row-major RGBA8, straight alpha, top row first. Emoji indices 0–15 select 🎧 🏆 👏 🥁 🔔 🚀 ✨ 🪙 📣 💜 ⚡ 🎮 🫧 🎯 💫 😂 in order. No source file, path or image metadata is needed.
+4. **Editing.** Only the owner signs rules. Defaults are `edit=false` and `broadcast=true`. The latter is reserved and never enables a remote playback operation. The owner can edit labels. With `edit=true` any member can edit labels. Check `sound_edit` against the uploader's current slot, revision and access rules. Only the uploader signs the new labels, retaining the recording's digest, length and authorship. A request cannot create or remove a sound.
+5. **Preview.** On a local request, use a verified cached clip or request the current slot and revision directly from its author with a fresh nonzero request ID. A newer selection supersedes the old request. Send 12,288 raw bytes per chunk except for the final remainder. Start at offset zero and require contiguous byte offsets. Discard replies for a different request, author or obsolete revision. Check the exact size, frame count, packet durations and SHA-256 of the complete clip before use. Manga abandons a stalled transfer after 12 seconds. Received updates and unsolicited chunks must never start playback.
+
+A clip starts with the **little-endian** `u32` stereo PCM frame count (1–2,880,000 at 48 kHz). Follow with `ceil((frames + 312) / 960)` fixed 240-byte Opus packets of 20 ms each, encoded at 96 kbit/s CBR with stereo input. Zero-pad the tail, discard the first 312 decoded frames and keep exactly `frames`. The maximum clip size is 720,244 bytes including the header. Only the clip travels on the wire. Local decoders handle user-supplied containers.
+
 ## Private peer discovery
 
 | Operation | Fields | Effect |

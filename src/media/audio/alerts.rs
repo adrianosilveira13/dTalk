@@ -92,6 +92,7 @@ impl SoundSettings {
 pub(super) struct Mixer {
     volume: f32,
     positions: [Option<usize>; Sound::ALL.len()],
+    preview: Option<super::Playback>,
 }
 
 impl Mixer {
@@ -123,11 +124,25 @@ impl Mixer {
         self.positions[cue as usize] = Some(0);
     }
 
-    pub fn playing(&self) -> bool {
-        self.positions.iter().any(Option::is_some)
+    pub fn audition(&mut self, playback: super::Playback) {
+        if playback.active() {
+            self.preview = Some(playback);
+        }
     }
 
-    pub fn mix(&mut self, mix: &mut [[f32; 2]]) {
+    pub fn playing(&self) -> bool {
+        self.preview.as_ref().is_some_and(super::Playback::active)
+            || self.positions.iter().any(Option::is_some)
+    }
+
+    pub fn mix(&mut self, mix: &mut [[f32; 2]], preview_gain: f32) {
+        if self
+            .preview
+            .as_ref()
+            .is_some_and(|p| !p.mix(mix, preview_gain))
+        {
+            self.preview = None;
+        }
         for (index, position) in self.positions.iter_mut().enumerate() {
             let Some(offset) = *position else { continue };
             let remaining = &CLIPS[index][offset..];
@@ -193,7 +208,7 @@ mod tests {
             mixer.start(sound, 0.25);
             let mut output = vec![[0.; 2]; clip.len() + 777];
             for chunk in output.chunks_mut(511) {
-                mixer.mix(chunk);
+                mixer.mix(chunk, 1.);
             }
             assert!(!mixer.playing());
             for (frame, expected) in output.iter().zip(clip.iter()) {
@@ -264,7 +279,7 @@ mod tests {
         prefs.volume = 0.;
         mix.configure(&prefs);
         let mut speech = [[0.1, -0.25]; 480];
-        mix.mix(&mut speech);
+        mix.mix(&mut speech, 1.);
         assert!(speech.iter().all(|&v| v == [0.1, -0.25]));
         assert!(!mix.playing());
     }

@@ -1,0 +1,359 @@
+//! Server-local sound library. Only explicit clicks can start an audition.
+use super::*;
+use form::Form;
+use peer_rooms::{
+    View,
+    soundboard::{
+        self as board_api, Clip, EMOJI, ICON_SIDE, Icon, Id as SoundId, Labels, Library,
+        Permissions, Request, Sound,
+    },
+};
+use player::{Player, duration};
+mod form;
+mod grid;
+mod panels;
+mod player;
+
+type Reply = crossbeam_channel::Receiver<Result<Option<Clip>>>;
+
+enum Save {
+    Add(String),
+    Edit(SoundId),
+    Category(String),
+    Remove,
+    Rules,
+}
+struct Category {
+    name: String,
+    focus: bool,
+    error: String,
+}
+pub(super) struct Board {
+    pub(super) controls: Rect,
+    filter: String,
+    selected: Option<SoundId>,
+    player: Player,
+    thumbs: HashMap<SoundId, TextureHandle>,
+    form: Option<Form>,
+    rules: Option<Permissions>,
+    removing: bool,
+    creating: Option<Category>,
+    saving: Option<(Reply, Save)>,
+}
+
+fn received(rx: &Reply) -> Option<Result<Option<Clip>>> {
+    match rx.try_recv() {
+        Ok(result) => Some(result),
+        Err(crossbeam_channel::TryRecvError::Empty) => None,
+        Err(crossbeam_channel::TryRecvError::Disconnected) => Some(Err(anyhow::anyhow!(
+            "Operação interrompida. Tente de novo."
+        ))),
+    }
+}
+fn credit(view: &View, author: peer_rooms::PublicKey) -> String {
+    if view.device == author {
+        return format!("Enviado por você ({})", view.info.profile.name);
+    }
+    let id = peer_rooms::short_id(view.info.server, author);
+    let user = view
+        .roster
+        .iter()
+        .find(|r| r.id == id)
+        .map(|r| r.profile.name.as_str())
+        .or_else(|| {
+            view.members
+                .iter()
+                .find(|m| m.device == author)?
+                .name
+                .as_deref()
+        });
+    format!("Enviado por {}", user.unwrap_or("outro membro"))
+}
+fn can_edit(view: &View) -> bool {
+    view.is_owner() || view.soundboard.permissions.edit
+}
+
+fn thumbnail(ctx: &Context, icon: &Icon) -> Option<TextureHandle> {
+    let bytes = icon.pixels()?;
+    Some(ctx.load_texture(
+        "Ícone do som",
+        ColorImage::from_rgba_unmultiplied([ICON_SIDE; 2], &bytes),
+        TextureOptions::LINEAR,
+    ))
+}
+fn badge(ui: &Ui, r: Rect, icon: &Icon, texture: Option<&TextureHandle>) {
+    if let Some(img) = texture {
+        art(ui, img, r, (r.width() * 0.24) as u8, full_uv());
+    } else if let Icon::Emoji(i) = icon
+        && let Some(s) = EMOJI.get(*i as usize)
+    {
+        middle(ui, r.center(), s, NORMAL, r.width() * 0.84, FG);
+    } else {
+        glyph(ui, r.center(), ic::WAVEFORM, r.width() * 0.8, LILAC);
+    }
+}
+
+impl Board {
+    pub(super) fn new(controls: Rect) -> Self {
+        Self {
+            controls,
+            filter: String::new(),
+            selected: None,
+            player: Player::default(),
+            thumbs: HashMap::new(),
+            form: None,
+            rules: None,
+            removing: false,
+            creating: None,
+            saving: None,
+        }
+    }
+    fn select(&mut self, id: Option<SoundId>) {
+        if id != self.selected {
+            self.player = Player::default();
+            self.selected = id;
+        }
+    }
+    fn choose_category(&mut self, category: String) {
+        self.filter = category;
+        self.select(None);
+    }
+    fn create_category(&mut self) {
+        self.player.pause();
+        self.creating = Some(Category {
+            name: String::new(),
+            focus: true,
+            error: String::new(),
+        });
+    }
+    fn back(&mut self) -> bool {
+        if self.creating.take().is_some() {
+            return false;
+        }
+        if self.form.take().is_some() {
+            self.player = Player::default();
+            return false;
+        }
+        if self.rules.take().is_some() {
+            return false;
+        }
+        if self.removing {
+            self.removing = false;
+            return false;
+        }
+        true
+    }
+
+    fn submit(&mut self, app: &mut App, request: Request, after: Save) {
+        if self.saving.is_some() {
+            return;
+        }
+        if let Some(mesh) = &app.mesh {
+            match mesh.soundboard(request) {
+                Ok(s) => self.saving = Some((s, after)),
+                Err(e) => app.notify(e.to_string()),
+            }
+        }
+    }
+    fn complete(&mut self, app: &mut App, view: &View, result: Result<Option<Clip>>, after: Save) {
+        if let Err(e) = result {
+            if let Some(c) = &mut self.creating {
+                c.error = e.to_string();
+            } else {
+                app.notify(e.to_string());
+            }
+            return;
+        }
+        let library = &view.soundboard;
+        let message = match after {
+            Save::Category(name) => {
+                self.creating = None;
+                if let Some(f) = &mut self.form {
+                    f.labels.category = name;
+                } else {
+                    self.choose_category(name);
+                }
+                "Categoria criada."
+            }
+            Save::Remove => {
+                self.removing = false;
+                self.select(None);
+                "Som excluído."
+            }
+            Save::Rules => {
+                self.rules = None;
+                "Permissões salvas."
+            }
+            Save::Edit(id) => {
+                self.form = None;
+                self.player = Player::default();
+                let changed = library
+                    .sounds
+                    .iter()
+                    .find(|s| s.id.author == id.author && s.id.slot == id.slot);
+                self.select(changed.map(|s| s.id));
+                if let Some(sound) = changed
+                    && !self.filter.is_empty()
+                {
+                    self.filter = sound.labels.category.clone();
+                }
+                "Alterações salvas."
+            }
+            Save::Add(category) => {
+                self.form = None;
+                self.player = Player::default();
+                if !self.filter.is_empty() {
+                    self.filter = category;
+                }
+                self.select(
+                    library
+                        .sounds
+                        .iter()
+                        .find(|s| s.id.author == view.device)
+                        .map(|s| s.id),
+                );
+                "Som adicionado."
+            }
+        };
+        app.notify(message);
+    }
+    fn poll(&mut self, app: &mut App, ctx: &Context, view: &View) {
+        if let Some((rx, _)) = &self.saving {
+            if let Some(result) = received(rx) {
+                let (_, after) = self.saving.take().unwrap();
+                // Read the snapshot after the commit notification.
+                let current = app.mesh.as_ref().unwrap().view();
+                self.complete(app, &current, result, after);
+            }
+            ctx.request_repaint_after(Duration::from_millis(30));
+            return;
+        }
+        let library = &view.soundboard;
+        if self.selected.is_some_and(|id| library.find(id).is_none()) {
+            if self.form.as_ref().is_some_and(|f| f.editing.is_some()) {
+                self.form = None;
+                self.creating = None;
+                app.notify("O som mudou. Selecione-o novamente.");
+            }
+            self.select(None);
+            self.removing = false;
+        }
+        if !self.filter.is_empty() && !library.has_category(&self.filter) {
+            self.filter.clear();
+        }
+        self.thumbs.retain(|id, _| library.find(*id).is_some());
+        self.player.poll(app, ctx);
+        if let Some(form) = self.form.as_mut() {
+            form.poll(&mut self.player, ctx);
+        }
+    }
+    pub(super) fn apply_photo(&mut self, pixels: image::RgbaImage, draft: crop::Draft) {
+        if let Some(form) = self.form.as_mut() {
+            form.apply_photo(pixels, draft);
+        }
+    }
+
+    fn panel(&self) -> (&'static str, f32) {
+        if self.creating.is_some() {
+            ("category", 223.)
+        } else if self.removing {
+            ("remove", 232.)
+        } else if self.rules.is_some() {
+            ("permissions", 433.)
+        } else if self.form.is_some() {
+            ("form", 472.)
+        } else {
+            ("library", 410.)
+        }
+    }
+
+    pub(super) fn show(&mut self, app: &mut App, ctx: &Context) -> bool {
+        let Some(view) = app.mesh.as_ref().map(|m| m.view()) else {
+            return true;
+        };
+        self.poll(app, ctx, &view);
+        let (mode, h) = self.panel();
+        let r = ctx.content_rect();
+        let w = 392.;
+        let id = app.scope.with(("soundboard", mode));
+        let delta = vec2(
+            (self.controls.right() - r.right() - 18.).min(-14.),
+            (self.controls.top() - r.bottom() - 4.).min(-74.),
+        );
+        let size = vec2(w, h);
+        let area = Modal::default_area(id)
+            .anchor(Align2::RIGHT_BOTTOM, delta)
+            .default_size(size + Vec2::splat(36.));
+        let modal = Modal::new(id)
+            .area(area)
+            .backdrop_color(Color32::from_black_alpha(68))
+            .frame(
+                egui::Frame::NONE
+                    .fill(PANEL)
+                    .inner_margin(17)
+                    .corner_radius(16)
+                    .stroke(Stroke::new(1., rgb(0x41424d))),
+            );
+        let saving = self.saving.is_some();
+        let response = modal.show(ctx, |ui| {
+            if saving {
+                ui.disable();
+            }
+            let (r, _) = ui.allocate_exact_size(size, Sense::hover());
+            if self.creating.is_some() {
+                self.category_panel(app, ui, r, &view)
+            } else if self.removing {
+                self.confirm_remove(app, ui, r, &view)
+            } else if self.rules.is_some() {
+                self.permissions(app, ui, r, &view)
+            } else if self.form.is_some() {
+                self.editor(app, ui, r, &view)
+            } else {
+                self.grid(app, ui, r, &view)
+            }
+        });
+        if saving {
+            return false;
+        }
+        if response.inner || response.should_close() {
+            return self.back();
+        }
+        false
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Board {
+    pub(super) fn rendering(&self) -> bool {
+        self.player.playing() && self.player.position() >= board_api::RATE / 5
+    }
+    pub(super) fn record(&self, state: &mut serde_json::Value, view: &View) {
+        state["board"] = self.panel().0.into();
+        state["soundCount"] = view.soundboard.sounds.len().into();
+        state["categoryCount"] = view.soundboard.categories.len().into();
+        state["soundState"] = self.player.status().into();
+        state["soundPosition"] = self.player.position().into();
+        if let Some(sound) = self.selected.and_then(|id| view.soundboard.find(id)) {
+            state["soundName"] = sound.labels.name.as_str().into();
+            state["soundFrames"] = sound.frames.into();
+            state["soundUnchanged"] = self
+                .form
+                .as_ref()
+                .is_some_and(|form| form.labels == sound.labels)
+                .into();
+        }
+        state["soundOwner"] = self
+            .selected
+            .is_some_and(|id| id.author == view.device)
+            .into();
+        state["soundPhoto"] = view
+            .soundboard
+            .sounds
+            .iter()
+            .filter(|s| matches!(s.labels.icon, Icon::Photo(_)))
+            .count()
+            .into();
+        state["soundEdit"] = can_edit(view).into();
+        state["soundPerm"] = view.soundboard.permissions.edit.into();
+    }
+}

@@ -76,6 +76,24 @@ class SchemaTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 self.document("PhotoUpdate", dict(changes[0], photo=value))
 
+    def test_signed_sound_slots_and_permissions(self):
+        changes = [decode(op["update"]["data"]) for op in self.fixtures["control"]
+                   if op["t"] == "sound_update"]
+        self.assertEqual(len(changes), 4)
+        for item in changes:
+            self.document("SoundUpdate", item)
+        self.assertEqual(changes[0]["server"], changes[0]["author"])
+        self.assertEqual(changes[2]["author"], changes[3]["author"])
+        self.assertIsNone(changes[3]["change"]["sound"])
+        track = changes[2]["change"]["sound"]
+        self.document("SoundTrack", dict(track, frames=2880000))
+        for frames in (0, 2880001):
+            with self.assertRaises(ValidationError):
+                self.document("SoundTrack", dict(track, frames=frames))
+        for icon in ({"emoji": 16}, {"photo": "bad"}, {}, {"emoji": 2, "photo": ""}):
+            with self.assertRaises(ValidationError):
+                self.document("SoundLabels", dict(track["labels"], icon=icon))
+
     def test_limits(self):
         for op in [
             {"t": "ping", "nonce": 2**64},
@@ -84,6 +102,10 @@ class SchemaTests(unittest.TestCase):
             {"t": "have", "room": 1, "generation": 3, "fingerprints": [1] * 457},
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
+            {"t": "sound_play", "slot": 0},
+            {"t": "sound_get", "slot": 128, "revision": 1, "request": 44},
+            {"t": "sound_chunk", "request": 44, "offset": 0, "data": "A" * 16385},
+            {"t": "sound_chunk", "request": 0, "offset": 0, "data": "AA"},
             {"t": "photo_update", "update": {"data": "A" * 513, "sig": "A" * 86}},
             {"t": "photo_cache_get", "version": 1},
             {"t": "photo_cache_get", "version": 0, "author": "1" * 64},

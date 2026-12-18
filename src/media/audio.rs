@@ -1,7 +1,9 @@
 //! WASAPI runs on dedicated threads. Opening an input device requires
 //! explicit user action. Each block holds 10 ms of samples.
 mod alerts;
+mod audition;
 pub use alerts::{Sound, SoundPreview, SoundSettings};
+pub use audition::{Audition, Playback};
 #[cfg(test)]
 mod call_test;
 mod preview;
@@ -426,12 +428,14 @@ fn bounded_gain(value: f32) -> f32 {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Volume {
+    pub preview: f32,
     pub game: f32,
     pub voice: f32,
 }
 impl Default for Volume {
     fn default() -> Self {
         Self {
+            preview: 1.,
             game: 0.8,
             voice: 1.0,
         }
@@ -442,6 +446,7 @@ impl Volume {
     pub fn with_output(self, level: f32) -> Self {
         let gain = bounded_gain(level);
         Self {
+            preview: self.preview * gain,
             game: self.game * gain,
             voice: self.voice * gain,
         }
@@ -511,6 +516,9 @@ impl Output {
     }
     pub fn volume(&self, v: Volume) {
         *self.volume.lock() = v;
+    }
+    pub(super) fn audition(&self, playback: Playback) {
+        self.alerts.lock().audition(playback);
     }
     pub(super) fn alert(&self, cue: Sound, volume: f32) {
         self.alerts.lock().start(cue, volume);
@@ -609,8 +617,9 @@ fn play(
                 && t.updated
                     .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(300))
         });
-        // Independent of the call faders, but part of the acoustic echo reference.
-        alerts.lock().mix(mix);
+        // Auditions follow master output. Alerts have a separate level.
+        // Both must reach the acoustic echo reference.
+        alerts.lock().mix(mix, vol.preview);
         played(mix);
         true
     })
@@ -714,12 +723,14 @@ mod tests {
     #[test]
     fn master_output_scales_both_tracks_without_changing_the_balance() {
         let balance = Volume {
+            preview: 1.,
             voice: 0.5,
             game: 0.25,
         };
         assert_eq!(balance.with_output(1.), balance);
         for gain in [0., 0.2, 1., 2.] {
             let vol = balance.with_output(gain);
+            assert_eq!(vol.preview, gain);
             let mut mix = [[0.; 2]; FRAMES];
             for (stream, level) in [(0, vol.voice), (1, vol.game)] {
                 let mut track = Track::default();
@@ -903,6 +914,7 @@ mod tests {
         let output = Output::start(
             id,
             Volume {
+                preview: 0.,
                 game: 0.,
                 voice: 0.,
             },

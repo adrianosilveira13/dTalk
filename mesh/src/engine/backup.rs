@@ -4,7 +4,11 @@ use super::*;
 use std::thread::{Builder, JoinHandle};
 
 #[derive(Default)]
-pub(super) struct Backup(Option<JoinHandle<Result<Option<u64>>>>);
+pub(super) struct Backup(Option<JoinHandle<Result<Checkpoint>>>);
+struct Checkpoint {
+    photo: Option<u64>,
+    board: u64,
+}
 
 impl Backup {
     pub(super) fn pending(&self) -> bool {
@@ -26,7 +30,11 @@ impl Engine<'_> {
             return;
         };
         match job.join() {
-            Ok(Ok(version)) => {
+            Ok(Ok(Checkpoint {
+                photo: version,
+                board,
+            })) => {
+                self.confirm_board(board);
                 // Another selection may have arrived during this write.
                 // Only publish the exact revision that is now durable.
                 if self.photos.saving() && version == self.own_photo_version() {
@@ -34,6 +42,7 @@ impl Engine<'_> {
                 }
             }
             _ => {
+                self.rollback_sounds();
                 self.dirty = true;
                 self.app
                     .error("Não foi possível salvar o servidor. O aplicativo tentará de novo.");
@@ -78,7 +87,10 @@ impl Engine<'_> {
             .name("peer-history".into())
             .spawn(move || {
                 device::persist(writer.as_mut(), &info, &key, &membership)?;
-                Ok(version)
+                Ok(Checkpoint {
+                    photo: version,
+                    board: membership.board.epoch,
+                })
             })
             .context("Não foi possível iniciar a gravação do servidor.")?;
         self.backup.0 = Some(job);

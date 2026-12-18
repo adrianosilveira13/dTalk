@@ -19,6 +19,9 @@ pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 /// Only on a link which has already negotiated direct profile photos.
 pub(crate) const PHOTO_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTpic002");
 
+/// Direct library metadata and user-requested audio, never a playback command.
+pub(crate) const SOUND_OFFER: u64 = u64::from_be_bytes(*b"dTsnd001");
+
 /// As with screen selection, support requires an incoming offer ping.
 pub(crate) const ROSTER_OFFER: u64 = u64::from_be_bytes(*b"dTlist01");
 
@@ -186,6 +189,24 @@ pub(crate) enum Op {
     },
     Roster {
         members: Vec<Listing>,
+    },
+    SoundUpdate {
+        update: Signed,
+    },
+    SoundEdit {
+        slot: u8,
+        revision: u64,
+        labels: crate::soundboard::Labels,
+    },
+    SoundGet {
+        slot: u8,
+        revision: u64,
+        request: u64,
+    },
+    SoundChunk {
+        request: u64,
+        offset: u32,
+        data: String,
     },
     PhotoUpdate {
         update: Signed,

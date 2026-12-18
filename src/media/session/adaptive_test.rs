@@ -115,6 +115,7 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     source.act(Action::OutputDevice("synthetic output".into()));
     source.act(Action::Processing(audio::Processing::DIRECT));
     source.act(Action::Volume(Volume {
+        preview: 1.,
         game: 0.25,
         voice: 0.5,
     }));

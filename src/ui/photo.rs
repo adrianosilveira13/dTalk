@@ -2,7 +2,7 @@
 //! publishes. Only a verified, current thumbnail may replace an avatar.
 use super::*;
 use crate::platform::peers::{
-    self, LocalVault,
+    LocalVault,
     files::{PhotoChange, Portrait, pixels},
 };
 use std::thread::{self, JoinHandle};
@@ -16,7 +16,7 @@ pub(super) struct Photo {
     sharing_cache: Option<bool>,
     members: HashMap<Uid, ([u8; 32], TextureHandle)>,
     roster: Arc<[peer_rooms::RosterMember]>,
-    job: Option<JoinHandle<Result<Option<Portrait>>>>,
+    job: Option<JoinHandle<Result<Portrait>>>,
     loaded: bool,
     custom: bool,
     unavailable: bool,
@@ -71,39 +71,17 @@ impl App {
         }
     }
 
-    fn start_photo(&mut self, action: Option<PhotoChange>) {
+    pub(super) fn start_photo(&mut self, action: PhotoChange) {
         if self.photo.job.is_some() {
             return;
         }
         let vault = LocalVault(self.dir.clone());
         let server = self.mesh.as_ref().map(|mesh| mesh.view().info.server);
-        let share = self.photo.shared;
-        let loading = matches!(action, Some(PhotoChange::Load));
         self.photo.loaded = true;
-        self.photo.editing = !loading;
-        #[cfg(debug_assertions)]
-        let qa = self.qa;
+        self.photo.editing = !matches!(action, PhotoChange::Load);
         let job = thread::Builder::new()
             .name("manga-photo".into())
-            .spawn(move || {
-                let action = if let Some(change) = action {
-                    change
-                } else {
-                    #[cfg(debug_assertions)]
-                    let selected = if qa {
-                        Some(vault.0.join("qa-photo.png"))
-                    } else {
-                        peers::choose_photo()?
-                    };
-                    #[cfg(not(debug_assertions))]
-                    let selected = peers::choose_photo()?;
-                    let Some(path) = selected else {
-                        return Ok(None);
-                    };
-                    PhotoChange::Choose(path, share)
-                };
-                vault.photo(server, action).map(Some)
-            });
+            .spawn(move || vault.photo(server, action));
         match job {
             Ok(handle) => self.photo.job = Some(handle),
             Err(_) => self.notify("Não foi possível abrir a foto."),
@@ -174,7 +152,7 @@ impl App {
 
     fn poll_selection(&mut self, ctx: &Context) {
         if !self.photo.loaded && self.photo.job.is_none() {
-            self.start_photo(Some(PhotoChange::Load));
+            self.start_photo(PhotoChange::Load);
         }
         let Some(job) = &self.photo.job else { return };
         if !job.is_finished() {
@@ -189,7 +167,7 @@ impl App {
             .join()
             .unwrap_or_else(|_| Err(anyhow::anyhow!("Não foi possível ler a foto.")));
         match result {
-            Ok(Some(portrait)) => {
+            Ok(portrait) => {
                 self.photo.custom = portrait.custom;
                 self.photo.unavailable = portrait.unavailable;
                 if !self.photo.loaded {
@@ -214,7 +192,6 @@ impl App {
                     self.notify("Foto indisponível. Usando o avatar padrão.");
                 }
             }
-            Ok(None) => {}
             Err(e) => {
                 if !self.photo.editing {
                     self.photo.texture = None;
@@ -303,8 +280,21 @@ impl App {
                 change = Some(PhotoChange::Remove);
             }
         }
+        if self.photo.texture.is_some() {
+            x -= 38.;
+            if icon_btn(
+                ui,
+                square(pos2(x + 18., y), 34.),
+                "adjust-photo",
+                ic::CROP,
+                "Ajustar foto",
+                LILAC,
+            ) {
+                self.edit_profile_photo(true, self.photo.shared);
+            }
+        }
         if let Some(action) = change {
-            self.start_photo(Some(action));
+            self.start_photo(action);
         } else if button(
             ui,
             rect(x - 150., y - 17., 150., 34.),
@@ -317,7 +307,7 @@ impl App {
             },
             Btn::Soft,
         ) {
-            self.start_photo(None);
+            self.edit_profile_photo(false, self.photo.shared);
         }
     }
 }

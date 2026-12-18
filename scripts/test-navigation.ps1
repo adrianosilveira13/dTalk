@@ -50,7 +50,7 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
             # Clicks use a synthetic microphone. A second voice session or an
             # open input outside a call is always a failure.
             if ($Fase.mics -gt $Fase.voices -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
-            if ($Teste -in @('quick','screens','centered','sidebar') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+            if ($Teste -in @('quick','screens','centered','sidebar','soundboard') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
             $Cenarios[$Fase.tag] = $Fase
@@ -413,6 +413,9 @@ function Test-MangaScreens {
     Copy-Item -LiteralPath (Join-Path $Lab 'voice-only.png') -Destination $Fixture
     Invoke-MangaNavigation 'photos' '--qa-save-media'
     Assert-MangaState 'photo-default' @{settings='profile';photo=$false;sharePhoto=$true;downloadPhotos=$true;shareCachedPhotos=$true}
+    Assert-MangaState 'crop-profile' @{crop=$true;photo=$false}
+    Assert-MangaState 'crop-adjusted' @{crop=$true;photo=$false}
+    Assert-MangaState 'crop-cancelled' @{crop=$false;photo=$false;sharePhoto=$false}
     Assert-MangaState 'photo-private' @{settings='profile';photo=$true;sharePhoto=$false}
     Assert-MangaState 'photo-added' @{settings='profile';photo=$true;sharePhoto=$true}
     Assert-MangaState 'file-cache' @{settings='storage';cacheMiB=256;cacheDays=30;photo=$true}
@@ -426,6 +429,8 @@ function Test-MangaScreens {
     Copy-Item -LiteralPath (Join-Path $Lab 'file-compact.png') -Destination $Fixture -Force
     Invoke-MangaNavigation 'photos-saved' '--qa-save-media'
     Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true;sharePhoto=$true;downloadPhotos=$false;shareCachedPhotos=$false}
+    Assert-MangaState 'crop-replacement' @{crop=$true;photo=$true}
+    Assert-MangaState 'crop-current' @{crop=$true;photo=$true}
     Assert-MangaState 'photo-replaced' @{settings='profile';photo=$true}
     Assert-MangaState 'photo-removed' @{settings='profile';photo=$false}
     Assert-MangaState 'photo-small' @{settings='profile';photo=$false}
@@ -443,7 +448,55 @@ function Test-MangaScreens {
         throw 'Arquivo do servidor alterado durante a mudanca de pasta'
     }
 }
+function Test-MangaSoundboard {
+    $Foto = Join-Path $Lab 'screens\MoximStudio-QA\voice-only.png'
+    $Raiz = Join-Path $Raiz 'soundboard'
+    $Lab = Join-Path $Raiz 'MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
+    $null = New-Item -ItemType Directory -Path $Lab
+    Copy-Item -LiteralPath $Foto -Destination (Join-Path $Lab 'qa-photo.png')
+    # Cabecalho RIFF/WAV e 60 segundos de silencio, 48 kHz mono, 16 bits.
+    $Wav = [IO.File]::Create((Join-Path $Lab 'qa-sound.wav'))
+    try {
+        $Header = [Convert]::FromBase64String('UklGRiTkVwBXQVZFZm10IBAAAAABAAEAgLsAAAB3AQACABAAZGF0YQDkVwA=')
+        $Wav.Write($Header, 0, $Header.Length)
+        $Wav.SetLength($Header.Length + 60 * 48000 * 2)
+    } finally { $Wav.Dispose() }
+    Invoke-MangaNavigation 'soundboard' '--qa-save-media'
+    Assert-MangaState 'board-library' @{board='library';soundCount=0;categoryCount=3}
+    Assert-MangaState 'board-category' @{board='category'}
+    Assert-MangaState 'board-created' @{categoryCount=4}
+    Assert-MangaState 'board-add' @{board='form'}
+    Assert-MangaState 'board-crop' @{board='form';crop=$true}
+    Assert-MangaState 'board-photo' @{board='form';crop=$false}
+    Assert-MangaState 'board-saved' @{board='library';soundOwner=$true;soundName='Lo-fi';soundFrames=2880000;soundPhoto=1}
+    Assert-MangaState 'board-all' @{soundCount=12;categoryCount=4}
+    foreach ($Tag in @('board-playing','board-resumed','board-restart','board-fresh')) {
+        Assert-MangaState $Tag @{soundState='Reproduzindo';soundName='Decolar';soundOwner=$false}
+    }
+    foreach ($Tag in @('board-next','board-swap-paused')) {
+        Assert-MangaState $Tag @{soundState='Reproduzindo';soundName='Moeda'}
+    }
+    Assert-MangaState 'board-paused' @{soundState='Pausado';soundName='Decolar'}
+    Assert-MangaState 'board-paused-seek' @{soundState='Pausado';soundName='Decolar'}
+    if ($Cenarios['board-paused'].soundPosition -le 0 -or
+        $Cenarios['board-resumed'].soundPosition -le $Cenarios['board-paused'].soundPosition -or
+        $Cenarios['board-restart'].soundPosition -ge $Cenarios['board-resumed'].soundPosition -or
+        $Cenarios['board-paused-seek'].soundPosition -lt 144000 -or
+        $Cenarios['board-fresh'].soundPosition -ge 96000) { throw 'Posicao incorreta na previa privada' }
+    Assert-MangaState 'board-edit-guest' @{board='form';soundOwner=$false}
+    Assert-MangaState 'board-edited-guest' @{board='library';soundOwner=$false;soundName='Voo'}
+    Assert-MangaState 'board-permissions' @{board='permissions';soundPerm=$false}
+    Assert-MangaState 'board-permissions-saved' @{board='library';soundPerm=$true}
+    Assert-MangaState 'board-owner' @{soundOwner=$true;soundState='Pausado';soundName='Lo-fi'}
+    Assert-MangaState 'board-adjust' @{crop=$true;soundOwner=$true}
+    Assert-MangaState 'board-unchanged' @{crop=$false;soundUnchanged=$true}
+    Assert-MangaState 'board-confirm' @{board='remove';soundOwner=$true}
+    Assert-MangaState 'board-deleted' @{soundCount=11;soundPhoto=0}
+    Assert-MangaState 'board-small' @{board='library';soundCount=11;categoryCount=4}
+}
 Test-MangaScreens
+Test-MangaSoundboard
 Write-Output "OK. $($Cenarios.Count) etapas, uma janela por execucao, perfis separados, retorno, voz e remocao local."
 if ($Manter) {
     Write-Output $Lab

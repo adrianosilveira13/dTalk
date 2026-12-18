@@ -97,9 +97,21 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
 
+## Soundboard
+
+Join a voice channel and select the waveform next to screen sharing. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
+
+![Soundboard open during a call, showing a paused one-minute clip, its uploader and the edit and delete controls](pt-BR/guide/soundboard.png)
+
+Click a tile to listen **on this PC**. Click again to pause and again to resume. Drag on the waveform to seek. Selecting a different tile cancels the previous sound even when paused. **Volume de saída** sets the playback level. The preview never sends a play command to other participants.
+
+The first preview fetches the clip from its uploader if it is missing locally. Both peers need a connected client supporting the [soundboard extension](protocol/sessions.md#optional-soundboard) and access to a common channel. The uploader keeps a protected local copy. Other members can replay a verified copy from their cache. Clearing the cache leaves their own uploads intact.
+
+Only the uploader can delete a sound. The owner can edit its name, category or icon and can use the shield to let other members edit these details. Editing another person's sound requires their client to be online to sign the change. Editing preserves the original uploader and the audio. A peer who has received a sound may have kept a separate copy.
+
 ## Profile photos
 
-Choose **Meu perfil → Adicionar foto** and select a PNG or JPEG of up to 16 MiB, 25 megapixels and 8,192 pixels per side. Manga applies image orientation, takes the center square and saves a 384-pixel PNG without the source metadata. The original stays untouched. Use **Trocar foto** or the trash button to change or remove it. The eight standard avatars remain available during loading and when an image cannot be read.
+Choose **Meu perfil → Adicionar foto** and select a PNG or JPEG of up to 16 MiB, 25 megapixels and 8,192 pixels per side. Drag to frame the picture. Use the wheel or **Zoom**, rotate, mirror, adjust brightness and contrast, and check the circular preview. **Aplicar recorte** saves a 384-pixel PNG without source metadata. **Ajustar foto** reopens the saved crop. Cancel to keep your photo and sharing choice. The original stays untouched. Sound icons use the same editor with a square preview and a 64-pixel output. Use **Trocar foto** or the trash button to change or remove it. The eight standard avatars remain available during loading and when an image cannot be read.
 
 A server follows the Home photo unless you override it in that server. The curved arrow restores the Home choice. **Compartilhar foto** is visible before choosing a file and starts on for a new profile. Images saved by 1.15.0 stay private until explicitly enabled. Changing the switch inside a server gives that server its own selection.
 
@@ -115,7 +127,7 @@ Open **Configurações → Sons e avisos**. The eight switches start on. Use the
 
 ![Notification volume and eight sound switches in Manga](pt-BR/guide/sons.png)
 
-The two entry cues use the same recording in 1.17.0. The joining participant and existing members can still configure their respective cues separately. Joining with the mic enabled plays only the entry cue. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
+The two entry cues use the same recording. The joining participant and existing members can still configure their respective cues separately. Joining with the mic enabled plays only the entry cue. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
 
 The Windows client decodes the eight embedded stereo MP3s once at 48 kHz. The local mixer adds them to the selected WASAPI output and its acoustic echo reference. The clips never enter the voice or game packet encoder. The client tracks confirmed channel membership and the broadcaster across repeated snapshots and quality changes. Explicit exits are immediate. A missing peer has six seconds to reconnect before a departure is announced.
 
@@ -189,7 +201,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.17.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.18.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -214,6 +226,8 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 ```
 
 Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks the active microphone on entry, the clickable status, mute across navigation, a fresh join and the two independent photo preferences. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. It also checks a five-person call with two concurrent broadcasts, viewing while publishing, keyboard and mouse navigation, and moving the protected room directory. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+
+The same navigation run adds a category, loads a one-minute clip, exercises the crop editor for both kinds of photo, and verifies pause, resume, seeking, switching and deletion in a three-person session. To reproduce the audio boundary checks, run `cargo test --locked -p moxim --bin moxim --no-run`. Pass the printed test executable to `./scripts/test-sound-import.ps1 -Tests <path> -FFmpeg <path>`. Use a developer FFmpeg with lavfi, libmp3lame, libvorbis and libopus. The distributed video encoder is not needed for sound import.
 
 The Windows library suite checks decoded speech after an explicit join, manual mute, channel switches, input failure and push-to-talk with synthetic input. Run `--ignored a_private_microphone_test_cannot_open --test-threads=1` separately to exercise the process-wide microphone test lock. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
 
