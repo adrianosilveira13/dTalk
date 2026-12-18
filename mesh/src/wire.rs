@@ -16,6 +16,9 @@ use std::sync::Arc;
 /// An incoming offer is mandatory on every authenticated connection.
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
+/// Requires an incoming dTsnd001 first. Supports helpers and call effects.
+pub(crate) const SOUND_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTsnd002");
+
 /// Only on a link which has already negotiated direct profile photos.
 pub(crate) const PHOTO_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTpic002");
 
@@ -202,6 +205,23 @@ pub(crate) enum Op {
         slot: u8,
         revision: u64,
         request: u64,
+    },
+    SoundCached {
+        author: PublicKey,
+        update: Signed,
+        available: bool,
+    },
+    SoundCacheGet {
+        author: PublicKey,
+        slot: u8,
+        revision: u64,
+        request: u64,
+    },
+    SoundPlay {
+        room: Id,
+        author: PublicKey,
+        slot: u8,
+        revision: u64,
     },
     SoundChunk {
         request: u64,

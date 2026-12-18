@@ -472,6 +472,9 @@ impl<'a> Engine<'a> {
             Command::SetPhoto(photo) => self.set_photo(photo)?,
             Command::DownloadPhotos(on) => self.download_photos(on),
             Command::ShareCachedPhotos(on) => self.share_cached_photos(on),
+            Command::DownloadSounds(on) => self.download_sounds(on),
+            Command::ShareCachedSounds(on) => self.share_cached_sounds(on),
+            Command::RescanSounds => self.rescan_sounds(),
             Command::Soundboard(action, reply) => {
                 if let Err(e) = self.board_action(action, &reply) {
                     let _ = reply.try_send(Err(e));

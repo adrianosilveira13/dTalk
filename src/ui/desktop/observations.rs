@@ -68,11 +68,32 @@ impl Desktop {
         if let Some(Dialog::Soundboard(board)) = &page.dialog
             && let Some(mesh) = &page.mesh
         {
-            board.record(&mut state, &mesh.view());
+            board.record(&mut state, &mesh.view(), page);
+        }
+        if page.voice != 0 && page.focus == page.voice {
+            page.wall.record(&mut state);
+            if let Some(Dialog::Wallpaper(editor)) = &page.dialog {
+                editor.record(&mut state);
+            }
+            state["wallEditor"] = matches!(page.dialog, Some(Dialog::Wallpaper(_))).into();
+            let (stage, dock, cards) = (page.checks.stage, page.checks.dock, page.checks.cards);
+            state["stageX"] = stage.center().x.into();
+            state["dockX"] = dock.center().x.into();
+            state["cardsX"] = cards.center().x.into();
+            state["stageWidth"] = stage.width().into();
+            state["dockWidth"] = dock.width().into();
+            state["cardsWidth"] = cards.width().into();
+            state["dockFits"] = (stage.contains_rect(dock) && dock.contains_rect(cards)).into();
         }
         state["memberPhotos"] = received.into();
-        state["downloadPhotos"] = page.prefs.download_photos.into();
-        state["shareCachedPhotos"] = page.prefs.share_cached_photos.into();
+        state["downloadPhotos"] = page.prefs.files.download_photos.into();
+        state["shareCachedPhotos"] = page.prefs.files.share_cached_photos.into();
+        state["downloadSounds"] = page.prefs.files.download_sounds.into();
+        state["shareCachedSounds"] = page.prefs.files.share_cached_sounds.into();
+        state["boardLevel"] = page.overrides.board.master.into();
+        state["triggers"] = page.checks.triggers.into();
+        state["effectPlaying"] = page.effect.as_ref().is_some_and(|e| e.playing()).into();
+        state["mutedEffects"] = page.overrides.board.muted.len().into();
         state["wind"] = page.wind.len().into();
         state["memberCount"] = members.len().into();
         state["offline"] = members

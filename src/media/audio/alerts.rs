@@ -93,6 +93,7 @@ pub(super) struct Mixer {
     volume: f32,
     positions: [Option<usize>; Sound::ALL.len()],
     preview: Option<super::Playback>,
+    effect: Option<super::Playback>,
 }
 
 impl Mixer {
@@ -126,22 +127,25 @@ impl Mixer {
 
     pub fn audition(&mut self, playback: super::Playback) {
         if playback.active() {
-            self.preview = Some(playback);
+            if playback.shared {
+                self.effect = Some(playback);
+            } else {
+                self.preview = Some(playback);
+            }
         }
     }
 
     pub fn playing(&self) -> bool {
         self.preview.as_ref().is_some_and(super::Playback::active)
+            || self.effect.as_ref().is_some_and(super::Playback::active)
             || self.positions.iter().any(Option::is_some)
     }
 
     pub fn mix(&mut self, mix: &mut [[f32; 2]], preview_gain: f32) {
-        if self
-            .preview
-            .as_ref()
-            .is_some_and(|p| !p.mix(mix, preview_gain))
-        {
-            self.preview = None;
+        for slot in [&mut self.preview, &mut self.effect] {
+            if slot.as_ref().is_some_and(|p| !p.mix(mix, preview_gain)) {
+                *slot = None;
+            }
         }
         for (index, position) in self.positions.iter_mut().enumerate() {
             let Some(offset) = *position else { continue };

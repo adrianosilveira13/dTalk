@@ -227,7 +227,7 @@ impl Board {
             (
                 ic::SPEAKER_HIGH,
                 "Reproduzir na chamada",
-                "Previsto para a 1.20.0. A prévia continua privada.",
+                "Permitir tocar efeitos no canal de voz. A prévia é sempre privada.",
             ),
         ]
         .into_iter()

@@ -13,13 +13,20 @@ mod screens;
 mod settings;
 mod sidebar;
 mod soundboard;
+mod wall;
 #[derive(Clone, Copy, Debug)]
 enum Await {
     Ready,
     Invite,
     Three,
+    Wall(usize, usize),
+    WallEditor,
     Sounds(usize),
     Playing,
+    Effect,
+    Triggered(usize),
+    Copy(peer_rooms::soundboard::Availability),
+    Helper,
     Import,
     Party,
     Whispers,
@@ -37,6 +44,14 @@ enum Await {
 enum Step {
     Await(Await),
     Click(f32, f32),
+    ClickSoundboard,
+    EditWall,
+    BatchImages,
+    SwitchVoice,
+    Slide(f32),
+    FirstSound,
+    GuestSound(usize),
+    HelpSounds(bool),
     RightClick(f32, f32),
     Press(f32, f32),
     Release(f32, f32),
@@ -59,6 +74,7 @@ enum Step {
     Wheel(f32),
     Scroll(f32),
     Resize(f32, f32),
+    Maximize(bool),
     PickVideo,
     Close,
     Hit(Key),
@@ -81,6 +97,14 @@ pub struct Checks {
     background: background::Background,
     owner: Option<invitation::Owner>,
     guests: Vec<Session>,
+    sound_guests: Vec<peer_rooms::Controller>,
+    pub(super) triggers: usize,
+    pub(super) sound_button: Pos2,
+    pub(super) wall_button: Pos2,
+    pub(super) wall_batch: bool,
+    pub(super) stage: Rect,
+    pub(super) dock: Rect,
+    pub(super) cards: Rect,
     pub(super) channel_scroll: f32,
     pub(super) member_scroll: f32,
     pub(super) settings_moved: bool,
@@ -99,6 +123,10 @@ impl Checks {
             .unwrap_or_default();
         let mut plan = match test.as_str() {
             "p2p-soundboard" => soundboard::library(),
+            "p2p-soundboard-saved" => soundboard::reopened(),
+            "p2p-soundboard-recovery" => soundboard::recovery(),
+            "p2p-wall" => wall::customize(),
+            "p2p-wall-saved" => wall::restored(),
             "p2p-screens" => screens::call(),
             "p2p-centered" => screens::centered(),
             "p2p-personal" => network::personal(),
@@ -360,6 +388,14 @@ impl Checks {
             step: 0,
             owner: None,
             guests: vec![],
+            sound_guests: vec![],
+            triggers: 0,
+            sound_button: Pos2::ZERO,
+            wall_button: Pos2::ZERO,
+            wall_batch: false,
+            stage: Rect::ZERO,
+            dock: Rect::ZERO,
+            cards: Rect::ZERO,
             channel_scroll: 0.,
             member_scroll: 0.,
             settings_moved: false,
@@ -392,6 +428,13 @@ impl Checks {
         }
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
+        let step = match step {
+            EditWall => Click(self.wall_button.x, self.wall_button.y),
+            Slide(x) => Click(self.stage.left() + 16. + x, self.stage.top() + 33.),
+            ClickSoundboard => Click(self.sound_button.x, self.sound_button.y),
+            FirstSound => Click(self.sound_button.x - 149., self.sound_button.y - 358.),
+            other => other,
+        };
         match step {
             Wheel(delta) | Scroll(delta) => raw.events.push(Event::MouseWheel {
                 unit: MouseWheelUnit::Line,
@@ -540,8 +583,20 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::Wall(n, i) => self.dialog.is_none() && self.wall.visible(n, i),
+                Await::WallEditor => matches!(&self.dialog,Some(Dialog::Wallpaper(e)) if e.ready()),
                 Await::Playing => {
                     matches!(&self.dialog,Some(Dialog::Soundboard(b)) if b.rendering())
+                }
+                Await::Effect => self.effect.as_ref().is_some_and(|e| e.playing()),
+                Await::Triggered(n) => self.checks.triggers >= n,
+                Await::Copy(state) => self
+                    .mesh
+                    .as_ref()
+                    .is_some_and(|mesh| soundboard::copy_state(mesh) == Some(state)),
+                Await::Helper => {
+                    soundboard::copy_state(&self.checks.sound_guests[1])
+                        == Some(peer_rooms::soundboard::Availability::Local)
                 }
                 Await::Sounds(n) => self
                     .mesh
@@ -622,8 +677,10 @@ impl App {
                 };
                 self.qa_shot(ctx, &tag);
             }
-            JoinVoice => {
-                if let Some(room) = self.rooms.iter().find(|r| r.kind == Kind::Voice) {
+            JoinVoice | SwitchVoice => {
+                if let Some(room) = self.rooms.iter().find(|r| {
+                    r.kind == Kind::Voice && (matches!(step, JoinVoice) || self.voice != r.id)
+                }) {
                     self.send(Client::Join { room: room.id });
                 }
             }
@@ -682,7 +739,37 @@ impl App {
                     });
                 }
             }
-            DropGuests => self.checks.guests.clear(),
+            DropGuests => {
+                self.checks.guests.clear();
+                self.checks.sound_guests.clear();
+            }
+            HelpSounds(enable) => {
+                let guests = &self.checks.sound_guests;
+                guests[1]
+                    .request(peer_rooms::Command::ShareCachedSounds(enable))
+                    .unwrap();
+                if !enable {
+                    guests[0].shutdown();
+                }
+            }
+            BatchImages => self.checks.wall_batch = true,
+            GuestSound(index) => {
+                let guest = &self.checks.sound_guests[index];
+                let id = guest
+                    .view()
+                    .soundboard
+                    .sounds
+                    .iter()
+                    .find(|s| s.labels.name == "Voo")
+                    .unwrap()
+                    .id;
+                guest
+                    .soundboard(peer_rooms::soundboard::Request::Play(id))
+                    .unwrap()
+                    .recv_timeout(Duration::from_secs(2))
+                    .unwrap()
+                    .unwrap();
+            }
             ShareGuest => screens::share(&self.checks.guests[0], self.voice, 720),
             OpenGroup(count, streams) => {
                 if let Some(code) = self.peer_code.take() {
@@ -692,12 +779,14 @@ impl App {
                         count,
                         streams,
                         self.checks.test == "p2p-sidebar",
+                        &mut self.checks.sound_guests,
                     )
                     .expect("Loopback test");
                 }
             }
             EndDemo => self.act(Action::StopOwnStream),
             EndGuest => self.checks.guests[0].act(Action::StopOwnStream),
+            Maximize(on) => ctx.send_viewport_cmd(ViewportCommand::Maximized(on)),
             Resize(w, h) => ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(w, h))),
             PickVideo => self.show_picker(),
             StartDemo => {

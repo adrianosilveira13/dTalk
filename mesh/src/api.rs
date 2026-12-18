@@ -36,6 +36,14 @@ pub trait Vault: Send + 'static {
     fn photo_cache(&self) -> Option<Box<dyn crate::PhotoCache>> {
         None
     }
+    /// Load missing sounds in the background. Explicit previews work either way.
+    fn download_sounds(&self) -> bool {
+        true
+    }
+    /// Permit eligible members to fetch cached sounds within the original scope.
+    fn share_cached_sounds(&self) -> bool {
+        true
+    }
     /// Store the user's own sound uploads independently of temporary previews.
     fn sound_store(&self) -> Option<Box<dyn crate::soundboard::Store>> {
         None
@@ -100,6 +108,10 @@ pub enum Command {
     DownloadPhotos(bool),
     /// Serve other members’ verified thumbnails within their original scope.
     ShareCachedPhotos(bool),
+    DownloadSounds(bool),
+    ShareCachedSounds(bool),
+    /// Refresh local availability after cache cleanup.
+    RescanSounds,
     Soundboard(
         crate::soundboard::Request,
         Sender<Result<Option<crate::soundboard::Clip>>>,
@@ -126,6 +138,8 @@ pub struct Member {
 /// Display data only. A roster entry never authorizes a connection or chat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RosterMember {
+    /// Stable local preference key. Display IDs are only for live lookups.
+    pub device: iroh::PublicKey,
     pub id: Id,
     pub profile: room_model::Profile,
     pub host: bool,
@@ -187,6 +201,10 @@ pub struct View {
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
     pub soundboard: Arc<crate::soundboard::Library>,
+    pub sound_status:
+        Arc<std::collections::HashMap<crate::soundboard::Id, crate::soundboard::Availability>>,
+    pub download_sounds: bool,
+    pub share_cached_sounds: bool,
     pub download_photos: bool,
     pub share_cached_photos: bool,
     pub links: Arc<[LinkInfo]>,
@@ -239,6 +257,7 @@ impl View {
 pub struct Controller {
     tx: Sender<Command>,
     pub notices: Receiver<Notice>,
+    pub effects: Receiver<crate::soundboard::Effect>,
     view: Arc<Mutex<View>>,
     done: Receiver<()>,
     decoded: DecodedFrames,
@@ -257,7 +276,7 @@ impl Controller {
     pub fn view(&self) -> View {
         self.view.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
-    /// The reply contains audio only for an explicit local preview request.
+    /// Only Preview and Local return audio. Play never carries audio bytes.
     pub fn soundboard(
         &self,
         request: crate::soundboard::Request,
@@ -302,6 +321,7 @@ pub(crate) struct App {
     pub idle: Option<fn() -> Option<bool>>,
     pub commands: Receiver<Command>,
     pub notices: Sender<Notice>,
+    pub effects: Sender<crate::soundboard::Effect>,
     pub view: Arc<Mutex<View>>,
     pub input: Receiver<Packet<Client>>,
     pub output: Sender<Packet<Server>>,
@@ -315,6 +335,7 @@ impl App {
         let (output, rx) = bounded(192);
         let (requests, commands) = bounded(64);
         let (notices, events) = bounded(32);
+        let (effects, playback) = bounded(4);
         let (stop, done) = bounded(1);
         let view = Arc::new(Mutex::new(View {
             device,
@@ -325,6 +346,9 @@ impl App {
             members: Arc::from([]),
             roster: Arc::from([]),
             soundboard: Arc::default(),
+            sound_status: Arc::default(),
+            download_sounds: false,
+            share_cached_sounds: false,
             download_photos: false,
             share_cached_photos: false,
             links: Arc::from([]),
@@ -348,6 +372,7 @@ impl App {
             decoded: decoded.clone(),
             tx: requests,
             notices: events,
+            effects: playback,
             view: view.clone(),
             done,
         };
@@ -356,6 +381,7 @@ impl App {
             idle: None,
             commands,
             notices,
+            effects,
             view,
             input,
             output,

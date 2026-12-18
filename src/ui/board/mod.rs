@@ -9,6 +9,8 @@ use peer_rooms::{
     },
 };
 use player::{Player, duration};
+mod effects;
+pub(super) use effects::CallEffect;
 mod form;
 mod grid;
 mod panels;
@@ -22,6 +24,7 @@ enum Save {
     Category(String),
     Remove,
     Rules,
+    Play,
 }
 struct Category {
     name: String,
@@ -29,7 +32,9 @@ struct Category {
     error: String,
 }
 pub(super) struct Board {
-    pub(super) controls: Rect,
+    pub(super) button: Rect,
+    #[cfg(debug_assertions)]
+    bounds: Rect,
     filter: String,
     selected: Option<SoundId>,
     player: Player,
@@ -94,9 +99,11 @@ fn badge(ui: &Ui, r: Rect, icon: &Icon, texture: Option<&TextureHandle>) {
 }
 
 impl Board {
-    pub(super) fn new(controls: Rect) -> Self {
+    pub(super) fn new(button: Rect) -> Self {
         Self {
-            controls,
+            button,
+            #[cfg(debug_assertions)]
+            bounds: Rect::ZERO,
             filter: String::new(),
             selected: None,
             player: Player::default(),
@@ -180,6 +187,7 @@ impl Board {
                 self.select(None);
                 "Som excluído."
             }
+            Save::Play => "Efeito enviado à chamada.",
             Save::Rules => {
                 self.rules = None;
                 "Permissões salvas."
@@ -242,7 +250,12 @@ impl Board {
             self.filter.clear();
         }
         self.thumbs.retain(|id, _| library.find(*id).is_some());
-        self.player.poll(app, ctx);
+        let current = self
+            .selected
+            .filter(|_| self.form.as_ref().is_none_or(|f| f.editing.is_some()))
+            .and_then(|id| library.find(id));
+        self.player
+            .poll(app, ctx, app.overrides.board.gain(current));
         if let Some(form) = self.form.as_mut() {
             form.poll(&mut self.player, ctx);
         }
@@ -263,7 +276,7 @@ impl Board {
         } else if self.form.is_some() {
             ("form", 472.)
         } else {
-            ("library", 410.)
+            ("library", 472.)
         }
     }
 
@@ -276,13 +289,11 @@ impl Board {
         let r = ctx.content_rect();
         let w = 392.;
         let id = app.scope.with(("soundboard", mode));
-        let delta = vec2(
-            (self.controls.right() - r.right() - 18.).min(-14.),
-            (self.controls.top() - r.bottom() - 4.).min(-74.),
-        );
+        // Follow the waveform button even as the sidebars animate or the window resizes.
+        let delta = self.button.center_top() - r.center_bottom() - vec2(0., 10.);
         let size = vec2(w, h);
         let area = Modal::default_area(id)
-            .anchor(Align2::RIGHT_BOTTOM, delta)
+            .anchor(Align2::CENTER_BOTTOM, delta)
             .default_size(size + Vec2::splat(36.));
         let modal = Modal::new(id)
             .area(area)
@@ -312,6 +323,10 @@ impl Board {
                 self.grid(app, ui, r, &view)
             }
         });
+        #[cfg(debug_assertions)]
+        {
+            self.bounds = response.response.rect;
+        }
         if saving {
             return false;
         }
@@ -327,13 +342,35 @@ impl Board {
     pub(super) fn rendering(&self) -> bool {
         self.player.playing() && self.player.position() >= board_api::RATE / 5
     }
-    pub(super) fn record(&self, state: &mut serde_json::Value, view: &View) {
+    pub(super) fn record(&self, state: &mut serde_json::Value, view: &View, app: &App) {
         state["board"] = self.panel().0.into();
+        state["boardX"] = self.bounds.center().x.into();
+        state["boardButtonX"] = self.button.center().x.into();
+        state["boardGap"] = (self.button.top() - self.bounds.bottom()).into();
+        state["soundLocal"] = view
+            .sound_status
+            .values()
+            .filter(|&&v| v == board_api::Availability::Local)
+            .count()
+            .into();
         state["soundCount"] = view.soundboard.sounds.len().into();
+        state["soundOffline"] = view
+            .sound_status
+            .values()
+            .filter(|&&v| v == board_api::Availability::Unavailable)
+            .count()
+            .into();
+        state["soundRemote"] = view
+            .sound_status
+            .values()
+            .filter(|&&v| v == board_api::Availability::Remote)
+            .count()
+            .into();
         state["categoryCount"] = view.soundboard.categories.len().into();
         state["soundState"] = self.player.status().into();
         state["soundPosition"] = self.player.position().into();
         if let Some(sound) = self.selected.and_then(|id| view.soundboard.find(id)) {
+            state["soundLevel"] = app.overrides.board.level(sound).into();
             state["soundName"] = sound.labels.name.as_str().into();
             state["soundFrames"] = sound.frames.into();
             state["soundUnchanged"] = self

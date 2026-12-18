@@ -83,7 +83,10 @@ impl App {
                     let a = self.member_row(ui, row, person, contact, count);
                     if a.secondary_clicked() || person.id == self.me && a.clicked() {
                         self.dialog = Some(Dialog::Person(person.id));
-                    } else if a.clicked() {
+                    } else if a.clicked()
+                        && contact.is_some()
+                        && person.status != Availability::Offline
+                    {
                         clicked = Some(person.id);
                     }
                 }
@@ -115,7 +118,7 @@ impl App {
     ) -> Response {
         let own = person.id == self.me;
         let can_open = person.status != Availability::Offline && (own || contact.is_some());
-        let a = if can_open {
+        let a = if can_open || !own {
             action(ui, row, ("member", person.id))
         } else {
             ui.interact(
@@ -202,20 +205,33 @@ impl App {
             );
         } else if typing {
             glyph(ui, end, ic::DOTS_THREE, 18., LILAC);
+        } else if self.overrides.board.muted.contains(&person.device) {
+            glyph(ui, end, ic::SPEAKER_SLASH, 16., MUTED);
         }
 
         if !a.hovered() {
             a
         } else if !can_open {
-            tip(a, &format!("{} • {label}", person.profile.name))
+            tip(
+                a,
+                &format!(
+                    "{} • {label}   •   Clique com o botão direito para ajustar os efeitos",
+                    person.profile.name
+                ),
+            )
         } else if own {
             tip(a, "Ver meu perfil")
         } else {
             tip(
                 a,
                 &format!(
-                    "Conversar com {}   •   Clique direito para ver o perfil",
-                    person.profile.name
+                    "Conversar com {}   •   Clique direito para ver o perfil e {} efeitos",
+                    person.profile.name,
+                    if self.overrides.board.muted.contains(&person.device) {
+                        "reativar"
+                    } else {
+                        "silenciar"
+                    }
                 ),
             )
         }

@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.18.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.19.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -56,9 +56,24 @@ Ler o chat ou abrir um servidor não liga o microfone. Se você silenciar e volt
 
 Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
+### Escolha o fundo do canal de voz
+
+Abra o canal e clique no ícone de imagem ao lado de **Convidar**. O fundo cobre a área entre a lista de canais e o chat. Os avatares e os controles ficam juntos no card translúcido. Quando você assiste a uma transmissão, o vídeo fica acima dele.
+
+1. Escolha **Imagem** para um fundo fixo ou **Slides** para alternar entre 2 e 12 imagens.
+2. Use as paisagens disponíveis ou clique em **Do computador**. Selecione arquivos PNG, JPEG ou WebP de até 16 MiB e 25 megapixels cada.
+3. Para montar os slides, clique nas miniaturas na ordem em que deseja vê-las. O número indica a posição. Clique de novo para tirar uma imagem da sequência.
+4. Escolha o intervalo de troca, ajuste **Escurecer** e clique em **Aplicar**. **Cancelar** descarta a edição. Para voltar à paisagem original, use **Restaurar padrão** e **Aplicar**.
+
+![Fundo do Gameplay com três imagens numeradas, troca a cada cinco segundos e escurecimento em 25%.](/fundo-canal.png)
+
+Use as setas no canto superior esquerdo da imagem para avançar ou voltar. Ao lado delas, pause ou retome os slides. A troca pausa enquanto você assiste a uma transmissão.
+
+O Manga guarda a escolha neste PC, separada por servidor e canal. Você pode usar slides no Gameplay e uma imagem fixa na Resenha. A imagem fica no armazenamento local do Manga e o arquivo original permanece intacto. Os demais participantes escolhem seus próprios fundos.
+
 ### Monte a biblioteca de sons do servidor
 
-Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir** para abrir o **Soundboard**. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
+Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir**. O **Soundboard** abre logo acima desse botão, mesmo com a janela maximizada. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
 
 1. Clique no **+** ao lado das abas, escreva um nome e confirme. Use a seta para encontrar as outras categorias.
 2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até **1 minuto** e 128 MiB. Um áudio de exatamente 1:00 é aceito.
@@ -68,11 +83,19 @@ Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir** para ab
 
 **Ouça só no seu PC.** Clique no cartão do som para iniciar a prévia privada. Clique nele de novo para pausar e mais uma vez para continuar do mesmo ponto. Arraste na faixa de áudio para avançar ou voltar. Ao escolher outro cartão, você encerra o som anterior, mesmo se estiver pausado. Na próxima vez ele começa do início.
 
-![Na biblioteca da Equipe Norte, Lo-fi está pausado aos 23 segundos de um minuto. A indicação de autoria fica abaixo da faixa.](/soundboard.png)
+**Ajuste os efeitos.** Use **Volume dos efeitos** para o painel inteiro. Selecione um som e ajuste **Este som** para mudar só aquele botão. Cada barra vai de 0% a 200%. Clique duas vezes na barra para voltar a 100%. Os ajustes valem neste PC para o servidor aberto. A voz, o áudio das transmissões e os avisos têm controles próprios.
+
+![Soundboard com o volume geral em 71% e apenas o efeito Decolar em 200%.](/soundboard.png)
+
+**Toque para a chamada.** Selecione o efeito e clique em **Tocar na chamada**. Os participantes compatíveis no mesmo canal ouvem a cópia que já baixaram. Quem ainda está sem o arquivo não ouve o efeito depois. O proprietário pode restringir a reprodução pelo botão de escudo.
+
+**Silencie os efeitos de alguém.** Clique com o botão direito no nome ou avatar de uma pessoa e ative **Silenciar efeitos sonoros**. Isso interrompe o efeito dela neste PC e silencia os próximos, mesmo quando ela usa um som cadastrado por outra pessoa. Você continua ouvindo a voz e a transmissão dela. Desative a opção no mesmo lugar para voltar a ouvir seus efeitos. Na lista **Membros**, o botão direito funciona mesmo se a pessoa estiver offline.
 
 **Só quem enviou pode excluir.** Selecione um envio seu e use a lixeira. O proprietário do servidor também só pode excluir os próprios envios. O lápis altera nome, categoria ou ícone e mantém a autoria. No escudo, o proprietário pode permitir a edição por outros membros.
 
-Para receber sons de outra pessoa pela primeira vez ou editar um envio dela, conectem-se ao mesmo servidor com acesso a um canal em comum. Depois que o áudio chega, a cópia local permite ouvi-lo enquanto estiver no cache. Limpar o cache preserva os sons que você enviou. Na 1.18.0, a prévia fica fora da transmissão de voz. A captura de **Som do PC** também exclui o áudio do próprio Manga.
+Para editar o som de outra pessoa, o autor precisa estar conectado e ter acesso a um canal em comum com você. Para baixar, outro membro autorizado pode fornecer uma cópia verificada mesmo com o autor offline. Se o som estiver **Indisponível**, aguarde alguém com uma cópia entrar. O Manga mantém a prévia fora da voz e da captura de **Som do PC**.
+
+A reprodução na chamada e a troca de cópias em cache funcionam entre clientes a partir da 1.19.0. Quem usa a 1.18.0 ainda pode ouvir prévias e baixar sons diretamente do autor.
 
 ### Converse em particular no servidor
 
@@ -346,16 +369,18 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 
 ### Controle o espaço dos arquivos
 
-Em **Configurações → Armazenamento e dados**, há duas opções independentes para todos os servidores deste PC. Ambas começam ligadas.
+Em **Configurações → Armazenamento e dados**, há quatro opções independentes para todos os servidores deste PC. Todas começam ligadas.
 
 - **Baixar fotos de perfil** busca automaticamente as miniaturas que faltam. Se ninguém tiver uma cópia disponível, aparece o avatar padrão. O Manga tenta de novo assim que o autor ou outra fonte autorizada se conectar. Desligar a opção preserva as cópias já recebidas.
 - **Compartilhar fotos em cache** permite enviar cópias verificadas a membros autorizados do mesmo servidor com acesso a um canal em comum. Desligue a opção para parar de fornecer essas cópias. Para mudar quem recebe a sua própria imagem, use **Meu perfil → Compartilhar foto**.
+- **Baixar sons ao conectar** busca os efeitos que faltam. Se desligar, clique no cartão com a nuvem para baixar e ouvir só aquele som.
+- **Compartilhar sons em cache** permite enviar cópias verificadas a outros membros autorizados. Desligar interrompe o envio das cópias de terceiros e mantém disponíveis os sons que você cadastrou.
 
 Em **Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
 
-![Em Cache, os controles para baixar e compartilhar fotos ficam no rodapé.](/cache.png)
+![Em Cache, os controles para baixar e compartilhar fotos e sons ficam no rodapé.](/cache.png)
 
-Use **Limpar cache → Confirmar limpeza** para apagar as cópias temporárias. As fotos escolhidas, as identidades, os convites e os históricos permanecem guardados. Ao reabrir o perfil, o Manga pode recriar a miniatura.
+Use **Limpar cache → Confirmar limpeza** para apagar as cópias temporárias. As fotos escolhidas, os fundos de canais, os sons que você enviou, as identidades, os convites e os históricos permanecem guardados. Ao reabrir o perfil, o Manga pode recriar a miniatura.
 
 Em **Por servidor**, confira o espaço usado por imagens, sons e outros arquivos. Cada perfil tem sua própria lista de arquivos. O total em disco conta uma única vez os arquivos idênticos, mesmo quando aparecem em mais de uma linha.
 

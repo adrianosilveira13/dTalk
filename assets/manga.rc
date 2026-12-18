@@ -1,7 +1,7 @@
 1 ICON "assets/manga.ico"
 1 VERSIONINFO
-FILEVERSION 1,18,0,0
-PRODUCTVERSION 1,18,0,0
+FILEVERSION 1,19,0,0
+PRODUCTVERSION 1,19,0,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -12,8 +12,8 @@ BEGIN
       VALUE "FileDescription", "Manga - Salas e gameplay"
       VALUE "OriginalFilename", "Manga.exe"
       VALUE "ProductName", "Manga"
-      VALUE "ProductVersion", "1.18.0"
-      VALUE "FileVersion", "1.18.0"
+      VALUE "ProductVersion", "1.19.0"
+      VALUE "FileVersion", "1.19.0"
     END
   END
   BLOCK "VarFileInfo"

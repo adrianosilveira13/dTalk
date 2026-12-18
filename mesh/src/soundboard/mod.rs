@@ -1,6 +1,7 @@
 //! Server-scoped sound libraries. Every slot has a single authenticated
 //! writer. Editing someone else's labels asks that writer to sign a revision.
-//! No remote operation can initiate playback, replace audio or erase a peer's slot.
+//! Library updates cannot trigger audio. Call effects use a separate,
+//! negotiated action and never contain arbitrary bytes.
 mod clip;
 use crate::{
     PublicKey,
@@ -32,6 +33,11 @@ const MAX_RECORD: usize = 23 * 1024;
 pub trait Store: Send + 'static {
     fn load(&mut self, server: PublicKey, hash: [u8; 32]) -> Result<Option<Clip>>;
     fn store(&mut self, server: PublicKey, clip: &Clip, original: bool) -> Result<()>;
+    /// Digests referenced by this server, without touching last-use times.
+    /// Return None to probe on the worker one clip at a time.
+    fn inventory(&mut self, _server: PublicKey) -> Result<Option<Vec<[u8; 32]>>> {
+        Ok(None)
+    }
     /// Called only after the snapshot recording a change is durable.
     fn retain(
         &mut self,
@@ -116,7 +122,7 @@ impl Labels {
 #[serde(deny_unknown_fields)]
 pub struct Permissions {
     pub edit: bool,
-    /// Reserved for the future shared playback feature. Never gates previews.
+    /// Only gates explicit playback in a call. Never gates local previews.
     pub broadcast: bool,
 }
 impl Default for Permissions {
@@ -163,6 +169,24 @@ impl Library {
     }
 }
 
+/// Local snapshot. Never serialized as part of the library or the backup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Availability {
+    Local,
+    Downloading,
+    Remote,
+    Unavailable,
+}
+
+/// An authenticated, ephemeral action. The sender can differ from the author.
+#[derive(Clone, Copy, Debug)]
+pub struct Effect {
+    pub sender: PublicKey,
+    pub room: room_model::Id,
+    pub sound: Id,
+    pub received: std::time::Instant,
+}
+
 pub enum Request {
     Category(String),
     Add(Labels, Clip),
@@ -170,6 +194,10 @@ pub enum Request {
     Remove(Id),
     Permissions(Permissions),
     Preview(Id),
+    /// Explicit broadcast, distinct from a private preview.
+    Play(Id),
+    /// Cache-only playback. Never starts a transfer or cancels a preview.
+    Local(Id),
 }
 
 #[derive(Clone, Serialize, Deserialize)]

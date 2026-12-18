@@ -13,7 +13,7 @@ pub(super) fn conversations() -> Vec<(f32, Step)> {
         (2.71, Shot("sidebar")),
         (2.95, RightClick(148., 431.)),
         (3.12, Shot("member-profile")),
-        (3.28, Click(808., 524.)),
+        (3.28, Click(808., 495.)),
         (3.43, Shot("wind-reduction")),
         (3.55, Hit(Key::Escape)),
         (3.65, Whisper),

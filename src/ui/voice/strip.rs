@@ -7,7 +7,12 @@ const GAP: f32 = 10.;
 // Size cards from the viewport, so people joining a call do not resize
 // everyone else. Center just the visible cards, including screen cards.
 fn row_layout(r: Rect, count: usize) -> (usize, f32, f32) {
-    let capacity = (((r.width() + GAP) / (132. + GAP)).floor() as usize).max(1);
+    let min_width = if count == 3 && r.width() < 416. {
+        102.
+    } else {
+        132.
+    };
+    let capacity = (((r.width() + GAP) / (min_width + GAP)).floor() as usize).max(1);
     let width = ((r.width() + GAP) / capacity as f32 - GAP).min(188.);
     let visible = count.min(capacity);
     let used = visible as f32 * width + visible.saturating_sub(1) as f32 * GAP;
@@ -166,6 +171,16 @@ impl App {
             .map(|l| l.user);
         let (capacity, w, left) = row_layout(r, count);
         self.strip.layout(room.id, &items, capacity, selected);
+        #[cfg(debug_assertions)]
+        {
+            let n = count.min(capacity);
+            self.checks.cards = rect(
+                left,
+                r.top() + 40.,
+                w * n as f32 + GAP * n.saturating_sub(1) as f32,
+                r.height() - 40.,
+            );
+        }
         let interactive = self.dialog.is_none() && self.quick_audio.is_none() && ui.is_enabled();
         let mut activate = None;
         if interactive {

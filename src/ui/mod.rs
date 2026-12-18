@@ -15,6 +15,7 @@ mod renderer;
 mod shell;
 mod theme;
 mod voice;
+mod wall;
 
 use crate::platform::{self, Launch};
 use anyhow::Result;
@@ -83,8 +84,8 @@ struct Settings {
     // Shared by all open memberships, including those in the tray.
     // Only an explicit null removes the personal percentage limit.
     forward_percent: Option<u8>,
-    download_photos: bool,
-    share_cached_photos: bool,
+    #[serde(flatten)]
+    files: platform::peers::FilePreferences,
     // Defaults for new memberships only. A saved server owns its local
     // Choices, including explicit opt-outs and recording consent.
     help_while_viewing: bool,
@@ -114,8 +115,7 @@ impl Default for Settings {
             game_keys: false,
             talk: PushToTalk::default(),
             forward_percent: Some(peer_rooms::upload::DEFAULT_PERCENT),
-            download_photos: true,
-            share_cached_photos: true,
+            files: Default::default(),
             help_while_viewing: network.help == peer_rooms::Help::Viewing,
             forward_mbps: network.mbps,
             forward_mib: network.limit_mib,
@@ -157,11 +157,15 @@ pub struct App {
     prefs: Settings,
     media_defaults: Option<Settings>,
     overrides: platform::peers::MediaOptions,
+    wall: wall::Deck,
+    effect: Option<board::CallEffect>,
+    files_applied: platform::peers::FilePreferences,
+    cache_generation: u64,
     defaults_changed: bool,
     save_pending: bool,
     save_failed: bool,
     qa: bool,
-    art: TextureHandle,
+    art: wall::Picture,
     logo: TextureHandle,
     renderer: renderer::Renderer,
     nav: Option<Nav>,
@@ -244,7 +248,7 @@ impl App {
                 .ok_or_else(|| anyhow::anyhow!("OpenGL indisponível."))?,
         )
         .map_err(anyhow::Error::msg)?;
-        let art = texture(ctx, include_bytes!("../../assets/vale.png"), "Vale");
+        let art = wall::Picture::manga(ctx);
         let logo = texture(ctx, include_bytes!("../../assets/manga.png"), "Manga");
 
         if matches!(prefs.forward_percent, Some(0 | 101..)) {
@@ -274,6 +278,7 @@ impl App {
         );
         page.media_defaults = Some(self.prefs.clone());
         page.overrides = overrides;
+        page.files_applied = page.prefs.files;
         if unreadable {
             page.notify(
                 "Não foi possível ler as preferências deste servidor. Usando os padrões do Manga.",
@@ -281,11 +286,7 @@ impl App {
         }
         let wake = ctx.clone();
         let node = device.start_desktop(
-            vault.session(
-                lock,
-                page.prefs.download_photos,
-                page.prefs.share_cached_photos,
-            ),
+            vault.session(lock, page.prefs.files),
             &self.upload,
             platform::away,
         )?;
@@ -388,7 +389,7 @@ impl App {
         dir: PathBuf,
         prefs: Settings,
         qa: bool,
-        art: TextureHandle,
+        art: wall::Picture,
         logo: TextureHandle,
         renderer: renderer::Renderer,
         upload: peer_rooms::upload::Control,
@@ -401,6 +402,10 @@ impl App {
             media_defaults: None,
             defaults_changed: false,
             overrides: Default::default(),
+            effect: None,
+            wall: wall::Deck::default(),
+            files_applied: Default::default(),
+            cache_generation: platform::peers::files::sound_generation(),
             save_pending: false,
             save_failed: false,
             qa,
@@ -736,6 +741,7 @@ impl App {
         }
     }
     fn pump(&mut self, ctx: &Context) {
+        self.poll_files(ctx);
         self.poll_photo(ctx);
         while let Some(u) = self
             .session
@@ -787,6 +793,7 @@ impl App {
                 }
             }
         }
+        self.poll_effects(ctx);
         self.typing
             .retain(|_, t| t.elapsed() < Duration::from_secs(3));
         self.speaking

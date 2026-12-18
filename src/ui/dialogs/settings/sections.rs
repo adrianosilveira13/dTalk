@@ -127,7 +127,7 @@ impl Page {
                 "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites sem limite ilimitado percentual porcentagem adaptativo reduzir velocidade repasse mbps cota por sessao sem cota dados ilimitada franquia mib gib video repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
             }
             Self::Storage => {
-                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao limpar cache espaco tamanho imagens sons limite retencao dias copias fotos foto de perfil baixar download automatico automaticamente compartilhar compartilhamento redistribuir membros autorizados miniaturas"
+                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao limpar cache espaco tamanho imagens sons limite retencao dias copias fotos foto de perfil baixar download automatico automaticamente compartilhar compartilhamento redistribuir membros autorizados miniaturas ao conectar soundboard efeitos sonoros"
             }
             Self::Updates => {
                 "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"

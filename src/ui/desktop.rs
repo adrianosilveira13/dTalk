@@ -196,8 +196,7 @@ impl Desktop {
                     prefs.game_keys,
                     prefs.talk,
                     prefs.forward_percent,
-                    prefs.download_photos,
-                    prefs.share_cached_photos,
+                    prefs.files,
                 );
             }
             Nav::Voice(room) => self.join_voice(room),
@@ -216,28 +215,24 @@ impl Desktop {
         keys: bool,
         talk: PushToTalk,
         percent: Option<u8>,
-        download_photos: bool,
-        share_cached_photos: bool,
+        files: platform::peers::FilePreferences,
     ) {
         self.home.upload.set_percent(percent);
         if self.home.prefs.game_keys != keys
             || self.home.prefs.talk != talk
             || self.home.prefs.forward_percent != percent
-            || self.home.prefs.download_photos != download_photos
-            || self.home.prefs.share_cached_photos != share_cached_photos
+            || self.home.prefs.files != files
         {
             self.home.prefs.talk = talk;
             self.home.prefs.game_keys = keys;
             self.home.prefs.forward_percent = percent;
-            self.home.prefs.download_photos = download_photos;
-            self.home.prefs.share_cached_photos = share_cached_photos;
+            self.home.prefs.files = files;
             self.home.save_prefs();
         }
         for page in self.open.values_mut() {
             page.prefs.game_keys = keys;
             page.prefs.forward_percent = percent;
-            page.prefs.download_photos = download_photos;
-            page.prefs.share_cached_photos = share_cached_photos;
+            page.prefs.files = files;
             if page.prefs.talk != talk {
                 page.prefs.talk = talk;
                 page.apply_talk();

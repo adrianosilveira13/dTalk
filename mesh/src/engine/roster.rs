@@ -59,6 +59,7 @@ impl Engine<'_> {
         members.insert(
             self.me(),
             RosterMember {
+                device: self.key.public(),
                 id: self.me(),
                 profile: self.info.profile.clone(),
                 host: self.info.owner,
@@ -73,6 +74,7 @@ impl Engine<'_> {
         for &key in self.m.contacts.items.keys().chain(self.m.profiles.keys()) {
             let id = self.peer_id(key);
             members.entry(id).or_insert_with(|| RosterMember {
+                device: key,
                 id,
                 host: key == self.info.server,
                 profile: self.display_profile(&key),

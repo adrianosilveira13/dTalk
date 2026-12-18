@@ -1,4 +1,21 @@
 use super::*;
+use board_api::Availability;
+
+fn availability(view: &View, id: SoundId) -> Availability {
+    view.sound_status
+        .get(&id)
+        .copied()
+        .unwrap_or(Availability::Unavailable)
+}
+
+fn availability_text(state: Availability) -> &'static str {
+    match state {
+        Availability::Local => "Disponível neste PC",
+        Availability::Downloading => "Baixando…",
+        Availability::Remote => "Ainda não baixado. Clique para baixar e ouvir.",
+        Availability::Unavailable => "Indisponível. Aguardando alguém com uma cópia.",
+    }
+}
 
 pub(super) fn categories(
     a: &Response,
@@ -120,7 +137,7 @@ impl Board {
 }
 
 impl Board {
-    fn tile(&mut self, app: &mut App, ui: &Ui, r: Rect, sound: &Sound) {
+    fn tile(&mut self, app: &mut App, ui: &Ui, r: Rect, sound: &Sound, state: Availability) {
         let id = sound.id;
         let a = action(ui, r, ("sound-tile", id));
         let selected = self.selected == Some(id);
@@ -168,6 +185,14 @@ impl Board {
             13.,
             FG,
         );
+        if state != Availability::Local {
+            let (icon, color) = match state {
+                Availability::Downloading => (ic::ARROWS_CLOCKWISE, LILAC),
+                Availability::Remote => (ic::CLOUD_ARROW_DOWN, SUB),
+                _ => (ic::WARNING_CIRCLE, GOLD),
+            };
+            glyph(ui, r.min + vec2(13., 13.), icon, 16., color);
+        }
         let playing = selected && self.player.playing();
         if selected || a.hovered() {
             let c = r.right_top() + vec2(-13., 13.);
@@ -192,9 +217,10 @@ impl Board {
         if tip(
             a,
             &format!(
-                "{action} · {} · {}",
+                "{action} · {} · {}\n{}",
                 sound.labels.name,
-                duration(sound.frames)
+                duration(sound.frames),
+                availability_text(state)
             ),
         )
         .clicked()
@@ -204,7 +230,8 @@ impl Board {
         }
     }
 
-    fn tiles(&mut self, app: &mut App, ui: &mut Ui, r: Rect, library: &Library) {
+    fn tiles(&mut self, app: &mut App, ui: &mut Ui, r: Rect, view: &View) {
+        let library = &view.soundboard;
         let key = self.filter.to_lowercase();
         let sounds: Vec<_> = library
             .sounds
@@ -256,7 +283,7 @@ impl Board {
                         height - 7.,
                     );
                     if ui.is_rect_visible(item) {
-                        self.tile(app, ui, item, sound);
+                        self.tile(app, ui, item, sound, availability(view, sound.id));
                     }
                 }
             });
@@ -335,7 +362,12 @@ impl Board {
         );
         self.player
             .waveform(ui, rect(x, c.y - 10., right - x, 20.), sound.frames);
-        let by = credit(view, sound.id.author);
+        let state = availability(view, sound.id);
+        let by = if state == Availability::Local {
+            credit(view, sound.id.author)
+        } else {
+            availability_text(state).into()
+        };
         let origin = pos2(x + 18., c.y + 21.);
         glyph(
             ui,
@@ -356,7 +388,14 @@ impl Board {
             ui.scope_id().with("sound-author"),
             Sense::hover(),
         );
-        tip(hover, &format!("{by} · Só quem enviou pode excluir."));
+        tip(
+            hover,
+            &format!(
+                "{} · {} · Só quem enviou pode excluir.",
+                credit(view, sound.id.author),
+                availability_text(state)
+            ),
+        );
     }
 
     pub(super) fn grid(&mut self, app: &mut App, ui: &mut Ui, r: Rect, view: &View) -> bool {
@@ -391,18 +430,84 @@ impl Board {
             self.form = Some(Form::add(&self.filter));
         }
         self.tabs(ui, rect(r.left(), r.top() + 55., r.width(), 36.), library);
+        if dialogs::inline_slider(
+            ui,
+            rect(r.left(), r.top() + 96., r.width(), 22.),
+            "Volume dos efeitos",
+            &mut app.overrides.board.master,
+        ) {
+            app.save_pending = true;
+        }
         self.tiles(
             app,
             ui,
-            rect(r.left(), r.top() + 103., r.width(), r.height() - 192.),
-            library,
+            rect(r.left(), r.top() + 132., r.width(), r.height() - 254.),
+            view,
         );
         self.footer(
             app,
             ui,
-            rect(r.left(), r.bottom() - 78., r.width(), 78.),
+            rect(r.left(), r.bottom() - 111., r.width(), 78.),
             view,
         );
+        let selected = self.selected.and_then(|id| library.find(id));
+        if let Some(sound) = selected {
+            let levels = &mut app.overrides.board;
+            let mut level = levels.level(sound);
+            let y = r.bottom() - 23.;
+            if dialogs::inline_slider(
+                ui,
+                rect(r.left(), y, r.width() - 162., 22.),
+                "Este som",
+                &mut level,
+            ) {
+                levels.adjust(library, sound, level);
+                app.save_pending = true;
+            }
+            if let Some(audio) = &self.player.audio {
+                audio.set_gain(levels.gain(Some(sound)));
+            }
+            let area = rect(r.right() - 150., r.bottom() - 28., 150., 32.);
+            let state = availability(view, sound.id);
+            let reason = if !view.is_owner() && !library.permissions.broadcast {
+                Some("O proprietário desativou a reprodução na chamada.")
+            } else if state != Availability::Local {
+                Some(availability_text(state))
+            } else if !view.links.iter().any(|link| link.in_voice) {
+                Some("Aguarde outra pessoa entrar na chamada.")
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                bg(ui, area, 9, FIELD);
+                middle(ui, area.center(), "Tocar na chamada", BOLD, 13., MUTED);
+                tip(
+                    ui.interact(area, ui.scope_id().with("no-broadcast"), Sense::hover()),
+                    reason,
+                );
+            } else if button(
+                ui,
+                area,
+                "play-in-call",
+                ic::BROADCAST,
+                "Tocar na chamada",
+                Btn::Soft,
+            ) {
+                self.player.pause();
+                self.submit(app, Request::Play(sound.id), Save::Play);
+            }
+        } else {
+            label(
+                ui,
+                r.left_bottom() + vec2(40., -16.),
+                "Selecione um som para ajustar o volume dele.",
+                12.5,
+                SUB,
+            );
+        }
+        if !ui.input(|i| i.pointer.primary_down()) {
+            app.flush_prefs();
+        }
         close
     }
 }

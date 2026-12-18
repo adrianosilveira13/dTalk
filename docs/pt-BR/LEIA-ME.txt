@@ -1,4 +1,4 @@
-Manga 1.18.0  •  Windows 11 x64
+Manga 1.19.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -16,13 +16,29 @@ o local da subpasta Servidores. Confira o destino e clique em Mover agora.
 O Manga verifica a cópia antes de remover os arquivos da origem.
 Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
 
+FUNDO DO CANAL DE VOZ
+Abra um canal de voz e clique no ícone de imagem ao lado de Convidar.
+Escolha Imagem ou Slides. Use Do computador para adicionar arquivos PNG,
+JPEG ou WebP de até 16 MiB cada. Selecione até 12 imagens na ordem
+desejada, ajuste o intervalo e o escurecimento e clique em Aplicar.
+A escolha fica neste PC e vale só para aquele canal naquele servidor.
+Use as setas ou pause os slides no canto superior esquerdo da imagem.
+
 SONS DO SERVIDOR
 Na chamada, clique nas ondas ao lado do botão de transmissão para abrir
 o Soundboard. Use + para criar uma categoria e Adicionar para escolher
 um MP3, WAV ou OGG de até 1 minuto. Use um emoji ou recorte uma foto.
 Todos podem enviar. Só quem enviou pode excluir o próprio som.
 Clique no cartão para ouvir só neste PC, pausar e continuar. Escolher
-outro som encerra o anterior. O primeiro download depende do autor online.
+outro som encerra o anterior. Volume dos efeitos ajusta todo o painel.
+Este som altera apenas o efeito selecionado. Ambos vão de 0% a 200%.
+Tocar na chamada usa a cópia já baixada por cada participante compatível
+do canal. Para silenciar os efeitos que uma pessoa dispara, clique com o
+botão direito nela e ative Silenciar efeitos sonoros. A voz continua.
+
+Baixar sons ao conectar e Compartilhar sons em cache vêm ligados.
+Altere essas opções em Configurações → Armazenamento e dados. Outro
+membro autorizado pode fornecer o som mesmo com o autor desconectado.
 
 FOTO E CACHE
 Em Configurações → Meu perfil, use Adicionar foto ou Trocar foto.
@@ -36,8 +52,8 @@ recente podem receber uma miniatura de 128 × 128 pixels.
 Use uma foto geral no Início ou escolha outra dentro de um servidor.
 
 Na 1.17.0, uma cópia verificada pode chegar com o autor offline.
-Em Armazenamento e dados, há dois controles para todos os servidores
-deste PC. Ambos começam ligados.
+Os dois controles de foto em Armazenamento e dados também começam ligados
+e valem para todos os servidores deste PC.
 • Baixar fotos de perfil busca automaticamente o que falta. Até o autor
   ou outra fonte autorizada se conectar, aparece o avatar padrão.
 • Compartilhar fotos em cache permite fornecer cópias a outros membros
@@ -47,7 +63,8 @@ deste PC. Ambos começam ligados.
 
 Em Armazenamento e dados → Cache, ajuste o limite de espaço e o prazo
 desde o último uso. O Manga começa com 256 MiB e 30 dias.
-Limpar cache mantém fotos escolhidas, acessos, convites e histórico.
+Limpar cache mantém fotos escolhidas, fundos de canais, seus próprios
+sons, acessos, convites e histórico.
 Em Por servidor, confira quanto ocupam as imagens, sons e outros arquivos.
 O total em disco conta uma única vez cada arquivo repetido.
 

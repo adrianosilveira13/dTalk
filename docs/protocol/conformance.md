@@ -12,6 +12,11 @@ A client should publish the profiles and features it implements. For example, th
 | Link without an approved membership | No presence, chat, history or media. |
 | Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
 | No soundboard offer or only a pong | Do not send sound operations. Other features continue. |
+| Base soundboard offer without the second offer | Direct updates, downloads and previews work. Send no cache hints, helper requests or call triggers. |
+| A helper offers a signed clip with its author offline | Validate all three grants, the original signature and exact revision. Changing source resets the request and offset. |
+| Sharing stops or a participant loses access | Stop serving third-party copies. A withdrawal is distinct from the author's signed deletion. |
+| Trigger without a local clip, from another room, or without broadcast permission | No playback or automatic download due to the event. A private preview produces no trigger. |
+| A muted participant triggers another member's clip | Attribute it to the actor. Ignore that action while preserving speech and the same clip from other participants. |
 | Owner tries to delete a guest's sound, or a slot is replayed after removal | Only the author's signed later revision can update that slot. |
 | Switch sounds during a download or pause | The earlier recording cannot start or resume. Require matching, contiguous chunks and a verified digest. |
 | Valid clip at 2,880,000 frames or one frame over | Allow the first. Reject the second before allocating payload space. |

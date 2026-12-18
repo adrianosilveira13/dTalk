@@ -94,8 +94,7 @@ impl Desktop {
                         false,
                         self.home.prefs.talk,
                         self.home.prefs.forward_percent,
-                        self.home.prefs.download_photos,
-                        self.home.prefs.share_cached_photos,
+                        self.home.prefs.files,
                     );
                 }
             }

@@ -3,6 +3,8 @@
 //! unpinned object once, independently of how many memberships refer to it.
 use super::*;
 use parking_lot::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -12,10 +14,16 @@ use std::{
 
 mod photo;
 mod sounds;
+pub mod wall;
 pub use photo::{SIDE as PHOTO_SIDE, load_photo, pixels};
 pub use sounds::import::import_sound;
 #[cfg(test)]
 mod tests;
+
+static SOUND_GENERATION: AtomicU64 = AtomicU64::new(0);
+pub fn sound_generation() -> u64 {
+    SOUND_GENERATION.load(Ordering::Relaxed)
+}
 
 const BASE: &str = "Arquivos";
 const OBJECTS: &str = "objetos";
@@ -97,6 +105,8 @@ struct Index {
     // multiple authors upload the same recording.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     originals: BTreeMap<String, [u8; 32]>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    backgrounds: BTreeMap<u32, wall::Wallpaper>,
 }
 
 fn now() -> u64 {
@@ -211,7 +221,11 @@ impl Store {
                         .keys()
                         .chain(index.originals.keys())
                         .all(|k| valid(k))
-                        && !matches!(&index.photo, Photo::Selected(k) if !valid(k)),
+                        && !matches!(&index.photo, Photo::Selected(k) if !valid(k))
+                        && index
+                            .backgrounds
+                            .iter()
+                            .all(|(&room, wall)| room != 0 && wall.valid()),
                     "Índice de mídia inválido."
                 );
                 indexes.insert(id.to_owned(), index);
@@ -248,6 +262,7 @@ impl Store {
         self.original.values().any(|i| {
             i.cache.contains_key(key)
                 || i.originals.contains_key(key)
+                || i.backgrounds.values().any(|w| w.keys().any(|k| k == key))
                 || matches!(&i.photo, Photo::Selected(id) if id == key)
         })
     }
@@ -334,6 +349,12 @@ impl Store {
                     .values()
                     .flat_map(|i| i.originals.keys().cloned()),
             )
+            .chain(
+                self.indexes
+                    .values()
+                    .flat_map(|i| i.backgrounds.values())
+                    .flat_map(|w| w.keys().cloned()),
+            )
             .collect()
     }
 
@@ -380,7 +401,10 @@ impl Store {
     fn commit(&mut self) -> Result<()> {
         self.trim(now(), u64::from(self.policy.mib) * 1024 * 1024);
         self.indexes.retain(|_, i| {
-            !i.cache.is_empty() || !i.originals.is_empty() || i.photo != Photo::Inherit
+            !i.cache.is_empty()
+                || !i.originals.is_empty()
+                || !i.backgrounds.is_empty()
+                || i.photo != Photo::Inherit
         });
         let mut keep = self.pinned();
         for (id, index) in &self.indexes {
@@ -410,6 +434,17 @@ impl Store {
             if self.previously_managed(key) || self.read_object(key).is_ok() {
                 fs::remove_file(self.object(key))?;
             }
+        }
+        if self.original.iter().any(|(server, index)| {
+            index.cache.iter().any(|(key, copy)| {
+                copy.kind == Kind::Sound
+                    && !self
+                        .indexes
+                        .get(server)
+                        .is_some_and(|next| next.cache.contains_key(key))
+            })
+        }) {
+            SOUND_GENERATION.fetch_add(1, Ordering::Relaxed);
         }
         self.sizes.retain(|key, _| keep.contains(key));
         Ok(())
@@ -569,6 +604,9 @@ impl LocalVault {
                     items.insert(key, Kind::Image);
                 }
                 items.extend(index.originals.keys().map(|k| (k, Kind::Sound)));
+                for wall in index.backgrounds.values() {
+                    items.extend(wall.keys().map(|k| (k, Kind::Image)));
+                }
                 for (key, kind) in items {
                     let bytes = store.sizes.get(key).copied().unwrap_or(0);
                     match kind {

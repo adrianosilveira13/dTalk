@@ -284,12 +284,20 @@ pub fn choose_photo() -> Result<Option<PathBuf>> {
 pub fn choose_sound() -> Result<Option<PathBuf>> {
     pick(Pick::Sound)
 }
+pub fn choose_backgrounds() -> Result<Vec<PathBuf>> {
+    pick_many(Pick::Background)
+}
+
 enum Pick {
     Directory,
+    Background,
     Photo,
     Sound,
 }
 fn pick(file: Pick) -> Result<Option<PathBuf>> {
+    Ok(pick_many(file)?.into_iter().next())
+}
+fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
         Win32::{Foundation::ERROR_CANCELLED, System::Com::*, UI::Shell::*},
@@ -312,6 +320,13 @@ fn pick(file: Pick) -> Result<Option<PathBuf>> {
         let mode = if matches!(file, Pick::Directory) {
             dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
             FOS_PICKFOLDERS
+        } else if matches!(file, Pick::Background) {
+            dialog.SetTitle(w!("Manga · Escolher imagens para o canal"))?;
+            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
+                pszName: w!("Imagens PNG, JPEG ou WebP"),
+                pszSpec: w!("*.png;*.jpg;*.jpeg;*.webp"),
+            }])?;
+            FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT
         } else if matches!(file, Pick::Sound) {
             dialog.SetTitle(w!("Manga · Escolher áudio de até 1 minuto"))?;
             dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
@@ -337,14 +352,31 @@ fn pick(file: Pick) -> Result<Option<PathBuf>> {
         )?;
         if let Err(error) = dialog.Show(None) {
             if error.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
-                return Ok(None);
+                return Ok(vec![]);
             }
             return Err(error.into());
         }
-        let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
-        let parent = PathBuf::from(OsString::from_wide(name.as_wide()));
-        CoTaskMemFree(Some(name.as_ptr().cast()));
-        Ok(Some(parent))
+        if !matches!(file, Pick::Background) {
+            let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+            let path = PathBuf::from(OsString::from_wide(name.as_wide()));
+            CoTaskMemFree(Some(name.as_ptr().cast()));
+            return Ok(vec![path]);
+        }
+        let selection = dialog.GetResults()?;
+        let mut paths = Vec::new();
+        let count = selection.GetCount()?;
+        ensure!(
+            count <= super::files::wall::MAX_SLIDES as u32,
+            "Escolha até 12 imagens por vez."
+        );
+        for index in 0..count {
+            let name = selection
+                .GetItemAt(index)?
+                .GetDisplayName(SIGDN_FILESYSPATH)?;
+            paths.push(PathBuf::from(OsString::from_wide(name.as_wide())));
+            CoTaskMemFree(Some(name.as_ptr().cast()));
+        }
+        Ok(paths)
     }
 }
 

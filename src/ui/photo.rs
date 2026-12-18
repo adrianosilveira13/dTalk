@@ -12,8 +12,6 @@ pub(super) struct Photo {
     texture: Option<TextureHandle>,
     shared: bool,
     pending: Option<Option<peer_rooms::Photo>>,
-    downloads: Option<bool>,
-    sharing_cache: Option<bool>,
     members: HashMap<Uid, ([u8; 32], TextureHandle)>,
     roster: Arc<[peer_rooms::RosterMember]>,
     job: Option<JoinHandle<Result<Portrait>>>,
@@ -96,30 +94,6 @@ impl App {
             self.photo.members.clear();
             self.photo.roster = Arc::default();
             return;
-        }
-        let sharing = self.prefs.share_cached_photos;
-        if self.photo.sharing_cache != Some(sharing) {
-            if self.photo.sharing_cache.is_none() && view.share_cached_photos == sharing
-                || mesh
-                    .request(peer_rooms::Command::ShareCachedPhotos(sharing))
-                    .is_ok()
-            {
-                self.photo.sharing_cache = Some(sharing);
-            } else {
-                ctx.request_repaint_after(Duration::from_millis(100));
-            }
-        }
-        let enabled = self.prefs.download_photos;
-        if self.photo.downloads != Some(enabled) {
-            if self.photo.downloads.is_none() && view.download_photos == enabled
-                || mesh
-                    .request(peer_rooms::Command::DownloadPhotos(enabled))
-                    .is_ok()
-            {
-                self.photo.downloads = Some(enabled);
-            } else {
-                ctx.request_repaint_after(Duration::from_millis(100));
-            }
         }
         if let Some(choice) = &self.photo.pending {
             if mesh

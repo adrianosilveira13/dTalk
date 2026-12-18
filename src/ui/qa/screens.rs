@@ -9,6 +9,7 @@ pub(super) fn group(
     count: usize,
     streams: usize,
     photo: bool,
+    sounds: &mut Vec<peer_rooms::Controller>,
 ) -> Result<Vec<Session>> {
     let ticket = Invitation::parse(code)?;
     let mut guests = vec![];
@@ -47,8 +48,16 @@ pub(super) fn group(
                 peer_rooms::Photo::from_png(png.into_inner())?,
             )))?;
         }
-        if i == 0 && std::env::args().any(|a| a == "--test=p2p-soundboard") {
-            super::soundboard::guest(&control)?;
+        if std::env::args().any(|a| a == "--test=p2p-soundboard") {
+            if i == 0 {
+                super::soundboard::guest(&control)?;
+            }
+            sounds.push(control);
+        } else if std::env::args().any(|a| a == "--test=p2p-soundboard-recovery") {
+            if i == 0 {
+                super::soundboard::sample(&control)?;
+            }
+            sounds.push(control);
         }
         session.send(Client::Join { room });
         loop {
@@ -209,11 +218,15 @@ pub(super) fn photos() -> Vec<(f32, Step)> {
         (11.85, Shot("file-clear")),
         (12.21, Resize(930., 610.)),
         (12.89, Shot("file-compact")),
-        (13.11, Click(721., 546.)),
+        (13.11, Click(721., 532.)),
         (13.43, Shot("sharing-disabled")),
-        (13.68, Click(454., 546.)),
+        (13.68, Click(472., 532.)),
         (14.02, Shot("photos-disabled")),
-        (14.35, Close),
+        (14.26, Click(472., 562.)),
+        (14.57, Shot("sounds-manual")),
+        (14.77, Click(721., 562.)),
+        (15.10, Shot("sounds-private")),
+        (15.35, Close),
     ]
 }
 
@@ -232,6 +245,12 @@ pub(super) fn photos_saved() -> Vec<(f32, Step)> {
         (5.21, Shot("photo-removed")),
         (5.54, Resize(930., 610.)),
         (6.20, Shot("photo-small")),
-        (6.57, Close),
+        (6.45, Modified(Key::F, Modifiers::CTRL)),
+        (6.70, Type("baixar sons")),
+        (7.05, Hit(Key::Escape)),
+        (7.28, Click(472., 562.)),
+        (7.56, Click(721., 562.)),
+        (7.92, Shot("sounds-restored")),
+        (8.20, Close),
     ]
 }

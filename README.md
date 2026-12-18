@@ -63,7 +63,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.18.0 adds a [Soundboard](docs/windows.md#soundboard) to the call controls. Everyone can create categories and upload clips up to one minute long. Only the uploader can delete a clip. Click a sound to listen privately, pause or resume. Choose an emoji or crop a photo for the tile. The same editor is available for [profile photos](docs/windows.md#profile-photos).
+Manga 1.19.0 lets you choose a [background for each voice channel](docs/windows.md#voice-channel-backgrounds) on this PC. Use an image or a slideshow behind a translucent card with the participants and call controls.
+
+The [Soundboard](docs/windows.md#soundboard) opens above the waveform button. Everyone can create categories and upload clips up to one minute long. Only the uploader can delete a clip. Listen privately, play a cached sound in the call, adjust individual effects or mute effects triggered by one participant. Choose an emoji or crop a photo for the tile. The same editor is available for [profile photos](docs/windows.md#profile-photos).
 
 Manga turns on the microphone when you join a [voice channel](docs/windows.md). Look for **Microfone ligado** next to the participant count. Click it or press **Ctrl + Shift + M** to mute. Returning to the same call preserves your choice. Push-to-talk and deafening still take precedence.
 

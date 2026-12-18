@@ -97,15 +97,29 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
 
+## Voice channel backgrounds
+
+In a voice channel, select the picture icon next to **Convidar**. Use a built-in landscape or select **Do computador** to import PNG, JPEG or WebP images up to 16 MiB each, 25 megapixels and 8,192 pixels per side. The image fills the stage without stretching. Avatars and call controls share a centered translucent card. The softened background follows the same crop as the full image. A screen you watch has its own area above the card.
+
+![Three numbered images, the slideshow interval and darkening control](pt-BR/guide/fundo-canal.png)
+
+Use **Imagem** for a still or **Slides** to select two to twelve different images in display order. Click a selected thumbnail again to remove it from the sequence. Choose 5, 10 or 30 seconds, 1 minute or 5 minutes. Adjust **Escurecer** and select **Aplicar**. The arrows and pause button appear in the top left of the image. Rotation pauses while you edit the background or watch a stream. **Restaurar padrão** followed by **Aplicar** resets just this channel.
+
+Manga keeps this preference locally per server and channel. Imported images are normalized to JPEG, with a maximum long edge of 2,560 pixels, in the protected server file store. The client discards source paths and metadata. Backgrounds are private to this PC. Other members choose their own.
+
 ## Soundboard
 
-Join a voice channel and select the waveform next to screen sharing. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
+Join a voice channel and select the waveform next to screen sharing. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
 
-![Soundboard open during a call, showing a paused one-minute clip, its uploader and the edit and delete controls](pt-BR/guide/soundboard.png)
+![Soundboard with the panel at 71% and one paused effect at 200%](pt-BR/guide/soundboard.png)
 
-Click a tile to listen **on this PC**. Click again to pause and again to resume. Drag on the waveform to seek. Selecting a different tile cancels the previous sound even when paused. **Volume de saída** sets the playback level. The preview never sends a play command to other participants.
+Click a tile to listen **on this PC**. Click again to pause and again to resume. Drag on the waveform to seek. Selecting a different tile cancels the previous sound even when paused. The preview never sends a play command to other participants.
 
-The first preview fetches the clip from its uploader if it is missing locally. Both peers need a connected client supporting the [soundboard extension](protocol/sessions.md#optional-soundboard) and access to a common channel. The uploader keeps a protected local copy. Other members can replay a verified copy from their cache. Clearing the cache leaves their own uploads intact.
+**Volume dos efeitos** controls the entire soundboard on this PC for the current server. Select a tile to set **Este som** for that button. Both controls run from 0% to 200%. Double-click a bar to restore 100%. The settings apply to private previews and call effects, independently of speech, streams and notification sounds. **Volume de saída** also applies to playback.
+
+Choose **Tocar na chamada** to trigger an effect for compatible participants in the same voice channel. The server owner can restrict this action with **Reproduzir na chamada** in the shield menu. Recipients play an already-verified local copy. A missing clip skips the event. Right-click a participant and enable **Silenciar efeitos sonoros** to immediately stop their effect and ignore further triggers on this PC. The setting follows the person pressing the button, including when they play another person's upload. Their voice and streams stay audible. You can also change the setting by right-clicking an offline member in the server roster.
+
+Manga checks for missing sounds on connection. An authorized member can supply a verified copy if the uploader is offline. A cloud indicates a sound you can download by clicking. **Indisponível** means the client is waiting for a source. See [storage settings](#storage-and-privacy) for download and sharing controls. Call effects and cache sharing require the [extended soundboard offer](protocol/sessions.md#optional-soundboard) in Manga 1.19.0. Manga 1.18.0 still supports direct downloads from the uploader and private previews.
 
 Only the uploader can delete a sound. The owner can edit its name, category or icon and can use the shield to let other members edit these details. Editing another person's sound requires their client to be online to sign the change. Editing preserves the original uploader and the audio. A peer who has received a sound may have kept a separate copy.
 
@@ -201,7 +215,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.18.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.19.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -227,7 +241,7 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 
 Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks the active microphone on entry, the clickable status, mute across navigation, a fresh join and the two independent photo preferences. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. It also checks a five-person call with two concurrent broadcasts, viewing while publishing, keyboard and mouse navigation, and moving the protected room directory. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
 
-The same navigation run adds a category, loads a one-minute clip, exercises the crop editor for both kinds of photo, and verifies pause, resume, seeking, switching and deletion in a three-person session. To reproduce the audio boundary checks, run `cargo test --locked -p moxim --bin moxim --no-run`. Pass the printed test executable to `./scripts/test-sound-import.ps1 -Tests <path> -FFmpeg <path>`. Use a developer FFmpeg with lavfi, libmp3lame, libvorbis and libopus. The distributed video encoder is not needed for sound import.
+The same navigation run adds a category, loads a one-minute clip, exercises the crop editor for both kinds of photo, and verifies pause, resume, seeking, switching and deletion in a three-person session. It checks the popup against the measured button rectangle with and without chat, the two sound levels, per-actor suppression, sharing with the uploader offline and recovery of an unavailable sound. It also sets an ordered slideshow in one voice channel and an imported still in another, reopens the profile without the original file and resets one channel. To reproduce the audio boundary checks, run `cargo test --locked -p moxim --bin moxim --no-run`. Pass the printed test executable to `./scripts/test-sound-import.ps1 -Tests <path> -FFmpeg <path>`. Use a developer FFmpeg with lavfi, libmp3lame, libvorbis and libopus. The distributed video encoder is not needed for sound import.
 
 The Windows library suite checks decoded speech after an explicit join, manual mute, channel switches, input failure and push-to-talk with synthetic input. Run `--ignored a_private_microphone_test_cannot_open --test-threads=1` separately to exercise the process-wide microphone test lock. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
 
@@ -265,12 +279,14 @@ Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing prof
 
 **Configurações → Armazenamento e dados → Pasta → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
 
-Under **Armazenamento e dados**, both photo controls start enabled and apply across all servers on this PC.
+Under **Armazenamento e dados**, all four transfer controls start enabled and apply across all servers on this PC.
 
 - **Baixar fotos de perfil** requests missing thumbnails automatically. Turn it off to stop requests. Existing verified copies remain usable until removed or expired. Re-enabling downloads resumes pending requests to eligible sources.
 - **Compartilhar fotos em cache** lets other authorized members request verified thumbnails from this PC. Turning it off also cancels queued cache responses. The separate **Compartilhar foto** control in **Meu perfil** governs publication of your own image.
+- **Baixar sons ao conectar** preloads missing effects. Disable it for manual downloads from a tile. Existing copies remain available.
+- **Compartilhar sons em cache** lets authorized participants in the same server request copies of other members' sounds. Disabling it cancels those uploads. Your own uploads remain available.
 
-Under **Cache**, choose 16–2,048 MiB and 1–90 days since last use. The defaults are 256 MiB and 30 days. Expired copies are removed on access, during periodic maintenance and when applying preferences. Storage pressure evicts the least recently used copies first. **Limpar cache → Confirmar limpeza** removes cached renditions while keeping the selected photos, settings, identities, invitations and chat histories. Opening a profile can regenerate its thumbnail.
+Under **Cache**, choose 16–2,048 MiB and 1–90 days since last use. The defaults are 256 MiB and 30 days. Expired copies are removed on access, during periodic maintenance and when applying preferences. Storage pressure evicts the least recently used copies first. **Limpar cache → Confirmar limpeza** removes cached renditions while keeping selected photos, voice channel backgrounds, your sound uploads, settings, identities, invitations and chat histories. Opening a profile can regenerate its thumbnail.
 
 **Por servidor** shows images, sounds and other file sizes. Totals cover encrypted file payloads. A shared object counts once on disk and once in each profile that uses it. Under **Servidores/Arquivos**, separate protected indexes bind file references to each server. Objects are addressed by content hash, verified on read and encrypted with Windows DPAPI. These indexes do not confer membership. Removing a server releases only its references. The chosen server folder also contains the general photo. Other application preferences stay with the Windows profile.
 

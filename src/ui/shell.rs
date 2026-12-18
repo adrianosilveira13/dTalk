@@ -484,7 +484,7 @@ impl App {
                                     MUTED,
                                 );
                             }
-                            if a.clicked() {
+                            if a.clicked() || a.secondary_clicked() {
                                 self.dialog = Some(Dialog::Person(person.id));
                             }
                             y += 32.;
@@ -755,6 +755,10 @@ impl App {
             ) {
                 self.fullscreen(ui.ctx(), true);
             }
+            right -= 38.;
+        }
+        if !is_text && self.mesh.is_some() {
+            self.wallpaper_button(ui, square(pos2(right - 16., y), 32.));
             right -= 38.;
         }
         let x = r.left() + 63.;

@@ -4,15 +4,20 @@ use super::*;
 use crossbeam_channel::{Receiver, Sender, bounded};
 use std::thread::{Builder, JoinHandle};
 
+type Inventory = Option<Vec<Hash>>;
+
 pub(super) enum Work {
     Pin(Labels, Clip, Reply),
     Load(Id, [u8; 32], u64, Option<PublicKey>),
     Cache(Clip),
+    Local(Hash, u32, Reply),
     Retain(Arc<Library>, PublicKey),
 }
 pub(super) enum Done {
     Pinned(Labels, Clip, Reply, Result<()>),
     Loaded(Id, u64, Option<PublicKey>, Option<Clip>),
+    Cached(Hash, bool, Inventory),
+    Inventory(Inventory),
     Error,
 }
 
@@ -30,23 +35,57 @@ impl Disk {
         let (send, tasks) = bounded(12);
         let (results, done) = bounded(16);
         let thread = Builder::new().name("peer-sounds".into()).spawn(move || {
-            // Ephemeral SDK sessions only keep their own recordings.
-            let mut ram = HashMap::new();
+            // Ephemeral clients also participate, with a hard ceiling on
+            // disposable storage. Their own originals stay pinned.
+            let mut ram = HashMap::<Hash, Clip>::new();
+            let mut pinned = HashSet::new();
+            let mut order = std::collections::VecDeque::new();
             for work in tasks {
                 let result = match work {
                     Work::Pin(labels, clip, reply) => {
                         let saved = if let Some(s) = &mut store {
                             s.store(server, &clip, true)
                         } else {
+                            pinned.insert(clip.sha256());
+                            order.retain(|k| k != &clip.sha256());
                             ram.insert(clip.sha256(), clip.clone());
                             Ok(())
                         };
                         Done::Pinned(labels, clip, reply, saved)
                     }
                     Work::Cache(clip) => {
+                        let hash = clip.sha256();
                         if let Some(s) = &mut store {
-                            let _ = s.store(server, &clip, false);
+                            let ok = s.store(server, &clip, false).is_ok();
+                            Done::Cached(hash, ok, s.inventory(server).ok().flatten())
+                        } else {
+                            if !pinned.contains(&hash) {
+                                order.retain(|k| k != &hash);
+                                order.push_back(hash);
+                                ram.insert(hash, clip);
+                            }
+                            let mut used: usize = order.iter().map(|k| ram[k].bytes().len()).sum();
+                            while used > 32 * 1024 * 1024 {
+                                let Some(old) = order.pop_front() else { break };
+                                if let Some(old) = ram.remove(&old) {
+                                    used -= old.bytes().len();
+                                }
+                            }
+                            Done::Cached(
+                                hash,
+                                ram.contains_key(&hash),
+                                Some(ram.keys().copied().collect()),
+                            )
                         }
+                    }
+                    Work::Local(hash, frames, reply) => {
+                        let clip = if let Some(s) = &mut store {
+                            s.load(server, hash).ok().flatten()
+                        } else {
+                            ram.get(&hash).cloned()
+                        }
+                        .filter(|clip| clip.frames() == frames && clip.sha256() == hash);
+                        let _ = reply.try_send(Ok(clip));
                         continue;
                     }
                     Work::Load(id, hash, request, to) => {
@@ -66,13 +105,19 @@ impl Disk {
                             .collect();
                         if let Some(s) = &mut store {
                             let all: Vec<_> = library.sounds.iter().map(|t| t.hash).collect();
-                            if s.retain(server, &own, &all).is_ok() {
-                                continue;
+                            match s
+                                .retain(server, &own, &all)
+                                .and_then(|_| s.inventory(server))
+                            {
+                                Ok(hashes) => Done::Inventory(hashes),
+                                Err(_) => Done::Error,
                             }
-                            Done::Error
                         } else {
-                            ram.retain(|k, _| own.contains(k));
-                            continue;
+                            pinned.retain(|k| own.contains(k));
+                            let all: HashSet<_> = library.sounds.iter().map(|s| s.hash).collect();
+                            order.retain(|k| all.contains(k));
+                            ram.retain(|k, _| pinned.contains(k) || order.contains(k));
+                            Done::Inventory(Some(ram.keys().copied().collect()))
                         }
                     }
                 };

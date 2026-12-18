@@ -19,148 +19,56 @@ impl App {
         };
         let current = self.voice == self.focus;
         let live = current && self.live().is_some();
+        let compact = r.height() < 570.;
         let pad = if r.width() < 485. { 14. } else { 22. };
-        let bottom = if r.height() < 570. { 69. } else { 88. };
+        let bottom = if compact { 69. } else { 88. };
         let tile_h = (r.height() * 0.145).clamp(82., 118.);
-        let section_h = tile_h + 52.;
-        let top = r.top() + pad;
-        let area = rect(
+        let available = rect(
             r.left() + pad,
-            top,
+            r.top() + pad,
             r.width() - 2. * pad,
-            r.height() - pad - bottom - section_h,
+            r.height() - pad - bottom - tile_h - 52.,
         );
-        if live {
-            self.video_panel(ui, area, false);
-        } else {
-            self.idle_stage(ui, area, current, !channel.broadcasts.is_empty());
+        // The row expands for screen cards and larger groups, preserving
+        // the center line of the channel as the sidebar or chat moves.
+        let count = channel.members.len() + channel.broadcasts.len();
+        let width = (count as f32 * 142. - 10.)
+            .clamp(434., 842.)
+            .min(r.width() - 44.);
+        let row = rect(
+            r.center().x - width * 0.5,
+            available.bottom() + 9.,
+            width,
+            tile_h + 40.,
+        );
+        let margin = if compact { 10. } else { 14. };
+        let card = Rect::from_min_max(
+            row.min - vec2(margin, 6.),
+            pos2(row.right() + margin, r.bottom() - margin),
+        );
+        #[cfg(debug_assertions)]
+        {
+            self.checks.stage = r;
+            self.checks.dock = card;
         }
-        self.participants(
-            ui,
-            rect(area.left(), area.bottom() + 9., area.width(), tile_h + 40.),
-            &channel,
-        );
-        let controls = rect(r.left(), r.bottom() - bottom, r.width(), bottom);
+        self.backdrop(ui, r, card, live);
+        if live {
+            self.video_panel(ui, available, false);
+        }
+        self.participants(ui, row, &channel);
+        let center = pos2(r.center().x, r.bottom() - if compact { 41. } else { 51. });
+        let controls = Rect::from_center_size(center, vec2(width, bottom));
         if current {
             self.call_controls(ui, controls);
         } else if button(
             ui,
-            Rect::from_center_size(controls.center(), vec2(208., 44.)),
+            Rect::from_center_size(center, vec2(208., 42.)),
             "join-v",
             ic::PHONE,
             "Entrar na chamada",
             Btn::Main,
         ) {
             self.choose(self.focus);
-        }
-    }
-    fn idle_stage(&mut self, ui: &Ui, r: Rect, current: bool, streams: bool) {
-        landscape(ui, &self.art, r, 16);
-        let overlay = Color32::from_black_alpha(21);
-        bg(ui, r, 16, overlay);
-        // The overlay keeps text legible on the left even in tall windows.
-        let mut shade = Mesh::default();
-        let start = Color32::from_rgba_unmultiplied(6, 6, 22, 178);
-        for step in 0..=27u32 {
-            let bottom = step > 13;
-            let theta =
-                (if bottom { 27 - step } else { step }) as f32 / 13. * std::f32::consts::FRAC_PI_2;
-            let dx = 16. * (1. - theta.sin());
-            let dy = 16. * (1. - theta.cos());
-            let y = if bottom {
-                r.bottom() - dy
-            } else {
-                r.top() + dy
-            };
-            shade.colored_vertex(pos2(r.left() + dx, y), start);
-            shade.colored_vertex(pos2(r.left() + r.width() * 0.68, y), CLEAR);
-            if step > 0 {
-                let n = step * 2;
-                shade.add_triangle(n - 2, n - 1, n);
-                shade.add_triangle(n, n - 1, n + 1);
-            }
-        }
-        ui.painter().add(shade);
-        border(ui, r, 16, Color32::from_white_alpha(25));
-        let scale = (r.width() / 690.)
-            .clamp(0.74, 1.18)
-            .min((r.height() / 360.).clamp(0.72, 1.15));
-        let x = r.left() + (r.width() * 0.064).clamp(24., 68.);
-        let y = r.center().y;
-        let q = self.prefs.quality;
-        let fs = (35. * scale).round();
-        let tx = if current && streams {
-            "Escolha uma"
-        } else if current {
-            "Transmita sua"
-        } else {
-            "Entre no canal"
-        };
-        let ty = if current && streams {
-            "tela abaixo"
-        } else if current {
-            "partida"
-        } else {
-            "de voz"
-        };
-        let y0 = y - 46. * scale;
-        text(ui, pos2(x, y0), Align2::LEFT_CENTER, tx, HEAVY, fs, FG);
-        text(
-            ui,
-            pos2(x, y0 + fs * 1.16),
-            Align2::LEFT_CENTER,
-            ty,
-            HEAVY,
-            fs,
-            FG,
-        );
-        let sub_y = y0 + fs * 2.28;
-        if current {
-            glyph(
-                ui,
-                pos2(x + 9., sub_y),
-                ic::MONITOR_PLAY,
-                17. * scale.max(0.92),
-                rgb(0xd6cffa),
-            );
-            strong(
-                ui,
-                pos2(x + 24., sub_y),
-                &if streams {
-                    "Clique em Assistir".into()
-                } else {
-                    format!("{}p  ·  {} FPS", q.height, q.fps)
-                },
-                13.5 * scale.max(0.9),
-                rgb(0xd6cffa),
-            );
-        } else {
-            let hint = fit(ui, self.voice_entry_hint(), r.right() - x - 12., BOLD, 13.);
-            strong(ui, pos2(x, sub_y), &hint, 13., FG);
-        }
-        let btn = rect(
-            x,
-            y + 60. * scale,
-            if current { 153. } else { 140. },
-            43. * scale.clamp(0.88, 1.04),
-        );
-        if button(
-            ui,
-            btn,
-            "share-stage",
-            if current {
-                ic::MONITOR_ARROW_UP
-            } else {
-                ic::PHONE
-            },
-            if current { "Transmitir" } else { "Entrar" },
-            Btn::Main,
-        ) {
-            if current {
-                self.stream_action();
-            } else {
-                self.choose(self.focus);
-            }
         }
     }
     fn call_controls(&mut self, ui: &Ui, r: Rect) {
@@ -170,9 +78,6 @@ impl App {
         let size =
             ((r.width() - 128.) / count).clamp(31., if r.height() < 78. { 42. } else { 48. });
         let delta = size + 10.;
-        if let Some(Dialog::Soundboard(panel)) = self.dialog.as_mut() {
-            panel.controls = r;
-        }
         let mic = self.mic();
         let mic_tip = self.mic_tip();
         let deaf = self.deaf();
@@ -233,6 +138,15 @@ impl App {
             };
             let center = c + vec2((index as f32 - (count - 1.) / 2.) * delta + offset, 0.);
             let rr = square(center, size);
+            if i == 5 {
+                if let Some(Dialog::Soundboard(panel)) = self.dialog.as_mut() {
+                    panel.button = rr;
+                }
+                #[cfg(debug_assertions)]
+                {
+                    self.checks.sound_button = center;
+                }
+            }
             let a = action(ui, rr, ("controle", i));
             let active = i == 0 && !mic || i == 1 && deaf;
             let mut fill = if i == 4 {
@@ -283,7 +197,7 @@ impl App {
                     1 => self.toggle_deaf(),
                     2 => self.stream_action(),
                     3 => self.dialog = Some(Dialog::Volume),
-                    5 => self.dialog = Some(Dialog::Soundboard(Box::new(board::Board::new(r)))),
+                    5 => self.dialog = Some(Dialog::Soundboard(Box::new(board::Board::new(rr)))),
                     _ => self.disconnect(),
                 }
             }

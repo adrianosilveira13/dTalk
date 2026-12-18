@@ -191,6 +191,9 @@ impl Engine<'_> {
         let mut view = self.app.view.lock().unwrap_or_else(|e| e.into_inner());
         view.ready = true;
         view.soundboard = self.m.board.view.clone();
+        view.sound_status = self.board.status.clone();
+        view.download_sounds = self.board.downloads;
+        view.share_cached_sounds = self.board.sharing;
         view.download_photos = self.photos.downloads;
         view.share_cached_photos = self.photos.sharing;
         view.check = check;
@@ -268,7 +271,10 @@ impl Engine<'_> {
                     },
                 );
                 if nonce == crate::wire::SOUND_OFFER {
-                    self.peers.get_mut(&from).unwrap().board.offered = true;
+                    self.offer_sound_cache(from);
+                }
+                if nonce == crate::wire::SOUND_CACHE_OFFER {
+                    self.negotiate_sound_cache(from);
                 }
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
@@ -310,6 +316,39 @@ impl Engine<'_> {
                 }
             }
             Op::SoundUpdate { update } => self.board_update(from, update)?,
+            Op::SoundCached {
+                author,
+                update,
+                available,
+            } => self.sound_cached(from, author, update, available)?,
+            Op::SoundCacheGet {
+                author,
+                slot,
+                revision,
+                request,
+            } => self.sound_cache_get(
+                from,
+                crate::soundboard::Id {
+                    author,
+                    slot,
+                    revision,
+                },
+                request,
+            )?,
+            Op::SoundPlay {
+                room,
+                author,
+                slot,
+                revision,
+            } => self.sound_play(
+                from,
+                room,
+                crate::soundboard::Id {
+                    author,
+                    slot,
+                    revision,
+                },
+            )?,
             Op::SoundEdit {
                 slot,
                 revision,

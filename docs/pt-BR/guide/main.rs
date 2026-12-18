@@ -107,6 +107,7 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/chamada.png" => ("image/png", include_bytes!("chamada.png")),
         "/criar.png" => ("image/png", include_bytes!("criar.png")),
         "/configuracoes.png" => ("image/png", include_bytes!("configuracoes.png")),
+        "/fundo-canal.png" => ("image/png", include_bytes!("fundo-canal.png")),
         "/soundboard.png" => ("image/png", include_bytes!("soundboard.png")),
         "/adicionar-som.png" => ("image/png", include_bytes!("adicionar-som.png")),
         "/recorte-perfil.png" => ("image/png", include_bytes!("recorte-perfil.png")),

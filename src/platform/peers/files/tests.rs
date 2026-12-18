@@ -314,12 +314,26 @@ fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_me
             .iter()
             .any(|m| m.profile.name == "Host" && m.photo.as_ref() == Some(&image))
     };
-    let guest = Device::join(Invitation::parse(&text)?, profile("Guest"))?
-        .start(vault.clone().session(None, false, false))?;
+    let guest =
+        Device::join(Invitation::parse(&text)?, profile("Guest"))?.start(vault.clone().session(
+            None,
+            FilePreferences {
+                download_photos: false,
+                share_cached_photos: false,
+                ..Default::default()
+            },
+        ))?;
     let third = Sandbox::new()?;
     let mut reader = third.vault();
-    let peer = Device::join(Invitation::parse(&text)?, profile("Reader"))?
-        .start(reader.clone().session(None, true, false))?;
+    let peer = Device::join(Invitation::parse(&text)?, profile("Reader"))?.start(
+        reader.clone().session(
+            None,
+            FilePreferences {
+                share_cached_photos: false,
+                ..Default::default()
+            },
+        ),
+    )?;
     until("three participants", || {
         guest.control.view().online == 3 && peer.control.view().online == 3
     })?;
@@ -341,7 +355,14 @@ fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_me
     );
     let offline = vault
         .load(server, &Default::default())?
-        .start(vault.clone().session(None, false, false))?;
+        .start(vault.clone().session(
+            None,
+            FilePreferences {
+                download_photos: false,
+                share_cached_photos: false,
+                ..Default::default()
+            },
+        ))?;
     until("disk restore", || {
         offline.control.view().ready && sees(&offline)
     })?;
@@ -350,7 +371,13 @@ fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_me
     // Its stored opt-out must apply before the first handshake.
     let peer = reader
         .load(server, &Default::default())?
-        .start(reader.clone().session(None, true, false))?;
+        .start(reader.clone().session(
+            None,
+            FilePreferences {
+                share_cached_photos: false,
+                ..Default::default()
+            },
+        ))?;
     until("reader reconnected", || peer.control.view().online == 2)?;
     std::thread::sleep(Duration::from_millis(950));
     assert!(!sees(&peer) && reader.files(Change::Inspect)?.cached == 0);
@@ -366,7 +393,7 @@ fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_me
     assert_eq!(vault.files(Change::Clear)?.cached, 0);
     let clean = vault
         .load(server, &Default::default())?
-        .start(vault.clone().session(None, true, true))?;
+        .start(vault.clone().session(None, FilePreferences::default()))?;
     until("cache cleared", || {
         clean.control.view().ready && clean.control.view().roster.len() == 3
     })?;
@@ -385,6 +412,8 @@ fn sound_originals_survive_eviction_and_authority_never_follows_a_digest() -> Re
     let clip = Clip::encode(&[[1200, -2000]; 1000])?;
     let h = clip.sha256();
     Sounds::store(&mut vault, a, &clip, true)?;
+    assert_eq!(Sounds::inventory(&mut vault, a)?, Some(vec![h]));
+    assert_eq!(Sounds::inventory(&mut vault, b)?, Some(vec![]));
     let report = vault.files(Change::Inspect)?;
     assert!(report.total > 0 && report.cached == 0);
     assert_eq!(
@@ -406,7 +435,11 @@ fn sound_originals_survive_eviction_and_authority_never_follows_a_digest() -> Re
     assert_eq!(store.sizes.len(), 1);
     let bytes = fs::read(store.object(store.sizes.keys().next().unwrap()))?;
     assert!(!bytes.windows(clip.bytes().len()).any(|b| b == clip.bytes()));
+    assert_eq!(Sounds::inventory(&mut vault, b)?, Some(vec![h]));
+    let generation = sound_generation();
     let cleaned = vault.files(Change::Clear)?;
+    assert_ne!(sound_generation(), generation);
+    assert_eq!(Sounds::inventory(&mut vault, b)?, Some(vec![]));
     assert_eq!(cleaned.total, report.total);
     assert!(Sounds::load(&mut vault, b, h)?.is_none());
     assert!(Sounds::load(&mut vault, a, h)?.is_some());
@@ -418,5 +451,122 @@ fn sound_originals_survive_eviction_and_authority_never_follows_a_digest() -> Re
     assert_eq!(vault.files(Change::Inspect)?.cached, report.total);
     Sounds::retain(&mut vault, b, &[], &[])?;
     assert_eq!(vault.files(Change::Inspect)?.total, 0);
+    Ok(())
+}
+
+#[test]
+fn wallpaper_is_scoped_pinned_and_never_uses_the_source_path_again() -> Result<()> {
+    use wall::{Import, Scene, Wallpaper};
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let b = server(&mut vault, "B")?;
+    let path = temp.photo("Viagem privada.jpg", 201)?;
+    let (item, _) = Import::open(&path)?;
+    let scene = item.scene.clone();
+    let slides = Wallpaper {
+        scenes: vec![Scene::Aurora, scene.clone(), Scene::Farol],
+        seconds: 30,
+        shade: 35,
+    };
+    let image = Wallpaper {
+        scenes: vec![scene.clone()],
+        ..Default::default()
+    };
+    let reset = Wallpaper::default();
+    vault.save_wallpaper(a, 3, &slides, std::slice::from_ref(&item))?;
+    fs::remove_file(&path)?;
+    let report = vault.files(Change::Clear)?;
+    assert!(report.total > 0);
+    assert_eq!(report.cached, 0);
+    assert_eq!(vault.wallpaper(a, 3)?, slides);
+    assert_eq!(vault.wallpaper(a, 4)?, reset);
+    assert_eq!(vault.wallpaper(b, 3)?, reset);
+    let store = Store::load(&vault)?;
+    let key = slides.keys().next().unwrap();
+    let protected = fs::read(store.object(key))?;
+    let normalized = store.read_object(key)?;
+    assert!(image::load_from_memory(&normalized).is_ok());
+    assert!(!protected.windows(normalized.len()).any(|v| v == normalized));
+    assert!(!serde_json::to_string(&store.indexes[&scope(Some(a))])?.contains("Viagem"));
+    assert_eq!(vault.scene(a, 3, &scene)?.dimensions(), (240, 300));
+    for (server, room) in [(a, 4), (b, 3)] {
+        assert!(vault.scene(server, room, &scene).is_err());
+        assert!(vault.save_wallpaper(server, room, &image, &[]).is_err());
+    }
+    // The same bytes may be selected independently. Keep just one object
+    // until the last reference is reset.
+    vault.save_wallpaper(a, 4, &image, &[item])?;
+    assert_eq!(vault.files(Change::Inspect)?.total, report.total);
+    vault.save_wallpaper(a, 3, &reset, &[])?;
+    assert_eq!(vault.wallpaper(a, 3)?, reset);
+    assert_eq!(vault.wallpaper(a, 4)?, image);
+    assert!(vault.scene(a, 3, &scene).is_err());
+    assert!(vault.scene(a, 4, &scene).is_ok());
+    vault.save_wallpaper(a, 4, &reset, &[])?;
+    assert_eq!(vault.files(Change::Inspect)?.total, 0);
+    assert!(!store.object(key).exists());
+    Ok(())
+}
+
+#[test]
+fn wallpaper_accepts_stills_and_rejects_inconsistent_or_oversized_input() -> Result<()> {
+    use wall::{Import, MAX_SLIDES, Scene, Wallpaper};
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let scene = temp.0.join("mountain.webp");
+    let png = temp.0.join("water.png");
+    image::RgbaImage::from_pixel(2900, 290, image::Rgba([50, 80, 70, 0])).save(&scene)?;
+    let (webp, thumb) = Import::open(&scene)?;
+    assert_eq!(thumb.dimensions(), (520, 52));
+    image::RgbImage::from_pixel(80, 180, image::Rgb([1, 2, 3])).save(&png)?;
+    let (png, _) = Import::open(&png)?;
+    let choices = Wallpaper {
+        scenes: vec![webp.scene.clone(), png.scene.clone()],
+        seconds: 300,
+        shade: 70,
+    };
+    vault.save_wallpaper(a, 3, &choices, &[webp, png])?;
+    let rendered = vault.scene(a, 3, &choices.scenes[0])?;
+    assert_eq!(rendered.dimensions(), (2560, 256));
+    assert!(rendered.pixels().all(|px| px[3] == 255));
+    assert!(vault.save_wallpaper(a, 0, &choices, &[]).is_err());
+    for bad in [
+        Wallpaper {
+            scenes: vec![],
+            ..choices.clone()
+        },
+        Wallpaper {
+            scenes: vec![Scene::Manga, Scene::Manga],
+            ..choices.clone()
+        },
+        Wallpaper {
+            scenes: (0..=MAX_SLIDES)
+                .map(|i| Scene::Image(format!("{i:064x}")))
+                .collect(),
+            ..choices.clone()
+        },
+        Wallpaper {
+            scenes: vec![Scene::Image("../not-an-image".into())],
+            ..choices.clone()
+        },
+        Wallpaper {
+            seconds: 1,
+            ..choices.clone()
+        },
+        Wallpaper {
+            shade: 71,
+            ..choices.clone()
+        },
+    ] {
+        assert!(!bad.valid());
+        assert!(vault.save_wallpaper(a, 3, &bad, &[]).is_err());
+    }
+    fs::write(&scene, b"invalid")?;
+    assert!(Import::open(&scene).is_err());
+    fs::File::create(&scene)?.set_len((16 << 20) + 1)?;
+    assert!(Import::open(&scene).is_err());
+    assert_eq!(vault.wallpaper(a, 3)?, choices);
     Ok(())
 }

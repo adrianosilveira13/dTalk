@@ -85,6 +85,9 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(changes[0]["server"], changes[0]["author"])
         self.assertEqual(changes[2]["author"], changes[3]["author"])
         self.assertIsNone(changes[3]["change"]["sound"])
+        cached = [op for op in self.fixtures["control"] if op["t"] == "sound_cached"]
+        self.assertEqual([c["available"] for c in cached], [True, False])
+        self.assertEqual([decode(c["update"]["data"]) for c in cached], changes[2:])
         track = changes[2]["change"]["sound"]
         self.document("SoundTrack", dict(track, frames=2880000))
         for frames in (0, 2880001):
@@ -103,6 +106,11 @@ class SchemaTests(unittest.TestCase):
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
             {"t": "sound_play", "slot": 0},
+            {"t": "sound_play", "slot": 0, "room": 0, "revision": 1, "author": "1" * 64},
+            {"t": "sound_play", "slot": 0, "room": 1, "revision": 1, "author": "1" * 64,
+             "sender": "2" * 64},
+            {"t": "sound_cache_get", "slot": 128, "revision": 1, "request": 45, "author": "1" * 64},
+            {"t": "sound_cache_get", "slot": 0, "revision": 1, "request": 0, "author": "1" * 64},
             {"t": "sound_get", "slot": 128, "revision": 1, "request": 44},
             {"t": "sound_chunk", "request": 44, "offset": 0, "data": "A" * 16385},
             {"t": "sound_chunk", "request": 0, "offset": 0, "data": "AA"},

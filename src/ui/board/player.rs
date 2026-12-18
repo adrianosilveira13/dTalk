@@ -78,7 +78,10 @@ impl Player {
         }
     }
 
-    pub fn poll(&mut self, app: &mut App, ctx: &Context) {
+    pub fn poll(&mut self, app: &mut App, ctx: &Context, gain: f32) {
+        if let Some(audio) = &self.audio {
+            audio.set_gain(gain);
+        }
         if let Some(reply) = self.requested.as_ref()
             && let Some(result) = received(reply)
         {
@@ -98,6 +101,7 @@ impl Player {
         if self.decoding.as_ref().is_some_and(JoinHandle::is_finished) {
             match self.decoding.take().unwrap().join() {
                 Ok(Ok(audio)) => {
+                    audio.set_gain(gain);
                     if self.pending_play && !app.deaf() {
                         app.act(Action::Audition(audio.play()));
                     }

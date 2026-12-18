@@ -9,14 +9,23 @@ pub const SIDE: u32 = 384;
 const PREVIEW: u32 = 128;
 
 fn decode(input: &[u8]) -> Result<DynamicImage> {
+    decode_image(input, false)
+}
+
+pub(super) fn decode_image(input: &[u8], wallpaper: bool) -> Result<DynamicImage> {
     ensure!(
         input.len() as u64 <= MAX_INPUT,
         "Escolha uma foto de até 16 MiB."
     );
     let mut reader = ImageReader::new(Cursor::new(input)).with_guessed_format()?;
     ensure!(
-        matches!(reader.format(), Some(ImageFormat::Jpeg | ImageFormat::Png)),
-        "Escolha uma imagem PNG ou JPEG."
+        matches!(reader.format(), Some(ImageFormat::Jpeg | ImageFormat::Png))
+            || (wallpaper && reader.format() == Some(ImageFormat::WebP)),
+        if wallpaper {
+            "Escolha uma imagem PNG, JPEG ou WebP."
+        } else {
+            "Escolha uma imagem PNG ou JPEG."
+        }
     );
     let mut limits = Limits::default();
     limits.max_image_width = Some(8192);

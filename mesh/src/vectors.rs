@@ -245,7 +245,7 @@ fn cross_language_profile_photo_and_removal() -> Result<()> {
 fn cross_language_soundboard() -> Result<()> {
     use crate::{
         soundboard::{Catalog, Clip, Record},
-        wire::SOUND_OFFER,
+        wire::{SOUND_CACHE_OFFER, SOUND_OFFER},
     };
     let f = fixture();
     let mut ops = f
@@ -283,10 +283,43 @@ fn cross_language_soundboard() -> Result<()> {
         matches!(ops.next().unwrap()?,Op::SoundEdit{slot:0,revision,labels}
         if revision==sound.id.revision && labels.name=="Tambor")
     );
+    assert!(matches!(ops.next().unwrap()?, Op::Ping{nonce} if nonce==SOUND_CACHE_OFFER));
+    let Op::SoundCached {
+        author,
+        update,
+        available: true,
+    } = ops.next().unwrap()?
+    else {
+        unreachable!()
+    };
+    let record = Record::open(f.server, author, update)?;
+    assert!(catalog.slot(f.device, 0).unwrap().signed == record.signed);
+    assert!(
+        matches!(ops.next().unwrap()?, Op::SoundCacheGet{author,slot:0,revision,request:45}
+        if author == f.device && revision==sound.id.revision)
+    );
+    assert!(
+        matches!(ops.next().unwrap()?, Op::SoundChunk{request:45,offset:0,data}
+        if decode(&data)?==clip.bytes())
+    );
+    assert!(
+        matches!(ops.next().unwrap()?, Op::SoundPlay{room,author,slot:0,revision}
+        if room != 0 && author == f.device && revision==sound.id.revision)
+    );
     let Op::SoundUpdate { update } = ops.next().unwrap()? else {
         unreachable!()
     };
     catalog.insert(Record::open(f.server, f.device, update)?)?;
+    let Op::SoundCached {
+        author,
+        update,
+        available: false,
+    } = ops.next().unwrap()?
+    else {
+        unreachable!()
+    };
+    assert!(!catalog.receive(Record::open(f.server, author, update)?)?);
+    assert!(ops.next().is_none());
     catalog.refresh();
     assert!(catalog.view.sounds.is_empty());
     Ok(())

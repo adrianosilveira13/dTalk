@@ -6,7 +6,7 @@ mod invites;
 mod manage;
 mod peers;
 mod settings;
-pub(super) use settings::Folder;
+pub(super) use settings::{Folder, inline_slider};
 mod share;
 
 pub(super) enum Confirm {
@@ -31,6 +31,7 @@ pub(super) struct Edit {
 }
 pub(super) enum Dialog {
     Soundboard(Box<board::Board>),
+    Wallpaper(Box<wall::Editor>),
     PeerPanel(Box<peers::Panel>),
     PeerRelays(Box<peers::Relays>),
     PeerReports(Box<peers::Reports>),
@@ -106,7 +107,8 @@ impl Dialog {
             Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
             Self::Preferences(_) => ("prefs", "Configurações", 998., 658.),
             Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
-            Self::Person(_) => ("person", "Participante", 345., 362.),
+            Self::Wallpaper(_) => ("wallpaper", "Fundo do canal", 468., 506.),
+            Self::Person(_) => ("person", "Participante", 345., 420.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
             Self::Quality => ("quality", "Qualidade da conexão", 620., 436.),
             Self::Stats => ("stats", "Estatísticas de vídeo", 424., 393.),
@@ -142,7 +144,12 @@ impl App {
             self.peer_code = None;
             return;
         }
-        let (key, title, w, h) = dialog.frame();
+        let (key, title, w, h) = match &dialog {
+            Dialog::Person(id) if self.person(*id).is_none() => {
+                ("offline-member", "Participante", 345., 202.)
+            }
+            _ => dialog.frame(),
+        };
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
         let modal = Modal::new(self.scope.with(("dialog", key)))
@@ -204,6 +211,7 @@ impl App {
                 Dialog::Confirm(kind) => self.confirm(ui, r, kind),
                 Dialog::ServerMenu => self.server_menu(ui, r),
                 Dialog::Person(id) => self.member_info(ui, r, *id),
+                Dialog::Wallpaper(editor) => editor.show(self, ui, r),
                 Dialog::Preferences(_) | Dialog::Soundboard(_) => unreachable!(),
                 Dialog::Volume => self.volumes(ui, r),
                 Dialog::Quality => {
@@ -217,7 +225,8 @@ impl App {
             };
             close |= result;
         });
-        if !close && !response.should_close() && self.dialog.is_none() {
+        let saving = matches!(&dialog, Dialog::Wallpaper(editor) if editor.saving());
+        if (saving || (!close && !response.should_close())) && self.dialog.is_none() {
             self.dialog = Some(dialog);
         } else if let Dialog::Preferences(mut form) = dialog {
             self.finish_panel(&mut form);
@@ -388,7 +397,14 @@ fn tabs(ui: &Ui, r: Rect, key: &str, labels: &[&str], active: &mut usize) {
     segments(ui, r, key, labels, &[], active);
 }
 
-fn segments(ui: &Ui, r: Rect, key: &str, labels: &[&str], icons: &[&str], active: &mut usize) {
+pub(super) fn segments(
+    ui: &Ui,
+    r: Rect,
+    key: &str,
+    labels: &[&str],
+    icons: &[&str],
+    active: &mut usize,
+) {
     const GAP: f32 = 5.;
     bg(ui, r, 10, BASE);
     let inner = r.shrink(4.);
@@ -448,7 +464,7 @@ fn footer(ui: &Ui, r: Rect, ok: &str) -> (bool, bool) {
     let submit = button(ui, rect(x, y, 145., 39.), "submit", "", ok, Btn::Main);
     (cancel, submit)
 }
-fn cycle(ui: &Ui, r: Rect, id: &str, name: &str, n: usize, active: &mut usize) {
+pub(super) fn cycle(ui: &Ui, r: Rect, id: &str, name: &str, n: usize, active: &mut usize) {
     bg(ui, r, 9, BASE);
     border(ui, r, 9, LINE);
     let c = r.center();

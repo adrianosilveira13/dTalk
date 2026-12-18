@@ -1,14 +1,33 @@
-# Testes do Manga 1.18.0
+# Testes do Manga 1.19.0
 
-## Soundboard na chamada
+## Fundos e controles da chamada
+
+- No Windows, usamos três participantes de teste. Verificamos o alinhamento do card com o chat aberto e fechado, na janela maximizada e em 930 × 610. Conferimos os controles enquanto uma transmissão de teste era exibida acima do card.
+- No Gameplay, escolhemos três slides em uma ordem específica, cinco segundos de intervalo e escurecimento de 25%. Testamos avanço automático, pausa, retorno do primeiro ao último, cancelamento e reabertura.
+- No seletor de arquivos do Windows, conferimos a escolha de uma imagem, a importação de três arquivos de uma vez, o cancelamento e a rejeição de um lote com 13 imagens. No editor, verificamos a ordem das miniaturas e a troca de página com cinco imagens importadas.
+- Na Resenha, importamos uma imagem, removemos o original de teste e reabrimos a sala. Restauramos o fundo padrão e verificamos que o Gameplay manteve os slides. Também conferimos a separação entre servidores, a limpeza do cache e o descarte da cópia após restaurar o último canal que a usava.
+
+## Efeitos e cópias de sons
+
+Nos testes de interface usamos arquivos silenciosos e acompanhamos o avanço da reprodução. Nos testes do misturador usamos amostras de áudio conhecidas para verificar o ganho de cada efeito e a independência da voz.
+
+- Medimos a posição do Soundboard com e sem chat, ao maximizar com o painel aberto e depois de restaurar a janela. A distância entre o botão e o painel ficou em 10 pixels.
+- Ajustamos o painel para 71% e um efeito para 200%. O volume de outro som permaneceu em 100%. Conferimos o zero e a reabertura do servidor.
+- Caio acionou um efeito que Nina havia enviado. Ao silenciar os efeitos de Caio pelo botão direito, a reprodução parou. Conferimos que Nina conseguia tocar o mesmo efeito 100 ms depois de Caio e que uma nova tentativa dele durante a reprodução de Nina não a interrompia. Reativamos os efeitos de Caio e verificamos o retorno da reprodução. Depois de reabrir o servidor, retiramos e reaplicamos o silêncio com Caio offline.
+- Com o download automático desligado, desconectamos o autor. O efeito ficou indisponível até outro membro autorizar o compartilhamento. Ao reativar o download, a cópia chegou e confirmamos que a prévia começou a tocar. Também testamos a restrição pelo proprietário e a separação entre canais de voz.
+- Alternamos o proprietário entre a 1.18.0 e a 1.19.0 em uma rede local de teste. Confirmamos a entrada, a chamada, o chat, as fotos, as categorias e o áudio das prévias nos dois sentidos. A 1.19.0 recusou o disparo quando apenas o participante com a 1.18.0 estava na chamada.
+
+## Resultados da versão 1.18.0
+
+### Soundboard na chamada
 
 - Usamos três participantes de teste e uma biblioteca com 12 sons de dois autores. Verificamos que todos conseguem criar categorias e enviar arquivos. O proprietário editou o nome de um som de outra pessoa e continuou sem poder excluí-lo. Conferimos também os pedidos de exclusão diretamente entre participantes.
 - No Windows, testamos MP3, WAV, OGG Vorbis e OGG Opus. Aceitamos 1,25 segundo e 60 segundos, recusamos 60,001 segundos e verificamos a mensagem para arquivos inválidos.
 - Pausamos e retomamos pelo cartão. Trocamos de som durante a reprodução e depois de avançar com a prévia pausada. Nos dois casos, o primeiro som recomeçou do início. Conferimos a saída em 0%, 50% e 100% com áudio sintético, zerado antes de chegar aos alto-falantes.
 - Durante uma chamada, pedimos um áudio de um minuto, trocamos a seleção e repetimos o download enquanto a biblioteca mudava. Conferimos a duração, a integridade e a ausência de pacotes de voz da prévia. Simulamos falhas de gravação ao adicionar e excluir. A versão salva continuou disponível.
-- A primeira transferência de um som precisa do autor conectado. A prévia desta versão toca só no PC de quem clicou.
+- Na 1.18.0, a primeira transferência exigia o autor conectado. A prévia tocava só no PC de quem clicou.
 
-## Fotos da biblioteca e do perfil
+### Fotos da biblioteca e do perfil
 
 - Adicionamos um ícone com foto, reabrimos o recorte na edição e cancelamos. Conferimos que o ícone original permaneceu na grade. Testamos também o recorte de uma imagem nova e de uma foto de perfil salva, com o compartilhamento ligado e desligado.
 - Comparamos a prévia com a imagem salva após mover, ampliar, girar e espelhar. O recorte remove os dados de cor escondidos em pixels transparentes.

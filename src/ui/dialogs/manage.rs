@@ -275,15 +275,57 @@ impl App {
         }
         false
     }
+    fn effect_setting(&mut self, ui: &Ui, row: Rect, key: peer_rooms::PublicKey) {
+        let mut muted = self.overrides.board.muted.contains(&key);
+        bg(ui, row, 9, BODY);
+        strong(
+            ui,
+            row.min + vec2(12., 16.),
+            "Silenciar efeitos sonoros",
+            14.,
+            FG,
+        );
+        label(
+            ui,
+            row.min + vec2(12., 35.),
+            "Só o Soundboard desta pessoa neste PC",
+            12.,
+            SUB,
+        );
+        let caption = Rect::from_min_max(row.min, row.max - vec2(56., 0.));
+        let clicked = action(ui, caption, "mute-effects-label").clicked();
+        if clicked {
+            muted = !muted;
+        }
+        if switch(
+            ui,
+            rect(row.right() - 56., row.top(), 50., row.height()),
+            "mute-effects",
+            &mut muted,
+        ) || clicked
+        {
+            self.set_effect_mute(key, muted);
+        }
+    }
+
     pub(super) fn member_info(&mut self, ui: &Ui, r: Rect, id: Uid) -> bool {
-        let Some(member) = self.person(id).cloned() else {
+        // A known device can keep a local mute across reconnects. Voice and
+        // private messaging controls are only relevant while it is online.
+        let roster = self.roster();
+        let entry = roster.iter().find(|p| p.id == id);
+        let live = self.person(id).cloned();
+        let (profile, host) = if let Some(member) = &live {
+            (&member.profile, member.host)
+        } else if let Some(member) = entry {
+            (&member.profile, member.host)
+        } else {
             return true;
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
         let c = pos2(x + 35., y + 93.);
-        self.member_avatar(ui, c, 68., member.id, member.profile.avatar);
+        self.member_avatar(ui, c, 68., id, profile.avatar);
         status_dot(ui, c + vec2(24., 23.), PANEL, self.availability(id));
-        let title = fit(ui, &member.profile.name, w - 102., HEAVY, 19.);
+        let title = fit(ui, &profile.name, w - 102., HEAVY, 19.);
         text(
             ui,
             pos2(x + 89., c.y - 13.),
@@ -296,14 +338,21 @@ impl App {
         label(
             ui,
             pos2(x + 89., c.y + 15.),
-            if member.host {
-                "Anfitrião"
-            } else {
-                "Convidado"
+            match (host, live.is_some()) {
+                (true, true) => "Anfitrião",
+                (true, false) => "Anfitrião · Offline",
+                (false, true) => "Convidado",
+                (false, false) => "Convidado · Offline",
             },
             13.,
             LILAC,
         );
+        let Some(member) = live else {
+            if let Some(entry) = entry {
+                self.effect_setting(ui, rect(x, y + 149., w, 49.), entry.device);
+            }
+            return false;
+        };
         let status = if member.room == 0 {
             "Fora da chamada"
         } else if member.deaf {
@@ -385,6 +434,9 @@ impl App {
                     self.wind.remove(&member.id);
                 }
                 self.act(Action::SpeakerWind(member.id, enabled));
+            }
+            if let Some(entry) = entry {
+                self.effect_setting(ui, rect(x, y + 309., w, 49.), entry.device);
             }
             let mut direct = b;
             if self.admin() {

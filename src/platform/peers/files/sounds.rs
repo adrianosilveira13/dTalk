@@ -36,6 +36,34 @@ impl SoundStore for LocalVault {
         Ok(Some(clip))
     }
 
+    fn inventory(&mut self, server: PublicKey) -> Result<Option<Vec<[u8; 32]>>> {
+        let _dir = folder::DIRECTORY.read_recursive();
+        let _cache = CACHE.lock();
+        ensure!(self.exists(server), "Servidor ausente.");
+        let mut store = Store::load(self)?;
+        store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
+        // A local index is only a hint. load() revalidates the entire object
+        // before any bytes are played or served to another member.
+        let mut hashes = Vec::new();
+        if let Some(index) = store.indexes.get(&scope(Some(server))) {
+            hashes.extend(
+                index
+                    .originals
+                    .iter()
+                    .filter(|(key, _)| store.sizes.contains_key(*key))
+                    .map(|(_, hash)| *hash),
+            );
+            hashes.extend(
+                index
+                    .cache
+                    .values()
+                    .filter(|copy| copy.kind == Kind::Sound)
+                    .filter_map(|copy| copy.remote),
+            );
+        }
+        Ok(Some(hashes))
+    }
+
     fn store(&mut self, server: PublicKey, clip: &Clip, original: bool) -> Result<()> {
         let _dir = folder::DIRECTORY.read_recursive();
         let _cache = CACHE.lock();

@@ -32,9 +32,10 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
             $Processo.StandardInput.WriteLine($Config)
             $Processo.StandardInput.Close()
         }
+        $TempoMaximo = if ($Teste -eq 'soundboard') { 90 } else { 55 }
         while (!$Processo.WaitForExit(200)) {
             $Processo.Refresh()
-            if ($Tempo.Elapsed.TotalSeconds -gt 55) { throw "Tempo excedido em $Teste" }
+            if ($Tempo.Elapsed.TotalSeconds -gt $TempoMaximo) { throw "Tempo excedido em $Teste" }
             # A inicializacao WGL pode usar uma janela temporaria sem titulo.
             if ($Processo.MainWindowHandle -eq [IntPtr]::Zero -or $Processo.MainWindowTitle -cnotlike $Titulo) { continue }
             if ($Janela -eq [IntPtr]::Zero) { $Janela = $Processo.MainWindowHandle }
@@ -50,7 +51,7 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
             # Clicks use a synthetic microphone. A second voice session or an
             # open input outside a call is always a failure.
             if ($Fase.mics -gt $Fase.voices -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
-            if ($Teste -in @('quick','screens','centered','sidebar','soundboard') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+            if ($Teste -in @('quick','screens','centered','sidebar','soundboard','soundboard-saved','soundboard-recovery','wall','wall-saved') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
             $Cenarios[$Fase.tag] = $Fase
@@ -340,22 +341,15 @@ Assert-MangaState network-search @{settings='network';help='never'}
 Assert-MangaState network-small @{settings='network';help='viewing';upload=15;quota=512}
 if (Test-Path (Join-Path $Lab 'Metricas\*.fmr')) { throw 'A coleta desativada deixou um registro' }
 
-# Compare actual card margins against the stage on the 1380x860 test window.
+# Check the measured geometry. The backdrop now fills the whole stage.
 function Test-MangaCenter([string]$Tag) {
-    Add-Type -AssemblyName System.Drawing
-    $Frame = [Drawing.Bitmap]::FromFile((Join-Path $Lab "$Tag.png"))
-    try {
-        $Right = if ($Tag -eq 'center-wide') { 1357 } else { 1052 }
-        $Background = $Frame.GetPixel(320,710).ToArgb()
-        $First = 332
-        $Last = $Right
-        while ($First -lt $Right -and $Frame.GetPixel($First,710).ToArgb() -eq $Background) { $First++ }
-        while ($Last -gt 332 -and $Frame.GetPixel($Last,710).ToArgb() -eq $Background) { $Last-- }
-        $Margin = $First - 332
-        if ($First -ge $Last -or $Margin -le 10 -or [math]::Abs($Margin - ($Right - $Last)) -gt 1) {
-            throw "Cartoes desalinhados em $Tag ($First a $Last)"
-        }
-    } finally { $Frame.Dispose() }
+    $State = $Cenarios[$Tag]
+    if (!$State.dockFits -or $State.cardsWidth -le 0 -or
+        $State.stageWidth -le $State.dockWidth -or $State.dockWidth -le $State.cardsWidth -or
+        [math]::Abs($State.cardsX - $State.stageX) -gt 1 -or
+        [math]::Abs($State.dockX - $State.stageX) -gt 1) {
+        throw "Cartoes desalinhados em $Tag"
+    }
 }
 function Test-MangaScreens {
     # Keep the new call independent of the preceding profile, devices and layout.
@@ -379,7 +373,7 @@ function Test-MangaScreens {
     Assert-MangaState center-watching @{people=3;screens=1;watching=720;chatOpen=$true}
     Assert-MangaState center-last @{watching=720;strip=2}
     Assert-MangaState center-first @{watching=720;strip=0}
-    foreach ($Tag in @('center-chat', 'center-wide','center-offer','center-watching')) {
+    foreach ($Tag in @('center-chat', 'center-wide','center-offer','center-watching','center-last','center-first')) {
         Test-MangaCenter $Tag
     }
     if ($Cenarios['center-first'].decoded -le $Cenarios['center-watching'].decoded) {
@@ -425,10 +419,14 @@ function Test-MangaScreens {
     Assert-MangaState 'file-clear' @{cacheBytes=0;photo=$true}
     Assert-MangaState 'file-compact' @{cacheMiB=512;cacheDays=14;cacheBytes=0;photo=$true}
     Assert-MangaState 'sharing-disabled' @{downloadPhotos=$true;shareCachedPhotos=$false;sharePhoto=$true}
-    Assert-MangaState 'photos-disabled' @{downloadPhotos=$false;shareCachedPhotos=$false}
+    Assert-MangaState 'photos-disabled' @{downloadPhotos=$false;shareCachedPhotos=$false;downloadSounds=$true;shareCachedSounds=$true}
+    Assert-MangaState 'sounds-manual' @{downloadSounds=$false;shareCachedSounds=$true}
+    Assert-MangaState 'sounds-private' @{downloadSounds=$false;shareCachedSounds=$false}
     Copy-Item -LiteralPath (Join-Path $Lab 'file-compact.png') -Destination $Fixture -Force
     Invoke-MangaNavigation 'photos-saved' '--qa-save-media'
     Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true;sharePhoto=$true;downloadPhotos=$false;shareCachedPhotos=$false}
+    Assert-MangaState 'photo-reopened' @{downloadSounds=$false;shareCachedSounds=$false}
+    Assert-MangaState 'sounds-restored' @{downloadSounds=$true;shareCachedSounds=$true;downloadPhotos=$false;shareCachedPhotos=$false}
     Assert-MangaState 'crop-replacement' @{crop=$true;photo=$true}
     Assert-MangaState 'crop-current' @{crop=$true;photo=$true}
     Assert-MangaState 'photo-replaced' @{settings='profile';photo=$true}
@@ -477,7 +475,12 @@ function Test-MangaSoundboard {
     foreach ($Tag in @('board-next','board-swap-paused')) {
         Assert-MangaState $Tag @{soundState='Reproduzindo';soundName='Moeda'}
     }
-    Assert-MangaState 'board-paused' @{soundState='Pausado';soundName='Decolar'}
+    Assert-MangaState 'board-playing' @{soundLevel=100;boardLevel=100;triggers=0}
+    Assert-MangaState 'board-paused' @{soundState='Pausado';soundName='Decolar';soundLevel=200;boardLevel=71}
+    Assert-MangaState 'board-next' @{soundLevel=100;boardLevel=71}
+    Assert-MangaState 'board-fresh' @{soundLevel=200;boardLevel=71}
+    Assert-MangaState 'board-silent' @{soundLevel=0;boardLevel=71}
+    Assert-MangaState 'board-edited-guest' @{soundLevel=162;boardLevel=71;triggers=0}
     Assert-MangaState 'board-paused-seek' @{soundState='Pausado';soundName='Decolar'}
     if ($Cenarios['board-paused'].soundPosition -le 0 -or
         $Cenarios['board-resumed'].soundPosition -le $Cenarios['board-paused'].soundPosition -or
@@ -492,10 +495,95 @@ function Test-MangaSoundboard {
     Assert-MangaState 'board-adjust' @{crop=$true;soundOwner=$true}
     Assert-MangaState 'board-unchanged' @{crop=$false;soundUnchanged=$true}
     Assert-MangaState 'board-confirm' @{board='remove';soundOwner=$true}
-    Assert-MangaState 'board-deleted' @{soundCount=11;soundPhoto=0}
+    Assert-MangaState 'board-deleted' @{soundCount=11;soundPhoto=0;triggers=0}
+    Assert-MangaState 'board-call' @{soundName='Voo';soundLocal=11;effectPlaying=$true;triggers=1}
+    Assert-MangaState 'board-person' @{mutedEffects=0;wind=0;effectPlaying=$true;triggers=2}
+    Assert-MangaState 'board-muted' @{mutedEffects=1;wind=0;effectPlaying=$false;triggers=2}
+    Assert-MangaState 'board-blocked' @{mutedEffects=1;effectPlaying=$false;triggers=3}
+    Assert-MangaState 'board-other' @{mutedEffects=1;effectPlaying=$true;triggers=4}
+    Assert-MangaState 'board-unmuted' @{mutedEffects=0;effectPlaying=$true;triggers=5}
+    Assert-MangaState 'board-stopped' @{mutedEffects=1;wind=0;effectPlaying=$false;triggers=5}
+    Assert-MangaState 'board-private' @{mutedEffects=1;soundState='Reproduzindo';effectPlaying=$false;triggers=5}
+    Assert-MangaState 'board-expanded' @{mutedEffects=1;effectPlaying=$true;triggers=8}
+    Assert-MangaState 'board-maximized' @{board='library';soundCount=11;categoryCount=4;chatOpen=$true}
+    Assert-MangaState 'board-no-chat' @{board='library';soundCount=11;chatOpen=$false}
+    foreach ($Tag in @('board-library','board-category','board-add','board-permissions','board-confirm','board-expanded','board-maximized','board-no-chat','board-small')) {
+        $Fase = $Cenarios[$Tag]
+        if ([Math]::Abs($Fase.boardX - $Fase.boardButtonX) -gt 1 -or [Math]::Abs($Fase.boardGap - 10) -gt 1) {
+            throw "Painel fora do centro do botao em $Tag"
+        }
+    }
     Assert-MangaState 'board-small' @{board='library';soundCount=11;categoryCount=4}
+    Invoke-MangaNavigation 'soundboard-saved' '--qa-save-media'
+    Assert-MangaState 'board-reopened' @{soundCount=11;mutedEffects=1;boardLevel=71;triggers=0}
+    Assert-MangaState 'board-cached' @{soundName='Voo';soundLevel=162;boardLevel=71;soundLocal=11;soundState='Reproduzindo';mutedEffects=1}
+    Assert-MangaState 'board-offline-person' @{modal=$true;mutedEffects=1;offline=2}
+    Assert-MangaState 'board-offline-unmuted' @{modal=$true;mutedEffects=0;directView=$false}
+    Assert-MangaState 'board-offline-remuted' @{modal=$true;mutedEffects=1;directView=$false}
+    Invoke-MangaNavigation 'soundboard-recovery' '--qa-save-media'
+    Assert-MangaState 'board-manual' @{settings='storage';downloadSounds=$false}
+    Assert-MangaState 'board-remote' @{people=3;soundRemote=1;soundLocal=11;downloadSounds=$false}
+    Assert-MangaState 'board-offline' @{people=2;soundOffline=1;soundRemote=0}
+    Assert-MangaState 'board-helper' @{people=2;soundRemote=1;downloadSounds=$false}
+    Assert-MangaState 'board-auto' @{downloadSounds=$true}
+    Assert-MangaState 'board-recovered' @{people=2;soundLocal=12;soundRemote=0;triggers=0}
+    Assert-MangaState 'board-hear-copy' @{people=2;soundName='Campainha';soundState='Reproduzindo';triggers=0}
+}
+function Test-MangaWalls {
+    $Foto = Join-Path $Lab 'screens\MoximStudio-QA\voice-only.png'
+    $Raiz = Join-Path $Raiz 'walls'
+    $Lab = Join-Path $Raiz 'MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
+    $null = New-Item -ItemType Directory -Path $Lab
+    $Fixture = Join-Path $Lab 'qa-photo.png'
+    Copy-Item -LiteralPath $Foto -Destination $Fixture
+    $Config = @{
+        action=@{ Create=@{ name='Noite de jogos'; icon=1; policy='isolated'; channels=@(
+            @{name='geral';kind='text';id=2;icon=0;generation=45},
+            @{name='Gameplay';kind='voice';id=3;icon=2;generation=46},
+            @{name='Resenha';kind='voice';id=4;icon=3;generation=47}
+        ) }}
+        profile=@{name='Alex';avatar=0}
+        local=@{ip='127.0.0.1';port=0}
+        choices=@{metrics=$false}
+    } | ConvertTo-Json -Depth 8 -Compress
+    Invoke-MangaNavigation 'wall' '--p2p --qa-save-media' $Config
+    Assert-MangaState 'wall-default' @{people=3;wallKind='Manga';wallCount=1;wallEditor=$false}
+    foreach ($Tag in @('wall-still','wall-single','wall-editor','wall-import','wall-editor-small')) {
+        Assert-MangaState $Tag @{wallEditor=$true;wallRunning=$false}
+    }
+    Assert-MangaState 'wall-wrap' @{wallKind='Manga';wallCount=3;wallIndex=2;wallPaused=$true}
+    Assert-MangaState 'wall-aurora' @{wallKind='Aurora';wallIndex=0;wallCount=3;wallRunning=$true;wallSeconds=5;wallShade=25}
+    foreach ($Tag in @('wall-farol','wall-cancelled')) {
+        Assert-MangaState $Tag @{wallKind='Farol';wallIndex=1;wallPaused=$true;wallRunning=$false;wallEditor=$false}
+    }
+    Assert-MangaState 'wall-other' @{people=1;wallKind='Manga';wallCount=1;wallShade=10}
+    Assert-MangaState 'wall-image' @{people=1;wallKind='Imagem';wallCount=1;wallLoaded=$true}
+    Assert-MangaState 'wall-board' @{board='library';boardGap=10;people=3;wallCount=3}
+    foreach ($Tag in @('wall-default','wall-aurora','wall-farol','wall-image','wall-max','wall-board','wall-small')) {
+        Test-MangaCenter $Tag
+        Assert-MangaState $Tag @{wallLoaded=$true}
+    }
+    Assert-MangaState 'wall-no-chat' @{wallCount=3;chatOpen=$false;wallRunning=$true}
+    Assert-MangaState 'wall-live' @{wallCount=3;watching=720;wallRunning=$false}
+    Assert-MangaState 'wall-continued' @{wallCount=3;screens=0;wallRunning=$true}
+    Test-MangaCenter 'wall-live'
+    # Reopen without the source file. Reset only the second channel.
+    Remove-Item -LiteralPath $Fixture
+    Invoke-MangaNavigation 'wall-saved' '--qa-save-media'
+    Assert-MangaState 'wall-local' @{wallKind='Imagem';wallCount=1;wallLoaded=$true}
+    Assert-MangaState 'wall-restored' @{wallKind='Manga';wallCount=1;wallShade=10}
+    Assert-MangaState 'wall-missing' @{wallEditor=$true;wallError=$true;wallKind='Manga'}
+    Assert-MangaState 'wall-batch' @{wallEditor=$true;wallError=$false;wallFirst=4;wallDraftCount=5}
+    Assert-MangaState 'wall-page' @{wallEditor=$true;wallFirst=0;wallDraftCount=5}
+    Assert-MangaState 'wall-custom-slides' @{wallKind='Imagem';wallLoaded=$true;wallCount=5;wallIndex=0}
+    Assert-MangaState 'wall-custom-next' @{wallKind='Imagem';wallLoaded=$true;wallCount=5;wallIndex=1}
+    foreach ($Tag in @('wall-saved','wall-unaffected')) {
+        Assert-MangaState $Tag @{wallKind='Aurora';wallCount=3;wallLoaded=$true;wallSeconds=5;wallShade=25}
+    }
 }
 Test-MangaScreens
+Test-MangaWalls
 Test-MangaSoundboard
 Write-Output "OK. $($Cenarios.Count) etapas, uma janela por execucao, perfis separados, retorno, voz e remocao local."
 if ($Manter) {

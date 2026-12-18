@@ -172,8 +172,7 @@ impl App {
         let global_changed = self.prefs.game_keys != next.game_keys
             || self.prefs.talk != next.talk
             || self.prefs.forward_percent != next.forward_percent
-            || self.prefs.download_photos != next.download_photos
-            || self.prefs.share_cached_photos != next.share_cached_photos;
+            || self.prefs.files != next.files;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -414,37 +413,62 @@ impl App {
             }
         }
         if form.page == Page::Storage {
-            let w = body.width() - 140.;
-            let split = w * 0.42;
-            for (x, width, id, title, detail, hint, value) in [
+            let w = body.width() - 138.;
+            let split = w * 0.46;
+            for (column, row, id, title, hint, value) in [
                 (
-                    body.left(),
-                    split,
+                    0,
+                    0,
                     "photo-downloads",
                     "Baixar fotos de perfil",
-                    "Automaticamente",
-                    "Busca fotos de perfil em todos os seus servidores neste PC.",
-                    &mut next.download_photos,
+                    "Baixa automaticamente as fotos de perfil nos seus servidores neste PC.",
+                    &mut next.files.download_photos,
                 ),
                 (
-                    body.left() + split + 18.,
-                    w - split - 18.,
+                    1,
+                    0,
                     "photo-redistribution",
                     "Compartilhar fotos em cache",
-                    "Só com membros autorizados",
-                    "Envia cópias das fotos de perfil a membros do mesmo servidor que têm acesso a elas, mesmo com o autor offline. Vale para todos os seus servidores neste PC.",
-                    &mut next.share_cached_photos,
+                    "Fornece cópias a membros autorizados do mesmo servidor, mesmo com o autor offline.",
+                    &mut next.files.share_cached_photos,
+                ),
+                (
+                    0,
+                    1,
+                    "sound-downloads",
+                    "Baixar sons ao conectar",
+                    "Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique em um som para baixar e ouvir.",
+                    &mut next.files.download_sounds,
+                ),
+                (
+                    1,
+                    1,
+                    "sound-redistribution",
+                    "Compartilhar sons em cache",
+                    "Fornece sons em cache a membros autorizados do mesmo servidor. Desativar mantém os seus próprios envios disponíveis.",
+                    &mut next.files.share_cached_sounds,
                 ),
             ] {
-                let area = rect(x, footer_y - 26., width - 50., 51.);
+                let (x, width) = if column == 0 {
+                    (body.left(), split)
+                } else {
+                    (body.left() + split + 14., w - split - 14.)
+                };
+                let y = footer_y + if row == 0 { -14. } else { 16. };
+                let area = rect(x, y - 15., width - 47., 30.);
                 if tip(action(ui, area, (id, "label")), hint).clicked() {
                     *value = !*value;
                 }
-                strong(ui, area.left_top() + vec2(0., 14.), title, 13.5, FG);
-                label(ui, area.left_top() + vec2(0., 35.), detail, 12.5, SUB);
+                strong(
+                    ui,
+                    area.left_center(),
+                    &fit(ui, title, area.width(), BOLD, 13.),
+                    13.,
+                    FG,
+                );
                 switch(
                     ui,
-                    rect(area.right(), area.top(), 50., area.height()),
+                    rect(area.right(), area.top(), 47., area.height()),
                     id,
                     value,
                 );
@@ -726,6 +750,15 @@ pub(super) fn master_slider(ui: &Ui, r: Rect, output: bool, value: &mut f32) {
     };
     let track = rect(r.left() + 5., r.top() + 30., r.width() - 10., 4.);
     slider_range(ui, r, track, title, value, 2.);
+}
+
+pub(in crate::ui) fn inline_slider(ui: &Ui, r: Rect, title: &str, value: &mut u8) -> bool {
+    let x = r.left() + width(ui, title, BOLD, 13.5) + 15.;
+    let track = rect(x, r.top() + 9., r.right() - x - 55., 4.);
+    let mut gain = f32::from(*value) / 100.;
+    let changed = slider_range(ui, r, track, title, &mut gain, 2.);
+    *value = (gain * 100.).round() as u8;
+    changed
 }
 
 fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f32) -> bool {

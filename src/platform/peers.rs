@@ -7,7 +7,7 @@ use std::{fs, io::Read, path::PathBuf};
 
 pub mod files;
 mod folder;
-pub use folder::{choose_parent, choose_photo, choose_sound};
+pub use folder::{choose_backgrounds, choose_parent, choose_photo, choose_sound};
 mod media;
 mod relays;
 pub use media::MediaOptions;
@@ -56,18 +56,33 @@ fn desktop_summary(bytes: &[u8]) -> Result<Summary> {
     Ok(info)
 }
 
+/// Applied before the first link opens, including for restored memberships.
+/// Flattened in the desktop profile to preserve previous photo settings.
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct FilePreferences {
+    pub download_photos: bool,
+    pub share_cached_photos: bool,
+    pub download_sounds: bool,
+    pub share_cached_sounds: bool,
+}
+impl Default for FilePreferences {
+    fn default() -> Self {
+        Self {
+            download_photos: true,
+            share_cached_photos: true,
+            download_sounds: true,
+            share_cached_sounds: true,
+        }
+    }
+}
+
 impl LocalVault {
-    pub fn session(
-        self,
-        lock: Option<super::Instance>,
-        download_photos: bool,
-        share_cached_photos: bool,
-    ) -> impl Vault {
+    pub fn session(self, lock: Option<super::Instance>, files: FilePreferences) -> impl Vault {
         SessionVault {
             local: self,
             _lock: lock,
-            download_photos,
-            share_cached_photos,
+            files,
             saving: None,
         }
     }
@@ -211,8 +226,7 @@ impl Vault for LocalVault {
 struct SessionVault {
     local: LocalVault,
     _lock: Option<super::Instance>,
-    download_photos: bool,
-    share_cached_photos: bool,
+    files: FilePreferences,
     saving: Option<std::thread::JoinHandle<Result<()>>>,
 }
 
@@ -237,10 +251,16 @@ impl Vault for SessionVault {
         Some(Box::new(self.local.clone()))
     }
     fn download_photos(&self) -> bool {
-        self.download_photos
+        self.files.download_photos
     }
     fn share_cached_photos(&self) -> bool {
-        self.share_cached_photos
+        self.files.share_cached_photos
+    }
+    fn download_sounds(&self) -> bool {
+        self.files.download_sounds
+    }
+    fn share_cached_sounds(&self) -> bool {
+        self.files.share_cached_sounds
     }
     fn photo_cache(&self) -> Option<Box<dyn peer_rooms::PhotoCache>> {
         Some(Box::new(self.local.clone()))
@@ -352,7 +372,7 @@ mod tests {
         vault.remember(server)?;
         let first = fs::read(vault.file(server)?)?;
         assert!(!first.windows(14).any(|w| w == b"Nonpublic Demo"));
-        let session = vault.clone().session(None, true, true);
+        let session = vault.clone().session(None, FilePreferences::default());
         session
             .background_writer()
             .unwrap()

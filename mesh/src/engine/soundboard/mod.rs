@@ -1,13 +1,18 @@
-//! Only direct, authenticated publishers can advance their own slots.
-//! No library operation is a media packet or a remote play command.
+//! Only the author's signed update can advance a slot. Cache helpers
+//! preserve the original grant, signature, revision and digest.
 use super::*;
 use crate::{
     identity::{Signed, decode, encode},
-    soundboard::{Change, Clip, Id, Key, Labels, Library, Record, Request, Track, size},
+    soundboard::{
+        Availability, Change, Clip, Effect, Id, Key, Labels, Library, Record, Request, Track, size,
+    },
 };
 use crossbeam_channel::Sender;
 use storage::{Disk, Done, Work};
+mod cache;
+mod effects;
 mod storage;
+type Hash = [u8; 32];
 #[cfg(test)]
 mod tests;
 mod transfer;
@@ -17,12 +22,17 @@ const WAIT: Duration = Duration::from_secs(12);
 
 #[derive(Default)]
 pub(super) struct Link {
-    pub offered: bool,
+    offered: bool,
+    extended: bool,
+    advertised: BTreeMap<(PublicKey, Key), (u64, bool)>,
+    copies: HashMap<(PublicKey, u8), u64>,
+    failed: HashMap<Id, Instant>,
+    last_effect: Option<Instant>,
     sent: BTreeMap<Key, u64>,
     last_update: Option<Instant>,
     last_get: Option<Instant>,
     last_edit: Option<Instant>,
-    requested: Option<u64>,
+    requested: Option<(Id, u64)>,
     queued: Option<(Id, u64)>,
     upload: Option<Upload>,
 }
@@ -34,11 +44,11 @@ struct Upload {
 }
 struct Download {
     id: Id,
-    reply: Reply,
+    reply: Option<Reply>,
     request: u64,
     bytes: Vec<u8>,
     last: Instant,
-    requested: bool,
+    source: Option<PublicKey>,
 }
 struct Editing {
     id: Id,
@@ -53,6 +63,11 @@ struct Pending {
     reply: Option<Reply>,
 }
 pub(super) struct Session {
+    pub(super) downloads: bool,
+    pub(super) sharing: bool,
+    pub(super) status: Arc<HashMap<Id, Availability>>,
+    cache: cache::Cache,
+    sent_effect: Option<Instant>,
     disk: Disk,
     confirmed: u64,
     saving: Vec<Pending>,
@@ -64,6 +79,11 @@ pub(super) struct Session {
 impl Session {
     pub(super) fn new(vault: &dyn Vault, m: &Membership) -> Result<Self> {
         Ok(Self {
+            downloads: vault.download_sounds(),
+            sharing: vault.share_cached_sounds(),
+            status: Arc::default(),
+            cache: cache::Cache::default(),
+            sent_effect: None,
             disk: Disk::new(m.me.server, vault.sound_store())?,
             confirmed: m.board.epoch,
             saving: vec![],
@@ -255,7 +275,18 @@ impl Engine<'_> {
                 });
                 Ok(())
             }
-            Request::Preview(id) => self.fetch_sound(id, reply),
+            Request::Preview(id) => self.fetch_sound(id, Some(reply)),
+            Request::Local(id) => {
+                let sound = self.m.board.view.find(id).context("Som indisponível.")?;
+                self.board
+                    .disk
+                    .push(Work::Local(sound.hash, sound.frames, reply.clone()))
+            }
+            Request::Play(id) => {
+                self.broadcast_sound(id)?;
+                let _ = reply.try_send(Ok(None));
+                Ok(())
+            }
         }
     }
     fn relabel(&mut self, id: Id, labels: Labels, reply: Option<&Reply>) -> Result<()> {
@@ -306,6 +337,10 @@ impl Engine<'_> {
     pub(super) fn board_update(&mut self, from: PublicKey, signed: Signed) -> Result<()> {
         ensure!(self.board_link(from), "Unexpected soundboard update");
         let record = Record::open(self.info.server, from, signed)?;
+        self.accept_sound(record)
+    }
+    fn accept_sound(&mut self, record: Record) -> Result<()> {
+        let from = record.author;
         let key = record.key();
         if !self.m.board.receive(record)? {
             return Ok(());
@@ -362,6 +397,7 @@ impl Engine<'_> {
                     self.board.pinning = false;
                     let result = saved.and_then(|_| {
                         let slot = self.m.board.vacant(self.key.public())?;
+                        self.board.cache.found(clip.sha256(), true);
                         let track = Track {
                             labels,
                             hash: clip.sha256(),
@@ -381,10 +417,23 @@ impl Engine<'_> {
                     }
                 }
                 Done::Loaded(id, request, to, clip) => self.sound_loaded(id, request, to, clip),
-                Done::Error => self.app.error("Falha ao limpar os áudios deste servidor."),
+                Done::Cached(hash, saved, inventory) => {
+                    self.board.cache.pending.remove(&hash);
+                    self.board.cache.found(hash, saved);
+                    self.board.cache.inventory(inventory);
+                }
+                Done::Inventory(hashes) => {
+                    self.board.cache.scanning = false;
+                    self.board.cache.inventory(hashes);
+                }
+                Done::Error => {
+                    self.board.cache.scanning = false;
+                    self.app.error("Falha ao limpar os áudios deste servidor.");
+                }
             }
         }
         if self.board.trim
+            && !self.board.cache.scanning
             && !self.board.pinning
             && self.board.confirmed == self.m.board.epoch
             && self
@@ -394,6 +443,7 @@ impl Engine<'_> {
                 .is_ok()
         {
             self.board.trim = false;
+            self.board.cache.scanning = true;
         }
         if self
             .board
@@ -407,9 +457,11 @@ impl Engine<'_> {
             )));
         }
         self.check_preview();
+        self.sync_sounds();
         for to in self.peers.keys().copied().collect::<Vec<_>>() {
             if self.board_link(to) {
                 self.announce_sounds(to);
+                self.announce_cache(to);
                 self.send_chunk(to);
             }
         }

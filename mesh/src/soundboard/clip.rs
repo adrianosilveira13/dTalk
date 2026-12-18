@@ -77,8 +77,7 @@ impl Clip {
         })
     }
 
-    /// Decode off the audio thread. A caller may render these samples locally
-    /// only in response to its own user's explicit request.
+    /// Decode off the audio thread after applying local playback preferences.
     pub fn decode(&self) -> Result<Vec<[i16; 2]>> {
         let mut decoder = OpusDecoder::new(HZ, Channels::Stereo)?;
         let mut samples = Vec::with_capacity(self.frames as usize);

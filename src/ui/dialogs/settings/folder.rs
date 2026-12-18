@@ -396,7 +396,7 @@ impl Folder {
         paragraph(
             ui,
             rect(x, y + 180., w, 45.),
-            "Ao atingir o limite, o Manga apaga primeiro as cópias usadas há mais tempo. Sua foto de perfil, seus acessos e as conversas ficam guardados.",
+            "O Manga apaga primeiro as cópias usadas há mais tempo. Suas fotos, fundos, sons enviados, acessos e conversas ficam guardados.",
             13.,
             SUB,
         );

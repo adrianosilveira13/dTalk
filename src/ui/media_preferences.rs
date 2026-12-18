@@ -22,6 +22,7 @@ impl Settings {
             cursor: choice(&self.cursor, &base.cursor, &old.cursor),
             chat: choice(&self.chat, &base.chat, &old.chat),
             channel_percent: old.channel_percent,
+            board: old.board.clone(),
         }
     }
 
@@ -54,6 +55,61 @@ impl Settings {
     }
 }
 
+impl super::App {
+    /// Begin with the exact settings passed to the vault. Retry a full
+    /// command queue without undoing a more recent choice on another page.
+    pub(super) fn poll_files(&mut self, ctx: &eframe::egui::Context) {
+        use peer_rooms::Command;
+        let Some(mesh) = self.mesh.as_ref() else {
+            return;
+        };
+        let applied = &mut self.files_applied;
+        let desired = self.prefs.files;
+        let mut retry = false;
+        for (previous, value, command) in [
+            (
+                &mut applied.download_photos,
+                desired.download_photos,
+                Command::DownloadPhotos(desired.download_photos),
+            ),
+            (
+                &mut applied.share_cached_photos,
+                desired.share_cached_photos,
+                Command::ShareCachedPhotos(desired.share_cached_photos),
+            ),
+            (
+                &mut applied.download_sounds,
+                desired.download_sounds,
+                Command::DownloadSounds(desired.download_sounds),
+            ),
+            (
+                &mut applied.share_cached_sounds,
+                desired.share_cached_sounds,
+                Command::ShareCachedSounds(desired.share_cached_sounds),
+            ),
+        ] {
+            if *previous != value {
+                if mesh.request(command).is_ok() {
+                    *previous = value;
+                } else {
+                    retry = true;
+                }
+            }
+        }
+        let generation = super::platform::peers::files::sound_generation();
+        if generation != self.cache_generation {
+            if mesh.request(Command::RescanSounds).is_ok() {
+                self.cache_generation = generation;
+            } else {
+                retry = true;
+            }
+        }
+        if retry {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,19 +119,37 @@ mod tests {
     };
 
     #[test]
+    fn file_options_preserve_old_profiles_and_propagate_without_server_overrides() {
+        let mut home: Settings =
+            serde_json::from_str(r#"{"download_photos":false,"share_cached_photos":false}"#)
+                .unwrap();
+        assert!(!home.files.download_photos && !home.files.share_cached_photos);
+        assert!(home.files.download_sounds && home.files.share_cached_sounds);
+        let mut server = home.clone();
+        home.files.download_sounds = false;
+        let raw = serde_json::to_value(&home).unwrap();
+        assert_eq!(raw["download_sounds"], false);
+        assert_eq!(raw["download_photos"], false);
+        let saved: Settings = serde_json::from_value(raw).unwrap();
+        server.inherit_media(&saved, &MediaOptions::default());
+        assert!(!server.files.download_sounds && server.files.share_cached_sounds);
+        assert!(server.local_media(&saved, &MediaOptions::default()) == MediaOptions::default());
+    }
+
+    #[test]
     fn photo_preferences_are_independent_and_follow_the_desktop_across_servers() {
         let mut home: Settings = serde_json::from_str("{}").unwrap();
-        assert!(home.download_photos && home.share_cached_photos);
+        assert!(home.files.download_photos && home.files.share_cached_photos);
         let mut room = home.clone();
-        home.download_photos = false;
+        home.files.download_photos = false;
         let saved: Settings = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
         room.inherit_media(&saved, &MediaOptions::default());
-        assert!(!room.download_photos && room.share_cached_photos);
-        home.share_cached_photos = false;
-        home.download_photos = true;
+        assert!(!room.files.download_photos && room.files.share_cached_photos);
+        home.files.share_cached_photos = false;
+        home.files.download_photos = true;
         let saved: Settings = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
         room.inherit_media(&saved, &MediaOptions::default());
-        assert!(room.download_photos && !room.share_cached_photos);
+        assert!(room.files.download_photos && !room.files.share_cached_photos);
         assert!(
             room.local_media(&saved, &MediaOptions::default())
                 .voice

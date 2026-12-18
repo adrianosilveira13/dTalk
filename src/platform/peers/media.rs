@@ -1,5 +1,9 @@
 //! Keep native per-server preferences out of identity snapshots and wire messages.
 use super::*;
+use peer_rooms::soundboard::{Library, Sound};
+use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_BYTES: u64 = 128 * 1024;
 use moxim::{
     core::Quality,
     media::{
@@ -31,6 +35,73 @@ pub struct MediaOptions {
     /// Local share of sidebar height reserved for channels.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub channel_percent: Option<u8>,
+    #[serde(skip_serializing_if = "SoundLevels::is_default")]
+    pub board: SoundLevels,
+}
+
+/// Never shared with another member or included in an identity export.
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+pub struct SoundLevels {
+    pub master: u8,
+    clips: BTreeMap<String, u8>,
+    pub muted: BTreeSet<PublicKey>,
+}
+
+impl Default for SoundLevels {
+    fn default() -> Self {
+        Self {
+            master: 100,
+            clips: BTreeMap::new(),
+            muted: BTreeSet::new(),
+        }
+    }
+}
+
+impl SoundLevels {
+    fn is_default(&self) -> bool {
+        self.master == 100 && self.clips.is_empty() && self.muted.is_empty()
+    }
+
+    fn valid(&self) -> bool {
+        self.master <= 200
+            && self.clips.len() <= 512
+            && self.muted.len() <= 512
+            && self.clips.iter().all(|(k, v)| {
+                k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit()) && *v <= 200
+            })
+    }
+
+    // Distinguish two buttons for identical audio. A label change keeps the
+    // volume, while different audio in a recycled slot starts at 100%.
+    fn key(sound: &Sound) -> String {
+        blake3::Hasher::new()
+            .update(sound.id.author.as_bytes())
+            .update(&[sound.id.slot])
+            .update(&sound.hash)
+            .finalize()
+            .to_hex()
+            .to_string()
+    }
+    pub fn level(&self, sound: &Sound) -> u8 {
+        self.clips.get(&Self::key(sound)).copied().unwrap_or(100)
+    }
+    pub fn adjust(&mut self, library: &Library, sound: &Sound, value: u8) {
+        let key = Self::key(sound);
+        if value == 100 {
+            self.clips.remove(&key);
+        } else {
+            if !self.clips.contains_key(&key) && !self.clips.is_empty() {
+                let active: BTreeSet<_> = library.sounds.iter().map(Self::key).collect();
+                self.clips.retain(|k, _| active.contains(k));
+            }
+            self.clips.insert(key, value.min(200));
+        }
+    }
+    pub fn gain(&self, sound: Option<&Sound>) -> f32 {
+        let level = sound.map_or(100, |s| self.level(s));
+        f32::from(self.master) * f32::from(level) / 10_000.
+    }
 }
 
 impl MediaOptions {
@@ -40,6 +111,7 @@ impl MediaOptions {
                 .into_iter()
                 .flatten()
                 .all(|s| s.len() <= 4096 && !s.contains('\0'))
+                && self.board.valid()
                 && self.quality.is_none_or(|q| q.valid())
                 && [self.input_volume, self.output_volume]
                     .into_iter()
@@ -77,9 +149,9 @@ impl LocalVault {
             other => other?,
         };
         let mut bytes = Vec::new();
-        input.by_ref().take(32769).read_to_end(&mut bytes)?;
+        input.by_ref().take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
         ensure!(
-            bytes.len() <= 32768,
+            bytes.len() as u64 <= MAX_BYTES,
             "Preferências locais de mídia muito grandes."
         );
         let settings: MediaOptions = serde_json::from_slice(&open(&bytes, &purpose(key))?)?;
@@ -95,6 +167,10 @@ impl LocalVault {
             return self.remove_media_options(key);
         }
         let bytes = protect(&serde_json::to_vec(settings)?, &purpose(key))?;
+        ensure!(
+            bytes.len() as u64 <= MAX_BYTES,
+            "Preferências locais de mídia muito grandes."
+        );
         replace(&self.media_file(key)?, &bytes)
     }
 
@@ -148,6 +224,37 @@ mod tests {
             channel_percent: Some(65),
             ..Default::default()
         };
+        use peer_rooms::soundboard::{Icon, Id, Labels};
+        let mut first = Sound {
+            id: Id {
+                author: y,
+                slot: 0,
+                revision: 11,
+            },
+            hash: [7; 32],
+            frames: 960,
+            labels: Labels {
+                name: "Clap".into(),
+                category: "Jogos".into(),
+                icon: Icon::Emoji(0),
+            },
+        };
+        let mut second = first.clone();
+        second.id.slot = 1;
+        let library = Library {
+            sounds: vec![first.clone(), second.clone()],
+            ..Default::default()
+        };
+        prefs.board.muted.insert(y);
+        prefs.board.master = 75;
+        prefs.board.adjust(&library, &first, 150);
+        assert_eq!(prefs.board.gain(Some(&first)), 1.125);
+        assert_eq!(prefs.board.gain(Some(&second)), 0.75);
+        first.id.revision += 1;
+        first.labels.name = "Applause".into();
+        assert_eq!(prefs.board.level(&first), 150);
+        first.hash = [8; 32];
+        assert_eq!(prefs.board.level(&first), 100);
         assert!(vault.save_media_options(x, &prefs).is_err());
         for d in [&a, &b] {
             vault.store(d.summary(), &d.snapshot()?)?;
@@ -173,6 +280,13 @@ mod tests {
                 assert!(vault.media_options(x)? == prefs);
             }
         }
+        let mut invalid = prefs.clone();
+        invalid.board.master = 201;
+        assert!(vault.save_media_options(x, &invalid).is_err());
+        invalid.board.master = 100;
+        invalid.board.clips.insert("a".repeat(64), 255);
+        assert!(vault.save_media_options(x, &invalid).is_err());
+        assert!(vault.media_options(x)? == prefs);
         prefs.voice_volume = Some(1.5);
         assert!(vault.save_media_options(x, &prefs).is_err());
         assert_eq!(vault.media_options(x)?.voice_volume, None);

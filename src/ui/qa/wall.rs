@@ -1,0 +1,147 @@
+//! Two voice channels in a disposable profile. The normal editor, slideshow
+//! timer and local image import run without opening the system file picker.
+use super::*;
+
+pub(super) fn customize() -> Vec<(f32, Step)> {
+    vec![
+        (0.4, Await(Await::Ready)),
+        (0.6, JoinVoice),
+        (0.9, EnrollPair),
+        (1.1, Await(Await::Invite)),
+        (1.3, OpenGroup(2, 0)),
+        (1.6, Await(Await::Three)),
+        (1.8, Await(Await::Wall(1, 0))),
+        (2.2, Shot("wall-default")),
+        (2.6, EditWall),
+        (2.9, Await(Await::WallEditor)),
+        (3.1, Shot("wall-still")),
+        (3.4, Click(812., 259.)),
+        (3.7, Click(510., 492.)),
+        (4.0, Click(630., 492.)),
+        (4.3, Shot("wall-single")),
+        (4.6, Click(865., 664.)),
+        (4.9, Click(750., 492.)),
+        (5.2, Click(510., 492.)),
+        (5.5, Click(774., 551.)),
+        (5.8, Click(660., 589.)),
+        (6.1, Hover(430., 280.)),
+        (6.4, Shot("wall-editor")),
+        (6.7, Click(865., 664.)),
+        (7.1, Await(Await::Wall(3, 0))),
+        (7.5, Slide(138.)),
+        (7.9, Slide(19.)),
+        (8.15, Await(Await::Wall(3, 2))),
+        (8.45, Shot("wall-wrap")),
+        (8.8, Slide(106.)),
+        (9.03, Await(Await::Wall(3, 0))),
+        (9.4, Slide(138.)),
+        (9.7, Hover(430., 280.)),
+        (10.1, Shot("wall-aurora")),
+        (10.4, Await(Await::Wall(3, 1))),
+        (10.7, Slide(138.)),
+        (11., Hover(430., 280.)),
+        (11.4, Shot("wall-farol")),
+        (11.7, EditWall),
+        (12., Await(Await::WallEditor)),
+        (12.3, Click(535., 664.)),
+        (12.6, Click(755., 664.)),
+        (13., Shot("wall-cancelled")),
+        (13.3, SwitchVoice),
+        (13.7, Await(Await::Wall(1, 0))),
+        (14., Shot("wall-other")),
+        (14.3, EditWall),
+        (14.6, Await(Await::WallEditor)),
+        (14.9, Click(845., 438.)),
+        (15.25, Await(Await::WallEditor)),
+        (15.6, Shot("wall-import")),
+        (15.9, Click(865., 664.)),
+        (16.2, Await(Await::Wall(1, 0))),
+        (16.8, Shot("wall-image")),
+        (17.2, SwitchVoice),
+        (17.5, Await(Await::Three)),
+        (17.7, Await(Await::Wall(3, 0))),
+        (18.1, Maximize(true)),
+        (19., Shot("wall-max")),
+        (19.3, ClickSoundboard),
+        (19.8, Shot("wall-board")),
+        (20.2, Hit(Key::Escape)),
+        (20.55, Maximize(false)),
+        (21.25, Resize(930., 610.)),
+        (21.9, Shot("wall-small")),
+        (22.2, EditWall),
+        (22.5, Await(Await::WallEditor)),
+        (22.8, Shot("wall-editor-small")),
+        (23.1, Hit(Key::Escape)),
+        (23.55, Resize(1380., 860.)),
+        (24.24, Click(1354., 63.)),
+        (24.65, Hover(420., 250.)),
+        (25.0, Shot("wall-no-chat")),
+        (25.4, ShareGuest),
+        (25.65, Await(Await::GuestScreen)),
+        (25.9, Await(Await::Video)),
+        (26.45, Shot("wall-live")),
+        (26.85, EndGuest),
+        (27.65, Shot("wall-continued")),
+        (27.95, Close),
+    ]
+}
+
+pub(super) fn restored() -> Vec<(f32, Step)> {
+    vec![
+        (0.6, Click(36., 129.)),
+        (1., Await(Await::Ready)),
+        (1.3, JoinVoice),
+        (1.6, Await(Await::Wall(3, 0))),
+        (2., Shot("wall-saved")),
+        (2.3, SwitchVoice),
+        (2.6, Await(Await::Wall(1, 0))),
+        (3.1, Shot("wall-local")),
+        (3.4, EditWall),
+        (3.7, Await(Await::WallEditor)),
+        (4., Click(535., 664.)),
+        (4.3, Click(865., 664.)),
+        (4.6, Await(Await::Wall(1, 0))),
+        (5., Shot("wall-restored")),
+        (5.3, EditWall),
+        (5.6, Await(Await::WallEditor)),
+        // The original file has been removed. Leave the existing setting intact.
+        (5.9, Click(845., 438.)),
+        (6.2, Await(Await::WallEditor)),
+        (6.5, Shot("wall-missing")),
+        (6.7, BatchImages),
+        (7., Click(845., 438.)),
+        (7.3, Await(Await::WallEditor)),
+        (7.6, Shot("wall-batch")),
+        (7.9, Click(467., 492.)),
+        (8.2, Shot("wall-page")),
+        (8.5, Click(865., 664.)),
+        (8.8, Await(Await::Wall(5, 0))),
+        (9.2, Shot("wall-custom-slides")),
+        (9.45, Slide(106.)),
+        (9.7, Await(Await::Wall(5, 1))),
+        (10.1, Shot("wall-custom-next")),
+        (10.4, SwitchVoice),
+        (10.7, Await(Await::Wall(3, 0))),
+        (11., Shot("wall-unaffected")),
+        (11.4, Close),
+    ]
+}
+
+impl Checks {
+    pub(in crate::ui) fn wall_files(&self, dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+        if self.wall_batch {
+            [
+                "wall-default.png",
+                "wall-aurora.png",
+                "wall-small.png",
+                "wall-editor.png",
+                "wall-farol.png",
+            ]
+            .iter()
+            .map(|name| dir.join(name))
+            .collect()
+        } else {
+            vec![dir.join("qa-photo.png")]
+        }
+    }
+}

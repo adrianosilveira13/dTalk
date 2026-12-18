@@ -174,7 +174,15 @@ def vectors():
         dict(t="sound_get", slot=0, revision=clock + 1, request=44),
         dict(t="sound_chunk", request=44, offset=0, data=encode(clip)),
         dict(t="sound_edit", slot=0, revision=clock + 1, labels=dict(labels, name="Tambor")),
+        dict(t="ping", nonce=int.from_bytes(b"dTsnd002", "big")),
+        dict(t="sound_cached", author=device, available=True,
+             update=sound_update(guest, clock + 1, kind="slot", slot=0, sound=sound)["update"]),
+        dict(t="sound_cache_get", author=device, slot=0, revision=clock + 1, request=45),
+        dict(t="sound_chunk", request=45, offset=0, data=encode(clip)),
+        dict(t="sound_play", room=room, author=device, slot=0, revision=clock + 1),
         sound_update(guest, clock + 2, kind="slot", slot=0, sound=None),
+        dict(t="sound_cached", author=device, available=False,
+             update=sound_update(guest, clock + 2, kind="slot", slot=0, sound=None)["update"]),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)
