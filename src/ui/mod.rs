@@ -81,6 +81,7 @@ struct Settings {
     // Shared by all open memberships, including those in the tray.
     // Only an explicit null removes the personal percentage limit.
     forward_percent: Option<u8>,
+    download_photos: bool,
     // Defaults for new memberships only. A saved server owns its local
     // Choices, including explicit opt-outs and recording consent.
     help_while_viewing: bool,
@@ -110,6 +111,7 @@ impl Default for Settings {
             game_keys: false,
             talk: PushToTalk::default(),
             forward_percent: Some(peer_rooms::upload::DEFAULT_PERCENT),
+            download_photos: true,
             help_while_viewing: network.help == peer_rooms::Help::Viewing,
             forward_mbps: network.mbps,
             forward_mib: network.limit_mib,
@@ -158,6 +160,7 @@ pub struct App {
     renderer: renderer::Renderer,
     nav: Option<Nav>,
     voice_gains: HashMap<Uid, f32>,
+    wind: std::collections::HashSet<Uid>,
     session: Option<Session>,
     scope: Id,
     foreground: bool,
@@ -271,7 +274,11 @@ impl App {
             );
         }
         let wake = ctx.clone();
-        let node = device.start_desktop(vault.session(lock), &self.upload, platform::away)?;
+        let node = device.start_desktop(
+            vault.session(lock, page.prefs.download_photos),
+            &self.upload,
+            platform::away,
+        )?;
         let (session, control) = Session::peer(
             node,
             Arc::new(move || wake.request_repaint()),
@@ -384,6 +391,7 @@ impl App {
             renderer,
             nav: None,
             voice_gains: HashMap::new(),
+            wind: Default::default(),
             session: None,
             scope: Id::unique(("page", moxim::core::random_id())),
             foreground: true,
@@ -634,6 +642,7 @@ impl App {
                 self.focus = focus;
                 self.voice_gains
                     .retain(|id, _| contacts.iter().any(|(k, _)| k == id));
+                self.wind.retain(|id| contacts.iter().any(|(k, _)| k == id));
                 self.sync_contacts(contacts);
                 if self.live().is_none() {
                     self.fullscreen(ctx, false);

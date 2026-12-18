@@ -37,11 +37,12 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `charter` | Server owner | Charter JSON | 32,768 |
 | `route` | Subject device | Address advertisement JSON | 512 |
 | `history` | Authorized device | Note JSON | 7,168 |
+| `profile-photo` | Author device | PhotoUpdate JSON | 384 |
 | `lan-initiator` | Dialing device | Noise handshake hash | 32 |
 | `lan-responder` | Accepting device | Noise handshake hash | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |
 
-Only the first five rows use envelopes. The other signatures appear as binary bytes. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
+Only the first six rows use envelopes. The other signatures appear as binary bytes. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
 
 ## Identifiers and authority
 

@@ -51,7 +51,10 @@ fn global_override_replacement_cleanup_and_fallback() -> Result<()> {
     let original = temp.photo("Imagem com acento á.png", 24)?;
     let other = temp.photo("new.jpg", 213)?;
     assert!(vault.photo(None, Load)?.image.is_none());
-    let home = vault.photo(None, Choose(original.clone()))?.image.unwrap();
+    let home = vault
+        .photo(None, Choose(original.clone(), true))?
+        .image
+        .unwrap();
     fs::remove_file(original)?;
     assert_eq!(vault.photo(Some(a), Load)?.image.unwrap(), home);
     let one = vault.files(Change::Inspect)?;
@@ -64,10 +67,13 @@ fn global_override_replacement_cleanup_and_fallback() -> Result<()> {
     assert_eq!(repeated.servers[1].images, repeated.cached);
     assert!(vault.photo(Some(a), Remove)?.image.is_none());
     assert_eq!(vault.photo(Some(b), Load)?.image.unwrap(), home);
-    let new = vault.photo(Some(a), Choose(other.clone()))?.image.unwrap();
+    let new = vault
+        .photo(Some(a), Choose(other.clone(), true))?
+        .image
+        .unwrap();
     assert_ne!(new, home);
     fs::write(&other, b"invalid jpeg")?;
-    assert!(vault.photo(Some(a), Choose(other)).is_err());
+    assert!(vault.photo(Some(a), Choose(other, true)).is_err());
     assert_eq!(vault.photo(Some(a), Load)?.image.unwrap(), new);
     assert_eq!(vault.photo(Some(a), Restore)?.image.unwrap(), home);
     let report = vault.files(Change::Clear)?;
@@ -155,7 +161,7 @@ fn misplaced_indexes_and_foreign_files_are_safe() -> Result<()> {
     let a = server(&mut vault, "A")?;
     let b = server(&mut vault, "B")?;
     let picture = temp.photo("orig.png", 177)?;
-    vault.photo(Some(a), PhotoChange::Choose(picture.clone()))?;
+    vault.photo(Some(a), PhotoChange::Choose(picture.clone(), true))?;
     vault.photo(Some(b), PhotoChange::Remove)?;
     let dir = vault.servers()?.join(BASE);
     let first = dir.join(scope(Some(a))).join(INDEX_FILE);
@@ -175,5 +181,167 @@ fn misplaced_indexes_and_foreign_files_are_safe() -> Result<()> {
     assert!(picture.exists());
     assert!(vault.photo(Some(a), PhotoChange::Load)?.image.is_some());
     assert!(vault.photo(Some(b), PhotoChange::Load)?.image.is_none());
+    Ok(())
+}
+
+#[test]
+fn legacy_portraits_stay_private_and_each_server_can_opt_in_separately() -> Result<()> {
+    use PhotoChange::*;
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let b = server(&mut vault, "B")?;
+    let old = temp.photo("old.png", 20)?;
+    let home = vault.photo(None, Choose(old, false))?.image;
+    // No sharing field in a 1.15 index. Exercise the same protected on-disk format.
+    let mut index = Store::load(&vault)?;
+    index.indexes.get_mut(HOME).unwrap().shared = None;
+    index.commit()?;
+    assert!(!vault.photo(None, Load)?.shared);
+    assert!(!vault.photo(Some(a), Load)?.shared);
+    let opt_in = vault.photo(Some(a), Share(true))?;
+    assert!(opt_in.custom && opt_in.shared);
+    assert_eq!(opt_in.image, home);
+    assert!(!vault.photo(Some(b), Load)?.shared);
+    assert!(!vault.photo(None, Load)?.shared);
+    let next = vault.photo(None, Choose(temp.photo("next.png", 90)?, true))?;
+    assert!(next.shared && next.image != home);
+    assert_eq!(vault.photo(Some(a), Load)?.image, home);
+    assert_eq!(vault.photo(Some(b), Load)?.image, next.image);
+    assert!(vault.photo(Some(b), Load)?.shared);
+    let private = vault.photo(Some(a), Share(false))?;
+    assert!(!private.shared && private.image == home);
+    assert_eq!(vault.photo(Some(a), Restore)?.image, next.image);
+    assert!(vault.photo(Some(a), Load)?.shared);
+    assert!(!vault.photo(Some(a), Remove)?.shared);
+    assert!(vault.photo(Some(a), Load)?.image.is_none());
+    assert!(vault.photo(Some(b), Load)?.shared);
+    Ok(())
+}
+
+#[test]
+fn thumbnail_cache_requires_its_own_server_reference_and_survives_corrupt_bytes() -> Result<()> {
+    use peer_rooms::PhotoCache;
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let b = server(&mut vault, "B")?;
+    let image = vault
+        .photo(None, PhotoChange::Choose(temp.photo("img.png", 77)?, false))?
+        .image
+        .unwrap();
+    let hash = image.sha256();
+    assert!(PhotoCache::load(&mut vault, a, hash)?.is_none());
+    PhotoCache::store(&mut vault, a, &image)?;
+    assert!(PhotoCache::load(&mut vault, b, hash)?.is_none());
+    assert_eq!(
+        PhotoCache::load(&mut vault, a, hash)?.as_ref(),
+        Some(&image)
+    );
+    assert!(PhotoCache::load(&mut vault, a, [0; 32])?.is_none());
+    let store = Store::load(&vault)?;
+    let key = store.indexes[&scope(Some(a))].cache.keys().next().unwrap();
+    let path = store.object(key);
+    assert_ne!(fs::read(&path)?, image.png());
+    fs::write(path, b"bad cache")?;
+    assert!(PhotoCache::load(&mut vault, a, hash)?.is_none());
+    PhotoCache::store(&mut vault, a, &image)?;
+    PhotoCache::store(&mut vault, b, &image)?;
+    vault.forget(a)?;
+    assert!(PhotoCache::load(&mut vault, a, hash)?.is_none());
+    assert!(PhotoCache::store(&mut vault, a, &image).is_err());
+    assert_eq!(
+        PhotoCache::load(&mut vault, b, hash)?.as_ref(),
+        Some(&image)
+    );
+    vault.files(Change::Clear)?;
+    assert!(PhotoCache::load(&mut vault, b, hash)?.is_none());
+    assert_eq!(vault.photo(None, PhotoChange::Load)?.image, Some(image));
+    Ok(())
+}
+
+#[test]
+fn network_photo_reopens_from_private_cache_without_author_and_clear_keeps_membership() -> Result<()>
+{
+    use peer_rooms::{Command, Ephemeral, Invitation, Node, Notice, PhotoCache};
+    use std::time::{Duration, Instant};
+    fn until(mut ready: impl FnMut() -> bool) -> Result<()> {
+        let end = Instant::now() + Duration::from_secs(10);
+        while !ready() {
+            ensure!(Instant::now() < end, "Loopback photo timed out");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        Ok(())
+    }
+    let source = Sandbox::new()?;
+    let image = source
+        .vault()
+        .photo(
+            None,
+            PhotoChange::Choose(source.photo("guest.png", 166)?, true),
+        )?
+        .image
+        .unwrap();
+    let profile = |name: &str| Profile {
+        name: name.into(),
+        avatar: 0,
+    };
+    let owner = Device::create(
+        "Local".into(),
+        0,
+        peer_rooms::Policy::Isolated,
+        vec![Channel::new("Lobby", ChannelType::Text, 0)],
+        profile("Host"),
+    )?;
+    let server = owner.summary().server;
+    let host = owner.start(Ephemeral)?;
+    until(|| host.control.view().ready)?;
+    host.control
+        .request(Command::SetPhoto(Some(image.clone())))?;
+    host.control.request(Command::Invite {
+        scope: 0,
+        single: true,
+        lifetime_secs: 120,
+    })?;
+    let Notice::Invitation(text) = host.control.notices.recv_timeout(Duration::from_secs(5))?
+    else {
+        anyhow::bail!("Loopback invite failed");
+    };
+    let dest = Sandbox::new()?;
+    let mut vault = dest.vault();
+    let sees = |n: &Node| {
+        n.control
+            .view()
+            .roster
+            .iter()
+            .any(|m| m.profile.name == "Host" && m.photo.as_ref() == Some(&image))
+    };
+    let guest = Device::join(Invitation::parse(&text)?, profile("Guest"))?
+        .start(vault.clone().session(None, false))?;
+    until(|| guest.control.view().online == 2)?;
+    assert!(!guest.control.view().download_photos);
+    std::thread::sleep(Duration::from_millis(950));
+    assert!(!sees(&guest) && vault.files(Change::Inspect)?.cached == 0);
+    guest.control.request(Command::DownloadPhotos(true))?;
+    until(|| sees(&guest))?;
+    guest.control.shutdown();
+    host.control.shutdown();
+    assert_eq!(
+        PhotoCache::load(&mut vault, server, image.sha256())?.as_ref(),
+        Some(&image)
+    );
+    let offline = vault
+        .load(server, &Default::default())?
+        .start(vault.clone().session(None, false))?;
+    until(|| offline.control.view().ready && sees(&offline))?;
+    assert_eq!(offline.control.view().online, 1);
+    offline.control.shutdown();
+    assert_eq!(vault.files(Change::Clear)?.cached, 0);
+    let clean = vault
+        .load(server, &Default::default())?
+        .start(vault.clone().session(None, true))?;
+    until(|| clean.control.view().ready && clean.control.view().roster.len() == 2)?;
+    assert!(!sees(&clean));
+    clean.control.shutdown();
     Ok(())
 }

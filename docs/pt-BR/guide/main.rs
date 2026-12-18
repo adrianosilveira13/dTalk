@@ -98,6 +98,7 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/analise.mjs" => (JS, include_bytes!("analise.mjs")),
         "/exemplo.mjs" => (JS, include_bytes!("exemplo.mjs")),
         "/participantes.png" => ("image/png", include_bytes!("participantes.png")),
+        "/vento.png" => ("image/png", include_bytes!("vento.png")),
         "/cache.png" => ("image/png", include_bytes!("cache.png")),
         "/conversa.png" => ("image/png", include_bytes!("conversa.png")),
         "/contribuicao.png" => ("image/png", include_bytes!("contribuicao.png")),

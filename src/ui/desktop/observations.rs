@@ -61,7 +61,12 @@ impl Desktop {
             state["cacheBytes"] = cached.into();
             state["fileRows"] = rows.into();
         }
-        state["photo"] = page.photo.visible().into();
+        let (visible, sharing, received) = page.photo.observation();
+        state["photo"] = visible.into();
+        state["sharePhoto"] = sharing.into();
+        state["memberPhotos"] = received.into();
+        state["downloadPhotos"] = page.prefs.download_photos.into();
+        state["wind"] = page.wind.len().into();
         state["memberCount"] = members.len().into();
         state["offline"] = members
             .iter()

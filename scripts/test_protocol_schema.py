@@ -4,7 +4,7 @@ import base64
 import json
 import unittest
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 from protocol_schema import TARGET, schema
 
 
@@ -57,6 +57,18 @@ class SchemaTests(unittest.TestCase):
         self.document("Channel", json.loads(catalog["entries"][0]))
         self.document("Note", decode(ops["history"]["events"][0]["body"]["data"]))
 
+    def test_photo_versions_and_deletion(self):
+        changes = [decode(op["update"]["data"]) for op in self.fixtures["control"]
+                   if op["t"] == "photo_update"]
+        self.assertEqual(len(changes), 2)
+        for change in changes:
+            self.document("PhotoUpdate", change)
+        self.assertLess(changes[0]["version"], changes[1]["version"])
+        self.assertEqual(changes[1]["photo"], "removed")
+        for value in ({"png": "A" * 42}, {"url": "private"}, None, "delete"):
+            with self.assertRaises(ValidationError):
+                self.document("PhotoUpdate", dict(changes[0], photo=value))
+
     def test_limits(self):
         for op in [
             {"t": "ping", "nonce": 2**64},
@@ -65,6 +77,11 @@ class SchemaTests(unittest.TestCase):
             {"t": "have", "room": 1, "generation": 3, "fingerprints": [1] * 457},
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
+            {"t": "photo_update", "update": {"data": "A" * 513, "sig": "A" * 86}},
+            {"t": "photo_get", "version": 0},
+            {"t": "photo_get", "version": 2**64},
+            {"t": "photo_data", "version": 1, "png": "A" * 98305},
+            {"t": "photo_data", "version": 1, "png": "abc="},
             {"t": "away", "away": 1},
             {"t": "roster", "members": [{"status": "away"}]},
             {"t": "roster", "members": next(op["members"] for op in self.fixtures["control"]

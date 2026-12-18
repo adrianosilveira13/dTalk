@@ -281,3 +281,188 @@ fn profiles_handle_speech_at_different_levels_and_speaker_delays() {
         }
     }
 }
+
+// A reproducible gust with most of its energy below the fundamental of
+// speech, plus air noise in the speech band. Never open a recording device.
+fn gusts(frames: usize) -> Vec<Block> {
+    let (mut seed, mut slow, mut fast) = (15_u32, 0., 0.);
+    (0..frames)
+        .map(|n| {
+            std::array::from_fn(|i| {
+                let t = (n * FRAMES + i) as f32 / RATE as f32;
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let white = seed as i32 as f32 / i32::MAX as f32;
+                fast += 0.015 * (white - fast);
+                slow += 0.007 * (fast - slow);
+                let envelope = 0.45 + 0.55 * (TAU * 0.85 * t).sin().max(0.);
+                envelope * (slow * 1.8 + fast * 0.18 + white * 0.004)
+            })
+        })
+        .collect()
+}
+
+fn through_opus(codec: &mut peer_rooms::sound::Codec, samples: &Block) -> super::super::Audio {
+    let pcm = samples.map(|x| ((x * 32768.) as i16).to_le_bytes());
+    let mut payload = vec![];
+    codec
+        .encode(
+            super::super::Audio::pcm(7, 0, pcm.as_flattened().into()),
+            &mut payload,
+        )
+        .unwrap();
+    codec.decode(7, 0, &payload).unwrap()
+}
+
+fn decoded(a: &super::super::Audio) -> Block {
+    let pcm = a.data.as_chunks::<2>().0;
+    std::array::from_fn(|i| i16::from_le_bytes(pcm[i]) as f32 / 32768.)
+}
+
+#[test]
+fn local_wind_control_filters_only_the_selected_voice_after_opus() {
+    use super::super::{Audio, Listening};
+    let mut listening = Listening::default();
+    let mut codec = peer_rooms::sound::Codec::default();
+    let (mut before, mut after) = (0., 0.);
+    for (n, block) in gusts(300).iter().enumerate() {
+        let mut packet = through_opus(&mut codec, block);
+        let unmodified = packet.clone();
+        listening.clean(&mut packet);
+        assert!(packet.opus.is_none() && unmodified.opus.is_some());
+        if n >= 50 {
+            before += energy(&decoded(&unmodified));
+            after += energy(&decoded(&packet));
+        }
+    }
+    eprintln!(
+        "Decoded gust reduction {:.1} dB",
+        10. * (before / after).log10()
+    );
+    assert!(after < before * 0.04);
+    let mut game = Audio::pcm(7, 9, vec![36; FRAMES * 4].into());
+    let stereo = game.data.clone();
+    listening.clean(&mut game);
+    assert!(Arc::ptr_eq(&stereo, &game.data));
+    listening.reset();
+    let mut silent = Audio::pcm(7, 0, vec![0; FRAMES * 2].into());
+    listening.clean(&mut silent);
+    assert!(silent.data.iter().all(|&x| x == 0));
+}
+
+// Compare the short-time speech envelope, allowing for the small codec,
+// enhancement and echo canceller delays. Total energy alone could hide a
+// lost phrase if an equally loud background sound replaced it.
+fn envelope_correlation(clean: &[f64], decoded: &[f64]) -> f64 {
+    let centered = |data: &[f64]| {
+        let mean = data.iter().sum::<f64>() / data.len() as f64;
+        let norm = data.iter().map(|x| (x - mean).powi(2)).sum::<f64>().sqrt();
+        data.iter().map(|x| (x - mean) / norm).collect::<Vec<_>>()
+    };
+    let input = centered(&clean[..clean.len() - 6]);
+    (0..=6)
+        .map(|lag| {
+            let output = centered(&decoded[lag..lag + input.len()]);
+            input.iter().zip(output).map(|(a, b)| a * b).sum::<f64>()
+        })
+        .fold(-1., f64::max)
+}
+
+#[test]
+#[ignore = "Uses offline Windows speech synthesis and the packaged model. No hardware."]
+fn windy_speech_is_audible_with_sender_or_listener_isolation() {
+    let words = speech();
+    let words = words.as_chunks::<FRAMES>().0;
+    let noise = gusts(words.len() + 200);
+    for (sender, listener) in [(false, true), (true, false), (true, true)] {
+        let control = VoiceControl::new(
+            if sender {
+                Processing::FOCUSED
+            } else {
+                Processing::DIRECT
+            },
+            Reference::default(),
+        );
+        let mut pipeline = Pipeline::new(control);
+        let mut codec = peer_rooms::sound::Codec::default();
+        let mut listening = super::super::Listening::default();
+        let (mut dry, mut reduced, mut speech_in, mut speech_out) = (0., 0., 0., 0.);
+        let (mut original, mut received) = (vec![], vec![]);
+        for (i, wind) in noise.iter().enumerate() {
+            let word = i
+                .checked_sub(200)
+                .and_then(|index| words.get(index))
+                .copied()
+                .unwrap_or([0.; FRAMES]);
+            let clean = word.map(|s| 0.45 * s);
+            let input = std::array::from_fn(|j| wind[j] + clean[j]);
+            pipeline.process(&input, |samples, _| {
+                let mut packet = through_opus(&mut codec, samples.first_chunk().unwrap());
+                if listener {
+                    listening.clean(&mut packet);
+                }
+                let out = decoded(&packet);
+                if (50..200).contains(&i) {
+                    dry += energy(wind);
+                    reduced += energy(&out);
+                }
+                if i >= 200 {
+                    speech_in += energy(&clean);
+                    speech_out += energy(&out);
+                    original.push(energy(&clean).sqrt());
+                    received.push(energy(&out).sqrt());
+                }
+            });
+        }
+        let rejection = 10. * (dry / reduced).log10();
+        let change = 10. * (speech_out / speech_in).log10();
+        let correlation = envelope_correlation(&original, &received);
+        eprintln!(
+            "Mic {sender}, listener {listener}, gusts -{rejection:.1} dB, speech vs clean level {change:.1} dB, envelope correlation {correlation:.3}"
+        );
+        assert!(rejection > 14. && change > -9. && change < 15.);
+        assert!(correlation > 0.70);
+    }
+}
+
+#[test]
+#[ignore = "Compares the same packaged filters with and without rumble protection."]
+fn compare_wind_rejection_on_both_models() {
+    use sew_noise::{
+        Stage,
+        dfn3::{Dfn3Model, WEIGHTS_FILE},
+    };
+    let path = std::env::current_exe()
+        .unwrap()
+        .with_file_name(WEIGHTS_FILE);
+    let model = Dfn3Model::load(path).unwrap();
+    let input = gusts(600);
+    for strong in [false, true] {
+        let mut power = [0.; 2];
+        for (index, sum) in power.iter_mut().enumerate() {
+            let mut filter = if strong {
+                Stage::with_dfn3(model.clone())
+            } else {
+                Stage::new()
+            };
+            filter.control().set_step_down_rules(false);
+            let mut wind = super::super::wind::Wind::default();
+            let mut codec = peer_rooms::sound::Codec::default();
+            let mut gain = Gain::default();
+            for (i, &raw) in input.iter().enumerate() {
+                let mut block = raw;
+                if index == 1 {
+                    wind.process(&mut block);
+                }
+                filter.process(&mut block);
+                gain.apply(&mut block, true);
+                let result = through_opus(&mut codec, &block);
+                if i >= 50 {
+                    *sum += energy(&decoded(&result));
+                }
+            }
+        }
+        let db = 10. * (power[0] / power[1]).log10();
+        eprintln!("DeepFilterNet {strong}: {power:?}, extra gust attenuation {db:.1} dB");
+        assert!(db > 0.);
+    }
+}

@@ -70,22 +70,16 @@ pub(super) fn preview(input: &[u8]) -> Result<Vec<u8>> {
     encode(&source, PREVIEW)
 }
 
-pub(super) fn pixels(input: &[u8]) -> Result<eframe::egui::ColorImage> {
-    let image = decode(input)?;
-    ensure!(
-        image.width() == PREVIEW && image.height() == PREVIEW,
-        "Miniatura inválida."
-    );
-    let mut rgba = image.into_rgba8();
+pub fn pixels(photo: &peer_rooms::Photo) -> eframe::egui::ColorImage {
+    let mut rgba = photo.rgba().to_vec();
     let r = PREVIEW as f32 / 2.;
-    for (x, y, p) in rgba.enumerate_pixels_mut() {
+    for (i, p) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let x = i % PREVIEW as usize;
+        let y = i / PREVIEW as usize;
         let dist = (x as f32 + 0.5 - r).hypot(y as f32 + 0.5 - r);
         p[3] = (p[3] as f32 * (r + 0.5 - dist).clamp(0., 1.)) as u8;
     }
-    Ok(eframe::egui::ColorImage::from_rgba_unmultiplied(
-        [PREVIEW as usize; 2],
-        rgba.as_raw(),
-    ))
+    eframe::egui::ColorImage::from_rgba_unmultiplied([PREVIEW as usize; 2], &rgba)
 }
 
 #[cfg(test)]
@@ -104,7 +98,7 @@ mod tests {
             let mut bytes = Cursor::new(Vec::new());
             photo.write_to(&mut bytes, format)?;
             let normalized = encode(&decode(&bytes.into_inner())?, SIDE)?;
-            let thumbnail = pixels(&preview(&normalized)?)?;
+            let thumbnail = pixels(&peer_rooms::Photo::from_png(preview(&normalized)?)?);
             assert_eq!(thumbnail.resolution(), [128; 2]);
             assert_eq!(thumbnail.pixels()[0].a(), 0);
             assert!(thumbnail.pixels()[64 * 128 + 64].b() > 200);

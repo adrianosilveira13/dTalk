@@ -143,6 +143,7 @@ impl Engine<'_> {
             permit,
             presence: None,
             selective: false,
+            photo: Default::default(),
             away: false,
             roster: None,
             last: now,
@@ -180,6 +181,12 @@ impl Engine<'_> {
             key,
             Op::Ping {
                 nonce: crate::wire::ROSTER_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::PHOTO_OFFER,
             },
         );
         self.sync(key);
@@ -472,6 +479,8 @@ impl Engine<'_> {
             }
         }
         self.flush_pages();
+        self.poll_backup();
+        self.poll_photos();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;
         }

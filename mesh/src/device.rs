@@ -54,6 +54,7 @@ pub(crate) struct Membership {
     pub contacts: Contacts,
     pub aliases: BTreeMap<PublicKey, String>,
     pub profiles: BTreeMap<PublicKey, SavedProfile>,
+    pub photos: BTreeMap<PublicKey, crate::photo::Record>,
     pub tickets: Tickets,
     pub feeds: BTreeMap<Id, Feed>,
     pub serial: u64,
@@ -99,6 +100,8 @@ impl Membership {
             .retain(|_, c| d.charter.permits(&c.permit));
         self.profiles
             .retain(|&k, p| visible(&self.me, d, k, p.scope));
+        self.photos
+            .retain(|k, _| *k == self.me.device || self.contacts.items.contains_key(k));
         self.aliases
             .retain(|k, _| self.contacts.items.contains_key(k));
     }
@@ -111,6 +114,7 @@ impl Membership {
             contacts: Contacts::default(),
             aliases: Default::default(),
             profiles: Default::default(),
+            photos: Default::default(),
             tickets: Tickets::default(),
             feeds: BTreeMap::new(),
             serial: 0,
@@ -162,6 +166,9 @@ struct Snapshot {
     aliases: BTreeMap<PublicKey, String>,
     #[serde(default)]
     profiles: BTreeMap<PublicKey, SavedProfile>,
+    // Keep the signed removal even after the cache has been emptied.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    photos: BTreeMap<PublicKey, Signed>,
     tickets: Tickets,
     history: BTreeMap<Id, Vec<Event>>,
     // Write the seed last to limit copies during growth of the JSON buffer.
@@ -382,8 +389,22 @@ impl RelaySet {
                 }
             }
         }
+        ensure!(
+            stored.photos.len() <= MAX_DEVICES + 1,
+            "Too many profile photos"
+        );
+        let mut photos = BTreeMap::new();
+        for (device, signed) in stored.photos {
+            if device == me.device || contacts.items.contains_key(&device) {
+                photos.insert(
+                    device,
+                    crate::photo::Record::open(me.server, device, signed)?,
+                );
+            }
+        }
         let membership = Membership {
             profiles,
+            photos,
             me,
             proof: stored.proof,
             directory,
@@ -437,6 +458,11 @@ fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> 
         serial: m.serial,
         aliases: m.aliases.clone(),
         profiles: m.profiles.clone(),
+        photos: m
+            .photos
+            .iter()
+            .map(|(key, record)| (*key, record.signed.clone()))
+            .collect(),
         proof: m.proof.clone(),
         catalog: m.directory.export(&m.me),
         tickets: m.tickets.clone(),

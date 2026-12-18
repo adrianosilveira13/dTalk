@@ -155,6 +155,7 @@ impl App {
                 );
             } else {
                 welcome(
+                    self,
                     ui,
                     rect(x, area.bottom() - 162., w, 150.),
                     &channel.name,
@@ -172,7 +173,13 @@ impl App {
                     let start = ui.max_rect().top();
                     let mut y = start + 4.;
                     if !side && term.is_empty() {
-                        welcome(ui, rect(x, y, w, 140.), &channel.name, person.as_ref());
+                        welcome(
+                            self,
+                            ui,
+                            rect(x, y, w, 140.),
+                            &channel.name,
+                            person.as_ref(),
+                        );
                         y += 156.;
                     }
                     let mut prior: Option<(Uid, u64)> = None;
@@ -455,9 +462,15 @@ pub(super) fn chat_art(ui: &Ui, c: Pos2) {
     solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., VIOLET_OVER);
     p.circle_filled(c + vec2(-42., -28.), 2., rgb(0xe5b7ff));
 }
-fn welcome(ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
+fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
     if let Some(person) = person {
-        avatar(ui, pos2(r.left() + 29., r.top() + 34.), 58., person.avatar);
+        app.member_avatar(
+            ui,
+            pos2(r.left() + 29., r.top() + 34.),
+            58.,
+            app.inbox.open.unwrap_or(0),
+            person.avatar,
+        );
         let name = fit(ui, &person.name, r.width() - 14., HEAVY, 24.);
         text(
             ui,

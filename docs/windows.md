@@ -69,7 +69,7 @@ Planning admits whole copies at the quality's maximum rate, with up to three des
 
 ## Channels and members
 
-**Membros** counts all authorized members in the server, including offline devices. A member remains visible after disconnecting and returns to the same row identity when reconnecting. Members with single-channel invitations see only people whose access overlaps theirs. For a complete initial list, upgrade the owner to 1.15.0. With an older or unreachable owner, the client can show previously learned members.
+**Membros** counts all authorized members in the server, including offline devices. A member remains visible after disconnecting and returns to the same row identity when reconnecting. Members with single-channel invitations see only people whose access overlaps theirs. For a complete initial list, use 1.15.0 or later on the owner’s PC. With an older or unreachable owner, the client can show previously learned members.
 
 The list displays **Online**, **Ausente** (away) or **Offline**. Five minutes without Windows input changes the status to away. Using any application clears it on the next one-second check, even with Manga in the tray. The client transmits only the state change. Older peers appear online while connected. Speaker controls remain in the voice channel.
 
@@ -95,11 +95,15 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
 
-## Local profile photos
+## Profile photos
 
 Choose **Meu perfil → Adicionar foto** and select a PNG or JPEG of up to 16 MiB, 25 megapixels and 8,192 pixels per side. Manga applies image orientation, takes the center square and saves a 384-pixel PNG without the source metadata. The original stays untouched. Use **Trocar foto** or the trash button to change or remove it. The eight standard avatars remain available during loading and when an image cannot be read.
 
-A server follows the Home photo unless you override it in that server. The curved arrow restores the Home choice. Custom photos stay on this PC in 1.15.0. Peers receive the standard avatar and display name.
+A server follows the Home photo unless you override it in that server. The curved arrow restores the Home choice. **Compartilhar foto** is visible before choosing a file and starts on for a new profile. Images saved by 1.15.0 stay private until explicitly enabled. Changing the switch inside a server gives that server its own selection.
+
+When sharing is on, authorized members with overlapping access on 1.16.0 or later can request a 128 × 128 PNG directly from the author. The [signed update](protocol/sessions.md#optional-direct-profile-photos) covers the server, device, version and SHA-256 digest. The client verifies it before displaying the image in the member list, calls and chats. Chat messages still have no image attachments. Older clients see the standard avatar.
+
+Turning sharing off or removing a shared photo sends a newer signed withdrawal. Offline members can keep the previous image until they reconnect with the author. The author cannot recall copies someone has already saved. Verified thumbnails in the local cache remain usable offline. A member missing the photo must wait for the author to come online.
 
 ## Notification sounds
 
@@ -151,7 +155,11 @@ Use the sliders button next to hang up and toggle **Isolamento de ruídos** in *
 
 Mute the microphone and keep sound on. Right-click the microphone, select **Configurações de voz → Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
 
-The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The noise stage keeps its input and bypass paths aligned by delaying them one 10 ms frame. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. The game audio, incoming voices and dTalk wire format are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
+The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The noise stage keeps its input and bypass paths aligned by delaying them one 10 ms frame. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. With isolation enabled, an adaptive high-pass filter measures low-frequency energy and raises its cutoff during gusts before either model processes speech. There is no extra capture frame. Game audio and Opus framing are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
+
+### Wind from one participant
+
+Right-click the connected person under **Membros** and enable **Reduzir vento**. The client applies an adaptive high-pass filter and RNNoise after decoding only that person's microphone. The extra processing adds one 10 ms frame to their local playback. Other voices, game audio and what other participants hear are unaffected. This switch defaults to off and resets when the participant disconnects. It works even if the sender uses an older client. If their microphone clips in a gust, a windscreen or moving the microphone out of the airflow can help.
 
 ## Build from source
 
@@ -177,7 +185,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.15.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.16.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -238,6 +246,8 @@ Read [Windows updates](updates.md) for the update settings, offline tests, signi
 Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing profiles under Manga, Moxim and Fluxo, in that order, and opens the first recognized profile without merging directories.
 
 **Configurações → Armazenamento e dados → Pasta → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
+
+Under **Armazenamento e dados**, turn off **Baixar fotos de perfil automaticamente** to stop requesting new thumbnails across all servers on this PC. Existing cached images stay available until removed or expired. Re-enabling downloads fetches missing current photos from connected authors.
 
 Under **Cache**, choose 16–2,048 MiB and 1–90 days since last use. The defaults are 256 MiB and 30 days. Expired copies are removed on access, during periodic maintenance and when applying preferences. Storage pressure evicts the least recently used copies first. **Limpar cache → Confirmar limpeza** removes cached renditions while keeping the selected photos, settings, identities, invitations and chat histories. Opening a profile can regenerate its thumbnail.
 

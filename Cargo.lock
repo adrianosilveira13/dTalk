@@ -2602,7 +2602,7 @@ dependencies = [
 
 [[package]]
 name = "moxim"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -3440,6 +3440,7 @@ dependencies = [
  "getrandom 0.4.4",
  "iroh",
  "opus1",
+ "png",
  "room-model",
  "serde",
  "serde_json",

@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.15.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.16.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -52,7 +52,7 @@ Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique n
 
 ### Converse em particular no servidor
 
-A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra o total e os nomes de todos os membros, inclusive quem está **Offline**. Quem entrou com acesso a um só canal vê as pessoas que têm acesso a esse canal. Para ver também quem já estava offline na primeira entrada, atualize o Manga do proprietário para a versão 1.15.0. Sem contato com o proprietário, o Manga conserva a última lista conhecida.
+A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra o total e os nomes de todos os membros, inclusive quem está **Offline**. Quem entrou com acesso a um só canal vê as pessoas que têm acesso a esse canal. Para ver também quem já estava offline na primeira entrada, atualize o Manga do proprietário para a versão 1.15.0 ou posterior. Sem contato com o proprietário, o Manga conserva a última lista conhecida.
 
 Após cinco minutos sem atividade no PC, seu estado muda de **Online** para **Ausente**. Usar o teclado ou o mouse em qualquer aplicativo faz você voltar a **Online** em até um segundo. O Manga funciona assim também na bandeja. Os outros membros recebem apenas a mudança de estado. O canal de voz mantém os controles de áudio.
 
@@ -80,9 +80,15 @@ O Manga salva as alterações automaticamente. Em **Meu perfil**, pressione **En
 
 ### Escolha uma foto de perfil
 
-Abra **Meu perfil → Adicionar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máximo 25 megapixels e 8.192 pixels por lado. O Manga recorta o centro da imagem e guarda uma cópia quadrada sem os metadados. Use **Trocar foto** para substituí-la ou a lixeira para voltar ao avatar padrão. O arquivo original permanece intacto.
+Em **Meu perfil**, confira **Compartilhar foto** antes de escolher a imagem. A opção começa ligada em perfis novos. Se já usava uma foto na 1.15.0, ela continua privada até você ativar a opção.
 
-A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Na versão 1.15.0, a foto aparece neste PC. Os outros participantes veem seu nome e o avatar padrão. Esse avatar também aparece enquanto a foto carrega ou se estiver indisponível.
+Clique em **Adicionar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máximo 25 megapixels e 8.192 pixels por lado. O Manga recorta o centro da imagem e guarda uma cópia quadrada sem os metadados. Use **Trocar foto** para substituí-la ou a lixeira para voltar ao avatar padrão. O arquivo original permanece intacto.
+
+A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Se mudar **Compartilhar foto** dentro de um servidor, esse grupo passa a ter sua própria escolha.
+
+Com a opção ligada, quem tem acesso a um canal em comum e usa a 1.16.0 ou posterior recebe uma miniatura de 128 × 128 pixels diretamente de você. O Manga confere a assinatura do autor e a integridade da imagem. A foto aparece ao lado do nome nos canais e nas conversas privadas. O chat ainda não aceita anexos de imagem.
+
+Ao desligar a opção ou remover a foto, quem estiver conectado volta a ver o avatar padrão. Quem estiver offline recebe a mudança no próximo encontro com você. Uma pessoa pode ter guardado uma cópia da foto recebida.
 
 ### Escolha quais avisos ouvir
 
@@ -141,7 +147,11 @@ Por padrão, segure **F6** para falar e solte para silenciar. A tecla funciona c
 
 ### Isolamento de ruídos
 
-Em Voz focada, o isolamento vem ativado. O Manga processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
+**Se o vento vem do microfone de outra pessoa**, em **Membros** clique com o botão direito no nome dela e ative **Reduzir vento**. A mudança vale só para a voz dela no seu PC, mesmo que ela ainda use uma versão anterior. O jogo e as demais vozes continuam iguais. A opção desliga quando essa pessoa se desconecta do servidor.
+
+![No perfil de um participante, Reduzir vento fica logo abaixo do volume da voz.](/vento.png)
+
+**Se o vento vem do seu microfone**, use **Voz focada**. O isolamento vem ligado e ajusta o filtro quando detecta o som grave das rajadas. Também ajuda com ventilador, teclas e cliques do mouse. Outra voz, como a da TV, ainda pode passar. Se o vento bater direto na cápsula, mude a posição do microfone ou use uma espuma protetora.
 
 **Durante a chamada**, abra o botão de ajustes ao lado do botão vermelho e alterne **Isolamento de ruídos** em **Áudio da chamada**. A mudança vale na hora para esse servidor e mantém o estado do microfone.
 
@@ -308,7 +318,9 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 
 ### Controle o espaço dos arquivos
 
-Em **Configurações → Armazenamento e dados → Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
+Em **Configurações → Armazenamento e dados**, desligue **Baixar fotos de perfil automaticamente** para evitar novos downloads em todos os servidores deste PC. As miniaturas já recebidas continuam disponíveis. Ao religar a opção, o Manga busca as fotos que faltam quando os autores estão conectados. Até lá, aparece o avatar padrão.
+
+Em **Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
 
 ![Em Cache, os controles de limite de espaço e prazo ficam acima do botão Limpar cache.](/cache.png)
 

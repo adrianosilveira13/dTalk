@@ -1,7 +1,7 @@
 //! One 10 ms frame of latency in all modes, including bypass. The stage fades
 //! between aligned signals and can switch to the smaller RNNoise model if the
 //! CPU cannot sustain DeepFilterNet3. Never gate speech on the VAD estimate.
-use super::FRAMES;
+use super::{Audio, FRAMES, wind::Wind};
 use sew_noise::{
     Dfn3Layer, Mode, Stage, StageControl,
     dfn3::{Dfn3Model, WEIGHTS_BYTES, WEIGHTS_FILE},
@@ -26,6 +26,7 @@ fn load(path: &Path) -> Option<Arc<Dfn3Model>> {
 pub(super) struct Filter {
     stage: Stage,
     control: StageControl,
+    wind: Wind,
 }
 
 impl Filter {
@@ -54,7 +55,11 @@ impl Filter {
     fn standard() -> Self {
         let stage = Stage::new();
         let control = stage.control();
-        Self { stage, control }
+        Self {
+            stage,
+            control,
+            wind: Wind::default(),
+        }
     }
 
     pub fn process(&mut self, block: &mut [f32; FRAMES], enabled: bool) {
@@ -69,11 +74,51 @@ impl Filter {
             // If the stronger mode is unavailable, retain the running stage.
             let _ = self.stage.set_mode(target);
         }
+        if enabled {
+            self.wind.process(block);
+        } else {
+            self.wind = Wind::default();
+        }
         self.stage.process(block);
     }
 
     pub fn reset(&mut self) {
+        self.wind = Wind::default();
         self.stage.reset();
+    }
+}
+
+/// Optional cleanup of a single decoded microphone. The smaller model
+/// keeps the work bounded when several different people need filtering.
+#[derive(Default)]
+pub(in crate::media) struct Listening {
+    active: Option<(Box<Filter>, std::time::Instant)>,
+}
+
+impl Listening {
+    pub(in crate::media) fn reset(&mut self) {
+        self.active = None;
+    }
+
+    pub(in crate::media) fn clean(&mut self, packet: &mut Audio) {
+        if packet.stream != 0 || packet.data.len() != 2 * FRAMES {
+            return;
+        }
+        let (filter, last) = self
+            .active
+            .get_or_insert_with(|| (Box::new(Filter::standard()), std::time::Instant::now()));
+        if last.elapsed() > std::time::Duration::from_millis(100) {
+            filter.reset();
+        }
+        *last = std::time::Instant::now();
+        let pcm = Arc::make_mut(&mut packet.data).as_chunks_mut::<2>().0;
+        let mut block = std::array::from_fn(|i| i16::from_le_bytes(pcm[i]) as f32 / 32768.);
+        filter.process(&mut block, true);
+        for (out, sample) in pcm.iter_mut().zip(block) {
+            *out = ((sample * 32768.).round() as i16).to_le_bytes();
+        }
+        // These samples are exclusively for playback on this device.
+        packet.opus = None;
     }
 }
 

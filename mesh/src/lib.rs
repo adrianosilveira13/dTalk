@@ -2,6 +2,8 @@
 pub use room_model as model;
 pub mod flv;
 mod identity;
+mod photo;
+pub use photo::{Photo, PhotoCache};
 pub mod sound;
 pub use identity::short_id;
 pub use iroh::PublicKey;

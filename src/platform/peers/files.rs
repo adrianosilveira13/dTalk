@@ -11,6 +11,7 @@ use std::{
 };
 
 mod photo;
+pub use photo::pixels;
 #[cfg(test)]
 mod tests;
 
@@ -71,6 +72,9 @@ struct Copy {
     last_used: u64,
     // A thumbnail can be reused only for the exact authorized original.
     source: Option<String>,
+    // Signed network digest. The local object name still uses BLAKE3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    remote: Option<[u8; 32]>,
 }
 #[derive(Default, Serialize, Deserialize, Clone, PartialEq, Eq)]
 enum Photo {
@@ -82,6 +86,10 @@ enum Photo {
 #[derive(Default, Serialize, Deserialize, Clone, PartialEq, Eq)]
 struct Index {
     photo: Photo,
+    // Older versions promised local-only photos. Require a deliberate
+    // choice before making any pre-existing thumbnail available to peers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    shared: Option<bool>,
     cache: BTreeMap<String, Copy>,
 }
 
@@ -263,14 +271,22 @@ impl Store {
         source: Option<String>,
     ) -> Result<String> {
         let key = self.put(bytes)?;
-        self.indexes.entry(id.to_owned()).or_default().cache.insert(
-            key.clone(),
-            Copy {
+        let copy = self
+            .indexes
+            .entry(id.to_owned())
+            .or_default()
+            .cache
+            .entry(key.clone())
+            .or_insert(Copy {
                 kind,
-                source,
                 last_used: now(),
-            },
-        );
+                source: None,
+                remote: None,
+            });
+        if source.is_some() {
+            copy.source = source;
+        }
+        copy.last_used = now();
         Ok(key)
     }
     fn cached(&mut self, id: &str, key: &str) -> Option<Vec<u8>> {
@@ -285,6 +301,13 @@ impl Store {
             Some(Photo::BuiltIn) => None,
             _ if id != HOME => self.selected(HOME),
             _ => None,
+        }
+    }
+    fn shared(&self, id: &str) -> bool {
+        match self.indexes.get(id) {
+            Some(index) if matches!(index.photo, Photo::Selected(_)) => index.shared == Some(true),
+            Some(index) if index.photo == Photo::BuiltIn => false,
+            _ => id != HOME && self.shared(HOME),
         }
     }
     fn pinned(&self) -> BTreeSet<String> {
@@ -310,6 +333,9 @@ impl Store {
                 _ => None,
             };
             index.cache.retain(|key, copy| {
+                if copy.remote.is_some() && copy.source.as_ref() != current {
+                    copy.source = None;
+                }
                 let keep = self.sizes.contains_key(key)
                     && time.saturating_sub(copy.last_used) < max_age
                     && copy.source.as_ref().is_none_or(|src| Some(src) == current);
@@ -374,13 +400,15 @@ impl Store {
 
 pub enum PhotoChange {
     Load,
-    Choose(PathBuf),
+    Choose(PathBuf, bool),
+    Share(bool),
     Remove,
     Restore,
 }
 
 pub struct Portrait {
-    pub image: Option<eframe::egui::ColorImage>,
+    pub image: Option<peer_rooms::Photo>,
+    pub shared: bool,
     pub custom: bool,
     pub unavailable: bool,
 }
@@ -403,7 +431,7 @@ impl LocalVault {
         // Decode the user's input outside both locks so it cannot delay a
         // profile save or a folder move. Cancelling never changes the index.
         let change = match action {
-            PhotoChange::Choose(ref path) => Some(photo::import(path)?),
+            PhotoChange::Choose(ref path, _) => Some(photo::import(path)?),
             _ => None,
         };
         let _dir = folder::DIRECTORY.read_recursive();
@@ -411,14 +439,23 @@ impl LocalVault {
         let id = scope(server);
         let mut store = Store::load(self)?;
         store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
-        let index = match action {
+        let selection = match action {
             PhotoChange::Load => None,
-            PhotoChange::Choose(_) => Some(Photo::Selected(store.put(change.as_ref().unwrap())?)),
-            PhotoChange::Remove if server.is_some() => Some(Photo::BuiltIn),
-            PhotoChange::Remove | PhotoChange::Restore => Some(Photo::Inherit),
+            PhotoChange::Choose(_, share) => Some((
+                Photo::Selected(store.put(change.as_ref().unwrap())?),
+                Some(share),
+            )),
+            PhotoChange::Share(on) => {
+                let key = store.selected(&id).context("Escolha uma foto primeiro.")?;
+                Some((Photo::Selected(key), Some(on)))
+            }
+            PhotoChange::Remove if server.is_some() => Some((Photo::BuiltIn, None)),
+            PhotoChange::Remove | PhotoChange::Restore => Some((Photo::Inherit, None)),
         };
-        if let Some(next) = index {
-            store.indexes.entry(id.clone()).or_default().photo = next;
+        if let Some((next, shared)) = selection {
+            let index = store.indexes.entry(id.clone()).or_default();
+            index.photo = next;
+            index.shared = shared;
         }
         let custom = store
             .indexes
@@ -434,17 +471,18 @@ impl LocalVault {
             });
             image = hit
                 .and_then(|hash| store.cached(&id, &hash))
-                .and_then(|bytes| photo::pixels(&bytes).ok());
+                .and_then(|bytes| peer_rooms::Photo::from_png(bytes).ok());
             if image.is_none()
                 && let Ok(bytes) = store.read_object(key)
                 && let Ok(preview) = photo::preview(&bytes)
             {
-                image = Some(photo::pixels(&preview)?);
+                image = Some(peer_rooms::Photo::from_png(preview.clone())?);
                 store.cache(&id, &preview, Kind::Image, Some(key.to_owned()))?;
             }
         }
         store.commit()?;
         Ok(Portrait {
+            shared: store.shared(&id),
             unavailable: selected.is_some() && image.is_none(),
             image,
             custom,
@@ -521,6 +559,50 @@ impl LocalVault {
         let _cache = CACHE.lock();
         let mut store = Store::load(self)?;
         store.indexes.remove(&scope(Some(key)));
+        store.commit()
+    }
+}
+
+impl peer_rooms::PhotoCache for LocalVault {
+    fn load(&mut self, server: PublicKey, hash: [u8; 32]) -> Result<Option<peer_rooms::Photo>> {
+        let _dir = folder::DIRECTORY.read_recursive();
+        let _cache = CACHE.lock();
+        let mut store = Store::load(self)?;
+        let id = scope(Some(server));
+        store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
+        let key = store.indexes.get(&id).and_then(|i| {
+            i.cache
+                .iter()
+                .find(|(_, entry)| entry.kind == Kind::Image && entry.remote == Some(hash))
+                .map(|(key, _)| key.clone())
+        });
+        let Some(key) = key else { return Ok(None) };
+        let found = store
+            .cached(&id, &key)
+            .and_then(|bytes| peer_rooms::Photo::from_png(bytes).ok())
+            .filter(|p| p.sha256() == hash);
+        if found.is_none() {
+            store.indexes.get_mut(&id).unwrap().cache.remove(&key);
+        }
+        store.commit()?;
+        Ok(found)
+    }
+
+    fn store(&mut self, server: PublicKey, image: &peer_rooms::Photo) -> Result<()> {
+        let _dir = folder::DIRECTORY.read_recursive();
+        let _cache = CACHE.lock();
+        ensure!(self.exists(server), "Servidor ausente.");
+        let id = scope(Some(server));
+        let mut store = Store::load(self)?;
+        let key = store.cache(&id, image.png(), Kind::Image, None)?;
+        store
+            .indexes
+            .get_mut(&id)
+            .unwrap()
+            .cache
+            .get_mut(&key)
+            .unwrap()
+            .remote = Some(image.sha256());
         store.commit()
     }
 }

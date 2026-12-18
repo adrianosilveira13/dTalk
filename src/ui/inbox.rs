@@ -206,7 +206,13 @@ impl App {
         let y = header.center().y;
         let me = self.direct_profile().cloned();
         if let Some(profile) = &me {
-            avatar(ui, pos2(x + 10., y), 32., profile.avatar);
+            self.member_avatar(
+                ui,
+                pos2(x + 10., y),
+                32.,
+                self.inbox.open.unwrap_or(0),
+                profile.avatar,
+            );
             status_dot(
                 ui,
                 pos2(x + 21., y + 11.),

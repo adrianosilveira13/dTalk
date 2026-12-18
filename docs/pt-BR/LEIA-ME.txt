@@ -1,4 +1,4 @@
-Manga 1.15.0  •  Windows 11 x64
+Manga 1.16.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -19,8 +19,16 @@ Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
 FOTO E CACHE
 Em Configurações → Meu perfil, use Adicionar foto ou Trocar foto.
 Escolha um PNG ou JPEG de até 16 MiB. A lixeira remove a foto do perfil.
-Ela fica neste PC. Os demais participantes veem seu avatar padrão.
+Confira Compartilhar foto antes de escolher o arquivo. A opção começa
+ligada em perfis novos. Uma foto da versão 1.15.0 continua privada até
+você ativar a opção. Membros autorizados com a versão 1.16.0 ou mais
+recente podem receber uma miniatura de 128 × 128 pixels.
 Use uma foto geral no Início ou escolha outra dentro de um servidor.
+
+Em Armazenamento e dados, você pode desligar Baixar fotos de perfil
+automaticamente para todos os servidores deste PC. Quem já recebeu a
+foto pode vê-la mesmo com o autor offline. Para receber uma foto nova,
+os dois precisam estar conectados. O chat continua sem anexos de imagem.
 
 Em Armazenamento e dados → Cache, ajuste o limite de espaço e o prazo
 desde o último uso. O Manga começa com 256 MiB e 30 dias.
@@ -250,6 +258,14 @@ Durante a chamada, clique no botão de ajustes ao lado do botão vermelho.
 Em Áudio da chamada, alterne Isolamento de ruídos. A mudança vale na hora
 para esse servidor. Essa opção não liga nem desliga o microfone.
 
+VENTO NO MICROFONE DE OUTRA PESSOA
+Em Membros, clique com o botão direito no nome de quem está com o ruído.
+Ative Reduzir vento. Só você ouve a mudança, apenas na voz dessa pessoa.
+O som do jogo continua igual. A opção desliga quando ela se desconecta.
+
+No seu microfone, o isolamento ajusta o filtro ao detectar rajadas
+graves. Se o vento atingir a cápsula, tente mudar o microfone de posição.
+
 ESCOLHER E TESTAR O MICROFONE
 1. Na seta do microfone, clique em Configurações de voz. Você também
    pode abrir Configurações → Microfone pela engrenagem.
@@ -273,7 +289,7 @@ CONVERSAR
 • Arraste a divisória entre os canais e Membros ou clique nela e use ↑ e ↓.
   Um clique duplo divide ao meio. Cada servidor guarda sua proporção.
 • Membros inclui quem está offline. A lista respeita o acesso por canal.
-  Com o proprietário na versão 1.15.0, você recebe também a lista de
+  Com o proprietário na versão 1.15.0 ou posterior, você recebe também a lista de
   quem já estava offline quando você entrou.
 • Após cinco minutos sem usar o PC, seu estado muda para Ausente.
   Ao usar qualquer aplicativo, você volta a Online.

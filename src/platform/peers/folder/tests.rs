@@ -118,7 +118,7 @@ fn owner_scoped_guest_invitation_and_history_survive_folder_change() -> Result<(
         let photo = vault.0.join("avatar.png");
         fs::write(&photo, include_bytes!("../../../../assets/manga.png"))?;
         let expected = vault
-            .photo(Some(key), files::PhotoChange::Choose(photo))?
+            .photo(Some(key), files::PhotoChange::Choose(photo, true))?
             .image;
         assert!(expected.is_some());
         let old = vault.default_servers();
@@ -183,7 +183,7 @@ fn failed_commit_collision_or_disconnected_drive_never_overwrite_an_identity() -
     let path = vault.0.join("test.png");
     fs::write(&path, include_bytes!("../../../../assets/manga.png"))?;
     let photo = vault
-        .photo(Some(key), files::PhotoChange::Choose(path))?
+        .photo(Some(key), files::PhotoChange::Choose(path, true))?
         .image;
     let outcome = vault.move_with(&dest, |_, _| {
         assert_eq!(fs::read(dest.join(LocalVault::filename(key)))?, saved);

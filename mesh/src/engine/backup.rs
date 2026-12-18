@@ -1,10 +1,10 @@
-//! Periodic history checkpoints must not stall voice. Keep at most one task
+//! History and photo checkpoints must not stall voice. Keep at most one task
 //! and a dirty bit. A later synchronous commit always waits for the old writer.
 use super::*;
 use std::thread::{Builder, JoinHandle};
 
 #[derive(Default)]
-pub(super) struct Backup(Option<JoinHandle<Result<()>>>);
+pub(super) struct Backup(Option<JoinHandle<Result<Option<u64>>>>);
 
 impl Backup {
     pub(super) fn pending(&self) -> bool {
@@ -22,21 +22,44 @@ impl Drop for Backup {
 
 impl Engine<'_> {
     pub(super) fn finish_backup(&mut self) {
-        if let Some(job) = self.backup.0.take()
-            && !matches!(job.join(), Ok(Ok(())))
-        {
-            self.dirty = true;
-            self.app
-                .error("Não foi possível salvar o histórico. O aplicativo tentará de novo.");
+        let Some(job) = self.backup.0.take() else {
+            return;
+        };
+        match job.join() {
+            Ok(Ok(version)) => {
+                // Another selection may have arrived during this write.
+                // Only publish the exact revision that is now durable.
+                if self.photos.saving() && version == self.own_photo_version() {
+                    self.confirm_photo();
+                }
+            }
+            _ => {
+                self.dirty = true;
+                self.app
+                    .error("Não foi possível salvar o servidor. O aplicativo tentará de novo.");
+            }
+        }
+    }
+
+    fn own_photo_version(&self) -> Option<u64> {
+        self.m.photos.get(&self.m.me.device).map(|r| r.version)
+    }
+
+    pub(super) fn poll_backup(&mut self) {
+        if self.backup.0.as_ref().is_some_and(|job| job.is_finished()) {
+            self.finish_backup();
         }
     }
 
     pub(super) fn periodic_backup(&mut self) -> Result<()> {
-        if self.backup.0.as_ref().is_some_and(|job| !job.is_finished()) {
-            return Ok(());
+        if self.dirty && self.last_save.elapsed() >= Duration::from_secs(1) {
+            self.start_backup()?;
         }
-        self.finish_backup();
-        if !self.dirty || self.last_save.elapsed() < Duration::from_secs(1) {
+        Ok(())
+    }
+
+    pub(super) fn start_backup(&mut self) -> Result<()> {
+        if self.backup.pending() {
             return Ok(());
         }
         // A new address remains unpublished until its counter is durable.
@@ -50,10 +73,14 @@ impl Engine<'_> {
         let info = self.info.clone();
         let key = self.key.clone();
         let membership = self.m.clone();
+        let version = self.own_photo_version();
         let job = Builder::new()
             .name("peer-history".into())
-            .spawn(move || device::persist(writer.as_mut(), &info, &key, &membership))
-            .context("Não foi possível iniciar a gravação do histórico.")?;
+            .spawn(move || {
+                device::persist(writer.as_mut(), &info, &key, &membership)?;
+                Ok(version)
+            })
+            .context("Não foi possível iniciar a gravação do servidor.")?;
         self.backup.0 = Some(job);
         self.dirty = false;
         Ok(())

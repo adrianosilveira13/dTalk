@@ -10,6 +10,7 @@ mod profile;
 pub use processing::{Processing, Reference, VoiceControl};
 pub use profile::{VoiceMode, VoiceProfile};
 mod voice;
+mod wind;
 use super::sources::Target;
 use crate::core::{Audio, Id};
 use anyhow::{Result, ensure};
@@ -24,6 +25,7 @@ use std::{
     },
     thread,
 };
+pub(super) use voice::Listening;
 use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat};
 
 const RATE: usize = 48_000;

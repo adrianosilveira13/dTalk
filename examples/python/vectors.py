@@ -26,6 +26,14 @@ PICTURE = (
     "AwAAAwAAAwAAAwDGJrQ5tRHDh_oPAAADAAADAfIAAYwAAioABCwADUAAMkAA4gAD-AATIACGgAPsABigAOsA"
     "AAMAAAMAAAMAAAMAAAMAAAMAAAMAAAMAAAMACAkAAAEZ"
 )
+# A 128 by 128 RGBA8 swatch. Pin bytes to avoid encoder-dependent digests.
+PHOTO = (
+    "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAA8klEQVR42u3SMQ0AAAjAMAzhBJn4BBsk9JiBpVHZ"
+    "o7-FCQAYAYAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAA"
+    "CAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJAAAgAASAABIAAEAACQAAI"
+    "AAEgAASAABAAAgAAEwAwAgABIAAEgAAQAAJAAAgAASAABIAAEAACQAAIAAEgAASAABAAAkAACAABIAAEgAAQAAJA"
+    "AAgAASAABIAAEAACQDdasWsH6pOnG6MAAAAASUVORK5CYII"
+)
 OPUS = "8LTNZszLqOSkS3cqcJweBjdIeka5TZcyxn0nzWIS8uz7ucyesyOzlLnBwzHNMteMlkZJQNCLjOaBOZtt"
 
 
@@ -121,6 +129,10 @@ def vectors():
     plan = dict(room=room, stream=stream, epoch=epoch, first_seq=seq,
                 via=device, forward=[], secret=encode(secret))
     enroll = dict(t="enroll", token=offer["token"])
+    def photo_update(version, photo):
+        body = dict(server=server, device=device, version=version, photo=photo)
+        return dict(t="photo_update", update=sign(guest, "profile-photo", body))
+
     controls = [
         enroll, dict(t="grant", owner=host_card, proof=guest_card["proof"], catalog=catalog),
         dict(t="refuse"), dict(t="hello", card=guest_card), dict(t="welcome", card=host_card),
@@ -134,6 +146,11 @@ def vectors():
         dict(t="cut", stream=stream),
         dict(t="away", away=True),
         dict(t="roster", members=[dict(device=device, scope=0, profile=profile, status="offline")]),
+        dict(t="ping", nonce=int.from_bytes(b"dTpic001", "big")),
+        photo_update(clock, dict(png=encode(digest(decode(PHOTO))))),
+        dict(t="photo_get", version=clock),
+        dict(t="photo_data", version=clock, png=PHOTO),
+        photo_update(clock + 1, "removed"),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

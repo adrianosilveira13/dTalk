@@ -63,9 +63,11 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.15.0 lists [connected, idle and offline members](docs/windows.md#channels-and-members) in each server. Select a connected person to open a private conversation without leaving the call. Windows activity in any app keeps you online. Five minutes of inactivity changes your status to **Ausente**.
+Manga 1.16.0 lists [connected, idle and offline members](docs/windows.md#channels-and-members) in each server. Select a connected person to open a private conversation without leaving the call. Windows activity in any app keeps you online. Five minutes of inactivity changes your status to **Ausente**.
 
-Choose a [local profile photo](docs/windows.md#local-profile-photos) and manage [cached files](docs/windows.md#storage-and-privacy) on this PC. Other devices still see your standard avatar. The cache defaults to 256 MiB and 30 days since last use.
+Choose whether to [share your profile photo](docs/windows.md#profile-photos) with authorized peers. Only a signed reference and a small, verified thumbnail travel over the link. Existing photos stay private until you opt in. Manage automatic downloads and [cached files](docs/windows.md#storage-and-privacy) on this PC.
+
+[Noise isolation](docs/windows.md#microphone-noise-isolation) now reduces wind rumble before voice encoding. Right-click a participant under **Membros** and turn on **Reduzir vento** to clean up that person's voice locally, even if they use an older client.
 
 The desktop app shares one [adaptive forwarding limit](docs/windows.md#personal-network-settings) across all open servers. By default, volunteers can use up to 50% of estimated available upload. Change the percentage or choose **Sem limite**. The separate session data quota also supports **Sem limite**. New memberships default to unlimited data and existing quotas stay in effect. Congestion can temporarily reduce or suspend relaying to protect the call.
 

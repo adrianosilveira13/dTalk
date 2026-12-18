@@ -343,3 +343,76 @@ fn display_lists_cannot_be_injected_by_another_guest_or_enabled_by_pong() -> Res
         Ok(())
     })
 }
+
+#[test]
+fn photo_signatures_tampering_and_stale_replies_on_authenticated_links() -> Result<()> {
+    use crate::{Photo, identity::encode, photo::Record};
+    guests(|mut pair, nodes, _| {
+        let [tx, rx] = &mut pair;
+        let from = tx.key.public();
+        let server = tx.info.server;
+        let mut data = vec![];
+        let mut encoder = png::Encoder::new(&mut data, 128, 128);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.write_header()?.write_image_data(&[161; 65536])?;
+        let image = Photo::from_png(data)?;
+        let post = Record::create(server, &tx.key, 1, Some(&image))?.signed;
+        for forged in [
+            Record::create(server, &rx.key, 2, Some(&image))?.signed,
+            Record::create(SecretKey::generate().public(), &tx.key, 2, Some(&image))?.signed,
+            Record::create(server, &tx.key, 0, None)?.signed,
+            {
+                let mut broken = post.clone();
+                broken.sig = encode([0; 64]);
+                broken
+            },
+        ] {
+            assert!(rx.receive_photo_update(from, forged).is_err());
+        }
+        assert!(!rx.m.photos.contains_key(&from));
+        rx.receive_photo_update(from, post.clone())?;
+        rx.receive_photo(from, 1, &encode(image.png()))?;
+        assert!(rx.member_photo(from).is_none(), "unsolicited data");
+        rx.poll_photos();
+        let mut broken = image.png().to_vec();
+        broken[50] ^= 1;
+        assert!(rx.receive_photo(from, 1, &encode(broken)).is_err());
+        assert!(rx.member_photo(from).is_none());
+        rx.receive_photo(from, 1, &encode(image.png()))?;
+        assert_eq!(rx.member_photo(from).as_ref(), Some(&image));
+        assert!(
+            rx.receive_photo_update(from, Record::create(server, &tx.key, 1, None)?.signed)
+                .is_err()
+        );
+        let removal = Record::create(server, &tx.key, 2, None)?.signed;
+        rx.download_photos(false);
+        rx.receive_photo_update(from, removal)?;
+        rx.download_photos(true);
+        rx.receive_photo_update(from, post.clone())?;
+        rx.receive_photo(from, 1, &encode(image.png()))?;
+        assert_eq!(rx.m.photos[&from].version, 2);
+        assert!(rx.member_photo(from).is_none());
+        let fresh = Record::create(server, &tx.key, 3, Some(&image))?.signed;
+        rx.peers.get_mut(&from).unwrap().photo = Default::default();
+        rx.receive(
+            from,
+            Op::Pong {
+                nonce: crate::wire::PHOTO_OFFER,
+                clock: now(),
+            },
+        )?;
+        assert!(rx.receive_photo_update(from, fresh.clone()).is_err());
+        assert!(rx.serve_photo(from, 1).is_err());
+        rx.negotiate_photos(from);
+        rx.receive_photo_update(from, fresh)?;
+        rx.poll_photos();
+        rx.receive_photo_update(from, Record::create(server, &tx.key, 4, None)?.signed)?;
+        rx.receive_photo(from, 3, &encode(image.png()))?;
+        assert!(
+            rx.member_photo(from).is_none(),
+            "late response after removal"
+        );
+        exchange(&mut pair, &nodes)
+    })
+}

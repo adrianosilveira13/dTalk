@@ -34,6 +34,7 @@ mod direct;
 mod links;
 #[cfg(test)]
 mod partition;
+mod photos;
 mod roster;
 mod state;
 mod stream;
@@ -50,6 +51,7 @@ struct Peer {
     permit: Permit,
     presence: Option<Presence>,
     selective: bool,
+    photo: photos::Link,
     away: bool,
     // None until the remote explicitly offers this extension. On the owner
     // keep the last sent list per link, on guests only the owner's live list.
@@ -101,6 +103,7 @@ struct Engine<'a> {
     retry: BTreeMap<PublicKey, Retry>,
     seen: HashSet<PublicKey>,
     presence: Presence,
+    photos: photos::Session,
     away: bool,
     focus: Id,
     coordinator: Id,
@@ -197,7 +200,9 @@ impl<'a> Engine<'a> {
             .id;
         let presence = Presence::idle(info.profile.clone());
         let now = Instant::now();
+        let photos = photos::Session::new(vault, &m);
         let mut e = Self {
+            photos,
             app,
             vault,
             info,
@@ -301,6 +306,7 @@ impl<'a> Engine<'a> {
     fn confirm_saved(&mut self) {
         self.dirty = false;
         self.last_save = Instant::now();
+        self.confirm_photo();
         // The new counter is now durable, including across an immediate crash.
         if let Some((route, card)) = self.pending_route.take() {
             self.route = route;
@@ -457,6 +463,8 @@ impl<'a> Engine<'a> {
                 self.client(room_model::Client::UpdateProfile { profile }.into())?;
             }
             Command::Away(away) => self.set_away(away),
+            Command::SetPhoto(photo) => self.set_photo(photo)?,
+            Command::DownloadPhotos(on) => self.download_photos(on),
             Command::Shutdown => self.ended = true,
         }
         self.refresh();

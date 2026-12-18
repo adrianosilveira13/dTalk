@@ -63,6 +63,7 @@ impl Engine<'_> {
                 profile: self.info.profile.clone(),
                 host: self.info.owner,
                 status: connected(self.away),
+                photo: self.photos.local.clone(),
             },
         );
         let announced = self
@@ -75,6 +76,7 @@ impl Engine<'_> {
                 id,
                 host: key == self.info.server,
                 profile: self.display_profile(&key),
+                photo: self.member_photo(key),
                 status: self
                     .direct_status(&key)
                     .or_else(|| {

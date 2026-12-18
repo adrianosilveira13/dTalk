@@ -13,6 +13,9 @@ use room_model::{Broadcast, Id, Kind, Person, Profile, Screen};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// An incoming offer is mandatory on every authenticated connection.
+pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
+
 /// As with screen selection, support requires an incoming offer ping.
 pub(crate) const ROSTER_OFFER: u64 = u64::from_be_bytes(*b"dTlist01");
 
@@ -180,6 +183,16 @@ pub(crate) enum Op {
     },
     Roster {
         members: Vec<Listing>,
+    },
+    PhotoUpdate {
+        update: Signed,
+    },
+    PhotoGet {
+        version: u64,
+    },
+    PhotoData {
+        version: u64,
+        png: String,
     },
     Find {
         target: PublicKey,

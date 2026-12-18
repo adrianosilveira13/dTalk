@@ -11,6 +11,10 @@ A client should publish the profiles and features it implements. For example, th
 | Invalid signature or destination | Stop before enrollment. Never send the token to a different endpoint. |
 | Link without an approved membership | No presence, chat, history or media. |
 | Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
+| No photo offer or only a pong | Keep the standard avatar. Never send photo operations. |
+| Another server, wrong author or altered image | Reject before display or caching. |
+| Newer photo followed by removal and replay | Retain the removal, including across restart. |
+| Automatic downloads disabled | Accept valid version changes without requesting image bytes. |
 | Unauthorized roster or duplicate identity | Reject the update before applying any entries. |
 | Peer leaves or owner becomes unreachable | Keep authorized labels, discard stale live status and close unavailable direct chats. |
 | Scoped grant | Include only authorized descriptors and traffic. Filter peer exchange before selection. |

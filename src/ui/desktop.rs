@@ -191,7 +191,12 @@ impl Desktop {
             Nav::EraseReports => self.erase_reports(ctx),
             Nav::Preferences => {
                 let prefs = &self.current().prefs;
-                self.preferences(prefs.game_keys, prefs.talk, prefs.forward_percent);
+                self.preferences(
+                    prefs.game_keys,
+                    prefs.talk,
+                    prefs.forward_percent,
+                    prefs.download_photos,
+                );
             }
             Nav::Voice(room) => self.join_voice(room),
             Nav::Transfer(from, room) => self.transfer(from, room),
@@ -204,20 +209,29 @@ impl Desktop {
         ctx.request_repaint();
     }
 
-    fn preferences(&mut self, keys: bool, talk: PushToTalk, percent: Option<u8>) {
+    fn preferences(
+        &mut self,
+        keys: bool,
+        talk: PushToTalk,
+        percent: Option<u8>,
+        download_photos: bool,
+    ) {
         self.home.upload.set_percent(percent);
         if self.home.prefs.game_keys != keys
             || self.home.prefs.talk != talk
             || self.home.prefs.forward_percent != percent
+            || self.home.prefs.download_photos != download_photos
         {
             self.home.prefs.talk = talk;
             self.home.prefs.game_keys = keys;
             self.home.prefs.forward_percent = percent;
+            self.home.prefs.download_photos = download_photos;
             self.home.save_prefs();
         }
         for page in self.open.values_mut() {
             page.prefs.game_keys = keys;
             page.prefs.forward_percent = percent;
+            page.prefs.download_photos = download_photos;
             if page.prefs.talk != talk {
                 page.prefs.talk = talk;
                 page.apply_talk();

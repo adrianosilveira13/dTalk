@@ -96,7 +96,8 @@ $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Obje
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Manga' }
 Invoke-MangaNavigation 'sidebar' '--qa-save-media'
 Assert-MangaState sidebar @{memberCount=3;remoteAway=1;channelPercent=50;directView=$false}
-Assert-MangaState member-profile @{modal=$true;directView=$false}
+Assert-MangaState member-profile @{modal=$true;directView=$false;memberPhotos=1;wind=0}
+Assert-MangaState wind-reduction @{modal=$true;memberPhotos=1;wind=1}
 Assert-MangaState unread-private @{privateUnread=2;directView=$false}
 Assert-MangaState private-chat @{direct=$true;privateMessages=2;privateUnread=1;threadDraft=$false;typing=$false}
 Assert-MangaState other-person @{direct=$true;privateMessages=1;privateUnread=0;threadDraft=$false}
@@ -112,7 +113,7 @@ Assert-MangaState scroll-members @{channelsScrolled=$true;membersScrolled=$true;
 Assert-MangaState taller-channels @{channelPercent=65}
 Assert-MangaState sidebar-keyboard @{channelPercent=60}
 Assert-MangaState before-departure @{memberCount=3;direct=$true;threadDraft=$true}
-Assert-MangaState after-departure @{memberCount=3;offline=2;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
+Assert-MangaState after-departure @{memberCount=3;wind=0;memberPhotos=1;offline=2;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
 Invoke-MangaNavigation 'sidebar-saved' '--qa-save-media'
 Assert-MangaState other-split @{active=2;channelPercent=50}
 Assert-MangaState saved-split @{active=1;channelPercent=60;drafts=0;directView=$false}
@@ -403,17 +404,19 @@ function Test-MangaScreens {
     $Fixture = Join-Path $Lab 'qa-photo.png'
     Copy-Item -LiteralPath (Join-Path $Lab 'voice-only.png') -Destination $Fixture
     Invoke-MangaNavigation 'photos' '--qa-save-media'
-    Assert-MangaState 'photo-default' @{settings='profile';photo=$false}
-    Assert-MangaState 'photo-added' @{settings='profile';photo=$true}
+    Assert-MangaState 'photo-default' @{settings='profile';photo=$false;sharePhoto=$true;downloadPhotos=$true}
+    Assert-MangaState 'photo-private' @{settings='profile';photo=$true;sharePhoto=$false}
+    Assert-MangaState 'photo-added' @{settings='profile';photo=$true;sharePhoto=$true}
     Assert-MangaState 'file-cache' @{settings='storage';cacheMiB=256;cacheDays=30;photo=$true}
     Assert-MangaState 'file-settings' @{settings='storage';cacheMiB=512;cacheDays=14}
     Assert-MangaState 'file-usage' @{settings='storage';fileRows=2}
     if ($Cenarios['clear-confirm'].cacheBytes -le 0) { throw 'Miniatura ausente antes da limpeza' }
     Assert-MangaState 'file-clear' @{cacheBytes=0;photo=$true}
     Assert-MangaState 'file-compact' @{cacheMiB=512;cacheDays=14;cacheBytes=0;photo=$true}
+    Assert-MangaState 'photos-disabled' @{downloadPhotos=$false}
     Copy-Item -LiteralPath (Join-Path $Lab 'file-compact.png') -Destination $Fixture -Force
     Invoke-MangaNavigation 'photos-saved' '--qa-save-media'
-    Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true}
+    Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true;sharePhoto=$true;downloadPhotos=$false}
     Assert-MangaState 'photo-replaced' @{settings='profile';photo=$true}
     Assert-MangaState 'photo-removed' @{settings='profile';photo=$false}
     Assert-MangaState 'photo-small' @{settings='profile';photo=$false}

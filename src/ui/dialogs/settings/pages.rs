@@ -282,7 +282,7 @@ pub(super) fn voice(ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) -> bool
     for (i, (title, hint, setting)) in [
         (
             "Isolamento de ruídos",
-            "Reduz o som de ventilador, teclado e mouse.",
+            "Reduz vento, ventilador, teclas e cliques.",
             &mut effects.isolation,
         ),
         (

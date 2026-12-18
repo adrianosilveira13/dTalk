@@ -353,6 +353,36 @@ impl App {
                 let value = *gain;
                 self.act(Action::SpeakerVolume(member.id, value));
             }
+            let mut enabled = self.wind.contains(&member.id);
+            let row = rect(x, y + 251., w, 49.);
+            bg(ui, row, 9, BODY);
+            strong(ui, pos2(x + 12., y + 267.), "Reduzir vento", 14., FG);
+            label(
+                ui,
+                pos2(x + 12., y + 286.),
+                "Só nesta voz, no seu PC",
+                12.,
+                SUB,
+            );
+            let caption = Rect::from_min_max(row.min, row.max - vec2(56., 0.));
+            let clicked = action(ui, caption, "wind-label").clicked();
+            if clicked {
+                enabled = !enabled;
+            }
+            if switch(
+                ui,
+                rect(row.right() - 56., row.top(), 50., row.height()),
+                "speaker-wind",
+                &mut enabled,
+            ) || clicked
+            {
+                if enabled {
+                    self.wind.insert(member.id);
+                } else {
+                    self.wind.remove(&member.id);
+                }
+                self.act(Action::SpeakerWind(member.id, enabled));
+            }
             let mut direct = b;
             if self.admin() {
                 direct.max.x -= 48.;

@@ -175,3 +175,42 @@ fn cross_language_opus_and_avc() -> Result<()> {
     assert_eq!(pic.frame.as_ref(), decode(&f.flv_frame)?);
     Ok(())
 }
+
+#[test]
+fn cross_language_profile_photo_and_removal() -> Result<()> {
+    use crate::{Photo, photo::Record, wire::PHOTO_OFFER};
+    let f = fixture();
+    let mut ops = f
+        .control
+        .into_iter()
+        .rev()
+        .take(5)
+        .rev()
+        .map(serde_json::from_value::<Op>);
+    assert!(matches!(ops.next().unwrap()?, Op::Ping {nonce} if nonce == PHOTO_OFFER));
+    let Op::PhotoUpdate { update } = ops.next().unwrap()? else {
+        unreachable!()
+    };
+    let first = Record::open(f.server, f.device, update)?;
+    assert!(matches!(ops.next().unwrap()?, Op::PhotoGet {version} if version == first.version));
+    let Op::PhotoData { version, png } = ops.next().unwrap()? else {
+        unreachable!()
+    };
+    let photo = Photo::from_png(decode(&png)?)?;
+    assert_eq!(version, first.version);
+    assert_eq!(first.hash, Some(photo.sha256()));
+    assert!(
+        photo
+            .rgba()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|p| *p == [76, 45, 164, 255])
+    );
+    let Op::PhotoUpdate { update } = ops.next().unwrap()? else {
+        unreachable!()
+    };
+    let removed = Record::open(f.server, f.device, update)?;
+    assert!(removed.version > first.version && removed.hash.is_none());
+    Ok(())
+}

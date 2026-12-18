@@ -3,7 +3,13 @@
 use super::*;
 use peer_rooms::{Device, Ephemeral, Invitation, Policy, short_id};
 
-pub(super) fn group(code: &str, room: Uid, count: usize, streams: usize) -> Result<Vec<Session>> {
+pub(super) fn group(
+    code: &str,
+    room: Uid,
+    count: usize,
+    streams: usize,
+    photo: bool,
+) -> Result<Vec<Session>> {
     let ticket = Invitation::parse(code)?;
     let mut guests = vec![];
     for (i, name) in ["Nina", "Caio", "Bia", "André"]
@@ -31,6 +37,15 @@ pub(super) fn group(code: &str, room: Uid, count: usize, streams: usize) -> Resu
         }
         if i == 0 {
             control.request(peer_rooms::Command::Away(true))?;
+        } else if i == 1 && photo {
+            let mut png = std::io::Cursor::new(Vec::new());
+            image::load_from_memory(include_bytes!("../../../assets/manga.png"))?
+                .resize_to_fill(128, 128, image::imageops::FilterType::Lanczos3)
+                .to_rgba8()
+                .write_to(&mut png, image::ImageFormat::Png)?;
+            control.request(peer_rooms::Command::SetPhoto(Some(
+                peer_rooms::Photo::from_png(png.into_inner())?,
+            )))?;
         }
         session.send(Client::Join { room });
         loop {
@@ -158,8 +173,11 @@ pub(super) fn photos() -> Vec<(f32, Step)> {
     vec![
         (0.55, Click(36., 826.)),
         (0.96, Shot("photo-default")),
-        (1.15, Click(1060., 410.)),
-        (2.13, Shot("photo-added")),
+        (1.12, Click(1123., 351.)),
+        (1.34, Click(1060., 410.)),
+        (1.87, Shot("photo-private")),
+        (2.04, Click(1123., 351.)),
+        (2.30, Shot("photo-added")),
         (2.4, Modified(Key::F, Modifiers::CTRL)),
         (2.6, Type("cache")),
         (3.04, Hit(Key::Escape)),
@@ -177,7 +195,9 @@ pub(super) fn photos() -> Vec<(f32, Step)> {
         (7.85, Shot("file-clear")),
         (8.21, Resize(930., 610.)),
         (8.89, Shot("file-compact")),
-        (9.1, Close),
+        (9.11, Click(671., 546.)),
+        (9.43, Shot("photos-disabled")),
+        (9.75, Close),
     ]
 }
 

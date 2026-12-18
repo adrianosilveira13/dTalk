@@ -58,6 +58,7 @@ pub enum Action {
         cursor: Option<bool>,
     },
     SpeakerVolume(Id, f32),
+    SpeakerWind(Id, bool),
     Deafen(bool),
     Go {
         room: Id,
@@ -137,6 +138,7 @@ impl Session {
                     vol,
                     speaking: HashMap::new(),
                     voice_gains: HashMap::new(),
+                    wind: HashMap::new(),
                     ffmpeg: video::ffmpeg(),
                     capture: None,
                     pending: None,
@@ -298,6 +300,7 @@ struct Worker {
     alerts: alerts::Alerts,
     speaking: HashMap<Id, Instant>,
     voice_gains: HashMap<Id, f32>,
+    wind: HashMap<Id, audio::Listening>,
     ffmpeg: Option<PathBuf>,
     capture: Option<Capture>,
     pending: Option<PendingCapture>,
@@ -495,6 +498,18 @@ impl Worker {
             }
             Action::SpeakerVolume(id, gain) => {
                 self.voice_gains.insert(id, gain.clamp(0., 1.));
+                if gain == 0.
+                    && let Some(filter) = self.wind.get_mut(&id)
+                {
+                    filter.reset();
+                }
+            }
+            Action::SpeakerWind(id, enabled) => {
+                if enabled {
+                    self.wind.entry(id).or_default();
+                } else {
+                    self.wind.remove(&id);
+                }
             }
             Action::Send(Client::Stop { stream }) => {
                 self.pending = None;
@@ -511,6 +526,7 @@ impl Worker {
             Action::Deafen(on) => {
                 if !self.deaf && on {
                     self.out.stop();
+                    self.wind.values_mut().for_each(audio::Listening::reset);
                     if self.talk.key.is_some() {
                         self.talk.reset();
                         self.mic.mute();
@@ -599,6 +615,16 @@ impl Worker {
             } => {
                 self.voice_gains
                     .retain(|k, _| contacts.iter().any(|(id, _)| id == k));
+                self.wind.retain(|id, filter| {
+                    if self.voice != *room
+                        || !online
+                            .iter()
+                            .any(|p| p.id == *id && p.room == *room && p.mic)
+                    {
+                        filter.reset();
+                    }
+                    contacts.iter().any(|(k, _)| k == id)
+                });
                 let previous = playback::source(self.voice, self.watching.as_ref());
                 let capture = playback::source(self.voice, self.live.as_ref());
                 if self.voice != *room {
@@ -977,7 +1003,7 @@ impl Worker {
             self.emit(Update::Speaking(id));
         }
     }
-    fn hear(&mut self, a: Audio) {
+    fn hear(&mut self, mut a: Audio) {
         if self.deaf || self.voice == 0 {
             return;
         }
@@ -996,6 +1022,11 @@ impl Worker {
         };
         if gain == 0. {
             return;
+        }
+        if a.stream == 0
+            && let Some(filter) = self.wind.get_mut(&a.user)
+        {
+            filter.clean(&mut a);
         }
         self.level(a.user, &a);
         self.out.play(a, gain, self.vol, &self.audio_tx);

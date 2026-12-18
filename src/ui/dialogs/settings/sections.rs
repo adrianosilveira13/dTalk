@@ -76,9 +76,11 @@ impl Page {
     pub fn hint(self, room: bool, live: bool) -> &'static str {
         match self {
             Self::Profile if room => {
-                "A foto fica neste PC. Os outros membros veem seu nome e avatar padrão."
+                "Escolha se quer mostrar a foto neste servidor. Use PNG ou JPEG de até 16 MiB."
             }
-            Self::Profile => "A foto vale neste PC. Use PNG ou JPEG de até 16 MiB.",
+            Self::Profile => {
+                "Escolha se quer mostrar a foto onde usa este perfil. Use PNG ou JPEG de até 16 MiB."
+            }
             Self::Mic => "Escolha a entrada e ouça como sua voz vai soar.",
             Self::Voice => {
                 "Os filtros atuam só no seu microfone. O som compartilhado do jogo não muda."
@@ -101,13 +103,13 @@ impl Page {
     fn keywords(self) -> &'static str {
         match self {
             Self::Profile => {
-                "meu conta nome exibicao apelido avatar jogador usuario identidade perfil foto icone imagem nickname"
+                "meu conta nome exibicao apelido avatar jogador usuario identidade perfil foto compartilhar compartilhamento icone imagem nickname"
             }
             Self::Mic => {
-                "audio entrada volume voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente vento mouse ventilador dispositivo headset padrao windows"
+                "audio entrada volume voz falar microfone testar gravar ouvir escutar amostra nivel filtro isolamento isolar ruidos reducao reduzir cancelar cancelamento ruido supressao barulho som ambiente mouse ventilador dispositivo headset padrao windows"
             }
             Self::Voice => {
-                "voz perfil focada entrada direta personalizado filtros cancelamento cancelar eco retorno alto falantes ganho automatico agc aec isolamento ruido ruidos microfone processamento adaptar"
+                "voz perfil focada entrada direta personalizado filtros cancelamento cancelar eco retorno alto falantes ganho automatico agc aec isolamento ruido ruidos microfone processamento adaptar reduzir reducao vento rajada rajadas"
             }
             Self::Output => {
                 "audio saida som voz participantes conversa ouvir controle volume jogo jogos game gameplay fones ouvido alto falantes caixa headset dispositivo windows padrao mixer"
@@ -125,7 +127,7 @@ impl Page {
                 "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites sem limite ilimitado percentual porcentagem adaptativo reduzir velocidade repasse mbps cota por sessao sem cota dados ilimitada franquia mib gib video repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
             }
             Self::Storage => {
-                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao limpar cache espaco tamanho imagens sons limite retencao dias copias"
+                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao limpar cache espaco tamanho imagens sons limite retencao dias copias fotos foto de perfil baixar download automatico automaticamente"
             }
             Self::Updates => {
                 "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"
@@ -181,6 +183,9 @@ mod tests {
             ("cancelamento de eco", Page::Voice),
             ("ganho automático", Page::Voice),
             ("voz focada", Page::Voice),
+            ("reduzir vento", Page::Voice),
+            ("compartilhar foto", Page::Profile),
+            ("baixar fotos de perfil automaticamente", Page::Storage),
             ("entrada direta", Page::Voice),
             ("compartilhamento de tela", Page::Video),
             ("som do jogo", Page::Output),

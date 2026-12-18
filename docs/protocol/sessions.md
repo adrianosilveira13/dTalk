@@ -65,6 +65,23 @@ Only the authenticated owner may send the display list. Filter to retained membe
 
 Validate the whole list before applying it. Reject missing negotiation, an unexpected sender, duplicate short IDs, banned devices, invalid profiles, incompatible or changed scopes and excessive counts. A name is an untrusted label. A list entry grants no access, creates no address card and cannot open a private conversation. Direct presence takes priority over an owner’s report. Dropping the owner link discards its live status reports. A client can retain names and standard avatars locally for offline display, subject to revocation and channel removal. Recompute live status on every connection and never restore it from disk. Clients with older owners can display only members already known to them.
 
+### Optional direct profile photos
+
+On each authenticated link, peers supporting photos send a normal `ping` with nonce `7229526899774468145` (the eight ASCII bytes `dTpic001`, interpreted as unsigned big-endian). Reply with a normal `pong`. Only receiving this **ping** enables photo operations on that link. A pong, an earlier session or the member list offer is insufficient. Keep the standard avatar in presence, history and member lists.
+
+```text
+{"t":"photo_update","update":Envelope}
+{"t":"photo_get","version":u64}
+{"t":"photo_data","version":u64,"png":b64}
+PhotoUpdate = {"server":key,"device":key,"version":u64,"photo":{"png":hash}|"removed"}
+```
+
+* **Publish.** Only the author can announce or serve their own thumbnail to a connected member with overlapping permissions under the current charter. Use the [signed envelope](encoding.md#signed-values) with label `profile-photo` over at most 384 bytes of PhotoUpdate JSON. The digest covers the exact PNG bytes. Each version must be positive, strictly increasing per server and author, and durable before announcement. Never wrap it. Announce the current choice on negotiation and after a change. Withdrawing a previous photo requires a newer signed `"removed"` update.
+* **Verify.** Require the authenticated sender's signature, matching server and device keys and current membership. Retain only the latest verified record for that pair, including a removal. Ignore older versions. An equal version must have the same choice and digest. Hide the previous image when the digest changes or the author removes it. Never derive authority from a display name, short ID or a cached file.
+* **Download.** Look for verified bytes in the same server's cache first. If automatic downloads are enabled, request a missing current version directly from its author after an announcement. The author may answer only for its current shared version on that link. Ignore unsolicited or obsolete responses, including responses received after disabling downloads. Match the version and SHA-256 before decoding. Keep one request outstanding per author and coalesce replies. Manga spaces requests and replies by at least 650 ms per direction per link.
+* **Decode.** Limit the encoded string to 98,304 characters and the PNG to 73,728 bytes. Require a non-interlaced 128 × 128 RGBA8 image, standard compression and filter methods, valid checksums, one IHDR, consecutive IDAT chunks and a final IEND. Reject ancillary chunks, animations and trailing data. Bound memory while decoding. Never execute a file or follow a URL.
+* **Display.** Use the standard avatar while bytes are missing or invalid. A verified local copy can remain visible while the author is offline. Do not forward another member's image or update. A fresh recipient must wait for the author. Drop references when authorization ends. Withdrawing a photo updates reachable peers and cannot erase copies already made.
+
 ## Private peer discovery
 
 | Operation | Fields | Effect |

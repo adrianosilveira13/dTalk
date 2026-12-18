@@ -670,8 +670,14 @@ impl App {
             ShareGuest => screens::share(&self.checks.guests[0], self.voice, 720),
             OpenGroup(count, streams) => {
                 if let Some(code) = self.peer_code.take() {
-                    self.checks.guests =
-                        screens::group(&code, self.voice, count, streams).expect("Loopback test");
+                    self.checks.guests = screens::group(
+                        &code,
+                        self.voice,
+                        count,
+                        streams,
+                        self.checks.test == "p2p-sidebar",
+                    )
+                    .expect("Loopback test");
                 }
             }
             EndDemo => self.act(Action::StopOwnStream),

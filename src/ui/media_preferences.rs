@@ -63,6 +63,22 @@ mod tests {
     };
 
     #[test]
+    fn downloads_follow_the_desktop_preference_across_servers() {
+        let mut home: Settings = serde_json::from_str("{}").unwrap();
+        assert!(home.download_photos);
+        let mut room = home.clone();
+        home.download_photos = false;
+        let saved: Settings = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+        room.inherit_media(&saved, &MediaOptions::default());
+        assert!(!room.download_photos);
+        assert!(
+            room.local_media(&saved, &MediaOptions::default())
+                .voice
+                .is_none()
+        );
+    }
+
+    #[test]
     fn legacy_and_local_alerts_are_independent_of_call_levels() {
         use crate::ui::audio::Sound;
         let mut home: Settings =

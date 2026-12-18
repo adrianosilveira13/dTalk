@@ -1,12 +1,28 @@
-# Testes do Manga 1.15.0
+# Testes do Manga 1.16.0
 
-## Fotos e armazenamento
+## Fotos entre participantes
+
+- Em três clientes de teste, trocamos a foto do proprietário e de um convidado. Desligamos o download em um cliente, mudamos a foto novamente e religamos o download. Conferimos a remoção, a reabertura e a rejeição de uma imagem anterior à remoção.
+- Testamos uma assinatura inválida, uma atualização de outro servidor, uma imagem adulterada, uma resposta sem pedido e um convite para um canal sem acesso em comum. Um terceiro membro não forneceu a foto do autor desconectado.
+- No Windows, confirmamos que uma foto antiga ficou privada. Testamos a escolha por servidor e o retorno à foto geral. Com o autor offline, uma miniatura já recebida reapareceu do cache protegido. Após a limpeza, o acesso ao servidor continuou válido.
+- Durante uma gravação bloqueada, os 50 pacotes de voz de teste chegaram ao outro cliente. Em outro ensaio, uma falha de gravação entre duas trocas rápidas adiou o envio até a versão mais recente ficar salva.
+- Alternamos o proprietário entre clientes das versões 1.15.0 e 1.16.0. Os dois entraram por convite, permaneceram na voz e trocaram mensagens sem reconexão.
+
+## Vento na chamada
+
+- Geramos rajadas com graves predominantes e comparamos o áudio com e sem o novo filtro, mantendo o mesmo modelo de isolamento, ganho e codificação Opus. No trecho sem fala, a redução adicional do ruído foi de 14 dB com RNNoise e 60 dB com DeepFilterNet3. Esses valores valem para o sinal artificial usado no teste.
+- Misturamos voz sintetizada no Windows com rajadas. Testamos o isolamento no microfone, **Reduzir vento** na recepção e os dois juntos. Em cada caso, a diferença de nível durante a fala ficou abaixo de 1 dB em relação à referência limpa. A correlação entre as variações de volume superou 0,97. O ensaio não mede a compreensão das palavras nem prevê o efeito em um microfone saturado.
+- Com três participantes locais, ativamos o controle pelo perfil de uma pessoa. A chamada continuou sem reconexão. Conferimos que o áudio estéreo do jogo ficou intacto e que a opção foi desligada quando a pessoa saiu.
+
+## Resultados da versão 1.15.0
+
+### Fotos e armazenamento
 
 - Usamos perfis temporários no Windows. Escolhemos, substituímos e removemos fotos. Conferimos o recorte central de PNG e JPEG, a rejeição de dados inválidos e o retorno ao avatar padrão.
 - Conferimos a reutilização de conteúdo idêntico e a separação dos índices por servidor. Testamos o vencimento das cópias e a exclusão das menos usadas sob um limite de espaço reduzido.
 - Mudamos a pasta de uma equipe com convite ativo e histórico de teste. Após a limpeza e a reabertura, o proprietário e o convidado mantiveram suas identidades, permissões e conversas.
 
-## Membros e presença
+### Membros e presença
 
 - Em três clientes locais, uma pessoa entrou depois que outra já havia saído. O total ficou em três. A reconexão preservou o nome e o avatar sem duplicar a linha. Também testamos convites restritos, bloqueio e rejeição de listas enviadas por convidados.
 - Em dois clientes no Windows, simulamos o tempo desde a última entrada para conferir **Online**, **Ausente**, **Online** e **Offline** sem depender da janela. Verificamos separadamente a leitura da atividade da sessão do Windows.

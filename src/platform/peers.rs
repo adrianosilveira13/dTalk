@@ -57,10 +57,11 @@ fn desktop_summary(bytes: &[u8]) -> Result<Summary> {
 }
 
 impl LocalVault {
-    pub fn session(self, lock: Option<super::Instance>) -> impl Vault {
+    pub fn session(self, lock: Option<super::Instance>, download_photos: bool) -> impl Vault {
         SessionVault {
             local: self,
             _lock: lock,
+            download_photos,
             saving: None,
         }
     }
@@ -201,6 +202,7 @@ impl Vault for LocalVault {
 struct SessionVault {
     local: LocalVault,
     _lock: Option<super::Instance>,
+    download_photos: bool,
     saving: Option<std::thread::JoinHandle<Result<()>>>,
 }
 
@@ -221,6 +223,12 @@ impl Drop for SessionVault {
 }
 
 impl Vault for SessionVault {
+    fn download_photos(&self) -> bool {
+        self.download_photos
+    }
+    fn photo_cache(&self) -> Option<Box<dyn peer_rooms::PhotoCache>> {
+        Some(Box::new(self.local.clone()))
+    }
     fn background_writer(&self) -> Option<Box<dyn Vault>> {
         // The engine owns ordering of .fp2 writes. These never touch reports.
         Some(Box::new(self.local.clone()))
@@ -328,7 +336,7 @@ mod tests {
         vault.remember(server)?;
         let first = fs::read(vault.file(server)?)?;
         assert!(!first.windows(14).any(|w| w == b"Nonpublic Demo"));
-        let session = vault.clone().session(None);
+        let session = vault.clone().session(None, true);
         session
             .background_writer()
             .unwrap()

@@ -94,7 +94,12 @@ impl Desktop {
                 Ok(keys) => self.calls.keys = Some((id, keys)),
                 Err(e) => {
                     self.current_mut().notify(e.to_string());
-                    self.preferences(false, self.home.prefs.talk, self.home.prefs.forward_percent);
+                    self.preferences(
+                        false,
+                        self.home.prefs.talk,
+                        self.home.prefs.forward_percent,
+                        self.home.prefs.download_photos,
+                    );
                 }
             }
         }

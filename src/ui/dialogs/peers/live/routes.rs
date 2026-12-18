@@ -124,10 +124,11 @@ impl App {
                         let p = row.left_center();
                         let user = self.person(link.id);
                         let name = user.map_or("Conectando…", |p| p.profile.name.as_str());
-                        avatar(
+                        self.member_avatar(
                             ui,
                             p + vec2(24., 0.),
                             29.,
+                            link.id,
                             user.map_or(0, |p| p.profile.avatar),
                         );
                         strong(

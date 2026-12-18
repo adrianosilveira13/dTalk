@@ -22,6 +22,15 @@ pub trait Vault: Send + 'static {
     fn background_writer(&self) -> Option<Box<dyn Vault>> {
         None
     }
+    /// Applied before opening any photo-capable link. Change at runtime
+    /// with [Command::DownloadPhotos]. Signed removals are always accepted.
+    fn download_photos(&self) -> bool {
+        true
+    }
+    /// Disk access runs on an independent worker, never on the media path.
+    fn photo_cache(&self) -> Option<Box<dyn crate::PhotoCache>> {
+        None
+    }
     fn record(&mut self, _report: &Report) -> Result<()> {
         Ok(())
     }
@@ -75,6 +84,11 @@ pub enum Command {
     UpdateProfile(room_model::Profile),
     /// Only the idle state leaves the desktop. Never forward input details.
     Away(bool),
+    /// Authorize this thumbnail for the active membership. None revokes a
+    /// previously published photo. Reapply the selection on each open.
+    SetPhoto(Option<crate::Photo>),
+    /// Whether to request missing photos. This never shares the local cache.
+    DownloadPhotos(bool),
     Observe(ProcessSample),
     Mark(crate::metrics::Issue),
     Shutdown,
@@ -101,6 +115,8 @@ pub struct RosterMember {
     pub profile: room_model::Profile,
     pub host: bool,
     pub status: Availability,
+    /// The latest verified thumbnail, if available. Never part of presence.
+    pub photo: Option<crate::Photo>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -155,6 +171,7 @@ pub struct View {
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
+    pub download_photos: bool,
     pub links: Arc<[LinkInfo]>,
     pub check: Option<LinkCheck>,
     pub info: Summary,
@@ -281,6 +298,7 @@ impl App {
             tickets: Vec::new(),
             members: Arc::from([]),
             roster: Arc::from([]),
+            download_photos: false,
             links: Arc::from([]),
             check: None,
             coordinator: 0,

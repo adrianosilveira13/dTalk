@@ -171,7 +171,8 @@ impl App {
         let profile_changed = self.prefs.profile != next.profile;
         let global_changed = self.prefs.game_keys != next.game_keys
             || self.prefs.talk != next.talk
-            || self.prefs.forward_percent != next.forward_percent;
+            || self.prefs.forward_percent != next.forward_percent
+            || self.prefs.download_photos != next.download_photos;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -410,6 +411,37 @@ impl App {
                     self.network_preferences(ui, body, &mut next, &mut form.network);
                 }
             }
+        }
+        if form.page == Page::Storage {
+            let w = (body.width() - 150.).min(410.);
+            let setting = rect(body.left(), footer_y - 26., w, 51.);
+            let mut on = next.download_photos;
+            let label_area = rect(setting.left(), setting.top(), w - 56., setting.height());
+            let hit = action(ui, label_area, "toggle-photo-preference");
+            if hit.clicked() {
+                on = !on;
+            }
+            strong(
+                ui,
+                setting.left_top() + vec2(0., 14.),
+                "Baixar fotos de perfil automaticamente",
+                14.,
+                FG,
+            );
+            label(
+                ui,
+                setting.left_top() + vec2(0., 35.),
+                "Vale para todos os servidores deste PC.",
+                12.5,
+                SUB,
+            );
+            switch(
+                ui,
+                rect(setting.right() - 50., setting.top(), 50., setting.height()),
+                "photo-downloads",
+                &mut on,
+            );
+            next.download_photos = on;
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
             && ui.input(|i| i.pointer.primary_down());
