@@ -199,6 +199,24 @@
     {
       "t": "cut",
       "stream": 14709075392294364711
+    },
+    {
+      "t": "away",
+      "away": true
+    },
+    {
+      "t": "roster",
+      "members": [
+        {
+          "device": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+          "scope": 0,
+          "profile": {
+            "name": "João",
+            "avatar": 3
+          },
+          "status": "offline"
+        }
+      ]
     }
   ],
   "voice": "AQAAAFEAAAAAAAAAAAAAAAAAAAABAAABi8_laADwtM1mzMuo5KRLdypwnB4GN0h6RrlNlzLGfSfNYhLy7Pu5zJ6zI7OUucHDMc0y14yWRklA0IuM5oE5m20",

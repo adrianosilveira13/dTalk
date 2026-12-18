@@ -200,7 +200,9 @@ impl Desktop {
 
     fn home_profile(&mut self, ui: &Ui, c: Pos2) {
         let hit = action(ui, square(c, 50.), "home-settings");
-        avatar(ui, c, 40., self.home.prefs.profile.avatar);
+        self.home
+            .photo
+            .draw(ui, c, 40., self.home.prefs.profile.avatar);
         if hit.hovered() {
             ui.painter().circle_stroke(c, 22., Stroke::new(2., LILAC));
         }

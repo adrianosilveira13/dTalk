@@ -217,7 +217,13 @@ impl App {
                         }
                         if !joined {
                             let c = pos2(x + if side { 16. } else { 19. }, y + 16.);
-                            avatar(ui, c, if side { 32. } else { 38. }, m.profile.avatar);
+                            self.member_avatar(
+                                ui,
+                                c,
+                                if side { 32. } else { 38. },
+                                m.author,
+                                m.profile.avatar,
+                            );
                             let name = fit(ui, &m.profile.name, max_w - 73., BOLD, 13.5);
                             let title = strong(
                                 ui,

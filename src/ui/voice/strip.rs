@@ -359,7 +359,7 @@ impl App {
         );
         let c = r.center() - vec2(0., 7.);
         let size = (r.height() * 0.46).min(54.);
-        avatar(ui, c, size, member.profile.avatar);
+        self.member_avatar(ui, c, size, member.id, member.profile.avatar);
         if speaking {
             ui.painter()
                 .circle_stroke(c, size / 2. + 3., Stroke::new(2., GREEN));

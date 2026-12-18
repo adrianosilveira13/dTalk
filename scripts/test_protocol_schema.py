@@ -65,6 +65,10 @@ class SchemaTests(unittest.TestCase):
             {"t": "have", "room": 1, "generation": 3, "fingerprints": [1] * 457},
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
+            {"t": "away", "away": 1},
+            {"t": "roster", "members": [{"status": "away"}]},
+            {"t": "roster", "members": next(op["members"] for op in self.fixtures["control"]
+                                              if op["t"] == "roster") * 96},
         ]:
             self.assertFalse(self.validator.is_valid(op))
 

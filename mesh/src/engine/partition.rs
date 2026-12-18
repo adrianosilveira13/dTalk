@@ -299,3 +299,47 @@ fn signed_video_waits_for_the_correct_plan_and_stops_on_opt_out() -> Result<()> 
         Ok(())
     })
 }
+
+#[test]
+fn display_lists_cannot_be_injected_by_another_guest_or_enabled_by_pong() -> Result<()> {
+    guests(|mut pair, _, _| {
+        let other = pair[1].m.me.device;
+        let first = &mut pair[0];
+        let before = first.roster();
+        assert!(
+            first
+                .receive(
+                    other,
+                    Op::Roster {
+                        members: Vec::new()
+                    }
+                )
+                .is_err()
+        );
+        first.peers.get_mut(&other).unwrap().roster = None;
+        first.receive(
+            other,
+            Op::Pong {
+                nonce: crate::wire::ROSTER_OFFER,
+                clock: now(),
+            },
+        )?;
+        assert!(first.peers[&other].roster.is_none());
+        assert!(first.receive(other, Op::Away { away: true }).is_err());
+        assert_eq!(first.roster(), before);
+        first.receive(
+            other,
+            Op::Ping {
+                nonce: crate::wire::ROSTER_OFFER,
+            },
+        )?;
+        first.receive(other, Op::Away { away: true })?;
+        assert!(
+            first
+                .roster()
+                .iter()
+                .any(|m| m.id == first.peer_id(other) && m.status == crate::Availability::Away)
+        );
+        Ok(())
+    })
+}

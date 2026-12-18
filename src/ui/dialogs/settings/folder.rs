@@ -1,5 +1,8 @@
 use super::*;
-use crate::platform::peers::{self, LocalVault};
+use crate::platform::peers::{
+    self, LocalVault,
+    files::{Change, Policy, Report},
+};
 use std::{
     path::Path,
     thread::{self, JoinHandle},
@@ -8,11 +11,15 @@ use std::{
 enum Outcome {
     Selected(Option<PathBuf>),
     Moved(usize),
+    Usage(Report, &'static str),
 }
 
 #[derive(Default)]
 pub(in crate::ui) struct Folder {
     current: Option<Result<PathBuf, String>>,
+    tab: usize,
+    report: Option<Report>,
+    confirm: bool,
     proposed: Option<PathBuf>,
     job: Option<JoinHandle<Result<Outcome>>>,
     status: Option<(String, Color32)>,
@@ -79,6 +86,7 @@ impl Folder {
                 None
             }
             Ok(Outcome::Moved(left)) => {
+                self.report = None;
                 self.current = None;
                 self.proposed = None;
                 Some(if left == 0 {
@@ -95,13 +103,54 @@ impl Folder {
                     )
                 })
             }
-            Err(error) => Some((format!("A pasta atual foi mantida. {error}"), CORAL)),
+            Ok(Outcome::Usage(report, message)) => {
+                self.report = Some(report);
+                (!message.is_empty()).then_some((message.into(), GREEN))
+            }
+            Err(error) => Some((error.to_string(), CORAL)),
         };
     }
 
-    pub(super) fn show(&mut self, ui: &Ui, r: Rect, root: &Path, qa: bool) {
+    pub(super) fn show(&mut self, ui: &mut Ui, r: Rect, root: &Path, qa: bool) {
         self.poll(ui);
         let vault = LocalVault(root.to_owned());
+        let width = (r.width() - 12.) / 3.;
+        for (tab, (id, title)) in [
+            ("location", "Pasta"),
+            ("cache", "Cache"),
+            ("usage", "Por servidor"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let tab_rect = rect(r.left() + tab as f32 * (width + 6.), r.top(), width, 35.);
+            if button(
+                ui,
+                tab_rect,
+                id,
+                "",
+                title,
+                if self.tab == tab {
+                    Btn::Soft
+                } else {
+                    Btn::Ghost
+                },
+            ) && self.job.is_none()
+                && self.tab != tab
+            {
+                self.tab = tab;
+                self.confirm = false;
+                self.status = None;
+                if tab != 0 {
+                    self.inspect(vault.clone(), Change::Inspect, "");
+                }
+            }
+        }
+        let r = Rect::from_min_max(r.min + vec2(0., 50.), r.max);
+        if self.tab != 0 {
+            self.storage(ui, r, vault);
+            return;
+        }
         let (x, y, w) = (r.left(), r.top(), r.width());
         let current = match self
             .current
@@ -138,17 +187,17 @@ impl Folder {
         );
         paragraph(
             ui,
-            rect(x, y + 83., w, 52.),
-            "Identidades, conversas, convites e preferências de cada servidor continuam protegidos pela sua conta do Windows.",
+            rect(x, y + 79., w, 45.),
+            "Sua conta do Windows protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
             13.5,
             SUB,
         );
         let busy = self.job.is_some();
         if let Some(path) = &self.proposed {
-            path_row(ui, rect(x, y + 140., w, 68.), "Novo local", path);
+            path_row(ui, rect(x, y + 116., w, 68.), "Novo local", path);
             paragraph(
                 ui,
-                rect(x, y + 220., w, 45.),
+                rect(x, y + 190., w, 38.),
                 "O Manga confere a cópia antes de remover os arquivos da origem. Mantenha a unidade conectada.",
                 13.,
                 SUB,
@@ -156,7 +205,7 @@ impl Folder {
             if !busy {
                 if button(
                     ui,
-                    rect(x, y + 276., 164., 37.),
+                    rect(x, y + 231., 164., 37.),
                     "move-servers",
                     ic::FOLDER_OPEN,
                     "Mover agora",
@@ -169,7 +218,7 @@ impl Folder {
                     );
                 } else if button(
                     ui,
-                    rect(x + 176., y + 276., 110., 37.),
+                    rect(x + 176., y + 231., 110., 37.),
                     "cancel-move",
                     "",
                     "Cancelar",
@@ -182,15 +231,15 @@ impl Folder {
         } else {
             paragraph(
                 ui,
-                rect(x, y + 139., w, 49.),
-                "Escolha um local para a subpasta Servidores. O perfil geral, as atualizações e as métricas ficam neste PC.",
+                rect(x, y + 120., w, 35.),
+                "As atualizações e as métricas continuam na pasta do aplicativo.",
                 13.,
                 SUB,
             );
             if !busy {
                 if button(
                     ui,
-                    rect(x, y + 203., 183., 38.),
+                    rect(x, y + 153., 183., 38.),
                     "choose-folder",
                     ic::FOLDER_OPEN,
                     "Escolher pasta",
@@ -214,7 +263,7 @@ impl Folder {
                 } else if !is_default
                     && button(
                         ui,
-                        rect(x + 193., y + 203., 184., 38.),
+                        rect(x + 193., y + 153., 184., 38.),
                         "default-folder",
                         ic::ARROW_COUNTER_CLOCKWISE,
                         "Voltar ao padrão",
@@ -228,11 +277,260 @@ impl Folder {
         }
         if let Some((message, color)) = &self.status {
             let top = if self.proposed.is_some() {
-                y + 329.
+                y + 280.
             } else {
-                y + 260.
+                y + 205.
             };
             paragraph(ui, rect(x, top, w, 55.), message, 13., *color);
         }
+    }
+}
+
+fn bytes(n: u64) -> String {
+    match n {
+        0..=1023 => format!("{n} B"),
+        1024..=1_048_575 => format!("{:.1} KiB", n as f64 / 1024.),
+        _ => format!("{:.1} MiB", n as f64 / 1_048_576.),
+    }
+    .replace('.', ",")
+}
+
+impl Folder {
+    fn inspect(&mut self, vault: LocalVault, change: Change, message: &'static str) {
+        self.run(
+            move || Ok(Outcome::Usage(vault.files(change)?, message)),
+            "Atualizando espaço usado…",
+        );
+    }
+
+    fn storage(&mut self, ui: &mut Ui, r: Rect, vault: LocalVault) {
+        let (x, y, w) = (r.left(), r.top(), r.width());
+        let busy = self.job.is_some();
+        if let Some((message, color)) = &self.status {
+            paragraph(ui, rect(x, r.bottom() - 34., w, 32.), message, 12.5, *color);
+        }
+        let Some(report) = &self.report else {
+            if !busy
+                && button(
+                    ui,
+                    rect(x, y + 10., 160., 36.),
+                    "retry-files",
+                    ic::ARROWS_CLOCKWISE,
+                    "Tentar de novo",
+                    Btn::Sub,
+                )
+            {
+                self.inspect(vault, Change::Inspect, "");
+            }
+            return;
+        };
+        if self.tab == 2 {
+            usage(ui, r, report);
+            return;
+        }
+
+        let policy = report.policy;
+        let max = u64::from(policy.mib) * 1024 * 1024;
+        bg(ui, rect(x, y, w, 88.), 11, BODY);
+        strong(ui, pos2(x + 18., y + 24.), "Cópias temporárias", 15., FG);
+        text(
+            ui,
+            pos2(r.right() - 18., y + 24.),
+            Align2::RIGHT_CENTER,
+            &format!("{} de {} MiB", bytes(report.cached), policy.mib),
+            BOLD,
+            14.,
+            LILAC,
+        );
+        let bar = rect(x + 18., y + 44., w - 36., 7.);
+        bg(ui, bar, 4, FIELD);
+        if report.cached != 0 {
+            let fraction = (report.cached as f32 / max as f32).clamp(0., 1.);
+            bg(
+                ui,
+                rect(bar.left(), bar.top(), (bar.width() * fraction).max(5.), 7.),
+                4,
+                LILAC,
+            );
+        }
+        label(
+            ui,
+            pos2(x + 18., y + 67.),
+            "Arquivos idênticos ocupam espaço uma única vez.",
+            12.5,
+            MUTED,
+        );
+        let width = (w - 18.) * 0.5;
+        let right = x + width + 18.;
+        caption(ui, x, y + 113., "LIMITE DE ESPAÇO");
+        caption(ui, right, y + 113., "MANTER APÓS O ÚLTIMO USO");
+        let mut size = Policy::SIZES.iter().position(|n| *n == policy.mib).unwrap();
+        let mut age = Policy::PERIODS
+            .iter()
+            .position(|n| *n == policy.days)
+            .unwrap();
+        cycle(
+            ui,
+            rect(x, y + 129., width, 39.),
+            "cache-size",
+            &format!("{} MiB", policy.mib),
+            Policy::SIZES.len(),
+            &mut size,
+        );
+        cycle(
+            ui,
+            rect(right, y + 129., width, 39.),
+            "cache-age",
+            &format!(
+                "{} {}",
+                policy.days,
+                if policy.days == 1 { "dia" } else { "dias" }
+            ),
+            Policy::PERIODS.len(),
+            &mut age,
+        );
+        let next = Policy {
+            mib: Policy::SIZES[size],
+            days: Policy::PERIODS[age],
+        };
+        paragraph(
+            ui,
+            rect(x, y + 180., w, 45.),
+            "Ao atingir o limite, o Manga apaga primeiro as cópias usadas há mais tempo. Sua foto de perfil, seus acessos e as conversas ficam guardados.",
+            13.,
+            SUB,
+        );
+        if busy {
+            return;
+        }
+        if next != policy {
+            self.confirm = false;
+            self.inspect(
+                vault,
+                Change::Configure(next),
+                "Preferências de cache salvas.",
+            );
+        } else if self.confirm {
+            if button(
+                ui,
+                rect(x, y + 239., 192., 37.),
+                "confirm-clear-cache",
+                ic::TRASH,
+                "Confirmar limpeza",
+                Btn::Danger,
+            ) {
+                self.confirm = false;
+                self.inspect(
+                    vault,
+                    Change::Clear,
+                    "Cache limpo. Seus perfis e históricos foram preservados.",
+                );
+            } else if button(
+                ui,
+                rect(x + 200., y + 239., 105., 37.),
+                "cancel-clear-cache",
+                "",
+                "Cancelar",
+                Btn::Sub,
+            ) {
+                self.confirm = false;
+            }
+        } else if report.cached == 0 {
+            label(ui, pos2(x, y + 256.), "O cache está vazio.", 13., MUTED);
+        } else if button(
+            ui,
+            rect(x, y + 239., 176., 37.),
+            "clear-cache",
+            ic::TRASH,
+            "Limpar cache",
+            Btn::Sub,
+        ) {
+            self.confirm = true;
+            self.status = None;
+        }
+    }
+}
+
+fn usage(ui: &mut Ui, r: Rect, report: &Report) {
+    let (x, y, w) = (r.left(), r.top(), r.width());
+    strong(ui, pos2(x, y + 16.), "Espaço usado por arquivos", 16., FG);
+    text(
+        ui,
+        pos2(r.right(), y + 16.),
+        Align2::RIGHT_CENTER,
+        &bytes(report.total),
+        HEAVY,
+        17.,
+        LILAC,
+    );
+    paragraph(
+        ui,
+        rect(x, y + 36., w, 44.),
+        "Cada linha mostra os arquivos daquele perfil. O total em disco conta somente uma cópia de cada arquivo e inclui as fotos escolhidas.",
+        13.,
+        SUB,
+    );
+    let columns = [0.55, 0.76, 0.96];
+    for (f, name) in columns.into_iter().zip(["IMAGENS", "SONS", "OUTROS"]) {
+        text(
+            ui,
+            pos2(x + f * w, y + 96.),
+            Align2::RIGHT_CENTER,
+            name,
+            BOLD,
+            11.,
+            MUTED,
+        );
+    }
+    let list = rect(x, y + 110., w, r.height() - 146.);
+    let mut child = ui.new_child(UiBuilder::new().max_rect(list).id_salt("file-usage"));
+    child.shrink_clip_rect(list);
+    ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(&mut child, |ui| {
+            for usage in &report.servers {
+                let (row, resp) = ui.allocate_exact_size(vec2(w - 10., 42.), Sense::hover());
+                if !ui.is_rect_visible(row) {
+                    continue;
+                }
+                bg(ui, row, 8, if resp.hovered() { FIELD } else { BODY });
+                resp.on_hover_text(&usage.name);
+                let y = row.center().y;
+                strong(
+                    ui,
+                    pos2(x + 12., y),
+                    &fit(ui, &usage.name, w * 0.35 - 12., BOLD, 13.),
+                    13.,
+                    FG,
+                );
+                for (f, count) in columns
+                    .into_iter()
+                    .zip([usage.images, usage.sounds, usage.other])
+                {
+                    text(
+                        ui,
+                        pos2(x + f * w, y),
+                        Align2::RIGHT_CENTER,
+                        &bytes(count),
+                        NORMAL,
+                        13.,
+                        if count == 0 { MUTED } else { SUB },
+                    );
+                }
+            }
+        });
+}
+
+#[cfg(debug_assertions)]
+impl Folder {
+    pub(in crate::ui) fn observation(&self) -> Option<(u32, u32, u64, usize)> {
+        self.report.as_ref().map(|report| {
+            (
+                report.policy.mib,
+                report.policy.days,
+                report.cached,
+                report.servers.len(),
+            )
+        })
     }
 }

@@ -115,6 +115,12 @@ fn owner_scoped_guest_invitation_and_history_survive_folder_change() -> Result<(
     for (i, vault) in [host, member].into_iter().enumerate() {
         vault.remember(key)?;
         vault.save_media_options(key, &settings)?;
+        let photo = vault.0.join("avatar.png");
+        fs::write(&photo, include_bytes!("../../../../assets/manga.png"))?;
+        let expected = vault
+            .photo(Some(key), files::PhotoChange::Choose(photo))?
+            .image;
+        assert!(expected.is_some());
         let old = vault.default_servers();
         let unrelated = old.join("other.txt");
         fs::write(&unrelated, b"unchanged")?;
@@ -123,6 +129,12 @@ fn owner_scoped_guest_invitation_and_history_survive_folder_change() -> Result<(
         assert_eq!(vault.relocate(&dest)?, 0);
         let reopened = LocalVault(vault.0.clone());
         assert_eq!(reopened.servers()?, dest);
+        assert!(reopened.files(files::Change::Inspect)?.cached > 0);
+        assert_eq!(reopened.files(files::Change::Clear)?.cached, 0);
+        assert_eq!(
+            reopened.photo(Some(key), files::PhotoChange::Load)?.image,
+            expected
+        );
         assert!(!old.join(LocalVault::filename(key)).exists());
         assert_eq!(fs::read(&unrelated)?, b"unchanged");
         assert_eq!(fs::read(reopened.file(key)?)?, bytes);
@@ -168,11 +180,20 @@ fn failed_commit_collision_or_disconnected_drive_never_overwrite_an_identity() -
     vault.store(device.summary(), &data)?;
     let old = vault.file(key)?;
     let saved = fs::read(&old)?;
+    let path = vault.0.join("test.png");
+    fs::write(&path, include_bytes!("../../../../assets/manga.png"))?;
+    let photo = vault
+        .photo(Some(key), files::PhotoChange::Choose(path))?
+        .image;
     let outcome = vault.move_with(&dest, |_, _| {
         assert_eq!(fs::read(dest.join(LocalVault::filename(key)))?, saved);
         anyhow::bail!("Simulated disk full")
     });
     assert!(outcome.is_err());
+    assert_eq!(
+        vault.photo(Some(key), files::PhotoChange::Load)?.image,
+        photo
+    );
     assert!(!dest.exists() && !vault.location_file().exists());
     assert_eq!(fs::read(&old)?, saved);
     assert!(vault.load(key, &Default::default())?.summary().owner);

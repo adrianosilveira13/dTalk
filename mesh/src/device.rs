@@ -40,6 +40,12 @@ impl Summary {
     }
 }
 
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub(crate) struct SavedProfile {
+    pub scope: Id,
+    pub profile: Profile,
+}
+
 #[derive(Clone)]
 pub(crate) struct Membership {
     pub me: Permit,
@@ -47,12 +53,35 @@ pub(crate) struct Membership {
     pub directory: Directory,
     pub contacts: Contacts,
     pub aliases: BTreeMap<PublicKey, String>,
+    pub profiles: BTreeMap<PublicKey, SavedProfile>,
     pub tickets: Tickets,
     pub feeds: BTreeMap<Id, Feed>,
     pub serial: u64,
 }
 
 impl Membership {
+    pub fn remember_profile(&mut self, device: PublicKey, scope: Id, profile: &Profile) -> bool {
+        if self
+            .profiles
+            .get(&device)
+            .is_some_and(|p| p.scope == scope && p.profile == *profile)
+        {
+            return false;
+        }
+        self.profiles.insert(
+            device,
+            SavedProfile {
+                scope,
+                profile: profile.clone(),
+            },
+        );
+        true
+    }
+
+    pub fn visible(&self, device: PublicKey, scope: Id) -> bool {
+        visible(&self.me, &self.directory, device, scope)
+    }
+
     /// Apply a signed catalog to a private snapshot before any public effects.
     pub fn install(&mut self, new: Directory) {
         self.feeds.retain(|id, feed| {
@@ -68,6 +97,8 @@ impl Membership {
         self.contacts
             .items
             .retain(|_, c| d.charter.permits(&c.permit));
+        self.profiles
+            .retain(|&k, p| visible(&self.me, d, k, p.scope));
         self.aliases
             .retain(|k, _| self.contacts.items.contains_key(k));
     }
@@ -79,11 +110,21 @@ impl Membership {
             directory,
             contacts: Contacts::default(),
             aliases: Default::default(),
+            profiles: Default::default(),
             tickets: Tickets::default(),
             feeds: BTreeMap::new(),
             serial: 0,
         }
     }
+}
+
+fn visible(me: &Permit, directory: &Directory, device: PublicKey, scope: Id) -> bool {
+    let permit = Permit {
+        device,
+        server: me.server,
+        scope,
+    };
+    device != me.device && me.overlaps(&permit) && directory.charter.permits(&permit)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -119,6 +160,8 @@ struct Snapshot {
     contacts: Vec<Card>,
     #[serde(default)]
     aliases: BTreeMap<PublicKey, String>,
+    #[serde(default)]
+    profiles: BTreeMap<PublicKey, SavedProfile>,
     tickets: Tickets,
     history: BTreeMap<Id, Vec<Event>>,
     // Write the seed last to limit copies during growth of the JSON buffer.
@@ -304,7 +347,43 @@ impl RelaySet {
             }
             feeds.insert(id, feed);
         }
+        let mut profiles: BTreeMap<_, _> = stored
+            .profiles
+            .into_iter()
+            .filter(|(k, p)| {
+                visible(&me, &directory, *k, p.scope)
+                    && check_profile(&p.profile).is_ok()
+                    && contacts
+                        .items
+                        .get(k)
+                        .is_none_or(|c| c.permit.scope == p.scope)
+                    && (!info.owner || contacts.items.contains_key(k))
+            })
+            .take(MAX_DEVICES)
+            .collect();
+        // Guest snapshots before 1.15 have no offline names. Recover only
+        // validated public posts for contacts that still have access. Never
+        // copy these historical labels to an owner's outgoing directory.
+        if !info.owner {
+            for (&key, contact) in &contacts.items {
+                if !profiles.contains_key(&key)
+                    && let Some((_, profile)) = feeds
+                        .values()
+                        .filter_map(|f| f.latest_profile(key))
+                        .max_by_key(|(created, _)| *created)
+                {
+                    profiles.insert(
+                        key,
+                        SavedProfile {
+                            scope: contact.permit.scope,
+                            profile: profile.clone(),
+                        },
+                    );
+                }
+            }
+        }
         let membership = Membership {
+            profiles,
             me,
             proof: stored.proof,
             directory,
@@ -357,6 +436,7 @@ fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> 
         summary: info.clone(),
         serial: m.serial,
         aliases: m.aliases.clone(),
+        profiles: m.profiles.clone(),
         proof: m.proof.clone(),
         catalog: m.directory.export(&m.me),
         tickets: m.tickets.clone(),

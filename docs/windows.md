@@ -69,9 +69,13 @@ Planning admits whole copies at the quality's maximum rate, with up to three des
 
 ## Channels and members
 
-Each server shows its channels above its online members. Drag the divider or focus it and use the up and down arrows. Double-click the divider to return to equal heights. The two lists scroll independently and Manga saves the split for each server on this PC.
+**Membros** counts all authorized members in the server, including offline devices. A member remains visible after disconnecting and returns to the same row identity when reconnecting. Members with single-channel invitations see only people whose access overlaps theirs. For a complete initial list, upgrade the owner to 1.15.0. With an older or unreachable owner, the client can show previously learned members.
 
-Click another member to open a private chat in that server. The channel and active voice connection remain available. Right-click a member to view their profile and adjust their local volume. An unread count appears beside the name. **Ctrl + K** opens an unread or recent private chat in this server. **Esc** returns to the channel. The app has no global contact list or cross-server private conversations. Both participants must be connected to the same server. Private messages and drafts stay in memory and are cleared when either participant disconnects.
+The list displays **Online**, **Ausente** (away) or **Offline**. Five minutes without Windows input changes the status to away. Using any application clears it on the next one-second check, even with Manga in the tray. The client transmits only the state change. Older peers appear online while connected. Speaker controls remain in the voice channel.
+
+Channels appear above the member list. Drag the divider or focus it and use the up and down arrows. Double-click the divider to return to equal heights. The two lists scroll independently and Manga saves the split for each server on this PC.
+
+Click another connected member to open a private chat in that server. The channel and active voice connection remain available. Right-click a member to view their profile and adjust their local volume. An unread count appears beside the name. **Ctrl + K** opens an unread or recent private chat in this server. **Esc** returns to the channel. The app has no global contact list or cross-server private conversations. Both participants must be connected to the same server. Private messages and drafts stay in memory and are cleared when either participant disconnects.
 
 ![A private message in Equipe Norte while the voice channel stays connected](pt-BR/guide/conversa.png)
 
@@ -90,6 +94,12 @@ Settings save automatically. Finish editing your name with **Enter** or by leavi
 - **Atalhos**, **Atualizações** and **Armazenamento e dados** apply across servers on this computer.
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
+
+## Local profile photos
+
+Choose **Meu perfil → Adicionar foto** and select a PNG or JPEG of up to 16 MiB, 25 megapixels and 8,192 pixels per side. Manga applies image orientation, takes the center square and saves a 384-pixel PNG without the source metadata. The original stays untouched. Use **Trocar foto** or the trash button to change or remove it. The eight standard avatars remain available during loading and when an image cannot be read.
+
+A server follows the Home photo unless you override it in that server. The curved arrow restores the Home choice. Custom photos stay on this PC in 1.15.0. Peers receive the standard avatar and display name.
 
 ## Notification sounds
 
@@ -167,7 +177,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.14.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.15.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -227,7 +237,11 @@ Read [Windows updates](updates.md) for the update settings, offline tests, signi
 
 Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing profiles under Manga, Moxim and Fluxo, in that order, and opens the first recognized profile without merging directories.
 
-**Configurações → Armazenamento e dados → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
+**Configurações → Armazenamento e dados → Pasta → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
+
+Under **Cache**, choose 16–2,048 MiB and 1–90 days since last use. The defaults are 256 MiB and 30 days. Expired copies are removed on access, during periodic maintenance and when applying preferences. Storage pressure evicts the least recently used copies first. **Limpar cache → Confirmar limpeza** removes cached renditions while keeping the selected photos, settings, identities, invitations and chat histories. Opening a profile can regenerate its thumbnail.
+
+**Por servidor** shows images, sounds and other file sizes. Totals cover encrypted file payloads. A shared object counts once on disk and once in each profile that uses it. Under **Servidores/Arquivos**, separate protected indexes bind file references to each server. Objects are addressed by content hash, verified on read and encrypted with Windows DPAPI. These indexes do not confer membership. Removing a server releases only its references. The chosen server folder also contains the general photo. Other application preferences stay with the Windows profile.
 
 Device secrets and protected history remain tied to the Windows user account. The uninstaller preserves profile data. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
 

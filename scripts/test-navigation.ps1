@@ -95,7 +95,7 @@ Assert-MangaState entrar @{modal=$true}
 $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Manga' }
 Invoke-MangaNavigation 'sidebar' '--qa-save-media'
-Assert-MangaState sidebar @{memberCount=3;channelPercent=50;directView=$false}
+Assert-MangaState sidebar @{memberCount=3;remoteAway=1;channelPercent=50;directView=$false}
 Assert-MangaState member-profile @{modal=$true;directView=$false}
 Assert-MangaState unread-private @{privateUnread=2;directView=$false}
 Assert-MangaState private-chat @{direct=$true;privateMessages=2;privateUnread=1;threadDraft=$false;typing=$false}
@@ -112,15 +112,15 @@ Assert-MangaState scroll-members @{channelsScrolled=$true;membersScrolled=$true;
 Assert-MangaState taller-channels @{channelPercent=65}
 Assert-MangaState sidebar-keyboard @{channelPercent=60}
 Assert-MangaState before-departure @{memberCount=3;direct=$true;threadDraft=$true}
-Assert-MangaState after-departure @{memberCount=1;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
+Assert-MangaState after-departure @{memberCount=3;offline=2;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
 Invoke-MangaNavigation 'sidebar-saved' '--qa-save-media'
 Assert-MangaState other-split @{active=2;channelPercent=50}
 Assert-MangaState saved-split @{active=1;channelPercent=60;drafts=0;directView=$false}
 Assert-MangaState equal-split @{active=1;channelPercent=50}
 Invoke-MangaNavigation 'sidebar-overflow' '--qa-save-media --size=930x610'
-Assert-MangaState hidden-unread @{memberCount=5;privateUnread=4;membersScrolled=$false;calling=1}
-Assert-MangaState revealed-unread @{memberCount=5;privateUnread=3;membersScrolled=$true;privateMessages=1;direct=$true;calling=1}
-Assert-MangaState roster-default @{memberCount=5;channelPercent=50;directView=$false;calling=1}
+Assert-MangaState hidden-unread @{memberCount=7;offline=2;privateUnread=4;membersScrolled=$false;calling=1}
+Assert-MangaState revealed-unread @{memberCount=7;offline=2;privateUnread=3;membersScrolled=$true;privateMessages=1;direct=$true;calling=1}
+Assert-MangaState roster-default @{memberCount=7;offline=2;channelPercent=50;directView=$false;calling=1}
 foreach ($Tour in @('tour', 'tour-still')) {
     $Opcoes = if ($Tour -eq 'tour') { '' } else { '--size=930x610' }
     Invoke-MangaNavigation $Tour $Opcoes
@@ -400,6 +400,23 @@ function Test-MangaScreens {
     foreach ($Tag in @('end-key','watching-small','still-watching')) {
         if ($Cenarios[$Tag].decoded -le 0) {throw "Sem quadros recebidos em $Tag"}
     }
+    $Fixture = Join-Path $Lab 'qa-photo.png'
+    Copy-Item -LiteralPath (Join-Path $Lab 'voice-only.png') -Destination $Fixture
+    Invoke-MangaNavigation 'photos' '--qa-save-media'
+    Assert-MangaState 'photo-default' @{settings='profile';photo=$false}
+    Assert-MangaState 'photo-added' @{settings='profile';photo=$true}
+    Assert-MangaState 'file-cache' @{settings='storage';cacheMiB=256;cacheDays=30;photo=$true}
+    Assert-MangaState 'file-settings' @{settings='storage';cacheMiB=512;cacheDays=14}
+    Assert-MangaState 'file-usage' @{settings='storage';fileRows=2}
+    if ($Cenarios['clear-confirm'].cacheBytes -le 0) { throw 'Miniatura ausente antes da limpeza' }
+    Assert-MangaState 'file-clear' @{cacheBytes=0;photo=$true}
+    Assert-MangaState 'file-compact' @{cacheMiB=512;cacheDays=14;cacheBytes=0;photo=$true}
+    Copy-Item -LiteralPath (Join-Path $Lab 'file-compact.png') -Destination $Fixture -Force
+    Invoke-MangaNavigation 'photos-saved' '--qa-save-media'
+    Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true}
+    Assert-MangaState 'photo-replaced' @{settings='profile';photo=$true}
+    Assert-MangaState 'photo-removed' @{settings='profile';photo=$false}
+    Assert-MangaState 'photo-small' @{settings='profile';photo=$false}
     $Original = Join-Path $Lab 'Servidores'
     $Before = @(Get-ChildItem -LiteralPath $Original -File -Filter '*.fp2')
     if ($Before.Count -ne 1) { throw 'Esperado um servidor para testar a pasta' }

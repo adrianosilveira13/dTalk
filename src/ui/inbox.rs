@@ -207,7 +207,12 @@ impl App {
         let me = self.direct_profile().cloned();
         if let Some(profile) = &me {
             avatar(ui, pos2(x + 10., y), 32., profile.avatar);
-            status_dot(ui, pos2(x + 21., y + 11.), BODY);
+            status_dot(
+                ui,
+                pos2(x + 21., y + 11.),
+                BODY,
+                self.availability(self.inbox.open.unwrap_or(0)),
+            );
             strong(
                 ui,
                 pos2(x + 39., y - 9.),
@@ -279,7 +284,7 @@ impl App {
                 ui,
                 c + vec2(0., 62.),
                 if empty {
-                    "Os outros membros aparecerão quando estiverem online."
+                    "Para conversar, espere alguém ficar online."
                 } else {
                     "Clique em um nome em Membros para iniciar um PV."
                 },

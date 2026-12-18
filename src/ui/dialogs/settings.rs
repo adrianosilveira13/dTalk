@@ -337,7 +337,7 @@ impl App {
             );
             match form.page {
                 Page::Profile => {
-                    if form.profile(ui, body, &mut next, &self.art) {
+                    if form.profile(ui, body, &mut next, self) {
                         form.commit_name(&mut next);
                     }
                 }

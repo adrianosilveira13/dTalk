@@ -75,8 +75,10 @@ impl Page {
 
     pub fn hint(self, room: bool, live: bool) -> &'static str {
         match self {
-            Self::Profile if room => "Este é o perfil que os participantes deste servidor veem.",
-            Self::Profile => "Novos servidores e convites usarão este nome e avatar.",
+            Self::Profile if room => {
+                "A foto fica neste PC. Os outros membros veem seu nome e avatar padrão."
+            }
+            Self::Profile => "A foto vale neste PC. Use PNG ou JPEG de até 16 MiB.",
             Self::Mic => "Escolha a entrada e ouça como sua voz vai soar.",
             Self::Voice => {
                 "Os filtros atuam só no seu microfone. O som compartilhado do jogo não muda."
@@ -90,7 +92,7 @@ impl Page {
                 "Escolha o que ouvir neste PC. O volume da voz e do jogo permanece igual."
             }
             Self::Keys => "Controle a chamada sem sair do jogo.",
-            Self::Storage => "Escolha onde o Manga guarda os servidores desta conta do Windows.",
+            Self::Storage => "Gerencie a pasta dos servidores, o cache e o espaço usado neste PC.",
             Self::Network => "O upload do PC é dividido entre os servidores. A voz tem prioridade.",
             Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
         }
@@ -123,7 +125,7 @@ impl Page {
                 "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites sem limite ilimitado percentual porcentagem adaptativo reduzir velocidade repasse mbps cota por sessao sem cota dados ilimitada franquia mib gib video repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
             }
             Self::Storage => {
-                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao"
+                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao limpar cache espaco tamanho imagens sons limite retencao dias copias"
             }
             Self::Updates => {
                 "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"

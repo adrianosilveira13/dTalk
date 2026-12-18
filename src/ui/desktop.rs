@@ -53,6 +53,7 @@ pub struct Desktop {
     purge: Option<reports::Purge>,
     last_update: Instant,
     last_motion_check: Option<Instant>,
+    last_cache_check: Instant,
 }
 
 impl Desktop {
@@ -81,6 +82,7 @@ impl Desktop {
             purge: None,
             last_update: Instant::now(),
             last_motion_check: None,
+            last_cache_check: Instant::now(),
         };
         match platform::quality::Monitor::start(app.home.upload.clone()) {
             Ok(monitor) => app.quality.monitor = Some(monitor),
@@ -300,8 +302,23 @@ impl eframe::App for Desktop {
                 ctx.global_style_mut(|s| s.animation_time = duration);
             }
         }
+        if self.last_cache_check.elapsed() >= Duration::from_secs(3600) {
+            self.last_cache_check = Instant::now();
+            let vault = self.vault();
+            let _ = std::thread::Builder::new()
+                .name("manga-cache".into())
+                .spawn(move || {
+                    // Retry on the next pass if a removable drive is offline.
+                    let _ = vault.expire_files();
+                });
+        }
         self.home.pump(ctx);
         self.home.poll_report_export(ctx);
+        if std::mem::take(&mut self.home.photo.changed) {
+            for page in self.open.values_mut() {
+                page.photo.invalidate_default();
+            }
+        }
         for page in self.open.values_mut() {
             page.pump(ctx);
             page.refresh_defaults(&self.home.prefs);

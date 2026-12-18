@@ -18,7 +18,7 @@ The first device creates a server, picks its policy and signs a directory. The o
 6. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
 7. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.
 
-Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 18 control operations**, a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
+Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 20 control operations**, a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
 
 ## What to implement first
 

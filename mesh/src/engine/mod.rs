@@ -34,6 +34,7 @@ mod direct;
 mod links;
 #[cfg(test)]
 mod partition;
+mod roster;
 mod state;
 mod stream;
 mod uplink;
@@ -49,6 +50,10 @@ struct Peer {
     permit: Permit,
     presence: Option<Presence>,
     selective: bool,
+    away: bool,
+    // None until the remote explicitly offers this extension. On the owner
+    // keep the last sent list per link, on guests only the owner's live list.
+    roster: Option<Vec<crate::wire::Listing>>,
     last: Instant,
     ping: Option<(u64, Instant)>,
     rtt: Option<u32>,
@@ -96,6 +101,7 @@ struct Engine<'a> {
     retry: BTreeMap<PublicKey, Retry>,
     seen: HashSet<PublicKey>,
     presence: Presence,
+    away: bool,
     focus: Id,
     coordinator: Id,
     meter: Meter,
@@ -115,7 +121,7 @@ struct Engine<'a> {
 impl Device {
     /// Start without blocking the caller. Read notices for asynchronous errors.
     pub fn start(self, vault: impl Vault) -> Result<Node> {
-        self.launch(vault, None)
+        self.launch(vault, None, None)
     }
 
     /// Start a membership sharing this computer's video forwarding allowance.
@@ -125,16 +131,29 @@ impl Device {
         vault: impl Vault,
         upload: &crate::upload::Control,
     ) -> Result<Node> {
-        self.launch(vault, Some(upload.register()))
+        self.launch(vault, Some(upload.register()), None)
+    }
+
+    /// Sample a fast, nonblocking system idle indicator even when the window
+    /// is hidden. None from the probe leaves the previous state unchanged.
+    pub fn start_desktop(
+        self,
+        vault: impl Vault,
+        upload: &crate::upload::Control,
+        idle: fn() -> Option<bool>,
+    ) -> Result<Node> {
+        self.launch(vault, Some(upload.register()), Some(idle))
     }
 
     fn launch(
         self,
         mut vault: impl Vault,
         contribution: Option<crate::upload::Session>,
+        idle: Option<fn() -> Option<bool>>,
     ) -> Result<Node> {
         let (mut app, node) = App::channels(self.info.clone(), self.key.public());
         app.contribution = contribution;
+        app.idle = idle;
         std::thread::Builder::new()
             .name("peer-room".into())
             .spawn(move || {
@@ -195,6 +214,7 @@ impl<'a> Engine<'a> {
             retry: BTreeMap::new(),
             seen: HashSet::new(),
             presence,
+            away: app.idle.and_then(|probe| probe()).unwrap_or(false),
             focus,
             coordinator: 0,
             meter,
@@ -436,6 +456,7 @@ impl<'a> Engine<'a> {
             Command::UpdateProfile(profile) => {
                 self.client(room_model::Client::UpdateProfile { profile }.into())?;
             }
+            Command::Away(away) => self.set_away(away),
             Command::Shutdown => self.ended = true,
         }
         self.refresh();

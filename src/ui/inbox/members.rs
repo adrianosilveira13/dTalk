@@ -1,21 +1,39 @@
-//! A server's online roster is also its private chat selector.
+//! Display all authorized members. Keep private chat tied to a live link.
 use super::*;
+use peer_rooms::{Availability, RosterMember};
 
 impl App {
+    pub(in crate::ui) fn roster(&self) -> Arc<[RosterMember]> {
+        self.mesh
+            .as_ref()
+            .map(|m| m.view())
+            .filter(|view| view.ready)
+            .map(|view| view.roster)
+            .unwrap_or_default()
+    }
+
+    pub(in crate::ui) fn availability(&self, id: Uid) -> Availability {
+        self.roster()
+            .iter()
+            .find(|member| member.id == id)
+            .map_or(Availability::Offline, |m| m.status)
+    }
+
     pub(in crate::ui) fn members(&mut self, ui: &mut Ui, r: Rect) {
+        let members = self.roster();
         let header = rect(r.left(), r.top(), r.width(), 30.);
         let title = text(
             ui,
             header.left_center() + vec2(10., 0.),
             Align2::LEFT_CENTER,
-            &format!("MEMBROS  •  {}", self.online.len()),
+            &format!("MEMBROS  •  {}", members.len()),
             HEAVY,
             11.,
             MUTED,
         );
         tip(
             ui.interact(title, ui.scope_id().with("members-info"), Sense::hover()),
-            "Pessoas online neste servidor. Clique em um nome para conversar.",
+            "Todos os membros deste servidor. Clique em quem está conectado para conversar.",
         );
         let list = Rect::from_min_max(header.left_bottom(), r.right_bottom());
         let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("server-members"));
@@ -32,11 +50,11 @@ impl App {
         };
         let _scroll = ScrollArea::vertical()
             .auto_shrink([false, false])
-            .id_salt("online")
+            .id_salt("roster")
             .show(&mut area, |ui| {
                 let bounds = ui.max_rect();
-                ui.set_min_height(self.online.len() as f32 * height);
-                for (i, person) in self.online.iter().enumerate() {
+                ui.set_min_height(members.len() as f32 * height);
+                for (i, person) in members.iter().enumerate() {
                     let row = rect(
                         bounds.left(),
                         bounds.top() + i as f32 * height,
@@ -91,17 +109,26 @@ impl App {
         &self,
         ui: &Ui,
         row: Rect,
-        person: &Person,
+        person: &RosterMember,
         contact: Option<&Contact>,
         count: u32,
     ) -> Response {
-        let a = action(ui, row, ("member", person.id));
         let own = person.id == self.me;
+        let can_open = person.status != Availability::Offline && (own || contact.is_some());
+        let a = if can_open {
+            action(ui, row, ("member", person.id))
+        } else {
+            ui.interact(
+                row,
+                ui.scope_id().with(("member", person.id)),
+                Sense::hover(),
+            )
+        };
         let active = self.inbox.open == Some(person.id);
         let typing = contact
             .and_then(|c| c.typing)
             .is_some_and(|time| time.elapsed() < Duration::from_secs(3));
-        let hot = a.hovered() || a.has_focus();
+        let hot = can_open && (a.hovered() || a.has_focus());
         let fill = if active {
             SELECT
         } else if hot {
@@ -113,12 +140,27 @@ impl App {
             bg(ui, row, 8, fill);
         }
         let c = row.left_center() + vec2(20., 0.);
-        avatar(ui, c, 26., person.profile.avatar);
-        status_dot(ui, c + vec2(9., 9.), fill);
+        self.member_avatar(ui, c, 26., person.id, person.profile.avatar);
+        let label = status_dot(ui, c + vec2(9., 9.), fill, person.status);
+        text(
+            ui,
+            c + vec2(22., 8.),
+            Align2::LEFT_CENTER,
+            label,
+            NORMAL,
+            11.,
+            if person.status == Availability::Away {
+                GOLD
+            } else {
+                MUTED
+            },
+        );
         let suffix = if own { " (você)" } else { "" };
         let name = format!("{}{suffix}", person.profile.name);
         let w = row.width() - 75. - if person.host { 21. } else { 0. };
-        let color = if active {
+        let color = if person.status == Availability::Offline {
+            MUTED
+        } else if active {
             LILAC
         } else if hot || count > 0 {
             FG
@@ -127,7 +169,7 @@ impl App {
         };
         let name = text(
             ui,
-            c + vec2(22., 0.),
+            c + vec2(22., -7.),
             Align2::LEFT_CENTER,
             &fit(ui, &name, w, BOLD, 13.),
             if active || count > 0 { BOLD } else { NORMAL },
@@ -160,22 +202,12 @@ impl App {
             );
         } else if typing {
             glyph(ui, end, ic::DOTS_THREE, 18., LILAC);
-        } else if person.room != 0 {
-            glyph(
-                ui,
-                end,
-                ic::SPEAKER_HIGH,
-                15.,
-                if self.speaker(person.id) {
-                    GREEN
-                } else {
-                    MUTED
-                },
-            );
         }
 
         if !a.hovered() {
             a
+        } else if !can_open {
+            tip(a, &format!("{} • {label}", person.profile.name))
         } else if own {
             tip(a, "Ver meu perfil")
         } else {

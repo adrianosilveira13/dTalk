@@ -49,6 +49,22 @@ A nonzero room must be a known voice channel allowed to both endpoints. If the r
 
 Help is the device's current maximum offer. A helper may refuse any assignment. Set `mbps` to zero when disabled. Otherwise it is at most 200 decimal megabits per second for **forwarding**. It does not cap normal voice, the device's own broadcast or transport overhead. Validate the stream against the [media rules](media.md). The sender's short ID must match `user`. An invalid or stale presence must never authorize media.
 
+### Optional member list and idle status
+
+Both endpoints can send a normal ping with the unsigned big-endian value of the eight ASCII bytes `dTlist01` after authentication. Reply with a normal pong. Only a received **ping** with that value enables these two operations on the current link. Never infer support from a pong, a version string or a previous connection. Peers without the extension continue to exchange the original presence objects.
+
+```text
+{"t":"away","away":bool}
+{"t":"roster","members":[Listing, ...]}
+Listing = {"device":Key,"scope":u32,"profile":Profile,"status":"online"|"away"|"offline"}
+```
+
+Send the local idle flag on negotiation and when it changes. It applies only to the authenticated sender. Manga samples the Windows session once per second, including while minimized, and sets the flag after five minutes without keyboard or pointer activity. Activity in another application clears the flag. The message contains no input event, active window, timestamp or application name. Voice, media and direct message permissions are unchanged.
+
+Only the authenticated owner may send the display list. Filter to retained members still allowed by the current charter whose grants overlap the recipient’s. Exclude the owner and recipient, each already known to the other. Send at most 95 entries. On a new connection the list starts empty. The owner sends a nonempty initial list and coalesces subsequent changes to at most one update per second. An empty update clears the previous list. Never attach routes, proofs, invite tokens, private conversations or photos.
+
+Validate the whole list before applying it. Reject missing negotiation, an unexpected sender, duplicate short IDs, banned devices, invalid profiles, incompatible or changed scopes and excessive counts. A name is an untrusted label. A list entry grants no access, creates no address card and cannot open a private conversation. Direct presence takes priority over an owner’s report. Dropping the owner link discards its live status reports. A client can retain names and standard avatars locally for offline display, subject to revocation and channel removal. Recompute live status on every connection and never restore it from disk. Clients with older owners can display only members already known to them.
+
 ## Private peer discovery
 
 | Operation | Fields | Effect |

@@ -13,6 +13,18 @@ use room_model::{Broadcast, Id, Kind, Person, Profile, Screen};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// As with screen selection, support requires an incoming offer ping.
+pub(crate) const ROSTER_OFFER: u64 = u64::from_be_bytes(*b"dTlist01");
+
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Listing {
+    pub device: PublicKey,
+    pub scope: Id,
+    pub profile: Profile,
+    pub status: crate::Availability,
+}
+
 /// Optional draft-1 screen selection. Only an inbound ping, never its
 /// ordinary pong echo, advertises support on this authenticated connection.
 pub(crate) const SCREEN_OFFER: u64 = u64::from_be_bytes(*b"dTview01");
@@ -162,6 +174,12 @@ pub(crate) enum Op {
     },
     Presence {
         state: Presence,
+    },
+    Away {
+        away: bool,
+    },
+    Roster {
+        members: Vec<Listing>,
     },
     Find {
         target: PublicKey,

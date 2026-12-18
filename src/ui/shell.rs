@@ -459,7 +459,7 @@ impl App {
                             if self.speaker(person.id) {
                                 ui.painter().circle_stroke(c, 12., Stroke::new(1.8, GREEN));
                             }
-                            avatar(ui, c, 21., person.profile.avatar);
+                            self.member_avatar(ui, c, 21., person.id, person.profile.avatar);
                             let name = fit(ui, &person.profile.name, w - 93., BOLD, 13.);
                             label(
                                 ui,
@@ -590,13 +590,18 @@ impl App {
         if a.hovered() {
             bg(ui, a.rect, 8, FIELD);
         }
-        avatar(
+        self.photo.draw(
             ui,
             c,
             if compact { 31. } else { 35. },
             self.prefs.profile.avatar,
         );
-        status_dot(ui, c + vec2(12., 12.), rgb(0x14151a));
+        let availability = status_dot(
+            ui,
+            c + vec2(12., 12.),
+            rgb(0x14151a),
+            self.availability(self.me),
+        );
         strong(
             ui,
             pos2(left, y - 8.),
@@ -606,12 +611,12 @@ impl App {
         );
         let talk = self.prefs.talk;
         let (status, color) = if self.voice == 0 {
-            ("Online", MUTED)
+            (availability, MUTED)
         } else if self.deaf() {
             ("Sem som", CORAL)
         } else if !talk.enabled {
             if self.mic() {
-                ("Online", MUTED)
+                (availability, MUTED)
             } else {
                 ("Silenciado", CORAL)
             }

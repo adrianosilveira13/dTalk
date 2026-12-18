@@ -487,9 +487,24 @@ pub fn avatar(ui: &Ui, c: Pos2, size: f32, id: u8) {
         dot(0., 10., 0.7, FG);
     }
 }
-pub fn status_dot(ui: &Ui, c: Pos2, outer: Color32) {
+pub fn status_dot(
+    ui: &Ui,
+    c: Pos2,
+    outer: Color32,
+    status: peer_rooms::Availability,
+) -> &'static str {
+    use peer_rooms::Availability::*;
+    let (label, color) = match status {
+        Online => ("Online", GREEN),
+        Away => ("Ausente", GOLD),
+        Offline => ("Offline", MUTED),
+    };
     ui.painter().circle_filled(c, 6., outer);
-    ui.painter().circle_filled(c, 4., GREEN);
+    ui.painter().circle_filled(c, 4., color);
+    if status == Offline {
+        ui.painter().circle_filled(c, 2., outer);
+    }
+    label
 }
 pub fn signal(ui: &Ui, p: Pos2, color: Color32) {
     for i in 0..4 {

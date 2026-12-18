@@ -87,11 +87,11 @@ impl Preferences {
         ui: &mut Ui,
         r: Rect,
         draft: &mut Settings,
-        art_texture: &TextureHandle,
+        app: &mut App,
     ) -> bool {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let preview = rect(x, y, w, r.height() - 231.);
-        landscape(ui, art_texture, preview, 13);
+        landscape(ui, &app.art, preview, 13);
         let shade = Color32::from_black_alpha(172);
         let strip = rect(x, preview.bottom() - 57., w, 57.);
         ui.painter().rect_filled(
@@ -106,13 +106,14 @@ impl Preferences {
         );
         let c = pos2(x + 61., strip.top());
         ui.painter().circle_filled(c, 44., PANEL);
-        avatar(ui, c, 80., draft.profile.avatar);
+        app.photo.draw(ui, c, 80., draft.profile.avatar);
+        app.photo_controls(ui, strip);
         let name = clean_name(&self.name).unwrap_or_else(|| draft.profile.name.clone());
         text(
             ui,
             pos2(x + 122., strip.center().y),
             Align2::LEFT_CENTER,
-            &fit(ui, &name, w - 146., HEAVY, 19.),
+            &fit(ui, &name, (w - 372.).max(65.), HEAVY, 19.),
             HEAVY,
             19.,
             FG,
@@ -152,7 +153,7 @@ impl Preferences {
             12.5,
             if valid { MUTED } else { GOLD },
         );
-        caption(ui, x, top + 116., "AVATAR");
+        caption(ui, x, top + 116., "AVATAR PADRÃO");
         let step = (w - 64.) / 7.;
         for i in 0..8 {
             let c = pos2(x + 32. + i as f32 * step, top + 166.);

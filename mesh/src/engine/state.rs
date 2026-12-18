@@ -175,6 +175,7 @@ impl Engine<'_> {
             .decoded
             .watch(watching, self.meter.recording.is_some(), sampled_at);
         let pressure = self.source_pressure(sampled_at);
+        let roster = self.roster();
         let g = &mut self.meter.gauges;
         g.peers = links.len() as u32;
         g.direct = links
@@ -198,6 +199,9 @@ impl Engine<'_> {
         view.rtt_ms = links.iter().filter_map(|l| l.rtt_ms).max();
         if view.links.as_ref() != links.as_slice() {
             view.links = links.into();
+        }
+        if view.roster.as_ref() != roster.as_slice() {
+            view.roster = roster.into();
         }
         view.online = g.peers + 1;
         view.contacts = self.m.contacts.items.len() as u32;
@@ -260,6 +264,11 @@ impl Engine<'_> {
                         clock: now(),
                     },
                 );
+                if nonce == crate::wire::ROSTER_OFFER && self.peers[&from].roster.is_none() {
+                    self.peers.get_mut(&from).unwrap().roster = Some(Vec::new());
+                    self.send(from, Op::Away { away: self.away });
+                    self.send_roster(from);
+                }
                 if nonce == crate::wire::SCREEN_OFFER && !self.peers[&from].selective {
                     self.peers.get_mut(&from).unwrap().selective = true;
                     self.send_presence(from);
@@ -280,6 +289,15 @@ impl Engine<'_> {
                     self.meter.rtt(ms);
                 }
             }
+            Op::Away { away } => {
+                let peer = self.peers.get_mut(&from).unwrap();
+                ensure!(peer.roster.is_some(), "Missing presence offer");
+                if peer.away != away {
+                    peer.away = away;
+                    self.refresh();
+                }
+            }
+            Op::Roster { members } => self.receive_roster(from, members)?,
             Op::Plan { assignment } => self.assignment(from, assignment)?,
             Op::Fallback { stream, epoch } => self.fallback(from, stream, epoch),
             Op::Cut { stream } => {
@@ -331,6 +349,9 @@ impl Engine<'_> {
                     .is_ok()
                     && p.presence.as_ref() != Some(&state)
                 {
+                    self.dirty |= self
+                        .m
+                        .remember_profile(from, p.permit.scope, &state.profile);
                     if self.info.owner && self.m.aliases.get(&from) != Some(&state.profile.name) {
                         self.m.aliases.insert(from, state.profile.name.clone());
                         self.dirty = true;

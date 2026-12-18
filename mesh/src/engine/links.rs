@@ -143,6 +143,8 @@ impl Engine<'_> {
             permit,
             presence: None,
             selective: false,
+            away: false,
+            roster: None,
             last: now,
             ping: None,
             rtt: None,
@@ -172,6 +174,12 @@ impl Engine<'_> {
             key,
             Op::Ping {
                 nonce: crate::wire::SCREEN_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::ROSTER_OFFER,
             },
         );
         self.sync(key);
@@ -468,6 +476,9 @@ impl Engine<'_> {
             return;
         }
         self.last_tick = now;
+        if let Some(away) = self.app.idle.and_then(|probe| probe()) {
+            self.set_away(away);
+        }
         self.check_parent();
         for key in self.peers.keys().copied().collect::<Vec<_>>() {
             let p = self.peers.get_mut(&key).unwrap();
@@ -498,6 +509,7 @@ impl Engine<'_> {
                 self.send(key, Op::Ping { nonce });
             }
         }
+        self.send_rosters();
         if let Err(e) = self.periodic_backup() {
             self.app.error(e.to_string());
         }

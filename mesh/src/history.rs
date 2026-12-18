@@ -275,6 +275,17 @@ impl Feed {
             .map(|r| r.event.clone())
             .collect()
     }
+    pub fn latest_profile(&self, device: PublicKey) -> Option<(u64, &Profile)> {
+        self.posts.iter().rev().find_map(|(&(created, _), record)| {
+            if record.signer == device
+                && let Change::Post { profile, .. } = &record.note.change
+            {
+                return Some((created, profile));
+            }
+            None
+        })
+    }
+
     pub fn messages(&self) -> Vec<Chat> {
         self.posts
             .iter()

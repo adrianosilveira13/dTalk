@@ -1,4 +1,4 @@
-Manga 1.14.0  •  Windows 11 x64
+Manga 1.15.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -11,10 +11,22 @@ O Manga detecta instalações anteriores do Moxim e do Fluxo. Use a mesma
 conta do Windows e mantenha a pasta do perfil. O instalador atualiza os
 atalhos do menu Iniciar. A versão portátil pode ser extraída separadamente.
 
-Em Configurações → Armazenamento e dados, use Escolher pasta para indicar
+Em Configurações → Armazenamento e dados → Pasta, use Escolher pasta para indicar
 o local da subpasta Servidores. Confira o destino e clique em Mover agora.
 O Manga verifica a cópia antes de remover os arquivos da origem.
 Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
+
+FOTO E CACHE
+Em Configurações → Meu perfil, use Adicionar foto ou Trocar foto.
+Escolha um PNG ou JPEG de até 16 MiB. A lixeira remove a foto do perfil.
+Ela fica neste PC. Os demais participantes veem seu avatar padrão.
+Use uma foto geral no Início ou escolha outra dentro de um servidor.
+
+Em Armazenamento e dados → Cache, ajuste o limite de espaço e o prazo
+desde o último uso. O Manga começa com 256 MiB e 30 dias.
+Limpar cache mantém fotos escolhidas, acessos, convites e histórico.
+Em Por servidor, confira quanto ocupam as imagens, sons e outros arquivos.
+O total em disco conta uma única vez cada arquivo repetido.
 
 JANELA E BANDEJA
 O X da janela e Alt + F4 deixam o Manga ativo na bandeja do Windows.
@@ -260,7 +272,12 @@ CONVERSAR
   cria outra linha. Clique em uma mensagem para responder ou reagir.
 • Arraste a divisória entre os canais e Membros ou clique nela e use ↑ e ↓.
   Um clique duplo divide ao meio. Cada servidor guarda sua proporção.
-• Clique em um nome em Membros para abrir o PV sem sair da chamada.
+• Membros inclui quem está offline. A lista respeita o acesso por canal.
+  Com o proprietário na versão 1.15.0, você recebe também a lista de
+  quem já estava offline quando você entrou.
+• Após cinco minutos sem usar o PC, seu estado muda para Ausente.
+  Ao usar qualquer aplicativo, você volta a Online.
+• Clique em uma pessoa conectada em Membros para abrir um PV.
   Ctrl+K abre o PV com mensagens novas ou o mais recente. Esc volta ao
   canal. Cada servidor tem sua lista e suas conversas. Os dois precisam
   estar online. O PV é apagado quando um dos dois se desconecta.

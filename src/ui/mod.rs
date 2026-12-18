@@ -6,6 +6,7 @@ use desktop::Nav;
 mod inbox;
 mod media_preferences;
 mod paths;
+mod photo;
 #[cfg(debug_assertions)]
 mod qa;
 mod renderer;
@@ -144,6 +145,7 @@ pub struct App {
     dir: PathBuf,
     upload: peer_rooms::upload::Control,
     folder: dialogs::Folder,
+    photo: photo::Photo,
     prefs: Settings,
     media_defaults: Option<Settings>,
     overrides: platform::peers::MediaOptions,
@@ -269,7 +271,7 @@ impl App {
             );
         }
         let wake = ctx.clone();
-        let node = device.start_with_upload(vault.session(lock), &self.upload)?;
+        let node = device.start_desktop(vault.session(lock), &self.upload, platform::away)?;
         let (session, control) = Session::peer(
             node,
             Arc::new(move || wake.request_repaint()),
@@ -421,6 +423,7 @@ impl App {
             preview_on: true,
             strip: voice::Strip::default(),
             folder: dialogs::Folder::default(),
+            photo: photo::Photo::default(),
             stats: Stats::default(),
             quick_audio: None,
             dialog: None,
@@ -672,6 +675,7 @@ impl App {
         }
     }
     fn pump(&mut self, ctx: &Context) {
+        self.poll_photo(ctx);
         while let Some(u) = self
             .session
             .as_ref()

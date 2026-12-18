@@ -5,8 +5,9 @@ use anyhow::{Context, Result, ensure};
 use peer_rooms::{Choices, Device, Help, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
 use std::{fs, io::Read, path::PathBuf};
 
+pub mod files;
 mod folder;
-pub use folder::choose_parent;
+pub use folder::{choose_parent, choose_photo};
 mod media;
 mod relays;
 pub use media::MediaOptions;
@@ -170,6 +171,7 @@ impl LocalVault {
             fs::remove_file(self.last_file()?)?;
         }
         self.remove_media_options(server)?;
+        self.forget_files(server)?;
         fs::remove_file(path)?;
         Ok(())
     }

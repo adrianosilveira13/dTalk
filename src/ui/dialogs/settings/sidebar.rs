@@ -178,7 +178,8 @@ impl Preferences {
         if global {
             app_logo(ui, &app.logo, square(pos2(x + 22., foot), 34.));
         } else {
-            avatar(ui, pos2(x + 22., foot), 36., app.prefs.profile.avatar);
+            app.photo
+                .draw(ui, pos2(x + 22., foot), 36., app.prefs.profile.avatar);
         }
         strong(
             ui,

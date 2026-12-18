@@ -278,8 +278,8 @@ impl App {
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
         let c = pos2(x + 35., y + 93.);
-        avatar(ui, c, 68., member.profile.avatar);
-        status_dot(ui, c + vec2(24., 23.), PANEL);
+        self.member_avatar(ui, c, 68., member.id, member.profile.avatar);
+        status_dot(ui, c + vec2(24., 23.), PANEL, self.availability(id));
         let title = fit(ui, &member.profile.name, w - 102., HEAVY, 19.);
         text(
             ui,

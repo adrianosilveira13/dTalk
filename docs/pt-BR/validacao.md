@@ -1,11 +1,25 @@
-# Testes do Manga 1.14.0
+# Testes do Manga 1.15.0
 
-## Canais, membros e conversas privadas
+## Fotos e armazenamento
+
+- Usamos perfis temporários no Windows. Escolhemos, substituímos e removemos fotos. Conferimos o recorte central de PNG e JPEG, a rejeição de dados inválidos e o retorno ao avatar padrão.
+- Conferimos a reutilização de conteúdo idêntico e a separação dos índices por servidor. Testamos o vencimento das cópias e a exclusão das menos usadas sob um limite de espaço reduzido.
+- Mudamos a pasta de uma equipe com convite ativo e histórico de teste. Após a limpeza e a reabertura, o proprietário e o convidado mantiveram suas identidades, permissões e conversas.
+
+## Membros e presença
+
+- Em três clientes locais, uma pessoa entrou depois que outra já havia saído. O total ficou em três. A reconexão preservou o nome e o avatar sem duplicar a linha. Também testamos convites restritos, bloqueio e rejeição de listas enviadas por convidados.
+- Em dois clientes no Windows, simulamos o tempo desde a última entrada para conferir **Online**, **Ausente**, **Online** e **Offline** sem depender da janela. Verificamos separadamente a leitura da atividade da sessão do Windows.
+- Em um grupo isolado, testamos clientes das versões 1.14.0 e 1.15.0 alternando o proprietário. Conferimos a entrada por convite, a conexão de voz e a troca de mensagens nos dois sentidos.
+
+## Resultados da versão 1.14.0
+
+### Canais, membros e conversas privadas
 
 - Em duas equipes de teste no Windows, abrimos PVs pela lista de membros, enviamos mensagens e alternamos entre o canal e duas conversas. O rascunho reapareceu apenas na conversa certa. A segunda equipe e o Início ficaram sem acesso a essas conversas. A chamada continuou ativa. Ao desconectar os convidados, as mensagens privadas e o rascunho desapareceram.
 - Em 930 × 610, rolamos os canais e depois os membros. O rodapé ficou acessível. Em 1380 × 860, arrastamos a divisória e usamos as setas. Depois de reiniciar o Manga, uma equipe manteve 60% da altura para canais e a outra continuou com 50%. O clique duplo voltou à divisão ao meio.
 
-## Configurações e repasse de vídeo
+### Configurações e repasse de vídeo
 
 - Abrimos as dez categorias pelo menu e pela busca com animação e com movimento reduzido, em perfis temporários. Os menus do microfone e do fone abriram com o botão direito no rodapé e pelas setas centrais. Usamos apenas áudio de teste.
 - Em uma chamada híbrida com três clientes e relay local, o participante passou de 1 GiB para 512 MiB e depois escolheu **Sem limite**. Ao reabrir o servidor, a cota continuou sem limite, a velocidade do servidor em 15 Mbps e o teto do PC em 50%. No modo isolado, o repasse permaneceu desativado.

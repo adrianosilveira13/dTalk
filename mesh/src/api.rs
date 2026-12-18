@@ -73,6 +73,8 @@ pub enum Command {
     /// Apply a local alias on the same queue as shutdown, even if the user
     /// closes the window while editing their profile.
     UpdateProfile(room_model::Profile),
+    /// Only the idle state leaves the desktop. Never forward input details.
+    Away(bool),
     Observe(ProcessSample),
     Mark(crate::metrics::Issue),
     Shutdown,
@@ -92,6 +94,23 @@ pub struct Member {
     pub online: bool,
     pub name: Option<String>,
 }
+/// Display data only. A roster entry never authorizes a connection or chat.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RosterMember {
+    pub id: Id,
+    pub profile: room_model::Profile,
+    pub host: bool,
+    pub status: Availability,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Availability {
+    Online,
+    Away,
+    Offline,
+}
+
 /// The actual transport observed on one authenticated link to this device.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PathKind {
@@ -135,6 +154,7 @@ pub struct View {
     pub device: iroh::PublicKey,
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
+    pub roster: Arc<[RosterMember]>,
     pub links: Arc<[LinkInfo]>,
     pub check: Option<LinkCheck>,
     pub info: Summary,
@@ -236,6 +256,7 @@ pub struct Node {
 
 pub(crate) struct App {
     pub contribution: Option<crate::upload::Session>,
+    pub idle: Option<fn() -> Option<bool>>,
     pub commands: Receiver<Command>,
     pub notices: Sender<Notice>,
     pub view: Arc<Mutex<View>>,
@@ -259,6 +280,7 @@ impl App {
             ready: false,
             tickets: Vec::new(),
             members: Arc::from([]),
+            roster: Arc::from([]),
             links: Arc::from([]),
             check: None,
             coordinator: 0,
@@ -285,6 +307,7 @@ impl App {
         };
         let app = Self {
             contribution: None,
+            idle: None,
             commands,
             notices,
             view,

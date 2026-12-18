@@ -54,7 +54,30 @@ impl Desktop {
         state["settingsMoved"] = page.checks.settings_moved.into();
         state["channelsScrolled"] = (page.checks.channel_scroll > 1.).into();
         state["membersScrolled"] = (page.checks.member_scroll > 1.).into();
-        state["memberCount"] = page.online.len().into();
+        let members = page.roster();
+        if let Some((mib, days, cached, rows)) = page.folder.observation() {
+            state["cacheMiB"] = mib.into();
+            state["cacheDays"] = days.into();
+            state["cacheBytes"] = cached.into();
+            state["fileRows"] = rows.into();
+        }
+        state["photo"] = page.photo.visible().into();
+        state["memberCount"] = members.len().into();
+        state["offline"] = members
+            .iter()
+            .filter(|m| m.status == peer_rooms::Availability::Offline)
+            .count()
+            .into();
+        state["away"] = members
+            .iter()
+            .filter(|m| m.status == peer_rooms::Availability::Away)
+            .count()
+            .into();
+        state["remoteAway"] = members
+            .iter()
+            .filter(|m| m.id != page.me && m.status == peer_rooms::Availability::Away)
+            .count()
+            .into();
         state["direct"] = page.direct_profile().is_some().into();
         state["directView"] = page.inbox.open.is_some().into();
         state["typing"] = page.typing_profile().is_some().into();

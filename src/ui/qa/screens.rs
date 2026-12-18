@@ -29,6 +29,9 @@ pub(super) fn group(code: &str, room: Uid, count: usize, streams: usize) -> Resu
             anyhow::ensure!(Instant::now() < deadline, "Demo guest not admitted");
             std::thread::sleep(Duration::from_millis(10));
         }
+        if i == 0 {
+            control.request(peer_rooms::Command::Away(true))?;
+        }
         session.send(Client::Join { room });
         loop {
             if matches!(session.updates.recv_deadline(deadline)?, Update::Server(Server::State { room: joined, .. }) if joined == room)
@@ -148,5 +151,46 @@ pub(super) fn storage() -> Vec<(f32, Step)> {
         (5.35, Resize(930., 610.)),
         (5.91, Shot("storage-small")),
         (6.4, Close),
+    ]
+}
+
+pub(super) fn photos() -> Vec<(f32, Step)> {
+    vec![
+        (0.55, Click(36., 826.)),
+        (0.96, Shot("photo-default")),
+        (1.15, Click(1060., 410.)),
+        (2.13, Shot("photo-added")),
+        (2.4, Modified(Key::F, Modifiers::CTRL)),
+        (2.6, Type("cache")),
+        (3.04, Hit(Key::Escape)),
+        (3.33, Click(810., 211.)),
+        (3.92, Shot("file-cache")),
+        (4.11, Click(754., 395.)),
+        (4.52, Click(847., 395.)),
+        (4.98, Shot("file-settings")),
+        (5.1, Click(1040., 211.)),
+        (5.73, Shot("file-usage")),
+        (6.1, Click(810., 211.)),
+        (6.5, Click(555., 502.)),
+        (6.88, Shot("clear-confirm")),
+        (7.11, Click(585., 502.)),
+        (7.85, Shot("file-clear")),
+        (8.21, Resize(930., 610.)),
+        (8.89, Shot("file-compact")),
+        (9.1, Close),
+    ]
+}
+
+pub(super) fn photos_saved() -> Vec<(f32, Step)> {
+    vec![
+        (0.55, Click(36., 826.)),
+        (1.1, Shot("photo-reopened")),
+        (1.4, Click(1024., 410.)),
+        (2.42, Shot("photo-replaced")),
+        (2.65, Click(1132., 410.)),
+        (3.21, Shot("photo-removed")),
+        (3.54, Resize(930., 610.)),
+        (4.2, Shot("photo-small")),
+        (4.57, Close),
     ]
 }

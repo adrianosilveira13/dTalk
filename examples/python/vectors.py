@@ -132,6 +132,8 @@ def vectors():
         dict(t="ping", nonce=nonce), dict(t="pong", nonce=nonce, clock=clock),
         dict(t="plan", assignment=plan), dict(t="fallback", stream=stream, epoch=epoch),
         dict(t="cut", stream=stream),
+        dict(t="away", away=True),
+        dict(t="roster", members=[dict(device=device, scope=0, profile=profile, status="offline")]),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.14.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.15.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -52,9 +52,13 @@ Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique n
 
 ### Converse em particular no servidor
 
-A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra quem está online neste servidor. Cada lista tem sua própria rolagem. Arraste a divisória ou clique nela e use **↑** e **↓**. Um clique duplo volta à divisão ao meio. O Manga lembra a proporção de cada servidor neste PC.
+A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra o total e os nomes de todos os membros, inclusive quem está **Offline**. Quem entrou com acesso a um só canal vê as pessoas que têm acesso a esse canal. Para ver também quem já estava offline na primeira entrada, atualize o Manga do proprietário para a versão 1.15.0. Sem contato com o proprietário, o Manga conserva a última lista conhecida.
 
-Clique no nome de outra pessoa em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
+Após cinco minutos sem atividade no PC, seu estado muda de **Online** para **Ausente**. Usar o teclado ou o mouse em qualquer aplicativo faz você voltar a **Online** em até um segundo. O Manga funciona assim também na bandeja. Os outros membros recebem apenas a mudança de estado. O canal de voz mantém os controles de áudio.
+
+Cada lista tem sua própria rolagem. Arraste a divisória ou clique nela e use **↑** e **↓**. Um clique duplo volta à divisão ao meio. O Manga lembra a proporção de cada servidor neste PC.
+
+Clique no nome de uma pessoa conectada em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
 
 ![PV com Caio na Equipe Norte, uma mensagem de Nina ainda por ler e a chamada em Gameplay ativa.](/conversa.png)
 
@@ -64,7 +68,7 @@ O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conve
 
 Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos**, **Atualizações**, **Armazenamento e dados** ou **Rede e contribuição**.
 
-![O painel de configurações mostra as dez seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
+![Em Meu perfil, a foto de Alex aparece ao lado de Trocar foto e da lixeira. Abaixo, há oito avatares padrão.](/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
@@ -73,6 +77,12 @@ O Manga salva as alterações automaticamente. Em **Meu perfil**, pressione **En
 - No **Início**, você define o perfil para novos servidores e o padrão de áudio e vídeo. Alterar esse padrão também afeta uma chamada que usa a opção geral.
 - Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão** e **Sons e avisos**, use **Usar padrão do Manga** para voltar a seguir as escolhas gerais da seção aberta.
 - **Atalhos**, **Atualizações** e **Armazenamento e dados** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
+
+### Escolha uma foto de perfil
+
+Abra **Meu perfil → Adicionar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máximo 25 megapixels e 8.192 pixels por lado. O Manga recorta o centro da imagem e guarda uma cópia quadrada sem os metadados. Use **Trocar foto** para substituí-la ou a lixeira para voltar ao avatar padrão. O arquivo original permanece intacto.
+
+A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Na versão 1.15.0, a foto aparece neste PC. Os outros participantes veem seu nome e o avatar padrão. Esse avatar também aparece enquanto a foto carrega ou se estiver indisponível.
 
 ### Escolha quais avisos ouvir
 
@@ -296,15 +306,25 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 
 ## Gerencie acessos e dados
 
+### Controle o espaço dos arquivos
+
+Em **Configurações → Armazenamento e dados → Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
+
+![Em Cache, os controles de limite de espaço e prazo ficam acima do botão Limpar cache.](/cache.png)
+
+Use **Limpar cache → Confirmar limpeza** para apagar as cópias temporárias. As fotos escolhidas, as identidades, os convites e os históricos permanecem guardados. Ao reabrir o perfil, o Manga pode recriar a miniatura.
+
+Em **Por servidor**, confira o espaço usado por imagens, sons e outros arquivos. Cada perfil tem sua própria lista de arquivos. O total em disco conta uma única vez os arquivos idênticos, mesmo quando aparecem em mais de uma linha.
+
 ### Mude a pasta dos servidores
 
-Na primeira abertura, o Manga usa a pasta padrão ou a pasta do seu perfil anterior. Você pode mudar o local depois em **Configurações → Armazenamento e dados**.
+Na primeira abertura, o Manga usa a pasta padrão ou a pasta do seu perfil anterior. Você pode mudar o local depois em **Configurações → Armazenamento e dados → Pasta**.
 
 1. Clique em **Escolher pasta** e indique onde criar a subpasta **Servidores**. Prefira uma pasta local que esteja sempre disponível.
 2. Confira o destino e clique em **Mover agora**. O Manga verifica os dados copiados antes de mudar para a nova pasta. Se a cópia falhar, a origem continua em uso.
 3. Para desfazer a mudança, use **Voltar ao padrão** e confirme. Se desconectar a unidade, reconecte-a antes de abrir os servidores.
 
-O perfil geral, as atualizações e as métricas continuam neste PC. A proteção das identidades está ligada à conta do Windows. Mover a pasta não transfere o acesso para outra pessoa.
+As fotos e o cache acompanham a pasta dos servidores. As preferências gerais, as atualizações e as métricas continuam na pasta do aplicativo. A proteção das identidades está ligada à conta do Windows. Mover a pasta não transfere o acesso para outra pessoa.
 
 ### Cuide dos acessos
 

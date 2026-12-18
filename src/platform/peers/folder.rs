@@ -20,7 +20,7 @@ struct Location {
     token: u64,
 }
 
-fn ordinary(path: &Path, directory: bool) -> Result<()> {
+pub(super) fn ordinary(path: &Path, directory: bool) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     ensure!(
         meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0
@@ -60,6 +60,7 @@ fn records(root: &Path) -> Result<Vec<PathBuf>> {
             files.push(path);
         }
     }
+    files.extend(super::files::records(root)?);
     Ok(files)
 }
 
@@ -67,7 +68,7 @@ fn records(root: &Path) -> Result<Vec<PathBuf>> {
 #[derive(Default)]
 struct Pending {
     files: Vec<PathBuf>,
-    directory: Option<PathBuf>,
+    directories: Vec<PathBuf>,
     committed: bool,
 }
 impl Pending {
@@ -86,7 +87,7 @@ impl Drop for Pending {
             for path in &self.files {
                 let _ = fs::remove_file(path);
             }
-            if let Some(dir) = &self.directory {
+            for dir in self.directories.iter().rev() {
                 let _ = fs::remove_dir(dir);
             }
         }
@@ -179,7 +180,7 @@ impl LocalVault {
         let mut pending = Pending::default();
         if !destination.try_exists()? {
             fs::create_dir(destination)?;
-            pending.directory = Some(destination.to_owned());
+            pending.directories.push(destination.to_owned());
         }
         ordinary(destination, true)?;
         ensure!(
@@ -189,7 +190,16 @@ impl LocalVault {
 
         let mut validated = Vec::with_capacity(files.len());
         for source in files {
-            let name = source.file_name().context("Arquivo de origem inválido.")?;
+            let name = source.strip_prefix(&src)?;
+            let mut parent = destination.to_owned();
+            for part in name.parent().context("Arquivo de origem inválido.")? {
+                parent.push(part);
+                if !parent.try_exists()? {
+                    fs::create_dir(&parent)?;
+                    pending.directories.push(parent.clone());
+                }
+                ordinary(&parent, true)?;
+            }
             let path = destination.join(name);
             let mut from = fs::File::options()
                 .read(true)
@@ -243,14 +253,19 @@ impl LocalVault {
                 .map_err(anyhow::Error::from)
                 .and_then(digest)
                 .is_ok_and(|old| old == hash)
-                || fs::remove_file(file).is_err()
+                || fs::remove_file(&file).is_err()
             {
                 left += 1;
+            } else if let Some(parent) = file.parent()
+                && parent != src
+            {
+                let _ = fs::remove_dir(parent);
             }
         }
         if src != default && fs::remove_file(src.join(MARKER)).is_err() {
             left += 1;
         }
+        let _ = fs::remove_dir(src.join("Arquivos"));
         // An unrelated file or a backup in this folder belongs to the user.
         let _ = fs::remove_dir(&src);
         Ok(left)
@@ -260,6 +275,13 @@ impl LocalVault {
 /// Run on a dedicated STA so calls, rendering and audio continue while
 /// Windows shows its native folder picker. No shell command is constructed.
 pub fn choose_parent() -> Result<Option<PathBuf>> {
+    pick(true)
+}
+pub fn choose_photo() -> Result<Option<PathBuf>> {
+    pick(false)
+}
+
+fn pick(directory: bool) -> Result<Option<PathBuf>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
         Win32::{Foundation::ERROR_CANCELLED, System::Com::*, UI::Shell::*},
@@ -279,10 +301,20 @@ pub fn choose_parent() -> Result<Option<PathBuf>> {
         let _apartment = Apartment;
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-        dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
+        let mode = if directory {
+            dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
+            FOS_PICKFOLDERS
+        } else {
+            dialog.SetTitle(w!("Manga · Escolher foto de perfil"))?;
+            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
+                pszName: w!("Imagens PNG ou JPEG"),
+                pszSpec: w!("*.png;*.jpg;*.jpeg"),
+            }])?;
+            FOS_FILEMUSTEXIST
+        };
         dialog.SetOptions(
             dialog.GetOptions()?
-                | FOS_PICKFOLDERS
+                | mode
                 | FOS_FORCEFILESYSTEM
                 | FOS_PATHMUSTEXIST
                 | FOS_DONTADDTORECENT

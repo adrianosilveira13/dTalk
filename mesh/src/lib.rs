@@ -27,8 +27,8 @@ pub mod metrics;
 pub mod upload;
 mod wire;
 pub use api::{
-    Command, Controller, Ephemeral, LinkCheck, LinkInfo, Member, Node, Notice, PathKind, Vault,
-    VideoEdge, View,
+    Availability, Command, Controller, Ephemeral, LinkCheck, LinkInfo, Member, Node, Notice,
+    PathKind, RosterMember, Vault, VideoEdge, View,
 };
 mod bootstrap;
 mod distribution;

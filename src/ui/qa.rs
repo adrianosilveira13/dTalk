@@ -97,6 +97,8 @@ impl Checks {
             "p2p-personal-saved" => network::restored(),
             "p2p-upload" | "p2p-upload-saved" | "p2p-upload-reset" => network::upload(&test),
             "p2p-storage" => screens::storage(),
+            "p2p-photos" => screens::photos(),
+            "p2p-photos-saved" => screens::photos_saved(),
             "p2p-tour" | "p2p-tour-still" => settings::tour(test == "p2p-tour-still"),
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),

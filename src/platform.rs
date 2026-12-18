@@ -11,6 +11,8 @@ use std::{
     process::{Command, Stdio},
 };
 use windows_sys::Win32::{Foundation::*, System::Threading::*, UI::WindowsAndMessaging::*};
+mod activity;
+pub use activity::away;
 mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
 pub mod entry;

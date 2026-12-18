@@ -10,6 +10,9 @@ A client should publish the profiles and features it implements. For example, th
 | --- | --- |
 | Invalid signature or destination | Stop before enrollment. Never send the token to a different endpoint. |
 | Link without an approved membership | No presence, chat, history or media. |
+| Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
+| Unauthorized roster or duplicate identity | Reject the update before applying any entries. |
+| Peer leaves or owner becomes unreachable | Keep authorized labels, discard stale live status and close unavailable direct chats. |
 | Scoped grant | Include only authorized descriptors and traffic. Filter peer exchange before selection. |
 | Expired, revoked or spent invitation | Reject enrollment, except an unexpired retry bound to the same key. |
 | New member without a reachable owner | Keep the request pending only for the bounded timeout. |
