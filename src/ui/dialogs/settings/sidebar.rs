@@ -59,6 +59,9 @@ impl Preferences {
             response.request_focus();
         }
         let query = search_key(&self.query);
+        if response.changed() && !query.is_empty() {
+            self.network.search(&query);
+        }
         if query.is_empty() {
             return true;
         }
@@ -89,7 +92,7 @@ impl Preferences {
     }
 
     pub(super) fn sidebar(&mut self, app: &App, ui: &mut Ui, r: Rect) -> bool {
-        let (x, y, w) = (r.left() + 17., r.top(), WIDTH - 34.);
+        let (x, y, w) = (r.left() + 18., r.top(), WIDTH - 36.);
         let side = rect(r.left(), y, WIDTH, r.height());
         ui.painter().rect_filled(
             side,
@@ -112,7 +115,7 @@ impl Preferences {
             19.,
             FG,
         );
-        let found = self.search(ui, rect(x, y + 68., w, 39.));
+        let found = self.search(ui, rect(x, y + 68., w, CONTROL_HEIGHT));
         let query = search_key(&self.query);
         let mut top = y + 118.;
         let step = ((r.height() - 285.) / Page::ALL.len() as f32).clamp(28., 39.);
@@ -137,31 +140,26 @@ impl Preferences {
                 self.query.clear();
                 ui.ctx().request_repaint();
             }
-            let current = page == self.page;
-            if current || a.hovered() {
-                bg(ui, item, 9, if current { SELECT } else { FIELD });
-            }
-            let color = if current {
-                LILAC
-            } else if a.hovered() {
-                FG
-            } else {
-                SUB
-            };
+            let current = page == self.page && found;
+            let active = transition(ui.ctx(), a.id.with("active"), current, 0.16);
+            let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
+            let base = BODY.lerp_to_gamma(FIELD, hover);
+            bg(ui, item, 8, base.lerp_to_gamma(SELECT, active));
+            let color = SUB.lerp_to_gamma(FG, hover).lerp_to_gamma(LILAC, active);
             glyph(ui, pos2(x + 22., item.center().y), page.icon(), 20., color);
             strong(
                 ui,
                 pos2(x + 43., item.center().y),
                 page.title(),
                 if page == Page::Storage { 12.6 } else { 14. },
-                if current { FG } else { color },
+                color.lerp_to_gamma(FG, active),
             );
-            if current {
+            if active > 0. {
                 bg(
                     ui,
                     rect(item.right() - 10., item.center().y - 8., 3., 16.),
                     2,
-                    LILAC,
+                    LILAC.gamma_multiply(active),
                 );
             }
             top += step;

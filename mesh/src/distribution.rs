@@ -108,15 +108,19 @@ impl Budget {
     /// Reserve up to 250 ms of upload (at most 1/16 of this session's
     /// allowance) for packets already on the way during a handover.
     pub fn accepting(c: Choices, used: u64) -> bool {
-        let total = u64::from(c.limit_mib) * 1_048_576;
-        let reserve = (u64::from(c.advertised_mbps()) * 31_250).min(total / 16);
-        c.help != Help::Never && c.mbps > 0 && used < total - reserve
+        c.help != Help::Never
+            && c.mbps > 0
+            && c.session_limit_bytes().is_none_or(|total| {
+                let reserve = (u64::from(c.advertised_mbps()) * 31_250).min(total / 16);
+                used < total - reserve
+            })
     }
 
     pub fn spend(&mut self, c: Choices, used: u64, bytes: usize) -> bool {
         if c.help == Help::Never
             || c.mbps == 0
-            || used.saturating_add(bytes as u64) > u64::from(c.limit_mib) * 1_048_576
+            || c.session_limit_bytes()
+                .is_some_and(|total| used.saturating_add(bytes as u64) > total)
         {
             return false;
         }
@@ -152,6 +156,48 @@ mod tests {
         assert!(!budget.spend(auto, 64 * 1_048_576, 1));
         assert!(!budget.spend(auto.effective(Policy::Isolated), 0, 1));
     }
+    #[test]
+    fn unlimited_volume_never_bypasses_rate_consent_or_isolation() {
+        let willing = Choices {
+            help: Help::Viewing,
+            limit_mib: Choices::UNLIMITED_MIB,
+            mbps: 1,
+            ..Choices::default()
+        };
+        let mut budget = Budget::default();
+        let used = 101 * 1024 * 1_048_576;
+        for policy in [Policy::Hybrid, Policy::Community] {
+            let c = willing.effective(policy);
+            assert_eq!(c.session_limit_bytes(), None);
+            assert!(Budget::accepting(c, used));
+            assert!(!budget.spend(c, used, 125_001));
+            assert!(budget.spend(c, used, 1024));
+            let finite = Choices {
+                limit_mib: Choices::UNLIMITED_MIB - 1,
+                ..c
+            }
+            .effective(policy);
+            assert_eq!(finite.limit_mib, 100 * 1024);
+            assert!(!Budget::accepting(finite, used));
+            assert!(!budget.spend(finite, used, 1));
+        }
+        for c in [
+            willing.effective(Policy::Isolated),
+            Choices {
+                help: Help::Never,
+                ..willing
+            },
+            Choices { mbps: 0, ..willing },
+            Choices {
+                limit_mib: 0,
+                ..willing
+            },
+        ] {
+            assert!(!Budget::accepting(c, 0));
+            assert!(!budget.spend(c, 0, 1));
+        }
+    }
+
     #[test]
     fn handover_reserve_never_relaxes_the_hard_cap() {
         let mut c = Choices {

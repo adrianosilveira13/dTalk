@@ -345,7 +345,7 @@ impl App {
             }
         }
         if back {
-            self.network_dialog();
+            self.diagnostics_dialog();
         }
         back
     }

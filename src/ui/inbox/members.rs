@@ -1,0 +1,191 @@
+//! A server's online roster is also its private chat selector.
+use super::*;
+
+impl App {
+    pub(in crate::ui) fn members(&mut self, ui: &mut Ui, r: Rect) {
+        let header = rect(r.left(), r.top(), r.width(), 30.);
+        let title = text(
+            ui,
+            header.left_center() + vec2(10., 0.),
+            Align2::LEFT_CENTER,
+            &format!("MEMBROS  •  {}", self.online.len()),
+            HEAVY,
+            11.,
+            MUTED,
+        );
+        tip(
+            ui.interact(title, ui.scope_id().with("members-info"), Sense::hover()),
+            "Pessoas online neste servidor. Clique em um nome para conversar.",
+        );
+        let list = Rect::from_min_max(header.left_bottom(), r.right_bottom());
+        let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("server-members"));
+        area.shrink_clip_rect(list);
+
+        let reveal = std::mem::take(&mut self.inbox.reveal);
+        let mut hidden_unread = 0_u32;
+        let mut first_hidden = None;
+        let mut clicked = None;
+        let height = if ui.ctx().content_rect().height() < 672. {
+            36.
+        } else {
+            40.
+        };
+        let _scroll = ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .id_salt("online")
+            .show(&mut area, |ui| {
+                let bounds = ui.max_rect();
+                ui.set_min_height(self.online.len() as f32 * height);
+                for (i, person) in self.online.iter().enumerate() {
+                    let row = rect(
+                        bounds.left(),
+                        bounds.top() + i as f32 * height,
+                        bounds.width(),
+                        height - 2.,
+                    );
+                    let contact = self.inbox.contacts.get(&person.id);
+                    let count = contact.map_or(0, |c| c.unread);
+                    if row.top() < list.top() || row.bottom() > list.bottom() {
+                        if reveal && self.inbox.open == Some(person.id) {
+                            ui.scroll_to_rect(row, None);
+                        }
+                        // A clipped badge needs a reachable target in the
+                        // header. Do not count fully visible badges twice.
+                        if count > 0
+                            && (row.center().y - 11. < list.top()
+                                || row.center().y + 11. > list.bottom())
+                        {
+                            hidden_unread = hidden_unread.saturating_add(count);
+                            first_hidden.get_or_insert(person.id);
+                        }
+                    }
+                    if !ui.is_rect_visible(row) {
+                        continue;
+                    }
+                    let a = self.member_row(ui, row, person, contact, count);
+                    if a.secondary_clicked() || person.id == self.me && a.clicked() {
+                        self.dialog = Some(Dialog::Person(person.id));
+                    } else if a.clicked() {
+                        clicked = Some(person.id);
+                    }
+                }
+            });
+        #[cfg(debug_assertions)]
+        {
+            self.checks.member_scroll = _scroll.state.clamped_offset().y;
+        }
+        if let Some(id) = first_hidden {
+            let badge = header.right_center() - vec2(16., 0.);
+            unread_dot(ui, badge, hidden_unread);
+            let a = action(ui, square(badge, 28.), "unread-direct");
+            if tip(a, "Abrir conversa não lida").clicked() {
+                clicked = Some(id);
+            }
+        }
+        if let Some(id) = clicked {
+            self.open_inbox(Some(id));
+        }
+    }
+
+    fn member_row(
+        &self,
+        ui: &Ui,
+        row: Rect,
+        person: &Person,
+        contact: Option<&Contact>,
+        count: u32,
+    ) -> Response {
+        let a = action(ui, row, ("member", person.id));
+        let own = person.id == self.me;
+        let active = self.inbox.open == Some(person.id);
+        let typing = contact
+            .and_then(|c| c.typing)
+            .is_some_and(|time| time.elapsed() < Duration::from_secs(3));
+        let hot = a.hovered() || a.has_focus();
+        let fill = if active {
+            SELECT
+        } else if hot {
+            FIELD
+        } else {
+            SIDE
+        };
+        if active || hot {
+            bg(ui, row, 8, fill);
+        }
+        let c = row.left_center() + vec2(20., 0.);
+        avatar(ui, c, 26., person.profile.avatar);
+        status_dot(ui, c + vec2(9., 9.), fill);
+        let suffix = if own { " (você)" } else { "" };
+        let name = format!("{}{suffix}", person.profile.name);
+        let w = row.width() - 75. - if person.host { 21. } else { 0. };
+        let color = if active {
+            LILAC
+        } else if hot || count > 0 {
+            FG
+        } else {
+            SUB
+        };
+        let name = text(
+            ui,
+            c + vec2(22., 0.),
+            Align2::LEFT_CENTER,
+            &fit(ui, &name, w, BOLD, 13.),
+            if active || count > 0 { BOLD } else { NORMAL },
+            13.,
+            color,
+        );
+        if person.host {
+            solid(
+                ui,
+                name.right_center() + vec2(12., 0.),
+                ic::CROWN_SIMPLE,
+                13.,
+                GOLD,
+            );
+        }
+        let end = row.right_center() - vec2(17., 0.);
+        if count > 0 {
+            unread_dot(ui, end, count);
+        } else if hot || active {
+            glyph(
+                ui,
+                end,
+                if own {
+                    ic::USER_CIRCLE
+                } else {
+                    ic::CHAT_CIRCLE
+                },
+                17.,
+                LILAC,
+            );
+        } else if typing {
+            glyph(ui, end, ic::DOTS_THREE, 18., LILAC);
+        } else if person.room != 0 {
+            glyph(
+                ui,
+                end,
+                ic::SPEAKER_HIGH,
+                15.,
+                if self.speaker(person.id) {
+                    GREEN
+                } else {
+                    MUTED
+                },
+            );
+        }
+
+        if !a.hovered() {
+            a
+        } else if own {
+            tip(a, "Ver meu perfil")
+        } else {
+            tip(
+                a,
+                &format!(
+                    "Conversar com {}   •   Clique direito para ver o perfil",
+                    person.profile.name
+                ),
+            )
+        }
+    }
+}

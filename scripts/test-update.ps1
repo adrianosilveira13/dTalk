@@ -2,7 +2,7 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.12.0",
+    [string]$From = "1.13.0",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"

@@ -1,3 +1,5 @@
+mod split;
+
 use super::*;
 
 pub(super) fn sliding_panel(ui: &mut Ui, id: &str, panel: Rect, progress: f32, open: bool) -> Ui {
@@ -19,6 +21,13 @@ impl App {
         let expanded_width = w - rail * (1. - left_progress);
         let channels = if expanded_width < 1100. { 212. } else { 238. };
         let left = channels * left_progress;
+        // Slide at full width and clip at the rail/window edge. Text and
+        // controls never rewrap as the video takes up the freed space.
+        if left > 0. {
+            let panel = rect(x + left - channels, t, channels, ht);
+            let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
+            self.sidebar(&mut side, panel);
+        }
         let is_text = self
             .channel(self.focus)
             .is_some_and(|r| r.kind == Kind::Text);
@@ -28,7 +37,7 @@ impl App {
             (w * 0.233).clamp(265., 355.)
         };
         let show_right = if is_text {
-            self.members_open && (self.compact || expanded_width - channels > 725.)
+            self.compact && self.members_open
         } else {
             self.chat_open
         };
@@ -43,13 +52,6 @@ impl App {
             )
         };
         let right = right_width * right_progress;
-        // Slide at full width and clip at the rail/window edge. Text and
-        // controls never rewrap as the video takes up the freed space.
-        if left > 0. {
-            let panel = rect(x + left - channels, t, channels, ht);
-            let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
-            self.sidebar(&mut side, panel);
-        }
         let main = rect(x + left, t, w - left - right, ht);
         let head = rect(main.left(), t, main.width(), 58.);
         let body = rect(main.left(), t + 58., main.width(), ht - 58.);
@@ -67,7 +69,8 @@ impl App {
         if right > 0. {
             let mut side = sliding_panel(ui, "right-panel", last, right_progress, show_right);
             if is_text {
-                self.members(&mut side, last);
+                bg(&side, last, 0, SIDE);
+                self.members(&mut side, last.shrink2(vec2(10., 14.)));
             } else {
                 self.chat(&mut side, last, true);
             }
@@ -238,19 +241,6 @@ impl App {
     }
     fn sidebar(&mut self, ui: &mut Ui, r: Rect) {
         bg(ui, r, 0, SIDE);
-        if self.inbox.open.is_some() {
-            let end = r.bottom() - 70.;
-            let call = if self.voice == 0 { 0. } else { 95. };
-            self.inbox_list(
-                ui,
-                rect(r.left(), r.top(), r.width(), r.height() - 70. - call),
-            );
-            if self.voice != 0 {
-                self.voice_status(ui, rect(r.left(), end - call, r.width(), call));
-            }
-            self.profile_bar(ui, rect(r.left(), end, r.width(), 70.));
-            return;
-        }
         let title = rect(r.left(), r.top(), r.width(), 58.);
         let server = self.guild().cloned();
         let Some(server) = server else {
@@ -292,9 +282,22 @@ impl App {
             r.width() - 20.,
             bottom - panel - peer_button - title.bottom() - inset - 4.,
         );
+        let (list, members) = self.split_sidebar(ui, list);
+        // Keep a channel in view when joining voice reduces the available
+        // space. Manual scrolling after the join must remain independent.
+        let key = ui.scope_id().with("last-channel");
+        let selection = (self.focus, self.voice, small);
+        let reveal = ui.data_mut(|data| {
+            if data.get_temp(key) == Some(selection) {
+                false
+            } else {
+                data.insert_temp(key, selection);
+                true
+            }
+        });
         let mut child = ui.new_child(UiBuilder::new().id_salt("sidebar-list").max_rect(list));
         child.shrink_clip_rect(list);
-        ScrollArea::vertical()
+        let _scroll = ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt(server.id)
             .show(&mut child, |ui| {
@@ -358,11 +361,15 @@ impl App {
                         .cloned()
                         .collect::<Vec<_>>()
                     {
-                        let current = self.focus == room.id;
-                        if self.collapsed[idx] && !current && room.id != self.voice {
+                        let focused = self.focus == room.id;
+                        let current = focused && self.inbox.open.is_none();
+                        if self.collapsed[idx] && !focused && room.id != self.voice {
                             continue;
                         }
                         let row = rect(x, y, w, if small { 30. } else { 36. });
+                        if focused && reveal && !list.contains_rect(row) {
+                            ui.scroll_to_rect(row, None);
+                        }
                         let a = action(ui, row, ("channel", room.id));
                         let unread = self.unread.get(&room.id).copied().unwrap_or(0);
                         let tone = if current {
@@ -487,12 +494,16 @@ impl App {
                 }
                 ui.set_min_height((y - ui.max_rect().top()).max(10.));
             });
+        #[cfg(debug_assertions)]
+        {
+            self.checks.channel_scroll = _scroll.state.clamped_offset().y;
+        }
+        self.members(ui, members);
         let buttons = rect(r.left() + 12., bottom - panel - 47., r.width() - 24., 36.);
-        let dm = rect(buttons.right() - 38., buttons.top(), 38., 36.);
         let owner = self.admin();
         if button(
             ui,
-            rect(buttons.left(), buttons.top(), buttons.width() - 44., 36.),
+            buttons,
             "peer-hub",
             if owner {
                 ic::SHARE_NETWORK
@@ -503,20 +514,6 @@ impl App {
             Btn::Soft,
         ) {
             self.peer_panel(false);
-        }
-        if icon_btn(
-            ui,
-            dm,
-            "open-directs",
-            ic::CHATS_CIRCLE,
-            "Mensagens diretas    Ctrl+K",
-            SUB,
-        ) {
-            self.open_inbox(None);
-        }
-        let unread = self.direct_unread();
-        if unread > 0 {
-            inbox::unread_dot(ui, dm.right_top() + vec2(-3., 5.), unread);
         }
         if self.voice != 0 {
             let p = rect(r.left(), bottom - panel, r.width(), panel);
@@ -588,7 +585,7 @@ impl App {
         let compact = r.width() < 230.;
         let c = pos2(x + if compact { 22. } else { 26. }, y);
         let left = c.x + if compact { 19. } else { 24. };
-        let limit = r.right() - if self.other_call { 44. } else { 132. };
+        let limit = r.right() - if self.other_call { 42. } else { 112. };
         let a = action(ui, rect(x + 5., y - 24., limit - x - 5., 48.), "profile");
         if a.hovered() {
             bg(ui, a.rect, 8, FIELD);
@@ -608,10 +605,18 @@ impl App {
             FG,
         );
         let talk = self.prefs.talk;
-        let (status, color) = if self.voice == 0 || !talk.enabled {
+        let (status, color) = if self.voice == 0 {
             ("Online", MUTED)
-        } else if self.talk_paused || self.deaf() {
-            ("Pausa", CORAL)
+        } else if self.deaf() {
+            ("Sem som", CORAL)
+        } else if !talk.enabled {
+            if self.mic() {
+                ("Online", MUTED)
+            } else {
+                ("Silenciado", CORAL)
+            }
+        } else if self.talk_paused {
+            ("Em pausa", CORAL)
         } else if self.mic() {
             ("Falando", GREEN)
         } else {
@@ -629,7 +634,7 @@ impl App {
         }
         if icon_btn(
             ui,
-            square(pos2(r.right() - 18., y), 30.),
+            square(pos2(r.right() - 22., y), 32.),
             "group-settings",
             ic::GEAR_SIX,
             "Configurações deste servidor",
@@ -640,64 +645,15 @@ impl App {
         if self.other_call {
             return;
         }
-        let m = square(pos2(r.right() - 118., y), 26.);
-        let mic = action(ui, m, "mic-bar");
-        if mic.hovered() {
-            bg(ui, m, 7, OVER);
-        }
-        glyph(
+        self.profile_audio(
             ui,
-            m.center(),
-            if self.mic() {
-                ic::MICROPHONE
-            } else {
-                ic::MICROPHONE_SLASH
-            },
-            20.,
-            if self.mic() { SUB } else { CORAL },
-        );
-        let mic = tip(mic, &self.mic_tip());
-        if mic.clicked() {
-            self.toggle_mic();
-        }
-        self.audio_arrow(
-            ui,
-            rect(r.right() - 105., y - 15., 20., 30.),
+            square(pos2(r.right() - 94., y), 32.),
             dialogs::AudioButton::BarMic,
-            mic.secondary_clicked(),
         );
-        let deaf = self.deaf();
-        let sound = action(ui, square(pos2(r.right() - 70., y), 26.), "deaf-bar");
-        if sound.hovered() {
-            bg(ui, sound.rect, 7, OVER);
-        }
-        glyph(
+        self.profile_audio(
             ui,
-            sound.rect.center(),
-            if deaf {
-                ic::SPEAKER_SLASH
-            } else {
-                ic::HEADPHONES
-            },
-            20.,
-            if deaf { CORAL } else { SUB },
-        );
-        let sound = tip(
-            sound,
-            if deaf {
-                "Ativar som   Ctrl+Shift+D"
-            } else {
-                "Ensurdecer   Ctrl+Shift+D"
-            },
-        );
-        if sound.clicked() {
-            self.toggle_deaf();
-        }
-        self.audio_arrow(
-            ui,
-            rect(r.right() - 57., y - 15., 20., 30.),
+            square(pos2(r.right() - 58., y), 32.),
             dialogs::AudioButton::BarHeadphones,
-            sound.secondary_clicked(),
         );
     }
     fn channel_header(&mut self, ui: &Ui, r: Rect, is_text: bool) {
@@ -721,7 +677,7 @@ impl App {
             ui.ctx().request_repaint();
         }
         let mut right = r.right() - 18.;
-        if is_text {
+        if is_text && self.compact {
             if icon_btn(
                 ui,
                 square(pos2(right - 16., y), 32.),
@@ -734,7 +690,7 @@ impl App {
                 ui.ctx().request_repaint();
             }
             right -= 38.;
-        } else if !self.chat_open {
+        } else if !is_text && !self.chat_open {
             if icon_btn(
                 ui,
                 square(pos2(right - 16., y), 32.),

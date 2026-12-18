@@ -193,3 +193,76 @@ fn one_computer_two_servers_drop_and_resume_in_the_same_broadcast() -> Result<()
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "supply a dedicated loopback relay credential file in DTALK_TEST_LOOPBACK"]
+fn lifting_a_session_quota_resumes_the_same_screen_without_resetting_usage() -> Result<()> {
+    std::env::var("DTALK_TEST_LOOPBACK")?;
+    configure_relay()?;
+    let pc = upload::Control::default();
+    let (nodes, room) = room(&pc)?;
+    let helper = &nodes[1];
+    let view = || helper.control.view();
+    let set_quota = |limit| -> Result<()> {
+        // Like the desktop monitor, keep the bandwidth estimate fresh
+        // across admission and the following media bursts.
+        pc.observe(Some(40_000));
+        helper.control.request(Command::SessionLimit(limit))?;
+        wait(3, || view().info.choices.limit_mib == limit)?;
+        assert_eq!(pc.status().ceiling_kbps, Some(20_000));
+        assert_eq!(view().info.choices.mbps, 60);
+        Ok(())
+    };
+    set_quota(1)?;
+    command(
+        &nodes[0],
+        Client::Start {
+            room,
+            stream: STREAM,
+            replace: None,
+            quality: Quality {
+                height: 720,
+                fps: 60,
+            },
+            audio: true,
+            demo: true,
+        },
+    )?;
+    for node in &nodes[1..] {
+        watch(node, room, STREAM)?;
+    }
+    let copies = || edges(helper, VideoEdge::ToViewer);
+    wait(4, || copies() > 0)?;
+    for _ in 0..4 {
+        pc.observe(Some(40_000));
+        burst(&nodes, None, STREAM)?;
+        if view().quota_paused() {
+            break;
+        }
+    }
+    wait(3, || view().quota_paused() && copies() == 0)?;
+    let used = view().contributed;
+    assert!((983_040..=1_048_576).contains(&used));
+    set_quota(Choices::UNLIMITED_MIB)?;
+    wait(4, || !view().quota_paused() && copies() > 0)?;
+    assert_eq!(view().contributed, used);
+    burst(&nodes, None, STREAM)?;
+    wait(3, || view().contributed > 1_048_576)?;
+    let above_cap = view().contributed;
+    set_quota(1)?;
+    wait(3, || view().quota_paused() && copies() == 0)?;
+    burst(&nodes, None, STREAM)?;
+    assert_eq!(view().contributed, above_cap);
+    helper.control.request(Command::Forwarding(Help::Never))?;
+    set_quota(Choices::UNLIMITED_MIB)?;
+    assert_eq!(view().info.choices.help, Help::Never);
+    assert!(!view().quota_paused());
+    burst(&nodes, None, STREAM)?;
+    assert_eq!(view().contributed, above_cap);
+    assert_eq!(nodes[0].control.view().totals.video_fallbacks, 0);
+    converge(&nodes, true, 6)?;
+    for node in nodes {
+        node.control.shutdown();
+    }
+    Ok(())
+}

@@ -63,7 +63,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.13.0 shares one [adaptive forwarding limit](docs/windows.md#personal-network-settings) across all open servers. By default, volunteers can use up to 50% of estimated available upload. Change the percentage or choose **Sem limite**. Congestion can temporarily reduce or suspend relaying to protect the call.
+Manga 1.14.0 keeps [private messages](docs/windows.md#channels-and-members) inside each server. Drag the divider to resize the channel and member lists. Click an online member to open a private chat without leaving the call.
+
+The desktop app shares one [adaptive forwarding limit](docs/windows.md#personal-network-settings) across all open servers. By default, volunteers can use up to 50% of estimated available upload. Change the percentage or choose **Sem limite**. The separate session data quota also supports **Sem limite**. New memberships default to unlimited data and existing quotas stay in effect. Congestion can temporarily reduce or suspend relaying to protect the call.
 
 Use the [gallery of live window and display previews](docs/windows.md#choose-a-screen) with app icons, search and independent sound controls. Sound starts on for new window and screen shares. The channel list, chat and members slide into view using the Windows motion preference. Several people can share at once. Select one screen from the centered strip and switch without leaving the call.
 
@@ -75,7 +77,7 @@ Only the server owner can open the advanced P2P panel. Each person can set forwa
 
 Manga includes eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
 
-For [quick audio controls](docs/windows.md#quick-audio-controls), open the arrow beside the microphone to select a device and voice profile, adjust your level and see the outgoing signal. The headphones arrow controls where and how loudly you hear the call. Both levels start at 100% and range from 0% to 200%.
+For [quick audio controls](docs/windows.md#quick-audio-controls), right-click the microphone next to your profile to select a device and voice profile, adjust your level and see the outgoing signal. Right-click the headphones to select your output and adjust the volume. The central call bar also offers arrows beside both icons. Both levels start at 100% and range from 0% to 200%.
 
 Open [settings](docs/windows.md#settings) with the gear beside the headphones to customize [voice profiles](docs/windows.md#voice-profiles), echo cancellation, automatic gain and [push-to-talk](docs/windows.md#push-to-talk).
 

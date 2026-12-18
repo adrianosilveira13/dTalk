@@ -26,6 +26,7 @@ pub(crate) fn desktop_choices() -> Choices {
     Choices {
         help: Help::Viewing,
         mbps: Choices::FOLLOW_PC,
+        limit_mib: Choices::UNLIMITED_MIB,
         ..Choices::default()
     }
 }
@@ -41,14 +42,15 @@ fn desktop_summary(bytes: &[u8]) -> Result<Summary> {
     #[derive(serde::Deserialize)]
     struct Preference {
         help: Option<Help>,
+        limit_mib: Option<u32>,
     }
     let mut info: Summary = serde_json::from_slice(bytes)?;
-    if serde_json::from_slice::<Header>(bytes)?
-        .choices
-        .help
-        .is_none()
-    {
+    let saved = serde_json::from_slice::<Header>(bytes)?.choices;
+    if saved.help.is_none() {
         info.choices.help = desktop_choices().help;
+    }
+    if saved.limit_mib.is_none() {
+        info.choices.limit_mib = desktop_choices().limit_mib;
     }
     Ok(info)
 }
@@ -282,6 +284,15 @@ mod tests {
         let choices = read(&header)?;
         assert_eq!(choices.help, Help::Viewing);
         assert_eq!(choices.limit_mib, 45);
+        for mib in [0, 1024, 10240, 102400, Choices::UNLIMITED_MIB] {
+            header["choices"]["limit_mib"] = mib.into();
+            assert_eq!(read(&header)?.limit_mib, mib);
+        }
+        header["choices"]
+            .as_object_mut()
+            .unwrap()
+            .remove("limit_mib");
+        assert_eq!(read(&header)?.session_limit_bytes(), None);
         assert_eq!(choices.effective(Policy::Isolated).help, Help::Never);
         Ok(())
     }

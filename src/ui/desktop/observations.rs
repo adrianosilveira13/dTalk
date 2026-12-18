@@ -49,7 +49,27 @@ impl Desktop {
             |mesh| mesh.view().info.choices,
         );
         state["compact"] = page.compact.into();
-        state["membersOpen"] = page.members_open.into();
+        state["membersOpen"] = (page.compact && page.members_open).into();
+        state["channelPercent"] = page.overrides.channel_percent.unwrap_or(50).into();
+        state["settingsMoved"] = page.checks.settings_moved.into();
+        state["channelsScrolled"] = (page.checks.channel_scroll > 1.).into();
+        state["membersScrolled"] = (page.checks.member_scroll > 1.).into();
+        state["memberCount"] = page.online.len().into();
+        state["direct"] = page.direct_profile().is_some().into();
+        state["directView"] = page.inbox.open.is_some().into();
+        state["typing"] = page.typing_profile().is_some().into();
+        state["privateUnread"] = page.direct_unread().into();
+        state["privateMessages"] = if page.direct_profile().is_some() {
+            page.thread_messages().len()
+        } else {
+            0
+        }
+        .into();
+        state["threadDraft"] = page
+            .drafts
+            .get(&page.thread())
+            .is_some_and(|draft| !draft.is_empty())
+            .into();
         if let Some(Dialog::Share(picker)) = &page.dialog {
             state["gallery"] = picker.observation();
         }
@@ -65,6 +85,7 @@ impl Desktop {
         state["sharePercent"] = page.prefs.forward_percent.unwrap_or(0).into();
         state["pcLimit"] = page.upload.status().ceiling_kbps.unwrap_or(0).into();
         state["quota"] = choices.limit_mib.into();
+        state["unlimitedQuota"] = choices.session_limit_bytes().is_none().into();
         state["metrics"] = choices.metrics.into();
         if let Some(room) = page.channel(page.voice) {
             state["people"] = room.members.len().into();

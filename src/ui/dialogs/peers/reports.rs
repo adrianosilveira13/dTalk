@@ -91,7 +91,7 @@ impl App {
                 "Minha rede",
                 Btn::Ghost,
             ) {
-                self.network_dialog();
+                self.diagnostics_dialog();
                 return true;
             }
             label(

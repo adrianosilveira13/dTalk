@@ -91,12 +91,7 @@ impl Page {
             }
             Self::Keys => "Controle a chamada sem sair do jogo.",
             Self::Storage => "Escolha onde o Manga guarda os servidores desta conta do Windows.",
-            Self::Network if room => {
-                "O upload do PC é compartilhado entre os servidores. A voz tem prioridade."
-            }
-            Self::Network => {
-                "O limite de upload vale para todos os servidores neste PC. A voz tem prioridade."
-            }
+            Self::Network => "O upload do PC é dividido entre os servidores. A voz tem prioridade.",
             Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
         }
     }
@@ -125,7 +120,7 @@ impl Page {
                 "atalhos teclado teclas jogo foco apertar segurar pressionar falar voz ptt push to talk f2 f3 f5 f6 f7 f12 mouse 4 5 microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
             }
             Self::Network => {
-                "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites sem limite ilimitado percentual porcentagem adaptativo reduzir velocidade repasse mbps cota dados video repasse repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
+                "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites sem limite ilimitado percentual porcentagem adaptativo reduzir velocidade repasse mbps cota por sessao sem cota dados ilimitada franquia mib gib video repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
             }
             Self::Storage => {
                 "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao"

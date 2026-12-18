@@ -39,6 +39,9 @@ impl Engine<'_> {
         let thread = &mut p.thread;
         let missing = "Mensagem indisponível.";
         let update = match note {
+            // Only the recipient should see a typing indicator. Locally
+            // echoing it would make the other member appear to be typing.
+            Whisper::Typing if local => return Ok(()),
             Whisper::Typing => DirectUpdate::Typing,
             Whisper::Say { id, text } => {
                 ensure!(

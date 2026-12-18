@@ -35,6 +35,88 @@ pub(in crate::ui) struct QuickAudio {
 }
 
 impl App {
+    pub(in crate::ui) fn profile_audio(&mut self, ui: &Ui, area: Rect, button: AudioButton) {
+        let response = action(ui, area, ("profile-audio", button));
+        let selected = self
+            .quick_audio
+            .as_ref()
+            .is_some_and(|q| q.button == button);
+        let hover = transition(
+            ui.ctx(),
+            response.id.with("hover"),
+            response.hovered(),
+            0.11,
+        );
+        if selected || hover > 0. {
+            bg(
+                ui,
+                area,
+                8,
+                if selected {
+                    SELECT
+                } else {
+                    OVER.gamma_multiply(hover)
+                },
+            );
+        }
+        let (icon, muted, hint) = if button.output() {
+            if self.deaf() {
+                (
+                    ic::SPEAKER_SLASH,
+                    true,
+                    "Ativar som   Ctrl+Shift+D".to_owned(),
+                )
+            } else {
+                (
+                    ic::HEADPHONES,
+                    false,
+                    "Ensurdecer   Ctrl+Shift+D".to_owned(),
+                )
+            }
+        } else {
+            (
+                if self.mic() {
+                    ic::MICROPHONE
+                } else {
+                    ic::MICROPHONE_SLASH
+                },
+                !self.mic(),
+                self.mic_tip(),
+            )
+        };
+        let color = if muted {
+            CORAL
+        } else if selected {
+            LILAC
+        } else {
+            SUB
+        };
+        glyph(
+            ui,
+            area.center(),
+            icon,
+            20.,
+            color.lerp_to_gamma(FG, hover * 0.35),
+        );
+        let menu = response.secondary_clicked()
+            || (response.has_focus()
+                && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10)));
+        let label = if button.output() {
+            "opções de saída"
+        } else {
+            "opções do microfone"
+        };
+        let hint = format!("{hint}\nBotão direito para abrir {label}");
+        if tip(response, &hint).clicked() && !menu {
+            if button.output() {
+                self.toggle_deaf();
+            } else {
+                self.toggle_mic();
+            }
+        }
+        self.audio_menu(button, area.center(), menu);
+    }
+
     pub(in crate::ui) fn audio_arrow(
         &mut self,
         ui: &Ui,
@@ -66,7 +148,15 @@ impl App {
         } else {
             "Opções do microfone"
         };
-        if (tip(a, title).clicked() || secondary) && self.dialog.is_none() {
+        self.audio_menu(button, area.center(), tip(a, title).clicked() || secondary);
+    }
+
+    fn audio_menu(&mut self, button: AudioButton, anchor: Pos2, toggle: bool) {
+        if toggle && self.dialog.is_none() {
+            let selected = self
+                .quick_audio
+                .as_ref()
+                .is_some_and(|q| q.button == button);
             self.flush_prefs();
             self.quick_audio = (!selected).then(|| {
                 if let Some(s) = &self.session {
@@ -88,7 +178,7 @@ impl App {
         {
             // Renewed every frame so the menu follows resizing and disappears
             // if its bar is hidden, a call ends or the user goes full-screen.
-            q.anchor = Some(area.center());
+            q.anchor = Some(anchor);
         }
     }
 

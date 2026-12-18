@@ -37,7 +37,8 @@ pub struct Choices {
     /// Video contribution in decimal Mbps or [Self::FOLLOW_PC] for no
     /// additional membership speed cap. Zero always disables forwarding.
     pub mbps: u32,
-    /// An independent maximum number of MiB to forward per session.
+    /// Independent MiB cap per session, or [Self::UNLIMITED_MIB].
+    /// A stored zero always opts out, even when the user changes the rate.
     pub limit_mib: u32,
     pub metrics: bool,
 }
@@ -60,6 +61,14 @@ impl Choices {
     /// Keeping a distinct value preserves an existing manual 200 Mbps cap.
     pub const FOLLOW_PC: u32 = u32::MAX;
 
+    /// Local only, never advertised to peers. Distinct from zero and from
+    /// the largest finite cap so upgrading cannot silently lift either.
+    pub const UNLIMITED_MIB: u32 = u32::MAX;
+
+    pub fn session_limit_bytes(self) -> Option<u64> {
+        (self.limit_mib != Self::UNLIMITED_MIB).then(|| u64::from(self.limit_mib) * 1_048_576)
+    }
+
     pub(crate) fn advertised_mbps(self) -> u32 {
         self.mbps.min(200)
     }
@@ -77,7 +86,9 @@ impl Choices {
         if self.mbps != Self::FOLLOW_PC {
             self.mbps = self.advertised_mbps();
         }
-        self.limit_mib = self.limit_mib.min(1024 * 100);
+        if self.limit_mib != Self::UNLIMITED_MIB {
+            self.limit_mib = self.limit_mib.min(1024 * 100);
+        }
         if self.limit_mib == 0 || self.mbps == 0 {
             self.help = Help::Never;
         }

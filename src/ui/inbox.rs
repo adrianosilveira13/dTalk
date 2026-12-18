@@ -1,5 +1,7 @@
 //! Direct messages live for one session. Keep drafts and edits separate
 //! from channel messages even when their identifiers happen to match.
+mod members;
+
 use super::*;
 use std::collections::BTreeMap;
 
@@ -19,6 +21,8 @@ pub(super) struct Inbox {
     /// Zero selects the empty view when nobody is connected.
     pub(super) open: Option<Uid>,
     contacts: BTreeMap<Uid, Contact>,
+    pub(super) focus_input: bool,
+    reveal: bool,
 }
 
 impl App {
@@ -67,12 +71,23 @@ impl App {
         self.send(cmd);
     }
     pub(super) fn direct_unread(&self) -> u32 {
-        self.inbox.contacts.values().map(|c| c.unread).sum()
+        self.inbox
+            .contacts
+            .values()
+            .fold(0u32, |count, c| count.saturating_add(c.unread))
     }
     pub(super) fn cancel_edit(&mut self) {
         if self.editing.take().is_some() {
             self.drafts.remove(&self.thread());
         }
+    }
+    pub(super) fn end_session(&mut self) {
+        self.connected = false;
+        self.close_inbox();
+        self.online.clear();
+        self.inbox = Inbox::default();
+        self.drafts
+            .retain(|thread, _| matches!(thread, Thread::Room(_)));
     }
     pub(super) fn sync_contacts(&mut self, contacts: Vec<(Uid, Profile)>) {
         self.inbox
@@ -103,6 +118,7 @@ impl App {
         {
             self.cancel_edit();
             self.inbox.open = Some(0);
+            self.inbox.focus_input = false;
             self.search = None;
             if matches!(self.dialog, Some(Dialog::Message(_) | Dialog::Emoji)) {
                 self.dialog = None;
@@ -137,21 +153,26 @@ impl App {
         }
     }
     pub(super) fn open_inbox(&mut self, id: Option<Uid>) {
-        let next = id
-            .filter(|i| self.inbox.contacts.contains_key(i))
-            .or_else(|| {
-                self.inbox
-                    .contacts
-                    .iter()
-                    .max_by_key(|(_, c)| (c.unread > 0, c.messages.last().map_or(0, |m| m.time)))
-                    .map(|(&id, _)| id)
-            })
-            .unwrap_or(0);
+        let next = match id {
+            // A stale profile or a disconnected member must never redirect
+            // the user's next message to a different person.
+            Some(peer) if peer != 0 && !self.inbox.contacts.contains_key(&peer) => return,
+            Some(peer) => peer,
+            None => self
+                .inbox
+                .contacts
+                .iter()
+                .max_by_key(|(_, c)| (c.unread > 0, c.messages.last().map_or(0, |m| m.time)))
+                .filter(|(_, c)| c.unread > 0 || !c.messages.is_empty())
+                .map_or(0, |(&peer, _)| peer),
+        };
         if self.inbox.open != Some(next) {
             self.cancel_edit();
             self.search = None;
             self.last_typing = None;
         }
+        self.inbox.reveal = next != 0;
+        self.inbox.focus_input = next != 0 && self.search.is_none();
         self.inbox.open = Some(next);
         self.compact = false;
         if let Some(c) = self.inbox.contacts.get_mut(&next) {
@@ -164,6 +185,7 @@ impl App {
             self.search = None;
             self.last_typing = None;
             self.inbox.open = None;
+            self.inbox.focus_input = false;
             if self.chat_open
                 || self
                     .channel(self.focus)
@@ -179,108 +201,6 @@ impl App {
             .get(&self.inbox.open?)
             .map(|c| &c.profile)
     }
-    pub(super) fn inbox_list(&mut self, ui: &mut Ui, r: Rect) {
-        bg(ui, r, 0, SIDE);
-        let x = r.left() + 17.;
-        let top = r.top() + 29.;
-        glyph(ui, pos2(x + 8., top), ic::CHATS_CIRCLE, 21., LILAC);
-        text(
-            ui,
-            pos2(x + 29., top),
-            Align2::LEFT_CENTER,
-            "Conversas",
-            HEAVY,
-            16.,
-            FG,
-        );
-        if icon_btn(
-            ui,
-            square(pos2(r.right() - 26., top), 29.),
-            "back-channel",
-            ic::ARROW_LEFT,
-            "Voltar ao canal   Esc",
-            SUB,
-        ) {
-            self.close_inbox();
-            return;
-        }
-        line(
-            ui,
-            pos2(r.left(), top + 29.),
-            pos2(r.right(), top + 29.),
-            LINE,
-        );
-        text(
-            ui,
-            pos2(x, top + 59.),
-            Align2::LEFT_CENTER,
-            &format!("ONLINE  •  {}", self.inbox.contacts.len()),
-            HEAVY,
-            11.,
-            MUTED,
-        );
-        let list = rect(
-            r.left() + 10.,
-            top + 78.,
-            r.width() - 20.,
-            r.bottom() - top - 84.,
-        );
-        let mut child = ui.new_child(UiBuilder::new().max_rect(list).id_salt("contact-list"));
-        child.shrink_clip_rect(list);
-        let mut clicked = None;
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(&mut child, |ui| {
-                let mut y = ui.max_rect().top();
-                for (&id, c) in &self.inbox.contacts {
-                    let b = rect(list.left(), y, list.width(), 53.);
-                    let a = action(ui, b, ("contact", id));
-                    let active = self.inbox.open == Some(id);
-                    if active || a.hovered() {
-                        bg(ui, b, 8, if active { SELECT } else { FIELD });
-                    }
-                    let p = pos2(b.left() + 24., b.center().y);
-                    avatar(ui, p, 32., c.profile.avatar);
-                    status_dot(ui, p + vec2(11., 11.), SIDE);
-                    let w = b.width() - if c.unread > 0 { 86. } else { 58. };
-                    strong(
-                        ui,
-                        p + vec2(25., -9.),
-                        &fit(ui, &c.profile.name, w, BOLD, 13.),
-                        13.,
-                        if active { LILAC } else { FG },
-                    );
-                    let sub = if c
-                        .typing
-                        .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
-                    {
-                        "Digitando…"
-                    } else if let Some(m) = c.messages.last() {
-                        m.text.lines().next().unwrap_or("")
-                    } else {
-                        "Online"
-                    };
-                    label(
-                        ui,
-                        p + vec2(25., 10.),
-                        &fit(ui, sub, w, NORMAL, 11.5),
-                        11.5,
-                        if active { SUB } else { MUTED },
-                    );
-                    if c.unread > 0 {
-                        unread_dot(ui, b.right_center() - vec2(17., 0.), c.unread);
-                    }
-                    if a.clicked() {
-                        clicked = Some(id);
-                    }
-                    y += 56.;
-                }
-                ui.set_min_height(y - ui.max_rect().top());
-            });
-        if let Some(id) = clicked {
-            self.open_inbox(Some(id));
-        }
-    }
     pub(super) fn inbox_main(&mut self, ui: &mut Ui, header: Rect, body: Rect) {
         let x = header.left() + 24.;
         let y = header.center().y;
@@ -290,10 +210,25 @@ impl App {
             status_dot(ui, pos2(x + 21., y + 11.), BODY);
             strong(
                 ui,
-                pos2(x + 39., y),
+                pos2(x + 39., y - 9.),
                 &fit(ui, &profile.name, header.width() - 235., BOLD, 16.),
                 16.,
                 FG,
+            );
+            let server = self.guild().map_or("", |g| g.name.as_str());
+            glyph(ui, pos2(x + 45., y + 11.), ic::LOCK_SIMPLE, 13., MUTED);
+            label(
+                ui,
+                pos2(x + 57., y + 11.),
+                &fit(
+                    ui,
+                    &format!("Conversa privada  •  {server}"),
+                    header.width() - 205.,
+                    NORMAL,
+                    12.,
+                ),
+                12.,
+                MUTED,
             );
             if icon_btn(
                 ui,
@@ -332,7 +267,7 @@ impl App {
                 ui,
                 c + vec2(0., 29.),
                 if empty {
-                    "Ninguém conectado ainda"
+                    "Nenhum outro membro online"
                 } else {
                     "Escolha uma pessoa"
                 },
@@ -344,9 +279,9 @@ impl App {
                 ui,
                 c + vec2(0., 62.),
                 if empty {
-                    "Quem entrar com o seu convite aparecerá aqui."
+                    "Os outros membros aparecerão quando estiverem online."
                 } else {
-                    "Abra uma conversa pela lista à esquerda."
+                    "Clique em um nome em Membros para iniciar um PV."
                 },
                 NORMAL,
                 14.,

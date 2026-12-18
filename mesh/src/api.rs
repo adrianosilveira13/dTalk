@@ -65,7 +65,8 @@ pub enum Command {
     Forwarding(crate::Help),
     /// Manual forwarding ceiling in decimal Mbps or [Choices::FOLLOW_PC].
     UploadLimit(u32),
-    /// Total MiB of video this device may forward during the current session.
+    /// Total MiB to forward this session or [Choices::UNLIMITED_MIB].
+    /// A change never resets the bytes already forwarded.
     SessionLimit(u32),
     /// Keep recording consent local and independent from forwarding.
     Metrics(bool),

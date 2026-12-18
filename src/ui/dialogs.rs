@@ -102,7 +102,7 @@ impl Dialog {
                 300.,
             ),
             Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
-            Self::Preferences(_) => ("prefs", "Configurações", 940., 610.),
+            Self::Preferences(_) => ("prefs", "Configurações", 998., 658.),
             Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
             Self::Person(_) => ("person", "Participante", 345., 305.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
@@ -137,7 +137,7 @@ impl App {
                 egui::Frame::NONE
                     .fill(PANEL)
                     .corner_radius(17)
-                    .inner_margin(if panel { 0 } else { 24 })
+                    .inner_margin(if panel { 0 } else { PANEL_INSET as i8 })
                     .stroke(Stroke::new(1., rgb(0x41424d))),
             );
         let response = modal.show(ctx, |ui| {
@@ -339,6 +339,34 @@ fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
     );
     a.clicked()
 }
+// Shared by the live gallery and the settings pages. Only incoming content
+// moves, so invisible controls from a previous page can never receive input.
+const PANEL_INSET: f32 = 24.;
+const CONTROL_HEIGHT: f32 = 40.;
+const SECTION_GAP: f32 = 14.;
+
+fn page_content(
+    ui: &mut Ui,
+    bounds: Rect,
+    key: impl std::hash::Hash + std::fmt::Debug,
+    changed: Option<Instant>,
+) -> (Ui, Rect) {
+    let amount = match changed {
+        Some(start) if ui.ctx().global_style().animation_time > 0. => {
+            (start.elapsed().as_secs_f32() / 0.18).min(1.)
+        }
+        _ => 1.,
+    };
+    if amount < 1. {
+        ui.ctx().request_repaint();
+    }
+    let area = bounds.translate(vec2(0., 8. * (1. - amount).powi(2)));
+    let mut content = ui.new_child(UiBuilder::new().max_rect(area).id_salt(key));
+    content.shrink_clip_rect(bounds);
+    content.multiply_opacity(0.3 + 0.7 * amount);
+    (content, area)
+}
+
 fn caption(ui: &Ui, x: f32, y: f32, s: &str) {
     text(ui, pos2(x, y), Align2::LEFT_CENTER, s, HEAVY, 11.5, MUTED);
 }

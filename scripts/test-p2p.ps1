@@ -145,7 +145,8 @@ Write-Output "OK. $($FimFora.decoded - $InicioFora.decoded) quadros recebidos no
 $MinhaRede = $Passos | Where-Object { $_.tag -eq 'member-network' }
 $Limite = $Passos | Where-Object { $_.tag -eq 'member-limit' }
 $Retomou = $Passos | Where-Object { $_.tag -eq 'member-viewing' }
-foreach ($Passo in @($MinhaRede, $Limite, $Retomou)) {
+$SemCota = $Passos | Where-Object { $_.tag -eq 'member-uncapped' }
+foreach ($Passo in @($MinhaRede, $Limite, $Retomou, $SemCota)) {
     if (!$Passo -or $Passo.owner -or $Passo.adminPanel -or $Passo.settings -ne 'network' -or
         !$Passo.metrics -or $Passo.calling -ne 1 -or $Passo.watching -ne 1080) {
         throw 'Falha ao abrir a rede pessoal de um participante na chamada.'
@@ -154,10 +155,12 @@ foreach ($Passo in @($MinhaRede, $Limite, $Retomou)) {
 if ($Rede) {
     if ($MinhaRede.help -ne 'viewing' -or $MinhaRede.upload -ne 20 -or $MinhaRede.quota -ne 1024 -or
         $Limite.help -ne 'never' -or $Limite.upload -ne 15 -or $Limite.quota -ne 512 -or
-        $Retomou.help -ne 'viewing' -or $Retomou.upload -ne 15 -or $Retomou.quota -ne 512) {
+        $Retomou.help -ne 'viewing' -or $Retomou.upload -ne 15 -or $Retomou.quota -ne 512 -or
+        !$SemCota.unlimitedQuota -or $SemCota.upload -ne 15 -or $SemCota.help -ne 'viewing' -or
+        $SemCota.sharePercent -ne $MinhaRede.sharePercent) {
         throw 'O participante nao conseguiu reduzir a banda, desativar ou retomar o repasse.'
     }
-} elseif ($Retomou.help -ne 'never' -or $Retomou.upload -ne 20 -or $Retomou.quota -ne 1024) {
+} elseif ($SemCota.unlimitedQuota -or $Retomou.help -ne 'never' -or $Retomou.upload -ne 20 -or $Retomou.quota -ne 1024) {
     throw 'O modo isolado recebeu alteracoes de repasse.'
 }
 $Anterior = 0
@@ -282,3 +285,23 @@ $Taxa = 1000.0 * ([long]$Ultima.video_displayed - [long]$Primeira.video_displaye
 if ($Duracao -lt 5000 -or $Taxa -le 0) { throw 'Intervalo sem imagens decodificadas.' }
 Write-Output "Contagem do decodificador apos a saida do proprietario em $Duracao ms, $([Math]::Round($Taxa,2)) FPS."
 Write-Output "OK. Exportacao com 3 sessoes, $($Tabela.Count) amostras e 55 campos. $($Pacote[0].FullName)"
+
+if ($Rede) {
+    $Inicio.Arguments = '--qa --test=p2p-sink-saved'
+    $Processo = [Diagnostics.Process]::Start($Inicio)
+    try {
+        if (!$Processo.WaitForExit(25000) -or $Processo.ExitCode -ne 0) {
+            $null = $Processo.CloseMainWindow()
+            throw 'Falha ao reabrir o perfil de teste.'
+        }
+    } finally {
+        $Processo.Dispose()
+    }
+    $Reabriu = Get-Content -LiteralPath (Join-Path $Saida 'p2p-sink\navigation.jsonl') |
+        ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.tag -eq 'member-reopened' }
+    if (!$Reabriu -or $Reabriu.owner -or $Reabriu.settings -ne 'network' -or !$Reabriu.unlimitedQuota -or
+        $Reabriu.upload -ne 15 -or $Reabriu.help -ne 'viewing' -or $Reabriu.sharePercent -ne $MinhaRede.sharePercent) {
+        throw 'A cota ou a velocidade do participante mudou ao reabrir o servidor.'
+    }
+    Write-Output 'OK. Sem limite na cota e 15 Mbps no servidor, preservados ao reabrir o Manga.'
+}

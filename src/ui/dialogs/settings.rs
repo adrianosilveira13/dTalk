@@ -9,6 +9,9 @@ use sections::Page;
 
 pub(in crate::ui) struct Preferences {
     page: Page,
+    visible: Option<Page>,
+    changed: Instant,
+    network: network::Network,
     query: String,
     name: String,
     renaming: bool,
@@ -89,6 +92,12 @@ impl App {
     pub(in crate::ui) fn network_dialog(&mut self) {
         self.open_preferences(Page::Network);
     }
+    pub(super) fn diagnostics_dialog(&mut self) {
+        self.network_dialog();
+        if let Some(Dialog::Preferences(form)) = &mut self.dialog {
+            form.network.diagnostics();
+        }
+    }
     pub(in crate::ui) fn settings_dialog(&mut self) {
         self.open_preferences(Page::Profile);
     }
@@ -134,6 +143,9 @@ impl App {
         self.folder.refresh();
         self.dialog = Some(Dialog::Preferences(Box::new(Preferences {
             page,
+            visible: Some(page),
+            changed: Instant::now(),
+            network: network::Network::default(),
             query: String::new(),
             name: self.prefs.profile.name.clone(),
             renaming: false,
@@ -212,6 +224,14 @@ impl App {
     ) -> bool {
         let previous_page = form.page;
         let found = form.sidebar(self, ui, r);
+        let visible = found.then_some(form.page);
+        if form.visible != visible {
+            form.visible = visible;
+            // A category change already moves the entire page, including
+            // the selected network tab and its contents.
+            form.network.changed = None;
+            form.changed = Instant::now();
+        }
         if previous_page != Page::Storage && form.page == Page::Storage {
             self.folder.refresh();
         }
@@ -222,19 +242,19 @@ impl App {
             form.sound_preview = None;
         }
         let body = Rect::from_min_max(
-            r.min + vec2(sidebar::WIDTH + 34., 100.),
-            r.max - vec2(34., 80.),
+            r.min + vec2(sidebar::WIDTH + PANEL_INSET, 94.),
+            r.max - vec2(PANEL_INSET, 88.),
         );
-        let (x, y, w) = (body.left(), r.top(), body.width());
+        let (x, y) = (body.left(), r.top());
         let dismiss = icon_btn(
             ui,
-            square(pos2(body.right() - 15., y + 38.), 34.),
+            square(pos2(body.right() - 15., y + 40.), 32.),
             "prefs-close",
             ic::X,
             "Fechar   Esc",
             SUB,
         );
-        let footer_y = r.bottom() - 40.;
+        let footer_y = r.bottom() - 44.;
         line(
             ui,
             pos2(x, footer_y - 35.),
@@ -243,7 +263,7 @@ impl App {
         );
         let close = button(
             ui,
-            rect(body.right() - 117., footer_y - 19., 117., 38.),
+            rect(body.right() - 120., footer_y - 20., 120., CONTROL_HEIGHT),
             "prefs-done",
             "",
             "Fechar",
@@ -256,8 +276,23 @@ impl App {
         if previous_page == Page::Profile && (!found || form.page != Page::Profile) {
             form.commit_name(&mut next);
         }
+        let bounds = Rect::from_min_max(pos2(x - 4., y), body.max + vec2(4., 6.));
+        let (mut content, area) = page_content(
+            ui,
+            bounds,
+            ("settings", visible.map(Page::title)),
+            Some(form.changed),
+        );
+        let offset = area.min - bounds.min;
+        #[cfg(debug_assertions)]
+        {
+            self.checks.settings_moved |= offset.y > 0.;
+        }
+        let page_body = body.translate(offset);
+        let y = y + offset.y;
         if !found {
-            let c = body.center();
+            let ui = &mut content;
+            let c = page_body.center();
             glyph(ui, c - vec2(0., 52.), ic::MAGNIFYING_GLASS, 39., LILAC);
             middle(ui, c, "Nenhum ajuste encontrado", HEAVY, 21., FG);
             middle(
@@ -281,95 +316,99 @@ impl App {
             self.apply_preferences(next, false);
             return false;
         }
-        text(
-            ui,
-            pos2(x, y + 36.),
-            Align2::LEFT_CENTER,
-            form.page.title(),
-            HEAVY,
-            24.,
-            FG,
-        );
-        paragraph(
-            ui,
-            rect(x, y + 58., w, 39.),
-            form.page.hint(self.mesh.is_some(), self.on_air()),
-            13.5,
-            SUB,
-        );
-        match form.page {
-            Page::Profile => {
-                if form.profile(ui, body, &mut next, &self.art) {
-                    form.commit_name(&mut next);
-                }
-            }
-            Page::Mic | Page::Output => {
-                let status = if self.other_call {
-                    Some("Para testar sua voz, use Áudio da chamada no servidor ativo.")
-                } else if self.mic() {
-                    Some("Silencie o microfone da chamada para testar sua voz.")
-                } else if self.deaf() {
-                    Some("Ative o som da chamada para testar sua voz.")
-                } else {
-                    None
-                };
-                form.audio
-                    .show(ui, body, &mut next, form.page == Page::Output, status);
-                if let Err(error) = form.audio.validate(&self.prefs, &next) {
-                    self.notify(error);
-                    next.microphone.clone_from(&self.prefs.microphone);
-                    next.output.clone_from(&self.prefs.output);
-                }
-            }
-            Page::Voice => {
-                if pages::voice(ui, body, &mut next.voice) {
-                    form.query.clear();
-                    form.page = Page::Mic;
-                }
-            }
-            Page::Video => pages::video(ui, body, &mut next),
-            Page::Sounds => {
-                if let Some(cue) = pages::sounds(ui, body, &mut next.sounds)
-                    && !self.qa
-                {
-                    if self.deaf() {
-                        self.notify("Ative o som da chamada para ouvir o aviso.");
-                    } else if self.session.is_some() {
-                        self.act(Action::PreviewSound(cue));
-                    } else {
-                        form.sound_preview = Some(audio::SoundPreview::start(
-                            next.output.clone(),
-                            cue,
-                            next.sounds.volume,
-                        ));
+        {
+            let ui = &mut content;
+            let body = page_body;
+            text(
+                ui,
+                pos2(x, y + 40.),
+                Align2::LEFT_CENTER,
+                form.page.title(),
+                HEAVY,
+                21.,
+                FG,
+            );
+            label(
+                ui,
+                pos2(x, y + 70.),
+                form.page.hint(self.mesh.is_some(), self.on_air()),
+                13.,
+                SUB,
+            );
+            match form.page {
+                Page::Profile => {
+                    if form.profile(ui, body, &mut next, &self.art) {
+                        form.commit_name(&mut next);
                     }
                 }
-                if let Some(player) = &form.sound_preview {
-                    match player.playing(&next.sounds) {
-                        Ok(true) => ui.ctx().request_repaint_after(Duration::from_millis(80)),
-                        Ok(false) => form.sound_preview = None,
-                        Err(e) => {
-                            form.sound_preview = None;
-                            self.notify(e.to_string());
+                Page::Mic | Page::Output => {
+                    let status = if self.other_call {
+                        Some("Para testar sua voz, use Áudio da chamada no servidor ativo.")
+                    } else if self.mic() {
+                        Some("Silencie o microfone da chamada para testar sua voz.")
+                    } else if self.deaf() {
+                        Some("Ative o som da chamada para testar sua voz.")
+                    } else {
+                        None
+                    };
+                    form.audio
+                        .show(ui, body, &mut next, form.page == Page::Output, status);
+                    if let Err(error) = form.audio.validate(&self.prefs, &next) {
+                        self.notify(error);
+                        next.microphone.clone_from(&self.prefs.microphone);
+                        next.output.clone_from(&self.prefs.output);
+                    }
+                }
+                Page::Voice => {
+                    if pages::voice(ui, body, &mut next.voice) {
+                        form.query.clear();
+                        form.page = Page::Mic;
+                    }
+                }
+                Page::Video => pages::video(ui, body, &mut next),
+                Page::Sounds => {
+                    if let Some(cue) = pages::sounds(ui, body, &mut next.sounds)
+                        && !self.qa
+                    {
+                        if self.deaf() {
+                            self.notify("Ative o som da chamada para ouvir o aviso.");
+                        } else if self.session.is_some() {
+                            self.act(Action::PreviewSound(cue));
+                        } else {
+                            form.sound_preview = Some(audio::SoundPreview::start(
+                                next.output.clone(),
+                                cue,
+                                next.sounds.volume,
+                            ));
+                        }
+                    }
+                    if let Some(player) = &form.sound_preview {
+                        match player.playing(&next.sounds) {
+                            Ok(true) => ui.ctx().request_repaint_after(Duration::from_millis(80)),
+                            Ok(false) => form.sound_preview = None,
+                            Err(e) => {
+                                form.sound_preview = None;
+                                self.notify(e.to_string());
+                            }
                         }
                     }
                 }
-            }
-            Page::Keys => pages::shortcuts(ui, body, &mut next),
-            Page::Updates => updates(ui, body),
-            Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
-            Page::Network => {
-                if button(
-                    ui,
-                    rect(body.right() - 211., y + 20., 165., 35.),
-                    "network-check",
-                    ic::GAUGE,
-                    "Testar conexão",
-                    Btn::Soft,
-                ) {
-                    self.dialog = Some(Dialog::Quality);
+                Page::Keys => pages::shortcuts(ui, body, &mut next),
+                Page::Updates => updates(ui, body),
+                Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
+                Page::Network => {
+                    if button(
+                        ui,
+                        rect(body.right() - 211., y + 22., 165., 36.),
+                        "network-check",
+                        ic::GAUGE,
+                        "Testar conexão",
+                        Btn::Soft,
+                    ) {
+                        self.dialog = Some(Dialog::Quality);
+                    }
+                    self.network_preferences(ui, body, &mut next, &mut form.network);
                 }
-                self.network_preferences(ui, body, &mut next);
             }
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
@@ -612,7 +651,7 @@ impl App {
             ("Ctrl + Shift + D", "Ativar ou silenciar o som"),
             ("Ctrl + Shift + S", "Transmitir ou encerrar"),
             ("Ctrl + Shift + H", "Sair da chamada"),
-            ("Ctrl + K", "Mensagens diretas"),
+            ("Ctrl + K", "PV neste servidor"),
             ("Shift + Enter", "Nova linha no chat"),
             ("Ctrl + F", "Pesquisar no chat"),
             ("F11 / Esc", "Entrar ou sair da tela cheia"),

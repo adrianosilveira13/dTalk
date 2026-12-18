@@ -25,7 +25,7 @@ impl Background {
         };
         let (end, _) = plan.pop().unwrap();
         if test == "p2p-sink" {
-            plan.push((15.4, Hit(Key::Escape)));
+            plan.push((15.92, Hit(Key::Escape)));
         }
         plan.extend([
             (16.4, Log("foreground")),

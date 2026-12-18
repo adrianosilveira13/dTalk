@@ -236,10 +236,12 @@ pub fn run() -> Result<()> {
         Some(instance)
     };
     if qa {
-        if let Some(test) = args.iter().find_map(|s| s.strip_prefix("--test="))
-            && matches!(test, "p2p-host" | "p2p-source" | "p2p-sink" | "p2p-cross")
-        {
-            dir.push(test);
+        if let Some(test) = args.iter().find_map(|s| s.strip_prefix("--test=")) {
+            match test {
+                "p2p-host" | "p2p-source" | "p2p-sink" | "p2p-cross" => dir.push(test),
+                "p2p-sink-saved" => dir.push("p2p-sink"),
+                _ => {}
+            }
         }
         std::fs::create_dir_all(&dir)?;
     }

@@ -355,6 +355,11 @@ impl App {
                 )
             })
             .inner;
+        // A click on the member row is outside this text field. Request
+        // focus after TextEdit has handled that event.
+        if matches!(thread, Thread::Direct(_)) && std::mem::take(&mut self.inbox.focus_input) {
+            response.request_focus();
+        }
         let focused = response.has_focus();
         border(ui, r, 12, if focused { VIOLET } else { rgb(0x393b47) });
         let valid = !draft.trim().is_empty();
@@ -429,93 +434,6 @@ impl App {
         if a.clicked() {
             self.choose(self.voice);
         }
-    }
-    pub(super) fn members(&mut self, ui: &mut Ui, r: Rect) {
-        bg(ui, r, 0, SIDE);
-        let t = r.top() + 29.;
-        let x = r.left() + 17.;
-        glyph(ui, pos2(x + 9., t), ic::USERS, 20., SUB);
-        text(
-            ui,
-            pos2(x + 29., t),
-            Align2::LEFT_CENTER,
-            "Membros",
-            HEAVY,
-            15.,
-            FG,
-        );
-        line(
-            ui,
-            pos2(r.left(), r.top() + 58.),
-            pos2(r.right(), r.top() + 58.),
-            LINE,
-        );
-        text(
-            ui,
-            pos2(x, t + 57.),
-            Align2::LEFT_CENTER,
-            &format!("ONLINE  •  {}", self.online.len()),
-            HEAVY,
-            11.,
-            MUTED,
-        );
-        let list = rect(
-            x - 8.,
-            t + 76.,
-            r.width() - 18.,
-            r.height() - t + r.top() - 96.,
-        );
-        let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("list-online"));
-        area.shrink_clip_rect(list);
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(&mut area, |ui| {
-                let mut y = ui.max_rect().top();
-                for p in &self.online {
-                    let a = action(ui, rect(x - 8., y, list.width(), 49.), ("member", p.id));
-                    if a.hovered() {
-                        bg(ui, a.rect, 8, FIELD);
-                    }
-                    let c = pos2(x + 17., y + 24.);
-                    avatar(ui, c, 34., p.profile.avatar);
-                    status_dot(ui, c + vec2(12., 12.), SIDE);
-                    let name = fit(ui, &p.profile.name, list.width() - 89., BOLD, 13.);
-                    let pos = strong(
-                        ui,
-                        pos2(x + 44., y + 16.),
-                        &name,
-                        13.,
-                        if p.host { LILAC } else { SUB },
-                    );
-                    if p.host {
-                        solid(
-                            ui,
-                            pos2(pos.right() + 14., y + 16.),
-                            ic::CROWN_SIMPLE,
-                            14.,
-                            GOLD,
-                        );
-                    }
-                    let status = self
-                        .rooms
-                        .iter()
-                        .find(|r| r.id == p.room)
-                        .map(|r| format!("Em {}", r.name))
-                        .unwrap_or_else(|| "Online".into());
-                    label(
-                        ui,
-                        pos2(x + 44., y + 33.),
-                        &fit(ui, &status, list.width() - 70., NORMAL, 12.),
-                        12.,
-                        MUTED,
-                    );
-                    if a.clicked() {
-                        self.dialog = Some(Dialog::Person(p.id));
-                    }
-                    y += 52.;
-                }
-                ui.set_min_height(y - ui.max_rect().top());
-            });
     }
 }
 

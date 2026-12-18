@@ -6,13 +6,13 @@ O objetivo é saber se a chamada se mantém, se o vídeo chega com regularidade 
 
 Clique no indicador de FPS do vídeo. **Upload P2P de vídeo** estima a taxa de dados de vídeo protegido que este PC enfileirou para envio no último intervalo de cerca de um segundo. Cada cópia conta, inclusive quando você ajuda outra pessoa. Ficam de fora voz, áudio do jogo, controle e sobrecarga do transporte. O consumo efetivo no roteador pode ser diferente. A taxa também aparece em **Rede e contribuição** durante um repasse.
 
-Em **Rede e contribuição**, **Upload total para repasse** considera apenas as cópias de vídeo de outras pessoas, somadas em todos os servidores deste PC no último segundo. Sua própria transmissão pode fazer o indicador de upload P2P passar desse valor. Para conferir um repasse na exportação, use a diferença entre dois valores de `forwarded_bytes` da mesma sessão. A escolha do percentual e a estimativa do PC ficam fora do relatório.
+Em **Rede e contribuição**, **Upload total do PC** considera apenas as cópias de vídeo de outras pessoas, somadas em todos os servidores deste PC no último segundo. Sua própria transmissão pode fazer o indicador de upload P2P passar desse valor. Para conferir um repasse na exportação, use a diferença entre dois valores de `forwarded_bytes` da mesma sessão. A escolha do percentual e a estimativa do PC ficam fora do relatório.
 
 Essas leituras imediatas funcionam mesmo com a coleta desligada. Elas não guardam histórico de rotas individuais. A latência da barra de voz é a maior ida e volta medida entre as pessoas do mesmo canal que chegaram a se conectar com você.
 
 ## Colete uma sessão
 
-1. Clique no servidor na barra esquerda e abra **Configurações → Rede e contribuição**. Ative **Salvar métricas deste servidor**. Também é possível ativar a coleta nas **Opções avançadas** ao criar ou entrar.
+1. Clique no servidor na barra esquerda e abra **Configurações → Rede e contribuição → Métricas e conexão**. No modo isolado, os controles já aparecem em **Rede e contribuição**. Ative **Salvar métricas deste servidor**. Também é possível ativar a coleta nas **Opções avançadas** ao criar ou entrar.
 2. Faça a chamada normalmente. Se perceber um problema, abra **Métricas locais** na mesma seção e clique em **Voz**, **Vídeo** ou **Conexão** em **Marcar falha agora**. O Manga fecha a amostra atual e registra a categoria naquele instante. Espere um segundo entre marcações.
 3. Anote o código de seis caracteres que aparece em **Esta sessão**. Para exportar sem interromper a chamada, mantenha essa opção e clique em **Exportar JSON e CSV**. A primeira amostra aparece depois de cerca de dez segundos ou de uma marcação. A exportação inclui as amostras já salvas.
 4. Clique com o botão direito no ícone do servidor e escolha **Desconectar servidor** para concluir só aquela sessão. Na bandeja do Windows, **Sair do Manga** conclui todas as sessões abertas. O **X** da janela mantém a coleta ativa. A preferência fica ligada nesse servidor. **Desativar durante a coleta descarta o relatório em andamento.** Os anteriores ficam guardados.

@@ -7,7 +7,7 @@ impl Picker {
         let tabs = if w >= 635. { 348. } else { 327. };
         segments(
             ui,
-            rect(x, y, tabs, 40.),
+            rect(x, y, tabs, CONTROL_HEIGHT),
             "source",
             &["Janelas", "Telas", "Vídeo de teste"],
             &[ic::APP_WINDOW, ic::MONITOR, ic::MONITOR_PLAY],
@@ -33,27 +33,12 @@ impl Picker {
             }
         }
         if self.tab == 0 {
-            let bar = rect(x + tabs + 12., y, w - tabs - 52., 40.);
+            let bar = rect(x + tabs + 12., y, w - tabs - 52., CONTROL_HEIGHT);
             self.reset_scroll |= search(ui, bar, &mut self.filter);
         }
-        let body = Rect::from_min_max(pos2(x, y + 54.), r.max);
+        let body = Rect::from_min_max(pos2(x, y + CONTROL_HEIGHT + SECTION_GAP), r.max);
         self.live.poll(ui.ctx(), &self.sources, self.tab);
-        let amount = if ui.ctx().global_style().animation_time == 0. {
-            1.
-        } else {
-            (self.changed.elapsed().as_secs_f32() / 0.18).min(1.)
-        };
-        if amount < 1. {
-            ui.ctx().request_repaint();
-        }
-        let mut content = ui.new_child(
-            UiBuilder::new()
-                .max_rect(body)
-                .id_salt(("gallery", self.tab)),
-        );
-        content.shrink_clip_rect(body);
-        content.multiply_opacity(0.3 + 0.7 * amount);
-        let area = body.translate(vec2(0., 8. * (1. - amount).powi(2)));
+        let (mut content, area) = page_content(ui, body, ("gallery", self.tab), Some(self.changed));
         if self.tab == 2 {
             demo(&mut content, area);
         } else if self.hide_previews {

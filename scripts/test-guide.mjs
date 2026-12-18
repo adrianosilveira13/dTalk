@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "1.13.0");
+    assert.equal(version, "1.14.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -84,7 +84,7 @@ try {
           "Voz focada", "Entrada direta", "Personalizado", "Cancelamento de eco",
           "Ganho automático", "Apertar para falar", "F6", "Volume de entrada", "Nível de entrada",
           "Volume de saída", "0% a 200%", "Configurações de voz", "Armazenamento e dados", "Mover agora", "Assistir", "Parar de assistir",
-          "Enquanto assisto", "Upload total para repasse", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
+          "Enquanto assisto", "Upload total do PC", "Métricas e conexão", "Membros", "Ctrl + K", "rascunho", "divisória", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
         assert.ok(help.includes(title), title);
       }
       assert.match(help, /cartões ficam centralizados abaixo do vídeo/i);
@@ -95,7 +95,7 @@ try {
       assert.match(help, /memória do PC e não é enviada à sala/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),
-        ["/janela.png", "/criar.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/participantes.png", "/telas.png", "/qualidade.png", "/contribuicao.png"]);
+        ["/janela.png", "/criar.png", "/conversa.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/participantes.png", "/telas.png", "/qualidade.png", "/contribuicao.png"]);
     }
     if (path === "/medicoes") assert.equal(await $(".book img").count(), 1);
     const ids = await page.locator("[id]").evaluateAll(items => items.map(n => n.id));

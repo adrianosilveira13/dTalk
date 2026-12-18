@@ -21,6 +21,7 @@ impl Settings {
             codec: choice(&self.codec, &base.codec, &old.codec),
             cursor: choice(&self.cursor, &base.cursor, &old.cursor),
             chat: choice(&self.chat, &base.chat, &old.chat),
+            channel_percent: old.channel_percent,
         }
     }
 

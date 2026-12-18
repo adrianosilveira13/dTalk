@@ -5,34 +5,34 @@ pub(super) fn personal() -> Vec<(f32, Step)> {
     vec![
         (0.65, Click(36., 826.)),
         (1.04, Shot("painel-perfil")),
-        (1.31, Click(772., 490.)),
+        (1.31, Click(779., 506.)),
         (1.61, Type(" Lima")),
-        (1.99, Click(690., 620.)),
+        (1.99, Click(673., 635.)),
         (2.40, Shot("painel-nome")),
         (2.74, Modified(Key::F, Modifiers::CTRL)),
         (3.02, Type("isolamento de ruidos")),
         (3.38, Shot("painel-busca")),
         (3.61, Hit(Key::Escape)),
         (3.95, Click(603., 323.)),
-        (4.21, Click(1104., 490.)),
+        (4.21, Click(1145., 506.)),
         (4.53, Shot("painel-entrada")),
         (4.9, Click(304., 415.)),
         (5.2, Click(611., 323.)),
-        (5.5, Click(749., 563.)),
-        (5.79, Click(811., 630.)),
+        (5.5, Click(742., 582.)),
+        (5.79, Click(811., 649.)),
         (6.1, Shot("painel-saida")),
         (6.45, Click(318., 448.)),
-        (6.78, Click(557., 402.)),
-        (7.08, Click(932., 402.)),
-        (7.36, Click(1105., 487.)),
-        (7.65, Click(1105., 564.)),
+        (6.78, Click(523., 372.)),
+        (7.08, Click(939., 372.)),
+        (7.36, Click(1145., 457.)),
+        (7.65, Click(1145., 534.)),
         (8.01, Shot("painel-video")),
         (8.32, Click(317., 547.)),
-        (8.60, Click(1104., 241.)),
+        (8.60, Click(1145., 211.)),
         (8.91, Shot("painel-atalhos")),
-        (9.23, Click(344., 579.)),
+        (9.23, Click(330., 592.)),
         (9.58, Shot("painel-atualizacoes")),
-        (9.92, Click(1069., 695.)),
+        (9.92, Click(1105., 715.)),
         (10.2, Shot("painel-fechado")),
         (10.6, Close),
     ]
@@ -48,7 +48,7 @@ pub(super) fn compact() -> Vec<(f32, Step)> {
         (2.67, Click(130., 107.)),
         (2.90, Type("xyzxyz")),
         (3.23, Shot("busca-vazia")),
-        (3.54, Click(581., 396.)),
+        (3.54, Click(586., 390.)),
         (3.88, Click(120., 244.)),
         (4.17, Shot("microfone-compacto")),
         (4.50, Click(114., 325.)),
@@ -67,7 +67,7 @@ pub(super) fn compact() -> Vec<(f32, Step)> {
         (8.33, Shot("busca-anterior")),
         (8.62, Hit(Key::Enter)),
         (8.91, Click(122., 179.)),
-        (9.20, Click(579., 345.)),
+        (9.20, Click(579., 338.)),
         (9.48, Type(" QA")),
         (9.77, Shot("editando-ao-sair")),
         (10.06, Close),
@@ -80,31 +80,31 @@ pub(super) fn live() -> Vec<(f32, Step)> {
         (1.72, Click(164., 249.)),
         (2.28, StartDemo),
         (3.42, Shot("ajustes-ao-vivo")),
-        (3.71, Click(215., 825.)),
+        (3.71, RightClick(216., 825.)),
         (3.86, Shot("rapido-transmitindo")),
         (3.97, Click(207., 766.)),
         (4.14, Click(620., 323.)),
-        (4.52, Click(1104., 490.)),
+        (4.52, Click(1145., 506.)),
         (4.85, Shot("entrada-ao-vivo")),
         (5.15, Click(338., 415.)),
         (5.57, Click(625., 358.)),
-        (5.86, Click(811., 563.)),
+        (5.86, Click(811., 582.)),
         (6.22, Shot("saida-ao-vivo")),
         (6.52, Click(342., 448.)),
-        (6.88, Click(547., 402.)),
-        (7.08, Click(932., 402.)),
+        (6.88, Click(523., 372.)),
+        (7.08, Click(939., 372.)),
         (9.18, Shot("video-ao-vivo")),
-        (9.48, Click(332., 285.)),
-        (9.79, Click(781., 490.)),
+        (9.48, Click(315., 262.)),
+        (9.79, Click(779., 506.)),
         (10.06, Type(" Lima")),
-        (10.4, Click(705., 620.)),
+        (10.4, Click(673., 635.)),
         (10.89, Shot("perfil-ao-vivo")),
         (11.20, Hit(Key::Escape)),
         (11.62, Shot("chamada-mantida")),
         (11.92, Click(36., 64.)),
         (12.31, Click(36., 826.)),
         (12.71, Click(320., 415.)),
-        (12.99, Click(657., 630.)),
+        (12.99, Click(638., 649.)),
         (13.32, Shot("padrao-durante-chamada")),
         (13.61, Hit(Key::Escape)),
         (13.93, Click(364., 347.)),
@@ -117,13 +117,13 @@ pub(super) fn saved() -> Vec<(f32, Step)> {
         (0.7, Click(36., 129.)),
         (1.30, Await(Await::Ready)),
         (1.71, Shot("sala-restaurada")),
-        (2.04, Click(215., 825.)),
+        (2.04, RightClick(216., 825.)),
         (2.22, Click(207., 766.)),
-        (2.4, Click(880., 694.)),
+        (2.4, Click(936., 715.)),
         (2.74, Click(330., 415.)),
-        (3.06, Click(887., 694.)),
+        (3.06, Click(936., 715.)),
         (3.39, Click(338., 448.)),
-        (3.76, Click(882., 694.)),
+        (3.76, Click(936., 715.)),
         (4.11, Shot("padroes-restaurados")),
         (4.44, Hit(Key::Escape)),
         (4.77, Close),
@@ -198,8 +198,8 @@ pub(super) fn talk_saved() -> Vec<(f32, Step)> {
         (0.70, Click(36., 826.)),
         (1.16, Click(318., 547.)),
         (1.52, Shot("tecla-salva")),
-        (1.86, Click(1104., 316.)),
-        (2.21, Click(901., 316.)),
+        (1.86, Click(1145., 286.)),
+        (2.21, Click(955., 286.)),
         (2.57, Shot("tecla-desligada")),
         (2.88, Close),
     ]
@@ -210,15 +210,15 @@ pub(super) fn sounds() -> Vec<(f32, Step)> {
         (0.70, Click(36., 826.)),
         (1.10, Click(318., 480.)),
         (1.48, Shot("sons-iniciais")),
-        (1.80, Click(657., 265.)),
+        (1.80, Click(638., 235.)),
     ];
     for i in 0..8 {
-        plan.push((2.1 + i as f32 * 0.21, Click(1102., 310. + i as f32 * 45.25)));
+        plan.push((2.1 + i as f32 * 0.21, Click(1145., 284. + i as f32 * 51.)));
     }
     plan.extend([
         (4.05, Shot("sons-desligados")),
-        (4.35, Click(1102., 310.)),
-        (4.65, Click(1102., 627.)),
+        (4.35, Click(1145., 284.)),
+        (4.65, Click(1145., 641.)),
         (5.02, Shot("sons-ajustados")),
         (5.35, Close),
     ]);
@@ -233,8 +233,46 @@ pub(super) fn sounds_saved() -> Vec<(f32, Step)> {
         (1.86, Shot("sons-busca")),
         (2.20, Hit(Key::Escape)),
         (2.63, Shot("sons-salvos")),
-        (3.00, Click(303., 160.)),
+        (3.00, Click(288., 155.)),
         (3.40, Shot("sons-sem-volume")),
         (3.73, Close),
     ]
+}
+
+/// Visit every category directly, then via search, in both panel sizes.
+pub(super) fn tour(compact: bool) -> Vec<(f32, Step)> {
+    let mut plan = vec![(0.6, Click(36., 826.))];
+    let mut at = 1.1;
+    for (small, y, query, page, search) in [
+        (180., 262., "avatar", "tour-profile", "find-profile"),
+        (243., 334., "microfone", "tour-mic", "find-mic"),
+        (271., 371., "focada", "tour-voice", "find-voice"),
+        (300., 408., "saida", "tour-output", "find-output"),
+        (328., 445., "resolucao", "tour-video", "find-video"),
+        (357., 483., "avisos", "tour-sounds", "find-sounds"),
+        (419., 554., "atalhos", "tour-keys", "find-keys"),
+        (448., 591., "versao", "tour-updates", "find-updates"),
+        (476., 629., "pasta", "tour-storage", "find-storage"),
+        (505., 666., "sem limite", "tour-network", "find-network"),
+    ] {
+        let hit = if compact {
+            Click(119., small)
+        } else {
+            Click(312., y)
+        };
+        plan.extend([
+            (at, hit),
+            (at + 0.30, Shot(page)),
+            (at + 0.46, Modified(Key::F, Modifiers::CTRL)),
+            (at + 0.60, Type(query)),
+            (at + 0.92, Shot(search)),
+            (at + 1.10, Hit(Key::Escape)),
+        ]);
+        at += 1.3;
+    }
+    plan.push((at, Close));
+    if compact {
+        plan[0].1 = Click(36., 576.);
+    }
+    plan
 }

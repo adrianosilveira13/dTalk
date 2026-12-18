@@ -49,7 +49,7 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
         foreach ($Fase in $Linhas) {
             # Only the quick-menu trial enables its synthetic tone.
             if (($Fase.mics -and $Teste -ne 'quick') -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
-            if ($Teste -in @('quick','screens','centered') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+            if ($Teste -in @('quick','screens','centered','sidebar') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
             $Cenarios[$Fase.tag] = $Fase
@@ -94,6 +94,41 @@ Assert-MangaState convites @{modal=$true}
 Assert-MangaState entrar @{modal=$true}
 $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Manga' }
+Invoke-MangaNavigation 'sidebar' '--qa-save-media'
+Assert-MangaState sidebar @{memberCount=3;channelPercent=50;directView=$false}
+Assert-MangaState member-profile @{modal=$true;directView=$false}
+Assert-MangaState unread-private @{privateUnread=2;directView=$false}
+Assert-MangaState private-chat @{direct=$true;privateMessages=2;privateUnread=1;threadDraft=$false;typing=$false}
+Assert-MangaState other-person @{direct=$true;privateMessages=1;privateUnread=0;threadDraft=$false}
+Assert-MangaState saved-draft @{direct=$true;privateMessages=2;threadDraft=$true}
+Assert-MangaState no-contacts @{active=2;memberCount=1;directView=$true;direct=$false;privateUnread=0;privateMessages=0;drafts=0}
+Assert-MangaState no-global-chat @{active=0;memberCount=0;directView=$false;privateUnread=0;privateMessages=0;drafts=0}
+Assert-MangaState return-private @{active=1;memberCount=3;direct=$true;privateMessages=2;threadDraft=$true}
+Assert-MangaState return-public @{directView=$false;threadDraft=$false;drafts=1}
+Assert-MangaState recent-private @{direct=$true;threadDraft=$true;privateMessages=2}
+Assert-MangaState public-text @{directView=$false;membersOpen=$false;messages=1;threadDraft=$false}
+Assert-MangaState scroll-channels @{channelsScrolled=$true;membersScrolled=$false;channelPercent=50}
+Assert-MangaState scroll-members @{channelsScrolled=$true;membersScrolled=$true;channelPercent=50}
+Assert-MangaState taller-channels @{channelPercent=65}
+Assert-MangaState sidebar-keyboard @{channelPercent=60}
+Assert-MangaState before-departure @{memberCount=3;direct=$true;threadDraft=$true}
+Assert-MangaState after-departure @{memberCount=1;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
+Invoke-MangaNavigation 'sidebar-saved' '--qa-save-media'
+Assert-MangaState other-split @{active=2;channelPercent=50}
+Assert-MangaState saved-split @{active=1;channelPercent=60;drafts=0;directView=$false}
+Assert-MangaState equal-split @{active=1;channelPercent=50}
+Invoke-MangaNavigation 'sidebar-overflow' '--qa-save-media --size=930x610'
+Assert-MangaState hidden-unread @{memberCount=5;privateUnread=4;membersScrolled=$false;calling=1}
+Assert-MangaState revealed-unread @{memberCount=5;privateUnread=3;membersScrolled=$true;privateMessages=1;direct=$true;calling=1}
+Assert-MangaState roster-default @{memberCount=5;channelPercent=50;directView=$false;calling=1}
+foreach ($Tour in @('tour', 'tour-still')) {
+    $Opcoes = if ($Tour -eq 'tour') { '' } else { '--size=930x610' }
+    Invoke-MangaNavigation $Tour $Opcoes
+    foreach ($Pagina in @('profile','mic','voice','output','video','sounds','keys','updates','storage','network')) {
+        Assert-MangaState "tour-$Pagina" @{settings=$Pagina;settingsMoved=($Tour -eq 'tour')}
+        Assert-MangaState "find-$Pagina" @{settings=$Pagina;settingsMoved=($Tour -eq 'tour')}
+    }
+}
 Invoke-MangaNavigation 'filters' '--qa-save-media --size=930x610'
 foreach ($Tag in @('voz-focada','voz-direta','voz-sem-eco','voz-sem-ganho','voz-padrao','voz-personalizada','voz-teste','voz-mantida')) {
     Assert-MangaState $Tag @{calling=1;voices=1;reconnects=0;mics=0}
@@ -145,6 +180,8 @@ Assert-MangaState rapido-inicio @{quickAudio='input';inputVolume=0;outputVolume=
 Assert-MangaState rapido-fechado @{quickAudio='closed';inputVolume=200;outputVolume=50;mics=0}
 Assert-MangaState atalho-mic-ativo @{mics=1;deaf=$false}
 Assert-MangaState atalho-mic-silenciado @{mics=0;deaf=$false}
+Assert-MangaState rapido-fone-silenciado @{quickAudio='closed';deaf=$true;mics=0}
+Assert-MangaState rapido-fone-ativo @{quickAudio='closed';deaf=$false;mics=0}
 Invoke-MangaNavigation 'quick-saved' '--qa-save-media --size=930x610'
 Assert-MangaState rapido-reaberto @{inputVolume=200;outputVolume=50;voiceMode='Direct';inputSelected=$true;outputSelected=$true}
 Assert-MangaState rapido-restaurou-entrada @{inputVolume=100;outputVolume=50;inputSelected=$false;outputSelected=$true;voiceMode='Focused'}
@@ -267,12 +304,17 @@ Assert-MangaState upload-reopened @{sharePercent=0;pcLimit=0}
 Assert-MangaState upload-reset @{sharePercent=50;pcLimit=20000}
 Assert-MangaState upload-manual @{upload=15;followPC=$false;pcLimit=20000}
 Assert-MangaState upload-follow @{followPC=$true;pcLimit=20000}
+Assert-MangaState quota-limited @{quota=1024;unlimitedQuota=$false;sharePercent=50}
+Assert-MangaState quota-unlimited @{unlimitedQuota=$true;sharePercent=50;followPC=$true}
+Assert-MangaState quota-restored @{quota=512;sharePercent=50;followPC=$true}
+Assert-MangaState quota-compact @{unlimitedQuota=$true;sharePercent=50}
+Assert-MangaState diagnostics-compact @{settings='network';unlimitedQuota=$true}
 Assert-MangaState upload-compact @{settings='network';sharePercent=50;pcLimit=20000}
 Invoke-MangaNavigation 'personal' '--qa-save-media'
-Assert-MangaState network-home @{settings='network';followPC=$true;quota=1024;help='viewing';metrics=$false}
+Assert-MangaState network-home @{settings='network';followPC=$true;unlimitedQuota=$true;help='viewing';metrics=$false}
 Assert-MangaState network-off @{upload=15;quota=512;help='never'}
 Assert-MangaState network-alias @{active=1;owner=$true;testAlias=$true;avatar=3}
-Assert-MangaState network-isolated @{settings='network';help='never';metrics=$false;followPC=$true;quota=1024}
+Assert-MangaState network-isolated @{settings='network';help='never';metrics=$false;followPC=$true;unlimitedQuota=$true}
 Assert-MangaState network-owner @{active=1;owner=$true;adminPanel=$true}
 Assert-MangaState network-member @{active=2;owner=$false;adminPanel=$false;metrics=$false}
 Assert-MangaState network-personal @{active=2;settings='network';adminPanel=$false;metrics=$false}

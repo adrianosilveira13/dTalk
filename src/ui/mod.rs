@@ -622,6 +622,8 @@ impl App {
                 self.rooms = rooms;
                 self.guilds = guilds;
                 self.online = online;
+                self.online
+                    .sort_by_cached_key(|p| (p.id == self.me, p.profile.name.to_lowercase()));
                 self.voice = room;
                 if room != 0 {
                     self.joining = false;
@@ -665,7 +667,7 @@ impl App {
             Server::Denied { message } => self.connection_error = Some(message),
             Server::Warning { message } | Server::OffAir { message, .. } => self.notify(message),
             Server::Pong { time: 0 } => self.joining = false,
-            Server::Ending => self.connected = false,
+            Server::Ending => self.end_session(),
             _ => {}
         }
     }
@@ -689,7 +691,7 @@ impl App {
                     self.capture = None;
                     self.voice = 0;
                     self.joining = false;
-                    self.connected = false;
+                    self.end_session();
                     self.fullscreen(ctx, false);
                     self.dialog = None;
                 }

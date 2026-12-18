@@ -21,7 +21,7 @@ Manga opens existing profiles in place. Keep the original profile folder. Device
 
 One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
 
-The channel list, room chat and member list slide in and out. Turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
+The channel list, room chat and member list slide in and out. Settings pages and screen picker tabs share a 180 ms fade and slide. Turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
 
 ## Choose a screen
 
@@ -52,20 +52,28 @@ Open **Início → Testar conexão** or **Configurações → Rede e contribuiç
 
 ## Personal network settings
 
-The advanced **Painel P2P** is available only to the holder of the server's owner key. A display name or avatar change preserves the role. **Ctrl + Shift + P** opens this panel for owners and **Minha rede** for other participants. Anyone can open **Configurações → Rede e contribuição** from the gear. Choose **Reconectar** there to exchange a private reconnection code with another member.
+The advanced **Painel P2P** is available only to the holder of the server's owner key. A display name or avatar change preserves the role. **Ctrl + Shift + P** opens this panel for owners and **Minha rede** for other participants. Anyone can open **Configurações → Rede e contribuição** from the gear. Choose **Métricas e conexão → Reconectar** to exchange a private reconnection code with another member. In an isolated server these controls appear directly under **Rede e contribuição**.
 
-Open **Configurações → Rede e contribuição** from Home or a server. **Upload total para repasse** limits the combined copies of other people's video across every open membership. The default is **50%**. At 40 Mbps available, the PC can forward up to 20 Mbps. Choose **75%** for 30 Mbps, **Sem limite** for no personal speed ceiling, or **Usar 50%** to restore the default. The choice is saved on this PC. Your microphone, screen broadcast, chat and network headers stay outside this forwarding budget.
+Open **Configurações → Rede e contribuição → Repasse de vídeo** from Home or a server that permits forwarding. **Upload total do PC** limits the combined copies of other people's video across every open membership. The default is **50%**. At 40 Mbps available, the PC can forward up to 20 Mbps. Choose **75%** for 30 Mbps, **Sem limite** for no personal speed ceiling, or **Usar 50%** to restore the default. The choice is saved on this PC. Your microphone, screen broadcast, chat and network headers stay outside this forwarding budget.
 
 ![Manga sharing a 20 Mbps limit across servers on a simulated 40 Mbps connection](pt-BR/guide/contribuicao.png)
 
-- **Seguir o PC** is the default for new memberships. You can set an additional, lower Mbps limit for this server or set defaults for future memberships from Home. An existing numeric limit stays in place, even with **Sem limite**. Select **Seguir o PC** above the Mbps field to remove it.
-- **Cota por sessão** is a separate data allowance, initially 1 GiB. The volunteer can stop accepting new copies shortly before reaching it. Adjusting the speed does not reset usage.
+- **Seguir o PC** is the default for new memberships. You can set an additional, lower Mbps limit for this server or set defaults for future memberships from Home. An existing numeric limit stays in place, even with **Sem limite**. Select **Seguir o PC** beside the Mbps field to remove it.
+- **Cota por sessão** controls forwarded data per server for the current session. New desktop memberships start with **Sem limite** unless a different default was saved at Home. Existing finite quotas remain in force. Choose the suggested amount and adjust with **−** and **+**. Choose **Sem limite** beside the quota to lift it. The usage counter keeps running and the PC and server speed limits stay unchanged. A volunteer may stop accepting new copies shortly before reaching a finite quota. Raising or removing it can resume forwarding without reconnecting.
 - **Enquanto assisto** is the initial desktop choice for hybrid and community servers. It forwards the selected screen only. Leaving the screen stops that contribution. **Nunca** blocks forwarding, and saved opt-outs are preserved. Only community servers allow **Mesmo sem assistir**. Isolated servers never use volunteers.
-- **Salvar métricas deste servidor** is off by default. Use **Métricas locais** to export or delete your own records. The app never sends them to the owner automatically.
+- Under **Métricas e conexão**, **Salvar métricas deste servidor** is off by default. Use **Métricas locais** to export or delete your own records. The app never sends them to the owner automatically.
 
 The Windows client samples the active interface once per second, using [historical bandwidth estimates](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getipnetworkconnectionbandwidthestimates) and the [outgoing byte counter](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2). It discounts competing traffic. A recent eligible [connection check](#connection-check) can lower the estimate for up to 15 minutes on the same network. Nominal adapter speed alone cannot establish internet capacity. With a percentage selected, forwarding waits for an estimate. This monitoring runs in the tray, works without recording and starts no external speed tests.
 
 Planning admits whole copies at the quality's maximum rate, with up to three destinations per volunteer. The desktop also checks encrypted video bytes per copy over a rolling second. A lower limit takes effect on subsequent sends. The actual rate can be lower than the ceiling. Rising call latency, loss, late voice packets or full send queues can reduce or pause forwarding even in **Sem limite**. The publisher can serve viewers directly while the helper recovers in steps without rejoining.
+
+## Channels and members
+
+Each server shows its channels above its online members. Drag the divider or focus it and use the up and down arrows. Double-click the divider to return to equal heights. The two lists scroll independently and Manga saves the split for each server on this PC.
+
+Click another member to open a private chat in that server. The channel and active voice connection remain available. Right-click a member to view their profile and adjust their local volume. An unread count appears beside the name. **Ctrl + K** opens an unread or recent private chat in this server. **Esc** returns to the channel. The app has no global contact list or cross-server private conversations. Both participants must be connected to the same server. Private messages and drafts stay in memory and are cleared when either participant disconnects.
+
+![A private message in Equipe Norte while the voice channel stays connected](pt-BR/guide/conversa.png)
 
 ## Settings
 
@@ -95,7 +103,7 @@ The Windows client decodes the eight embedded stereo MP3s once at 48 kHz. The lo
 
 ## Quick audio controls
 
-Use the arrows beside the microphone and headphones in the call controls or the profile bar. You can also right-click either icon. Clicking the icon itself still toggles the microphone or deafens the call. With push-to-talk enabled, the microphone button pauses or resumes the key.
+Right-click the microphone or headphones in the lower-left profile bar. You can also focus either button and press **Shift + F10**. The central call controls keep the arrows beside both icons. A left-click toggles the microphone or deafens the call. With push-to-talk enabled, the microphone button pauses or resumes the key.
 
 **Microphone.** Choose **Dispositivo de entrada**, change **Perfil de entrada** or adjust **Volume de entrada**. **Nível de entrada** shows the outgoing microphone signal after voice processing and manual gain. The meter stays idle while muted. Opening the menu does not start a recording.
 
@@ -131,7 +139,7 @@ During an active call, the media worker checks just the selected button independ
 
 Use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Manga** in the server's **Microfone** panel to restore the input device, input level and voice profile. Use that command under **Perfil de voz** to reset processing alone.
 
-Mute the microphone and keep sound on. Click the arrow next to the microphone, select **Configurações de voz → Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
+Mute the microphone and keep sound on. Right-click the microphone, select **Configurações de voz → Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
 
 The Windows client processes 480 mono samples at 48 kHz before Opus encoding. The noise stage keeps its input and bypass paths aligned by delaying them one 10 ms frame. RNNoise starts immediately while a background thread checks and prepares the bundled low-latency DeepFilterNet3 model. If the model is unavailable or too slow, RNNoise continues. The two paths fade between aligned samples. The game audio, incoming voices and dTalk wire format are unchanged. The filter can reduce fan, wind, keyboard and mouse noise. It does not identify the intended speaker. TV dialogue and other voices may still be audible. Use headphones to avoid echo.
 
@@ -159,7 +167,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.13.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.14.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

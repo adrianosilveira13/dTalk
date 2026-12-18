@@ -1,4 +1,4 @@
-//! Keep native media preferences out of identity snapshots and wire messages.
+//! Keep native per-server preferences out of identity snapshots and wire messages.
 use super::*;
 use moxim::{
     core::Quality,
@@ -28,6 +28,9 @@ pub struct MediaOptions {
     pub codec: Option<Codec>,
     pub cursor: Option<bool>,
     pub chat: Option<bool>,
+    /// Local share of sidebar height reserved for channels.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel_percent: Option<u8>,
 }
 
 impl MediaOptions {
@@ -142,6 +145,7 @@ mod tests {
             voice: Some(serde_json::from_str("false")?),
             output: Some("headset".into()),
             game_volume: Some(0.5),
+            channel_percent: Some(65),
             ..Default::default()
         };
         assert!(vault.save_media_options(x, &prefs).is_err());

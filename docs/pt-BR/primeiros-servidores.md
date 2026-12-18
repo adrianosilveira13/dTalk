@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.13.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.14.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -44,11 +44,21 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 1. Clique no **+** na barra esquerda ou em **Criar servidor** no Início.
 2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
 3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
-4. Abra **Gameplay**. Use a seta junto ao microfone para escolher a entrada. Quando estiver pronto para falar, clique no microfone ou use **Ctrl + Shift + M**.
+4. Abra **Gameplay**. Clique com o botão direito no microfone para escolher a entrada. Quando estiver pronto para falar, clique no microfone ou use **Ctrl + Shift + M**.
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
 
 Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
+
+### Converse em particular no servidor
+
+A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra quem está online neste servidor. Cada lista tem sua própria rolagem. Arraste a divisória ou clique nela e use **↑** e **↓**. Um clique duplo volta à divisão ao meio. O Manga lembra a proporção de cada servidor neste PC.
+
+Clique no nome de outra pessoa em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
+
+![PV com Caio na Equipe Norte, uma mensagem de Nina ainda por ler e a chamada em Gameplay ativa.](/conversa.png)
+
+O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conversa com mensagens novas ou a mais recente neste servidor. Se ainda não houver conversa, escolha alguém na lista. Cada servidor tem seus próprios membros e PVs. As duas pessoas precisam estar conectadas. A conversa e o rascunho ficam na memória e desaparecem quando uma delas se desconecta.
 
 ### Encontre um ajuste e escolha onde ele vale
 
@@ -77,17 +87,17 @@ Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **
 
 O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem privada recebida**. O Manga já inclui os arquivos e reproduz cada som localmente.
 
-### Use as setas do microfone e do fone
+### Abra os menus do microfone e do fone
 
-Na barra da chamada ou ao lado do seu perfil, clique na **seta** para abrir o menu. Você também pode clicar com o botão direito no ícone. Um clique normal no microfone continua servindo para silenciar ou voltar a falar. No fone, ele desliga ou liga o som da chamada.
+No canto inferior esquerdo, clique com o **botão direito** no microfone ou no fone para abrir o menu. Na barra central da chamada, você também pode usar as setas ao lado dos ícones. Um clique normal no microfone continua servindo para silenciar ou voltar a falar. No fone, ele desliga ou liga o som da chamada.
 
-**Na seta do microfone**, escolha o **Dispositivo de entrada** e o **Perfil de entrada**. Ajuste o **Volume de entrada** e observe o **Nível de entrada** enquanto fala. O medidor mostra o sinal depois dos filtros. Abrir o menu mantém o microfone silenciado se ele já estava desligado.
+**No menu do microfone**, escolha o **Dispositivo de entrada** e o **Perfil de entrada**. Ajuste o **Volume de entrada** e observe o **Nível de entrada** enquanto fala. O medidor mostra o sinal depois dos filtros. Abrir o menu mantém o microfone silenciado se ele já estava desligado.
 
 ![Menu do microfone com a entrada selecionada, o perfil Entrada direta, o volume em 100% e o nível de entrada.](/microfone.png)
 
-**Na seta do fone**, escolha o **Dispositivo de saída** e ajuste o **Volume de saída**. Isso muda o que você ouve e preserva o equilíbrio entre as vozes e o jogo. Seus amigos continuam ouvindo sua voz e a transmissão no mesmo volume.
+**No menu do fone**, escolha o **Dispositivo de saída** e ajuste o **Volume de saída**. Isso muda o que você ouve e preserva o equilíbrio entre as vozes e o jogo. Seus amigos continuam ouvindo sua voz e a transmissão no mesmo volume.
 
-![Menu do fone com a saída padrão do Windows, o volume em 100% e o acesso às configurações de voz.](/fone.png)
+![Menu do fone no rodapé com a saída escolhida, o volume em 50% e o acesso às configurações de voz.](/fone.png)
 
 Os dois volumes são independentes. Cada um começa em **100%** e vai de **0% a 200%**. Comece baixo e suba aos poucos. Depois de clicar na barra, use as setas para a esquerda e para a direita para ajustar um ponto por vez. **Clique duas vezes** na barra para voltar a 100%. Em 0%, o sinal fica em silêncio e o dispositivo continua ativo. Para desligar a captura, clique no ícone do microfone.
 
@@ -127,7 +137,7 @@ Em Voz focada, o isolamento vem ativado. O Manga processa o microfone neste PC p
 
 Para ouvir a diferença com a sua voz, siga estes passos.
 
-1. Silencie o microfone da chamada e deixe o som ativo. Na seta junto ao microfone, escolha **Configurações de voz** ou abra **Configurações → Microfone** pela engrenagem.
+1. Silencie o microfone da chamada e deixe o som ativo. No menu do microfone, escolha **Configurações de voz** ou abra **Configurações → Microfone** pela engrenagem.
 2. Clique em **Testar**, fale e observe a barra de nível. Faça uma pausa e digite algumas palavras para testar o teclado. Clique em **Concluir** ou aguarde oito segundos.
 3. Clique em **Ouvir** e alterne **Isolamento de ruídos** durante a reprodução. Você pode ouvir a mesma frase quantas vezes quiser. Só você ouve a amostra. Ela fica na memória do PC e não é enviada à sala.
 4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da seção também a apaga. O Manga mantém a última opção de isolamento que você escolher.
@@ -232,21 +242,25 @@ Nos dois modos de internet, participantes com conexão direta podem descobrir se
 
 ## Controle o upload de vídeo
 
-Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição**. O repasse ajuda outras pessoas a assistir à tela que você escolheu. O Manga soma todos os repasses deste PC, mesmo em servidores diferentes.
+Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição → Repasse de vídeo**. O repasse ajuda outras pessoas a assistir à tela que você escolheu. O Manga soma todos os repasses deste PC, mesmo em servidores diferentes.
 
 ![Em Rede e contribuição, 50% de 40 Mbps permitem repassar até 20 Mbps.](/contribuicao.png)
 
 ### Escolha quanto upload usar
 
-Em **Upload total para repasse**, use **−** ou **+** para mudar o percentual em passos de 5 pontos. A escolha fica salva neste PC.
+Em **Upload total do PC**, use **−** ou **+** para mudar o percentual em passos de 5 pontos. A escolha fica salva neste PC.
 
 - **50%** é o padrão. Com 40 Mbps disponíveis, o Manga pode usar até 20 Mbps para repassar vídeo.
 - Com **75%**, o teto sobe para 30 Mbps nessa mesma conexão.
 - **Sem limite** remove o teto de velocidade do PC. Clique em **Usar 50%** para voltar ao padrão.
 
-**Seguir o PC** usa esse ajuste sem um teto extra. Se o servidor já tiver um limite menor, ele continua valendo. Para removê-lo, clique em **Seguir o PC** acima do valor em Mbps. No Início, esse limite extra vale para novos servidores.
+**Seguir o PC** usa esse ajuste sem um teto extra. Se o servidor já tiver um limite menor, ele continua valendo. Para removê-lo, clique em **Seguir o PC** ao lado do valor em Mbps. No Início, esse limite extra vale para novos servidores.
 
-**Cota por sessão** controla a quantidade de dados repassados. O padrão é **1 GiB**. Perto da cota, o Manga deixa uma pequena reserva para os pacotes em trânsito e pausa os novos repasses. Aumente a cota para continuar naquela sessão. Sua própria transmissão, a voz e o chat ficam fora desses limites.
+**Cota por sessão** limita o total de dados repassados nesse servidor. O padrão para novos servidores é **Sem limite**, salvo se você já escolheu uma cota no Início. O Manga preserva as cotas salvas.
+
+- Para definir uma cota, clique em **Usar 1 GiB** ou no valor oferecido e ajuste com **−** e **+**.
+- Para removê-la, clique em **Sem limite** ao lado da cota. O consumo da sessão continua visível. A velocidade do servidor e o percentual do PC permanecem iguais.
+- Perto do limite, o Manga reserva espaço para pacotes em trânsito e pausa o repasse. Aumente ou remova a cota para retomar. Sua transmissão, a voz e o chat ficam fora dessa contagem.
 
 ### Quando o repasse acontece
 
@@ -274,8 +288,8 @@ Se o grupo não aparecer, clique na seta circular na parte inferior da barra esq
 Se todos estavam offline e os endereços mudaram, duas pessoas já autorizadas podem restabelecer o contato.
 
 1. Ambas abrem o mesmo servidor salvo, mesmo que apareçam sozinhas.
-2. Uma abre **Configurações → Rede e contribuição → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
-3. A outra abre **Reconectar** no mesmo servidor, cola o código e clica em **Reconectar**. As duas precisam ter pelo menos um canal em comum.
+2. Uma abre **Configurações → Rede e contribuição → Métricas e conexão → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
+3. No modo isolado, **Reconectar** fica direto em **Rede e contribuição**. A outra pessoa abre **Reconectar** no mesmo servidor, cola o código e clica em **Reconectar**. As duas precisam ter pelo menos um canal em comum.
 4. Confiram a lista de participantes. Depois de conectado, o grupo atualiza os contatos que cada pessoa pode conhecer.
 
 Um código de reconexão contém a rota e uma prova pública de acesso. Ele serve para reencontrar alguém já autorizado. Para admitir um dispositivo novo, use **Convites** com o proprietário online.
@@ -295,7 +309,7 @@ O perfil geral, as atualizações e as métricas continuam neste PC. A proteçã
 ### Cuide dos acessos
 
 - **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
-- **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Rede e contribuição → Reconectar → Copiar chave**.
+- **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Rede e contribuição → Métricas e conexão → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
 - Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Manga não tem uma central de recuperação.
 - O Manga guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.

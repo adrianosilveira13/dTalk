@@ -111,6 +111,24 @@ fn history_reconciles_edits_after_partition_and_direct_text_never_syncs() -> Res
         &nodes[1],
         Client::Direct {
             peer: reader_id,
+            action: DirectAction::Typing,
+        },
+    )?;
+    next(
+        &nodes[2],
+        |s| matches!(s, Server::Direct { peer, update: DirectUpdate::Typing } if peer == writer_id),
+    )?;
+    assert!(!nodes[1].rx.try_iter().any(|e| matches!(
+        e,
+        Packet::Control(Server::Direct {
+            update: DirectUpdate::Typing,
+            ..
+        })
+    )));
+    command(
+        &nodes[1],
+        Client::Direct {
+            peer: reader_id,
             action: DirectAction::Say {
                 text: "NÃO REPLICAR".into(),
             },

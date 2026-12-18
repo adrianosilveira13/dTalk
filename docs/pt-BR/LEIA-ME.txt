@@ -1,4 +1,4 @@
-Manga 1.13.0  •  Windows 11 x64
+Manga 1.14.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -93,8 +93,13 @@ ao padrão, clique em Usar 50%. A escolha fica salva neste PC.
 Mesmo sem teto de velocidade, a voz tem prioridade. Se a rede piorar,
 o Manga reduz ou pausa o repasse e retoma aos poucos após a melhora.
 Os limites menores já salvos continuam valendo. Clique em Seguir o PC
-acima do valor em Mbps para retirar o limite extra. A cota por sessão
-começa em 1 GiB e permanece separada da velocidade.
+ao lado do valor em Mbps para retirar o limite extra.
+
+Em Repasse de vídeo, Cota por sessão limita o total de dados repassados
+em um servidor. O padrão é Sem limite. Cotas já salvas continuam valendo.
+Escolha Usar 1 GiB ou o valor oferecido e ajuste com − ou +. Para tirar
+a cota, clique em Sem limite na mesma linha. O contador continua e a
+velocidade não muda. No Início, a cota vale para novos servidores.
 
 No Híbrido e no Comunitário, Enquanto assisto é o padrão para quem ainda
 não escolheu. O repasse só vale para o vídeo escolhido. Se você trocar,
@@ -104,8 +109,9 @@ desativar ou ajuste os limites de upload e cota. Sua própria transmissão
 e a voz ficam de fora da cota. Só o Comunitário permite a contribuição
 opcional Mesmo sem assistir, com vídeo cifrado. No Isolado, não há repasse.
 
-Se os membros antigos não se encontrarem, use Rede e contribuição →
-Reconectar para trocar um código P2PR1- com alguém já autorizado. Revogar
+Se os membros antigos não se encontrarem, abra Rede e contribuição →
+Métricas e conexão → Reconectar. No modo isolado, Reconectar já aparece
+em Rede e contribuição. Troque o código P2PR1- em particular. Revogar
 um convite impede entradas futuras por ele. Para remover quem já entrou,
 use Acessos → Bloquear. A informação pode demorar a alcançar pares offline.
 
@@ -122,8 +128,9 @@ medição pode reduzir a estimativa usada no repasse. As preferências
 salvas continuam iguais.
 
 MÉTRICAS OPCIONAIS
-Em Rede e contribuição, a opção Salvar métricas deste servidor começa
-desligada. Os dados ficam neste PC. O Manga não envia o histórico ao
+Abra Rede e contribuição → Métricas e conexão. No modo isolado, a coleta
+aparece direto em Rede e contribuição. Salvar métricas deste servidor
+começa desligada. Os dados ficam neste PC. O Manga não envia o histórico ao
 proprietário. Abra Métricas locais para consultar ou exportar os registros.
 Com a coleta ativa, marque falhas de voz, vídeo ou conexão durante o uso.
 As amostras locais ficam protegidas por até 30 dias, em até 30 sessões.
@@ -195,11 +202,12 @@ ligados. O volume começa em 50% e vai de 0% a 100%, separado da voz e do jogo.
   têm controle próprio. Os sons já vêm no Manga e tocam neste PC.
 
 MENUS RÁPIDOS DE ÁUDIO
-Use as setas da barra da chamada ou da barra do perfil. O clique no
-ícone continua servindo para silenciar o microfone ou ensurdecer.
-• Na seta do microfone, escolha o dispositivo, o perfil de entrada e
+No canto inferior esquerdo, use o botão direito no microfone ou no fone.
+Na barra central da chamada, as setas também abrem os menus. O botão
+esquerdo no ícone liga ou desliga o microfone ou o som da chamada.
+• No menu do microfone, escolha o dispositivo, o perfil de entrada e
   o volume da sua voz. O medidor acompanha sua voz enquanto você fala.
-• Na seta do fone, escolha a saída e ajuste o volume que você escuta.
+• No menu do fone, escolha a saída e ajuste o volume que você escuta.
   A proporção entre voz e jogo continua a mesma.
 • Cada controle começa em 100% e vai de 0% a 200%. Comece baixo e suba
   aos poucos. Para voltar a 100%, clique duas vezes na barra de volume.
@@ -250,9 +258,13 @@ ESCOLHER E TESTAR O MICROFONE
 CONVERSAR
 • Clique em um canal de texto sem sair da voz. Enter envia e Shift+Enter
   cria outra linha. Clique em uma mensagem para responder ou reagir.
-• Ctrl+K exibe as conversas diretas entre os participantes conectados.
-  Elas ficam na memória da sessão e são enviadas entre as duas pessoas.
-• Clique em um participante para ajustar seu volume neste PC. Use a
+• Arraste a divisória entre os canais e Membros ou clique nela e use ↑ e ↓.
+  Um clique duplo divide ao meio. Cada servidor guarda sua proporção.
+• Clique em um nome em Membros para abrir o PV sem sair da chamada.
+  Ctrl+K abre o PV com mensagens novas ou o mais recente. Esc volta ao
+  canal. Cada servidor tem sua lista e suas conversas. Os dois precisam
+  estar online. O PV é apagado quando um dos dois se desconecta.
+• Use o botão direito no nome para ajustar o volume da pessoa. Use a
   engrenagem no canto inferior esquerdo para personalizar o perfil,
   escolher o microfone e ativar, se quiser, atalhos durante o jogo.
 • Use F1 para consultar os atalhos, F11 para tela cheia e Esc para voltar.

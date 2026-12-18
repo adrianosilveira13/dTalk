@@ -11,11 +11,15 @@ mod network;
 mod quick;
 mod screens;
 mod settings;
+mod sidebar;
 #[derive(Clone, Copy, Debug)]
 enum Await {
     Ready,
     Invite,
     Three,
+    Party,
+    Whispers,
+    Alone,
     Multiple,
     GuestScreen,
     Video,
@@ -30,6 +34,8 @@ enum Step {
     Await(Await),
     Click(f32, f32),
     RightClick(f32, f32),
+    Press(f32, f32),
+    Release(f32, f32),
     Hover(f32, f32),
     Shot(&'static str),
     Type(&'static str),
@@ -44,6 +50,8 @@ enum Step {
     EndGuest,
     OpenGroup(usize, usize),
     ShareGuest,
+    Whisper,
+    DropGuests,
     Wheel(f32),
     Scroll(f32),
     Resize(f32, f32),
@@ -69,6 +77,9 @@ pub struct Checks {
     background: background::Background,
     owner: Option<invitation::Owner>,
     guests: Vec<Session>,
+    pub(super) channel_scroll: f32,
+    pub(super) member_scroll: f32,
+    pub(super) settings_moved: bool,
 }
 impl Checks {
     pub(super) fn synthetic_mic(&self) -> bool {
@@ -86,6 +97,7 @@ impl Checks {
             "p2p-personal-saved" => network::restored(),
             "p2p-upload" | "p2p-upload-saved" | "p2p-upload-reset" => network::upload(&test),
             "p2p-storage" => screens::storage(),
+            "p2p-tour" | "p2p-tour-still" => settings::tour(test == "p2p-tour-still"),
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),
             "p2p-sounds" => settings::sounds(),
@@ -130,6 +142,9 @@ impl Checks {
             ],
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-rail" => navigation::rail(),
+            "p2p-sidebar" => sidebar::conversations(),
+            "p2p-sidebar-saved" => sidebar::saved(),
+            "p2p-sidebar-overflow" => sidebar::overflow(),
             "p2p-quick" => quick::menus(),
             "p2p-quick-saved" => quick::saved(),
             "p2p-filters" => settings::filters(),
@@ -165,7 +180,7 @@ impl Checks {
             "p2p-child" => vec![
                 (0.8, Shot("p2p-sala")),
                 (1.05, Log("aberto")),
-                (1.3, Click(1033., 64.)),
+                (1.3, Click(1305., 64.)),
                 (1.7, Shot("p2p-convites")),
                 (1.9, Click(531., 469.)),
                 (2.5, Shot("p2p-gerado")),
@@ -175,7 +190,7 @@ impl Checks {
                 (3.7, Shot("p2p-painel")),
                 (3.93, Click(919., 651.)),
                 (4.22, Shot("p2p-ajuda")),
-                (4.52, Click(579., 485.)),
+                (4.52, Click(1058., 423.)),
                 (4.88, Click(957., 328.)),
                 (5.35, Shot("p2p-metricas")),
                 (5.83, Click(613., 554.)),
@@ -188,12 +203,12 @@ impl Checks {
                 (17.9, Shot("p2p-reconectar")),
                 (18.25, Hit(Key::Escape)),
                 (18.58, Hit(Key::Escape)),
-                (18.91, Click(215., 826.)),
+                (18.91, RightClick(216., 826.)),
                 (19.09, Click(207., 766.)),
                 (19.31, Click(610., 385.)),
                 (19.71, Shot("p2p-mic-troca")),
                 (20.05, Click(876., 647.)),
-                (20.4, Click(215., 826.)),
+                (20.4, RightClick(216., 826.)),
                 (20.58, Click(207., 766.)),
                 (20.8, Shot("p2p-mic-salvo")),
                 (21.2, Click(739., 316.)),
@@ -203,7 +218,7 @@ impl Checks {
                 (22.7, Click(610., 385.)),
                 (23.06, Shot("p2p-saida-escolha")),
                 (23.4, Click(876., 647.)),
-                (23.79, Click(215., 826.)),
+                (23.79, RightClick(216., 826.)),
                 (23.97, Click(207., 766.)),
                 (24.15, Shot("p2p-mic-preservado")),
                 (24.45, Click(590., 312.)),
@@ -304,14 +319,23 @@ impl Checks {
                 (12.07, Hit(Key::Escape)),
                 (12.5, Click(154., 665.)),
                 (12.9, Shot("member-network")),
-                (13.15, Click(518., 456.)),
-                (13.41, Click(840., 456.)),
-                (13.70, Click(571., 274.)),
+                (13.15, Click(865., 520.)),
+                (13.41, Click(865., 620.)),
+                (13.70, Click(571., 393.)),
                 (14.1, Shot("member-limit")),
-                (14.44, Click(971., 274.)),
+                (14.44, Click(971., 393.)),
                 (14.86, Shot("member-viewing")),
-                (15.1, Log("stable")),
+                (15.08, Click(1080., 620.)),
+                (15.47, Shot("member-uncapped")),
+                (15.68, Log("stable")),
                 (22., Close),
+            ],
+            "p2p-sink-saved" => vec![
+                (0.55, Click(36., 129.)),
+                (1.19, Await(Await::Ready)),
+                (1.44, Click(153., 762.)),
+                (1.92, Shot("member-reopened")),
+                (2.18, Close),
             ],
             "manual" => vec![],
             _ => vec![(0.55, Shot("")), (1., Close)],
@@ -326,6 +350,9 @@ impl Checks {
             step: 0,
             owner: None,
             guests: vec![],
+            channel_scroll: 0.,
+            member_scroll: 0.,
+            settings_moved: false,
             background: background::Background::extend(&test, &mut plan),
             plan,
             test,
@@ -368,10 +395,15 @@ impl Checks {
                 modifiers: Modifiers::NONE,
             }),
             Hover(x, y) => raw.events.push(Event::PointerMoved(pos2(x, y))),
-            Click(x, y) | RightClick(x, y) => {
+            Click(x, y) | RightClick(x, y) | Press(x, y) | Release(x, y) => {
                 let pos = pos2(x, y);
                 raw.events.push(Event::PointerMoved(pos));
-                for pressed in [true, false] {
+                let events: &[bool] = match step {
+                    Press(..) => &[true],
+                    Release(..) => &[false],
+                    _ => &[true, false],
+                };
+                for &pressed in events {
                     raw.events.push(Event::PointerButton {
                         pos,
                         button: if matches!(step, RightClick(..)) {
@@ -480,6 +512,17 @@ impl App {
         });
     }
     pub(super) fn qa_logic(&mut self, ctx: &Context) {
+        // Exercise both motion settings without changing Windows preferences.
+        if matches!(self.checks.test.as_str(), "p2p-tour" | "p2p-tour-still") {
+            let duration = if self.checks.test == "p2p-tour" {
+                0.15
+            } else {
+                0.
+            };
+            if ctx.global_style().animation_time != duration {
+                ctx.global_style_mut(|s| s.animation_time = duration);
+            }
+        }
         if let Some((condition, since)) = self.checks.waiting {
             let people = self.channel(self.voice).map_or(0, |r| r.members.len());
             let mut timeout = Duration::from_secs(15);
@@ -487,6 +530,9 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::Party => people == self.checks.guests.len() + 1,
+                Await::Whispers => self.direct_unread() as usize == self.checks.guests.len(),
+                Await::Alone => self.online.len() == 1,
                 Await::GuestScreen => self
                     .channel(self.voice)
                     .is_some_and(|r| r.broadcasts.len() == 1),
@@ -599,6 +645,7 @@ impl App {
                                 metrics: true,
                                 // Exercise an existing 1.12 membership limit.
                                 mbps: 20,
+                                limit_mib: 1024,
                                 ..platform::peers::desktop_choices()
                             },
                             local: Default::default(),
@@ -607,6 +654,17 @@ impl App {
                     }
                 }
             }
+            Whisper => {
+                for guest in &self.checks.guests {
+                    guest.send(Client::Direct {
+                        peer: self.me,
+                        action: DirectAction::Say {
+                            text: "Oi, Alex! Tudo pronto para jogar?".into(),
+                        },
+                    });
+                }
+            }
+            DropGuests => self.checks.guests.clear(),
             ShareGuest => screens::share(&self.checks.guests[0], self.voice, 720),
             OpenGroup(count, streams) => {
                 if let Some(code) = self.peer_code.take() {
