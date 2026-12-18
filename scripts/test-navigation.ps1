@@ -49,7 +49,7 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
         foreach ($Fase in $Linhas) {
             # Only the quick-menu trial enables its synthetic tone.
             if (($Fase.mics -and $Teste -ne 'quick') -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
-            if ($Teste -in @('quick','screens') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+            if ($Teste -in @('quick','screens','centered') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
             $Cenarios[$Fase.tag] = $Fase
@@ -256,11 +256,47 @@ Assert-MangaState cancelou-convite @{selected=$false;open=0;saved=1}
 Assert-MangaState entrou-convite @{active=2;open=1;saved=2;connected=1;voices=0}
 Assert-MangaState convite-repetido @{active=2;open=1;saved=2;connected=1;modal=$false}
 if (@(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2').Count -ne 2) { throw 'Entrada duplicada' }
+Invoke-MangaNavigation 'personal' '--qa-save-media'
+Assert-MangaState network-home @{settings='network';upload=20;quota=1024;help='viewing';metrics=$false}
+Assert-MangaState network-off @{upload=15;quota=512;help='never'}
+Assert-MangaState network-alias @{active=1;owner=$true;testAlias=$true;avatar=3}
+Assert-MangaState network-isolated @{settings='network';help='never';metrics=$false;upload=20;quota=1024}
+Assert-MangaState network-owner @{active=1;owner=$true;adminPanel=$true}
+Assert-MangaState network-member @{active=2;owner=$false;adminPanel=$false;metrics=$false}
+Assert-MangaState network-personal @{active=2;settings='network';adminPanel=$false;metrics=$false}
+Assert-MangaState network-recovery @{active=2;recovery=$true;adminPanel=$false}
+Assert-MangaState network-recording @{active=2;metrics=$true;collectors=1}
+Assert-MangaState network-reports @{active=2;metricsPanel=$true;adminPanel=$false}
+Assert-MangaState network-discard @{active=2;metrics=$false;collectors=0;reports=0}
+Assert-MangaState network-shortcut @{active=2;settings='network';adminPanel=$false}
+Invoke-MangaNavigation 'personal-saved' '--qa-save-media'
+Assert-MangaState network-defaults @{upload=15;quota=512;help='never';metrics=$false}
+Assert-MangaState network-role @{active=1;owner=$true;adminPanel=$true;testAlias=$true;avatar=3}
+Assert-MangaState network-guest @{active=2;owner=$false;settings='network';adminPanel=$false;metrics=$false}
+Assert-MangaState network-search @{settings='network';help='never'}
+Assert-MangaState network-small @{settings='network';help='viewing';upload=15;quota=512}
+if (Test-Path (Join-Path $Lab 'Metricas\*.fmr')) { throw 'A coleta desativada deixou um registro' }
+
+# Compare actual card margins against the stage on the 1380x860 test window.
+function Test-MangaCenter([string]$Tag) {
+    Add-Type -AssemblyName System.Drawing
+    $Frame = [Drawing.Bitmap]::FromFile((Join-Path $Lab "$Tag.png"))
+    try {
+        $Right = if ($Tag -eq 'center-wide') { 1357 } else { 1052 }
+        $Background = $Frame.GetPixel(320,710).ToArgb()
+        $First = 332
+        $Last = $Right
+        while ($First -lt $Right -and $Frame.GetPixel($First,710).ToArgb() -eq $Background) { $First++ }
+        while ($Last -gt 332 -and $Frame.GetPixel($Last,710).ToArgb() -eq $Background) { $Last-- }
+        $Margin = $First - 332
+        if ($First -ge $Last -or $Margin -le 10 -or [math]::Abs($Margin - ($Right - $Last)) -gt 1) {
+            throw "Cartoes desalinhados em $Tag ($First a $Last)"
+        }
+    } finally { $Frame.Dispose() }
+}
 function Test-MangaScreens {
     # Keep the new call independent of the preceding profile, devices and layout.
     $Raiz = Join-Path $Lab 'screens'
-    $Lab = Join-Path $Raiz 'MoximStudio-QA'
-    $Resultados = Join-Path $Lab 'navigation.jsonl'
     $Config = @{
         action=@{ Create=@{ name='Noite de jogos'; icon=1; policy='isolated'; channels=@(
             @{name='geral';kind='text';id=2;icon=0;generation=45},
@@ -270,6 +306,25 @@ function Test-MangaScreens {
         local=@{ip='127.0.0.1';port=0}
         choices=@{metrics=$false}
     } | ConvertTo-Json -Depth 8 -Compress
+    $Lab = Join-Path $Raiz 'centered\MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
+    $Raiz = Split-Path $Lab -Parent
+    Invoke-MangaNavigation 'centered' '--p2p --qa-save-media' $Config
+    Assert-MangaState center-chat @{people=3;screens=0;chatOpen=$true}
+    Assert-MangaState center-wide @{people=3;screens=0;chatOpen=$false}
+    Assert-MangaState center-offer @{people=3;screens=1;chatOpen=$true;decoded=0}
+    Assert-MangaState center-watching @{people=3;screens=1;watching=720;chatOpen=$true}
+    Assert-MangaState center-last @{watching=720;strip=2}
+    Assert-MangaState center-first @{watching=720;strip=0}
+    foreach ($Tag in @('center-chat', 'center-wide','center-offer','center-watching')) {
+        Test-MangaCenter $Tag
+    }
+    if ($Cenarios['center-first'].decoded -le $Cenarios['center-watching'].decoded) {
+        throw 'O video parou ao redimensionar ou navegar pelos cartoes'
+    }
+    $Raiz = Split-Path $Raiz -Parent
+    $Lab = Join-Path $Raiz 'MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
     Invoke-MangaNavigation 'screens' '--p2p --qa-save-media' $Config
     foreach ($Tag in @('voice-only','stopped','ended')) {
         Assert-MangaState $Tag @{people=5;chatOpen=$true;decoded=0;broadcasts=0}

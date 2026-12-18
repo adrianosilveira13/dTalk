@@ -142,6 +142,24 @@ if (!$InicioFora -or !$FimFora -or !$Voltou -or $InicioFora.active -or $FimFora.
     throw 'A chamada ou a recepcao do video parou ao voltar para o Inicio.'
 }
 Write-Output "OK. $($FimFora.decoded - $InicioFora.decoded) quadros recebidos no Inicio durante a saida do proprietario."
+$MinhaRede = $Passos | Where-Object { $_.tag -eq 'member-network' }
+$Limite = $Passos | Where-Object { $_.tag -eq 'member-limit' }
+$Retomou = $Passos | Where-Object { $_.tag -eq 'member-viewing' }
+foreach ($Passo in @($MinhaRede, $Limite, $Retomou)) {
+    if (!$Passo -or $Passo.owner -or $Passo.adminPanel -or $Passo.settings -ne 'network' -or
+        !$Passo.metrics -or $Passo.calling -ne 1 -or $Passo.watching -ne 1080) {
+        throw 'Falha ao abrir a rede pessoal de um participante na chamada.'
+    }
+}
+if ($Rede) {
+    if ($MinhaRede.help -ne 'viewing' -or $MinhaRede.upload -ne 20 -or $MinhaRede.quota -ne 1024 -or
+        $Limite.help -ne 'never' -or $Limite.upload -ne 15 -or $Limite.quota -ne 512 -or
+        $Retomou.help -ne 'viewing' -or $Retomou.upload -ne 15 -or $Retomou.quota -ne 512) {
+        throw 'O participante nao conseguiu reduzir a banda, desativar ou retomar o repasse.'
+    }
+} elseif ($Retomou.help -ne 'never' -or $Retomou.upload -ne 20 -or $Retomou.quota -ne 1024) {
+    throw 'O modo isolado recebeu alteracoes de repasse.'
+}
 $Anterior = 0
 $Relatorio = foreach ($Etapa in @('before-drop', 'after-drop', 'stable')) {
     $Padrao = "p2p-sink $Etapa .*people=(\d+) connected=true live=Some\(Quality \{ height: 1080, fps: 60 \}\).*decoded: ([0-9.]+).*decoded_total: (\d+)"

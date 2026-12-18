@@ -185,7 +185,7 @@ impl Desktop {
     }
 
     fn banner(&mut self, ui: &Ui, r: Rect) {
-        art(ui, &self.home.art, r, 18, cover_uv(&self.home.art, r));
+        landscape(ui, &self.home.art, r, 18);
         // A left-to-right veil keeps text legible without losing the scenery.
         let mut veil = Mesh::default();
         for j in 0..=25 {

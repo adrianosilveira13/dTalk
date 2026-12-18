@@ -77,9 +77,15 @@ struct Settings {
     chat: bool,
     game_keys: bool,
     talk: PushToTalk,
+    // Defaults for new memberships only. A saved server owns its local
+    // Choices, including explicit opt-outs and recording consent.
+    help_while_viewing: bool,
+    forward_mbps: u32,
+    forward_mib: u32,
 }
 impl Default for Settings {
     fn default() -> Self {
+        let network = platform::peers::desktop_choices();
         Self {
             profile: Profile {
                 name: "Jogador".into(),
@@ -99,10 +105,28 @@ impl Default for Settings {
             chat: true,
             game_keys: false,
             talk: PushToTalk::default(),
+            help_while_viewing: network.help == peer_rooms::Help::Viewing,
+            forward_mbps: network.mbps,
+            forward_mib: network.limit_mib,
         }
     }
 }
 impl Settings {
+    fn network_choices(&self) -> peer_rooms::Choices {
+        use peer_rooms::{Choices, Help, Policy};
+        Choices {
+            help: if self.help_while_viewing {
+                Help::Viewing
+            } else {
+                Help::Never
+            },
+            mbps: self.forward_mbps,
+            limit_mib: self.forward_mib,
+            ..Choices::default()
+        }
+        .effective(Policy::Hybrid)
+    }
+
     fn volume(&self) -> Volume {
         Volume {
             game: self.game_volume,
@@ -401,7 +425,7 @@ impl App {
             .clone()
     }
     fn admin(&self) -> bool {
-        self.mesh.as_ref().is_some_and(|m| m.view().info.owner)
+        self.mesh.as_ref().is_some_and(|m| m.view().is_owner())
     }
     fn save_prefs(&mut self) {
         self.save_pending = false;

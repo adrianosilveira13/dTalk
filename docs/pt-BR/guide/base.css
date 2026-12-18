@@ -29,7 +29,7 @@ button,select,input{color:inherit;font:inherit}
 .bar{justify-content:space-between;min-height:80px}
 .brand,.bar a{text-decoration:none;color:var(--text)}
 .brand{gap:11px;font:700 27px/1 var(--title);letter-spacing:-1.1px}
-.brand img{width:37px;height:37px}
+.brand img{width:37px;height:37px;border-radius:25%}
 .brand small{font:500 13px/1 var(--body);letter-spacing:0;color:var(--muted);border-left:1px solid #4b4b58;padding:4px 0 4px 16px;margin-left:5px}
 .bar nav a{color:var(--copy);font-size:.88rem;white-space:nowrap;padding:6px 0}
 .bar nav a[aria-current],.bar nav a:hover{color:var(--violet)}

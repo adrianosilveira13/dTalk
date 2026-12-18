@@ -4,6 +4,16 @@ use super::*;
 
 const GAP: f32 = 10.;
 
+// Size cards from the viewport, so people joining a call do not resize
+// everyone else. Center just the visible cards, including screen cards.
+fn row_layout(r: Rect, count: usize) -> (usize, f32, f32) {
+    let capacity = (((r.width() + GAP) / (132. + GAP)).floor() as usize).max(1);
+    let width = ((r.width() + GAP) / capacity as f32 - GAP).min(188.);
+    let visible = count.min(capacity);
+    let used = visible as f32 * width + visible.saturating_sub(1) as f32 * GAP;
+    (capacity, width, r.center().x - used / 2.)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Card {
     Person(Uid),
@@ -154,8 +164,7 @@ impl App {
             .live()
             .filter(|_| self.voice == room.id)
             .map(|l| l.user);
-        let capacity = (((r.width() + GAP) / (132. + GAP)).floor() as usize).max(1);
-        let w = ((r.width() + GAP) / capacity as f32 - GAP).min(188.);
+        let (capacity, w, left) = row_layout(r, count);
         self.strip.layout(room.id, &items, capacity, selected);
         let interactive = self.dialog.is_none() && self.quick_audio.is_none() && ui.is_enabled();
         let mut activate = None;
@@ -193,8 +202,13 @@ impl App {
             }
             title
         };
-        glyph(ui, pos2(r.left() + 9., y), ic::USERS, 16., SUB);
-        strong(ui, pos2(r.left() + 25., y), &title, 13., FG);
+        let heading = if count > capacity {
+            r.left()
+        } else {
+            r.center().x - (25. + width(ui, &title, BOLD, 13.)) / 2.
+        };
+        glyph(ui, pos2(heading + 9., y), ic::USERS, 16., SUB);
+        strong(ui, pos2(heading + 25., y), &title, 13., FG);
         if count > capacity {
             for (back, dx, name, icon, hint) in [
                 (
@@ -245,7 +259,7 @@ impl App {
             .take(capacity)
             .enumerate()
         {
-            let tile = rect(r.left() + i as f32 * (w + GAP), r.top() + 40., w, h);
+            let tile = rect(left + i as f32 * (w + GAP), r.top() + 40., w, h);
             let id = match card {
                 Card::Person(id) | Card::Screen(id) => id,
             };
@@ -458,6 +472,20 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cards_share_the_video_center_with_and_without_chat_or_overflow() {
+        for width in [130., 274., 353., 724., 1070., 1851., 2204.] {
+            let r = rect(332., 1150., width, 160.);
+            for n in 1..=24 {
+                let (capacity, w, first) = row_layout(r, n);
+                let end = first + (n.min(capacity) - 1) as f32 * (w + GAP) + w;
+                assert!((first + end - r.center().x * 2.).abs() < 0.001);
+                assert!(first >= r.left() - 0.001 && end <= r.right() + 0.001);
+                assert!(w > 0. && w <= 188.);
+            }
+        }
+    }
 
     #[test]
     fn every_card_is_reachable_and_resizing_reveals_the_selection() {

@@ -171,9 +171,39 @@ pub fn art(ui: &Ui, img: &TextureHandle, r: Rect, radius: u8, uv: Rect) {
         .corner_radius(radius)
         .paint_at(ui, r);
 }
+pub fn app_logo(ui: &Ui, logo: &TextureHandle, r: Rect) {
+    art(ui, logo, r, (r.width() * 0.25).round() as u8, full_uv());
+}
 pub fn full_uv() -> Rect {
     Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))
 }
+// Frame the mango and the hill together. In a shallow banner, extend
+// the dark text area instead of cutting through the fruit or stretching it.
+fn landscape_frame(r: Rect, aspect: f32, radius: u8) -> (Rect, Rect) {
+    let width = r.height() * aspect / 0.74;
+    let mut scene = r;
+    if r.width() - width >= f32::from(radius) {
+        scene.min.x = r.right() - width;
+    }
+    let scale = scene.aspect_ratio() / aspect;
+    let visible = vec2(scale.min(1.), scale.recip().min(1.));
+    let origin = pos2((1. - visible.x) * 0.83, (1. - visible.y) * 0.26);
+    (scene, Rect::from_min_size(origin, visible))
+}
+
+pub fn landscape(ui: &Ui, img: &TextureHandle, r: Rect, radius: u8) {
+    let (scene, uv) = landscape_frame(r, img.aspect_ratio(), radius);
+    let dusk = rgb(0x101339);
+    if scene != r {
+        bg(ui, r, radius, dusk);
+    }
+    art(ui, img, scene, radius, uv);
+    if scene != r {
+        let blend = Rect::from_min_size(scene.min, vec2(scene.width() * 0.33, scene.height()));
+        gradient(ui, blend, dusk, CLEAR, false);
+    }
+}
+
 pub fn cover_uv(img: &TextureHandle, r: Rect) -> Rect {
     let a = img.aspect_ratio();
     let b = r.aspect_ratio();
@@ -521,4 +551,30 @@ pub fn reaction_symbol(i: u8) -> &'static str {
 }
 pub fn reaction_color(i: u8) -> Color32 {
     [CORAL, LILAC, GOLD, rgb(0xff9658), GOLD, GREEN][i as usize % 6]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn landscape_keeps_the_fruit_and_the_hill_in_view_without_distortion() {
+        let aspect = 1672. / 941.;
+        for (width, height) in [
+            (1851., 1020.),
+            (721., 494.),
+            (353., 301.),
+            (1030., 217.),
+            (1030., 304.),
+            (580., 159.),
+            (630., 199.),
+        ] {
+            let region = rect(200., 120., width, height);
+            let (scene, uv) = landscape_frame(region, aspect, 18);
+            assert!(region.contains_rect(scene));
+            assert!(full_uv().contains_rect(uv));
+            assert!(uv.contains(pos2(0.596, 0.112)) && uv.contains(pos2(0.917, 0.717)));
+            assert!((scene.aspect_ratio() - aspect * uv.aspect_ratio()).abs() < 0.0001);
+        }
+    }
 }

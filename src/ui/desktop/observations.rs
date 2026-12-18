@@ -44,6 +44,18 @@ impl Desktop {
             "modal":page.dialog.is_some(),"messages":page.messages.len(),
             "drafts":page.drafts.values().filter(|s|!s.is_empty()).count(),
         });
+        let choices = page.mesh.as_ref().map_or_else(
+            || page.prefs.network_choices(),
+            |mesh| mesh.view().info.choices,
+        );
+        state["owner"] = page.admin().into();
+        state["adminPanel"] = matches!(page.dialog, Some(Dialog::PeerLive(_))).into();
+        state["recovery"] = matches!(page.dialog, Some(Dialog::PeerRecovery(_))).into();
+        state["metricsPanel"] = matches!(page.dialog, Some(Dialog::PeerReports(_))).into();
+        state["help"] = serde_json::json!(choices.help);
+        state["upload"] = choices.mbps.into();
+        state["quota"] = choices.limit_mib.into();
+        state["metrics"] = choices.metrics.into();
         if let Some(room) = page.channel(page.voice) {
             state["people"] = room.members.len().into();
             state["screens"] = room.broadcasts.len().into();

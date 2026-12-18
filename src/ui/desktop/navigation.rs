@@ -81,13 +81,11 @@ impl Desktop {
         let home = action(ui, square(c, 48.), "desktop-home");
         let on = self.active.is_none();
         marker(ui, c, on, home.hovered(), false);
-        bg(
-            ui,
-            square(c, 44.),
-            if on || home.hovered() { 14 } else { 22 },
-            if on { SELECT } else { FIELD },
-        );
-        art(ui, &self.home.logo, square(c, 32.), 9, full_uv());
+        let logo = square(c, 44.);
+        app_logo(ui, &self.home.logo, logo);
+        if home.hovered() {
+            border(ui, logo.expand(1.), 12, LILAC);
+        }
         if tip(home, "Início").clicked() {
             self.current_mut().nav = Some(Nav::Home);
         }

@@ -55,8 +55,7 @@ impl App {
         }
     }
     fn idle_stage(&mut self, ui: &Ui, r: Rect, current: bool, streams: bool) {
-        let uv = cover_uv(&self.art, r);
-        art(ui, &self.art, r, 16, uv);
+        landscape(ui, &self.art, r, 16);
         let overlay = Color32::from_black_alpha(21);
         bg(ui, r, 16, overlay);
         // The overlay keeps text legible on the left even in tall windows.

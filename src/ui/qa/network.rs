@@ -1,0 +1,73 @@
+//! The first saved server belongs to this device. The second was joined
+//! through a loopback invitation. Use the same gear and shortcuts as users.
+use super::*;
+
+pub(super) fn personal() -> Vec<(f32, Step)> {
+    vec![
+        (0.6, Click(36., 826.)),
+        (0.95, Click(320., 644.)),
+        (1.34, Shot("network-home")),
+        (1.65, Click(518., 406.)),
+        (1.90, Click(840., 406.)),
+        (2.15, Click(570., 274.)),
+        (2.52, Shot("network-off")),
+        (2.85, Hit(Key::Escape)),
+        (3.15, Click(36., 129.)),
+        (3.85, Await(Await::Ready)),
+        (4.1, Click(292., 825.)),
+        (4.48, Click(772., 490.)),
+        (4.77, Type(" Lima")),
+        (5.1, Click(771., 619.)),
+        (5.56, Shot("network-alias")),
+        (5.83, Click(320., 644.)),
+        (6.2, Shot("network-isolated")),
+        (6.48, Hit(Key::Escape)),
+        (6.74, Click(153., 760.)),
+        (7.1, Shot("network-owner")),
+        (7.43, Hit(Key::Escape)),
+        (7.68, Click(36., 183.)),
+        (8.38, Await(Await::Ready)),
+        (8.62, Shot("network-member")),
+        (8.87, Click(153., 760.)),
+        (9.21, Shot("network-personal")),
+        (9.5, Click(1063., 484.)),
+        (9.84, Shot("network-recovery")),
+        (10.12, Click(434., 654.)),
+        (10.48, Click(1089., 424.)),
+        (10.85, Shot("network-recording")),
+        (11.18, Click(581., 485.)),
+        (11.55, Shot("network-reports")),
+        (11.85, Click(957., 328.)),
+        (12.21, Shot("network-discard")),
+        (12.53, Hit(Key::Escape)),
+        (12.92, Modified(Key::P, Modifiers::CTRL | Modifiers::SHIFT)),
+        (13.34, Shot("network-shortcut")),
+        (13.74, Close),
+    ]
+}
+
+pub(super) fn restored() -> Vec<(f32, Step)> {
+    vec![
+        (0.61, Shot("network-defaults")),
+        (0.92, Click(36., 129.)),
+        (1.58, Await(Await::Ready)),
+        (1.87, Modified(Key::P, Modifiers::CTRL | Modifiers::SHIFT)),
+        (2.27, Shot("network-role")),
+        (2.57, Hit(Key::Escape)),
+        (2.88, Click(36., 183.)),
+        (3.55, Await(Await::Ready)),
+        (3.81, Modified(Key::P, Modifiers::CTRL | Modifiers::SHIFT)),
+        (4.14, Shot("network-guest")),
+        (4.42, Hit(Key::Escape)),
+        (4.75, Click(36., 64.)),
+        (5.06, Click(36., 826.)),
+        (5.38, Modified(Key::F, Modifiers::CTRL)),
+        (5.66, Type("limite de upload")),
+        (6.13, Shot("network-search")),
+        (6.39, Hit(Key::Escape)),
+        (6.72, Click(976., 275.)),
+        (7.02, Resize(930., 610.)),
+        (7.77, Shot("network-small")),
+        (8.13, Close),
+    ]
+}

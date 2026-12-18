@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.10.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.11.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -33,9 +33,9 @@ Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique n
 
 ### Encontre um ajuste e escolha onde ele vale
 
-Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos** ou **Atualizações**.
+Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos**, **Atualizações**, **Armazenamento e dados** ou **Rede e contribuição**.
 
-![O painel de configurações mostra as nove seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
+![O painel de configurações mostra as dez seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
@@ -119,7 +119,7 @@ Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor,
 
 Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Manga usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
 
-**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Manga lembra a escolha para esse servidor. Para mudar depois, clique em **Desconectar servidor**, clique com o botão direito nas iniciais e abra **Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
+**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Manga lembra a escolha para esse servidor. Para mudar depois, clique em **Desconectar servidor**, clique com o botão direito nas iniciais e abra **Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. O proprietário pode conferir a opção do próprio PC em **Painel P2P → Conexão**.
 
 O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
 
@@ -128,6 +128,8 @@ Se o grupo preferir operar a própria retransmissão, o responsável encontra o 
 ![Exemplo local de servidor Híbrido com relay próprio e Só relay ativado.](/rede.png)
 
 ## 3. Convide os amigos
+
+O **Painel P2P** é exclusivo do proprietário. O Manga reconhece a chave do dispositivo que criou aquele servidor. Mudar seu nome ou avatar mantém suas permissões. **Ctrl + Shift + P** abre o painel nos servidores que você criou. Nos demais, abre **Minha rede**, com seus ajustes pessoais.
 
 1. Dentro do servidor, clique em **Convidar** ou abra **Painel P2P → Convites**. Em **Acesso**, escolha **Servidor inteiro** ou apenas **Gameplay**.
 2. Deixe a validade em **1 hora** e **Uso único, para um dispositivo** ligado. Clique em **Gerar convite** e depois **Copiar convite**.
@@ -143,7 +145,7 @@ O convite é uma credencial. Ele pode permanecer no histórico da área de trans
 
 Com três pessoas em **Gameplay**, peça a um convidado para iniciar **Transmitir → Vídeo de teste → Iniciar teste**. A cena de teste não mostra o monitor e não inclui áudio. Peça ao outro convidado para clicar em **Assistir** no cartão da transmissão e confirmar que vê a imagem.
 
-Antes de sair, abra **Painel P2P → Conexão → Ver rotas**. A lista mostra como o seu PC chega a cada pessoa e o tempo de ida e volta. **Direta** indica um caminho sem relay de transporte e **Relay** indica retransmissão. Um voluntário pode repassar vídeo em qualquer um desses caminhos.
+Antes de sair, o proprietário pode abrir **Painel P2P → Conexão → Ver rotas**. A lista mostra como o seu PC chega a cada pessoa e o tempo de ida e volta. **Direta** indica um caminho sem relay de transporte e **Relay** indica retransmissão. Um voluntário pode repassar vídeo em qualquer um desses caminhos.
 
 Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando os dois informam contato entre si. Com três pessoas no canal, há uma dupla a conferir. Com cinco, há seis duplas. Aguarde a confirmação e pergunte se todos se ouvem. Se faltar um contato, confira os canais e tente de novo. O resultado é um indício recente e expira em 15 segundos. Ele não prevê uma mudança de rede.
 
@@ -157,11 +159,13 @@ Se uma pessoa que transmite sair, só o vídeo dela termina. As outras transmiss
 
 ### Escolha qual tela assistir
 
-Você entra só na voz. Cada pessoa tem um cartão com nome, avatar e estado do microfone. Quem transmite aparece com um cartão adicional **Ao vivo** ao lado do seu. A contagem da chamada continua mostrando o número de pessoas.
+Você entra só na voz. Os cartões ficam centralizados abaixo do vídeo. O grupo acompanha o centro da imagem quando você abre ou fecha o chat. Cada pessoa tem um cartão com nome, avatar e estado do microfone. Quem transmite aparece com um cartão adicional **Ao vivo** ao lado do seu. A contagem da chamada continua mostrando o número de pessoas.
 
 1. Clique em **Assistir** para receber a imagem e o som daquela tela. O destaque indica qual transmissão você está vendo.
-2. Na faixa abaixo do vídeo, use as setas laterais ou a roda do mouse para ver os outros cartões. Com o teclado, use **←** e **→**, **Home** e **End**. Pressione **Enter** no cartão da tela para ativá-lo. Navegar pela faixa mantém o vídeo atual.
+2. Se os cartões não couberem, use as setas laterais ou a roda do mouse para ver os demais. Com o teclado, use **←** e **→**, **Home** e **End**. Pressione **Enter** no cartão da tela para ativá-lo. Navegar pela faixa mantém o vídeo atual.
 3. Para trocar, escolha **Assistir** em outra tela. Para voltar só à voz, clique no cartão em destaque ou em **Parar de assistir**. Se a transmissão terminar, você continua na conversa e pode escolher outra.
+
+![Três pessoas com os cartões centralizados abaixo da área de transmissão e o chat aberto.](/participantes.png)
 
 ![Cinco pessoas e duas transmissões na mesma chamada. A faixa fica abaixo do vídeo e acima dos controles de voz.](/telas.png)
 
@@ -201,11 +205,15 @@ Nos dois modos de internet, participantes com conexão direta podem descobrir se
 
 ## Compartilhe upload com limites
 
-Abra **Painel P2P → Contribuição** no servidor. No Híbrido e no Comunitário, o padrão para quem ainda não escolheu é **Enquanto assisto**. Você pode repassar o vídeo selecionado a outros espectadores. Ao trocar, o repasse anterior termina. Ao parar de assistir, o repasse também para. O modo Isolado sempre envia diretamente.
+Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição**. No servidor, você altera apenas o seu repasse naquele grupo. No Início, escolha os padrões para novos servidores. Cada servidor salvo mantém seus próprios limites.
+
+![Um participante ajusta o repasse de vídeo e a coleta local em um servidor Híbrido.](/contribuicao.png)
+
+No Híbrido e no Comunitário, o padrão para quem ainda não escolheu é **Enquanto assisto**. Você pode repassar o vídeo selecionado a outros espectadores. Ao trocar, o repasse anterior termina. Ao parar de assistir, o repasse também para. O modo Isolado sempre envia diretamente.
 
 Selecione **Nunca** para desativar o repasse. Uma escolha salva, inclusive **Nunca** em versões anteriores, continua valendo. Só no Comunitário você também pode escolher **Mesmo sem assistir**. Neste caso, um voluntário pode repassar os quadros cifrados sem receber a chave de vídeo nem o áudio do jogo.
 
-Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Manga avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
+Use **−** e **+** para ajustar **Limite de upload** e **Cota por sessão**. Os novos valores passam a valer automaticamente para o repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Manga avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota.
 
 Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um espectador com margem de upload pode experimentar **20 Mbps** e **1 GiB** para ajudar em 1080p60. Para um voluntário sem assistir, o sistema precisa conseguir atender pelo menos dois espectadores. Experimente **40 Mbps** apenas se tiver folga. O repasse usa no máximo um intermediário e até três destinos por voluntário. Se precisar parar, selecione **Nunca** e aplique.
 
@@ -223,7 +231,7 @@ Se o grupo não aparecer, clique na seta circular na parte inferior da barra esq
 Se todos estavam offline e os endereços mudaram, duas pessoas já autorizadas podem restabelecer o contato.
 
 1. Ambas abrem o mesmo servidor salvo, mesmo que apareçam sozinhas.
-2. Uma abre **Painel P2P → Conexão → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
+2. Uma abre **Configurações → Rede e contribuição → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
 3. A outra abre **Reconectar** no mesmo servidor, cola o código e clica em **Reconectar**. As duas precisam ter pelo menos um canal em comum.
 4. Confiram a lista de participantes. Depois de conectado, o grupo atualiza os contatos que cada pessoa pode conhecer.
 
@@ -244,7 +252,7 @@ O perfil geral, as atualizações e as métricas continuam neste PC. A proteçã
 ### Cuide dos acessos
 
 - **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
-- **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Conexão → Reconectar → Copiar chave**.
+- **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Rede e contribuição → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
 - Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Manga não tem uma central de recuperação.
 - O Manga guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.

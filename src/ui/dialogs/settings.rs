@@ -1,5 +1,6 @@
 use super::*;
 mod folder;
+mod network;
 mod pages;
 pub(in crate::ui) use folder::Folder;
 mod sections;
@@ -85,6 +86,9 @@ impl Preferences {
 }
 
 impl App {
+    pub(in crate::ui) fn network_dialog(&mut self) {
+        self.open_preferences(Page::Network);
+    }
     pub(in crate::ui) fn settings_dialog(&mut self) {
         self.open_preferences(Page::Profile);
     }
@@ -120,6 +124,7 @@ impl App {
                 Page::Keys => "keys",
                 Page::Updates => "updates",
                 Page::Storage => "storage",
+                Page::Network => "network",
             }
         } else {
             "empty"
@@ -352,6 +357,7 @@ impl App {
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
             Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
+            Page::Network => self.network_preferences(ui, body, &mut next),
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
             && ui.input(|i| i.pointer.primary_down());

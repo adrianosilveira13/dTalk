@@ -304,7 +304,53 @@ impl<'a> Engine<'a> {
         }
         result.is_ok()
     }
+    fn configure(&mut self, choices: crate::Choices) -> Result<()> {
+        let mut choices = choices.effective(self.info.policy);
+        // An existing endpoint cannot add or remove direct transports.
+        // An Internet veto must still take effect regardless of other settings.
+        if choices.internet {
+            ensure!(
+                choices.relay_only == self.info.choices.relay_only,
+                "Feche e reabra o servidor para alterar o uso de relay."
+            );
+        } else {
+            choices.relay_only = self.info.choices.relay_only;
+        }
+        if self.info.choices.metrics != choices.metrics {
+            if choices.metrics {
+                self.collect_counters();
+                self.meter.start(self.info.policy);
+            } else {
+                if let Some(run) = self.meter.stop()
+                    && self.vault.discard_recording(&run).is_err()
+                {
+                    self.app
+                        .error("Coleta parada. Apague o relatório salvo pelo painel de métricas.");
+                }
+            }
+        }
+        if !choices.internet && self.info.choices.internet {
+            self.ended = true;
+        }
+        let previous = std::mem::replace(&mut self.info.choices, choices);
+        // A local recording preference must not cause an announcement.
+        if previous.help != choices.help
+            || previous.mbps != choices.mbps
+            || previous.limit_mib != choices.limit_mib
+        {
+            self.changed();
+        }
+        self.save()?;
+        Ok(())
+    }
+
     fn command(&mut self, cmd: Command) -> Result<()> {
+        if matches!(cmd, Command::Invite { .. } | Command::Revoke { .. }) {
+            ensure!(
+                self.info.owned_by(self.key.public()),
+                "Só o proprietário pode gerenciar convites."
+            );
+        }
         match cmd {
             Command::Invite {
                 scope,
@@ -327,7 +373,6 @@ impl<'a> Engine<'a> {
                 let _ = self.app.notices.try_send(Notice::Invitation(text));
             }
             Command::Revoke { ticket } => {
-                ensure!(self.info.owner, "Sem autorização.");
                 self.m.tickets.revoke(ticket);
                 self.save()?;
                 let _ = self
@@ -348,39 +393,23 @@ impl<'a> Engine<'a> {
                         .try_send(Notice::Info("Falha marcada nas métricas locais.".into()));
                 }
             }
-            Command::Configure(choices) => {
-                let mut choices = choices.effective(self.info.policy);
-                // An existing endpoint cannot add or remove direct transports.
-                // An Internet veto must still take effect regardless of other settings.
-                if choices.internet {
-                    ensure!(
-                        choices.relay_only == self.info.choices.relay_only,
-                        "Feche e reabra o servidor para alterar o uso de relay."
-                    );
-                } else {
-                    choices.relay_only = self.info.choices.relay_only;
-                }
-                if self.info.choices.metrics != choices.metrics {
-                    if choices.metrics {
-                        self.collect_counters();
-                        self.meter.start(self.info.policy);
-                    } else {
-                        if let Some(run) = self.meter.stop()
-                            && self.vault.discard_recording(&run).is_err()
-                        {
-                            self.app.error(
-                                "Coleta parada. Apague o relatório salvo pelo painel de métricas.",
-                            );
-                        }
-                    }
-                }
-                if !choices.internet && self.info.choices.internet {
-                    self.ended = true;
-                }
-                self.info.choices = choices;
-                self.changed();
-                self.save()?;
-            }
+            Command::Configure(choices) => self.configure(choices)?,
+            Command::Forwarding(help) => self.configure(crate::Choices {
+                help,
+                ..self.info.choices
+            })?,
+            Command::UploadLimit(mbps) => self.configure(crate::Choices {
+                mbps,
+                ..self.info.choices
+            })?,
+            Command::SessionLimit(limit_mib) => self.configure(crate::Choices {
+                limit_mib,
+                ..self.info.choices
+            })?,
+            Command::Metrics(metrics) => self.configure(crate::Choices {
+                metrics,
+                ..self.info.choices
+            })?,
             Command::UpdateProfile(profile) => {
                 self.client(room_model::Client::UpdateProfile { profile }.into())?;
             }

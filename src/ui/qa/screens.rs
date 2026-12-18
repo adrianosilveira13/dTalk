@@ -1,12 +1,16 @@
-//! Four ephemeral loopback guests. Two run the real FFmpeg test pattern,
+//! Ephemeral loopback guests can run the real FFmpeg test pattern,
 //! without access to a display, a microphone or a user's saved identities.
 use super::*;
 use peer_rooms::{Device, Ephemeral, Invitation, Policy, short_id};
 
-pub(super) fn group(code: &str, room: Uid) -> Result<Vec<Session>> {
+pub(super) fn group(code: &str, room: Uid, count: usize, streams: usize) -> Result<Vec<Session>> {
     let ticket = Invitation::parse(code)?;
     let mut guests = vec![];
-    for (i, name) in ["Nina", "Caio", "Bia", "André"].into_iter().enumerate() {
+    for (i, name) in ["Nina", "Caio", "Bia", "André"]
+        .into_iter()
+        .take(count)
+        .enumerate()
+    {
         let d = Device::join(
             ticket.clone(),
             Profile {
@@ -35,24 +39,54 @@ pub(super) fn group(code: &str, room: Uid) -> Result<Vec<Session>> {
         guests.push((id, session));
     }
     guests.sort_by_key(|s| s.0);
-    for (index, (_, s)) in guests.iter().take(2).enumerate() {
-        s.act(Action::Go {
-            room,
-            replace: None,
-            capture: Capture {
-                source: Target::Demo,
-                quality: Quality {
-                    height: [720, 1080][index],
-                    fps: 30,
-                },
-                codec: Codec::Cpu,
-                rate: Rate::Balanced,
-                cursor: false,
-                audio: false,
-            },
-        });
+    for (index, (_, s)) in guests.iter().take(streams).enumerate() {
+        share(s, room, [720, 1080][index]);
     }
     Ok(guests.into_iter().map(|(_, s)| s).collect())
+}
+
+pub(super) fn share(s: &Session, room: Uid, height: u16) {
+    s.act(Action::Go {
+        room,
+        replace: None,
+        capture: Capture {
+            source: Target::Demo,
+            quality: Quality { height, fps: 30 },
+            codec: Codec::Cpu,
+            rate: Rate::Balanced,
+            cursor: false,
+            audio: false,
+        },
+    });
+}
+
+pub(super) fn centered() -> Vec<(f32, Step)> {
+    vec![
+        (0.4, Await(Await::Ready)),
+        (0.6, JoinVoice),
+        (0.9, EnrollPair),
+        (1.1, Await(Await::Invite)),
+        (1.3, OpenGroup(2, 0)),
+        (1.65, Await(Await::Three)),
+        (2.1, Shot("center-chat")),
+        (2.4, Click(1354., 63.)),
+        (2.8, Shot("center-wide")),
+        (3.1, Click(1346., 63.)),
+        (3.5, ShareGuest),
+        (3.8, Await(Await::GuestScreen)),
+        (4.2, Shot("center-offer")),
+        (4.5, Hit(Key::Home)),
+        (4.7, Hit(Key::ArrowRight)),
+        (4.9, Hit(Key::ArrowRight)),
+        (5.1, Hit(Key::Enter)),
+        (7.3, Shot("center-watching")),
+        (7.7, Resize(930., 610.)),
+        (8.3, Hit(Key::End)),
+        (8.75, Shot("center-last")),
+        (9.02, Hit(Key::Home)),
+        (9.4, Shot("center-first")),
+        (9.75, Close),
+    ]
 }
 
 pub(super) fn call() -> Vec<(f32, Step)> {
@@ -61,7 +95,7 @@ pub(super) fn call() -> Vec<(f32, Step)> {
         (0.6, JoinVoice),
         (0.9, EnrollPair),
         (1.1, Await(Await::Invite)),
-        (1.3, OpenGroup),
+        (1.3, OpenGroup(4, 2)),
         (2.1, Await(Await::Multiple)),
         (2.5, Shot("voice-only")),
         (2.85, Click(680., 711.)),

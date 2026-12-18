@@ -46,6 +46,22 @@ impl App {
         }
     }
 
+    pub(in crate::ui::dialogs) fn set_metrics(
+        &mut self,
+        c: &peer_rooms::Controller,
+        enabled: bool,
+    ) {
+        if let Err(e) = c.request(PeerCmd::Metrics(enabled)) {
+            self.notify(e.to_string());
+        } else {
+            self.notify(if enabled {
+                "Coleta local ativada. Primeira amostra em 10 segundos."
+            } else {
+                "Coleta interrompida. O registro em andamento foi descartado."
+            });
+        }
+    }
+
     pub(in crate::ui) fn peer_reports(&mut self, ui: &Ui, r: Rect, f: &mut Reports) -> bool {
         let vault = LocalVault(self.dir.clone());
         let (x, y, w) = (r.left(), r.top(), r.width());
@@ -67,8 +83,25 @@ impl App {
             LILAC,
         );
         if let Some(c) = self.mesh.clone() {
-            let mut prefs = c.view().info.choices;
-            let mut enabled = prefs.metrics;
+            if button(
+                ui,
+                rect(x, y + 46., 163., 36.),
+                "back-network",
+                ic::CARET_LEFT,
+                "Minha rede",
+                Btn::Ghost,
+            ) {
+                self.network_dialog();
+                return true;
+            }
+            label(
+                ui,
+                pos2(x + 180., y + 64.),
+                &fit(ui, &c.view().info.name, w - 182., BOLD, 14.),
+                14.,
+                LILAC,
+            );
+            let mut enabled = c.view().info.choices.metrics;
             strong(
                 ui,
                 pos2(x + 54., y + 132.),
@@ -89,16 +122,7 @@ impl App {
                 "toggle-metrics",
                 &mut enabled,
             ) {
-                prefs.metrics = enabled;
-                if let Err(e) = c.request(PeerCmd::Configure(prefs)) {
-                    self.notify(e.to_string());
-                } else {
-                    self.notify(if enabled {
-                        "Coleta local ativada. Primeira amostra em 10 segundos."
-                    } else {
-                        "Coleta interrompida para este servidor."
-                    });
-                }
+                self.set_metrics(&c, enabled);
             }
         } else {
             strong(
@@ -111,7 +135,7 @@ impl App {
             label(
                 ui,
                 pos2(x + 54., y + 160.),
-                "Ative a coleta pelo Painel P2P em cada servidor que desejar medir.",
+                "Ative a coleta em Rede e contribuição nos servidores que quiser medir.",
                 12.6,
                 SUB,
             );

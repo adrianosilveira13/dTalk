@@ -84,7 +84,7 @@ impl App {
         );
         let details_x = x + 28. + width(ui, "Manga", DISPLAY, 16.);
         if let Some(mesh) = &self.mesh {
-            let title = if mesh.view().info.owner {
+            let title = if mesh.view().is_owner() {
                 "P2P   •   Proprietário"
             } else {
                 "P2P   •   Participante"
@@ -460,12 +460,17 @@ impl App {
             });
         let buttons = rect(r.left() + 12., bottom - panel - 47., r.width() - 24., 36.);
         let dm = rect(buttons.right() - 38., buttons.top(), 38., 36.);
+        let owner = self.admin();
         if button(
             ui,
             rect(buttons.left(), buttons.top(), buttons.width() - 44., 36.),
             "peer-hub",
-            ic::SHARE_NETWORK,
-            "Painel P2P",
+            if owner {
+                ic::SHARE_NETWORK
+            } else {
+                ic::WIFI_HIGH
+            },
+            if owner { "Painel P2P" } else { "Minha rede" },
             Btn::Soft,
         ) {
             self.peer_panel(false);
@@ -813,13 +818,7 @@ impl App {
 
     pub(super) fn connecting(&mut self, ui: &mut Ui, r: Rect) {
         let c = r.center();
-        art(
-            ui,
-            &self.logo,
-            square(c - vec2(0., 78.), 62.),
-            16,
-            full_uv(),
-        );
+        app_logo(ui, &self.logo, square(c - vec2(0., 78.), 62.));
         middle(
             ui,
             c - vec2(0., 14.),

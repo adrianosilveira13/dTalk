@@ -1,26 +1,18 @@
 use super::*;
-use peer_rooms::{Command as PeerCmd, Controller, Help, View};
+use peer_rooms::{Command as PeerCmd, View};
 
 mod routes;
 
 pub(crate) struct Live {
     routes: bool,
     tab: usize,
-    recovery: Option<Recovery>,
-    help: usize,
-    speed: usize,
-    limit: usize,
     access: invites::Access,
-    reports: Reports,
 }
 
-struct Recovery {
+pub(crate) struct Recovery {
     code: String,
     focus: bool,
 }
-
-const SPEEDS: [u32; 7] = [5, 10, 20, 40, 60, 100, 200];
-const LIMITS: [u32; 6] = [128, 512, 1024, 2048, 5120, 10240];
 
 use paths::ping_label;
 
@@ -37,7 +29,7 @@ fn card(ui: &Ui, r: Rect, title: &str, value: &str, color: Color32) {
         color,
     );
 }
-pub(super) fn bytes(n: u64) -> String {
+pub(in crate::ui::dialogs) fn bytes(n: u64) -> String {
     let n = n as f64 / 1_048_576.;
     if n >= 1024. {
         format!("{:.2} GiB", n / 1024.)
@@ -47,23 +39,11 @@ pub(super) fn bytes(n: u64) -> String {
 }
 
 impl Live {
-    pub(super) fn new(choices: Choices, invite: bool, dir: PathBuf) -> Self {
+    pub(super) fn new(invite: bool) -> Self {
         Self {
             routes: false,
-            tab: if invite { 3 } else { 0 },
+            tab: usize::from(invite),
             access: Default::default(),
-            recovery: None,
-            reports: Reports::new(dir),
-            help: match choices.help {
-                Help::Never => 0,
-                Help::Viewing => 1,
-                Help::Blind => 2,
-            },
-            speed: SPEEDS.iter().position(|v| *v == choices.mbps).unwrap_or(2),
-            limit: LIMITS
-                .iter()
-                .position(|v| *v == choices.limit_mib)
-                .unwrap_or(2),
         }
     }
 }
@@ -75,8 +55,7 @@ impl App {
         };
         let s = c.view();
         let (x, y, w) = (r.left(), r.top(), r.width());
-        let names = ["Conexão", "Contribuição", "Métricas", "Convites", "Acessos"];
-        let labels = &names[..if s.info.owner { 5 } else { 3 }];
+        let labels = &["Conexão", "Convites", "Acessos"];
         tabs(
             ui,
             rect(x, y + 46., w, 38.),
@@ -85,7 +64,6 @@ impl App {
             &mut f.tab,
         );
         if f.tab != 0 {
-            f.recovery = None;
             f.routes = false;
         }
         if f.routes {
@@ -94,17 +72,9 @@ impl App {
             }
             return false;
         }
-        if let Some(form) = &mut f.recovery {
-            if self.recovery(ui, r, &s, &c, form) {
-                f.recovery = None;
-            }
-            return false;
-        }
         match f.tab {
-            1 => self.contribution(ui, r, &s, &c, f),
-            2 => self.peer_reports(ui, r, &mut f.reports),
-            3 => self.peer_invites(ui, r, &s, &c, &mut f.access),
-            4 => self.access_list(ui, r, &s),
+            1 => self.peer_invites(ui, r, &s, &c, &mut f.access),
+            2 => self.access_list(ui, r, &s),
             _ => {
                 self.overview(ui, r, &s);
                 if button(
@@ -120,15 +90,13 @@ impl App {
                 if button(
                     ui,
                     rect(r.right() - 162., y + 452., 162., 40.),
-                    "peer-reconnect",
-                    ic::ARROWS_CLOCKWISE,
-                    "Reconectar",
+                    "peer-network",
+                    ic::FADERS,
+                    "Minha rede",
                     Btn::Sub,
                 ) {
-                    f.recovery = Some(Recovery {
-                        code: String::new(),
-                        focus: true,
-                    });
+                    self.network_dialog();
+                    return true;
                 }
                 false
             }
@@ -261,15 +229,26 @@ impl App {
         );
     }
 
-    fn recovery(
-        &mut self,
-        ui: &mut Ui,
-        r: Rect,
-        s: &View,
-        c: &Controller,
-        f: &mut Recovery,
-    ) -> bool {
+    pub(in crate::ui::dialogs) fn reconnect_dialog(&mut self) {
+        self.dialog = Some(Dialog::PeerRecovery(Recovery {
+            code: String::new(),
+            focus: true,
+        }));
+    }
+
+    pub(in crate::ui) fn peer_recovery(&mut self, ui: &mut Ui, r: Rect, f: &mut Recovery) -> bool {
+        let Some(c) = self.mesh.clone() else {
+            return true;
+        };
+        let s = c.view();
         let (x, y, w) = (r.left(), r.top(), r.width());
+        label(
+            ui,
+            pos2(x, y + 65.),
+            &fit(ui, &s.info.name, w, BOLD, 14.),
+            14.,
+            LILAC,
+        );
         let key = s.device.to_string();
         bg(ui, rect(x, y + 103., w, 68.), 10, SELECT);
         glyph(ui, pos2(x + 27., y + 137.), ic::KEY, 23., LILAC);
@@ -365,128 +344,9 @@ impl App {
                 return true;
             }
         }
+        if back {
+            self.network_dialog();
+        }
         back
-    }
-
-    fn contribution(&mut self, ui: &Ui, r: Rect, s: &View, c: &Controller, f: &mut Live) -> bool {
-        let (x, y, w) = (r.left(), r.top(), r.width());
-        let policy = s.info.policy;
-        caption(ui, x, y + 116., "QUANDO POSSO REPASSAR VÍDEO?");
-        let names = &["Nunca", "Enquanto assisto", "Mesmo sem assistir"][..];
-        let count = match policy {
-            Policy::Isolated => 1,
-            Policy::Hybrid => 2,
-            Policy::Community => 3,
-        };
-        tabs(
-            ui,
-            rect(x, y + 133., w, 39.),
-            "help-tabs",
-            &names[..count],
-            &mut f.help,
-        );
-        let detail = match f.help {
-            _ if policy == Policy::Isolated => {
-                "O servidor isolado envia o vídeo diretamente. A contribuição de banda fica desativada."
-            }
-            1 => {
-                "Você ajuda até três espectadores da tela escolhida. Ao trocar de tela, o repasse acompanha a escolha. Ao parar de assistir, ele termina."
-            }
-            2 => {
-                "Você pode repassar vídeo cifrado neste canal. Sem assistir, seu aparelho não recebe a chave para decodificá-lo."
-            }
-            _ => {
-                "Você recebe apenas o que escolhe assistir. Nenhum vídeo de outra pessoa será retransmitido por este PC."
-            }
-        };
-        paragraph(ui, rect(x, y + 189., w, 57.), detail, 13.2, SUB);
-        if policy != Policy::Isolated {
-            caption(ui, x, y + 259., "LIMITE DE UPLOAD");
-            caption(ui, x + w / 2. + 6., y + 259., "COTA POR SESSÃO");
-            let rate = format!("{} Mbps", SPEEDS[f.speed]);
-            cycle(
-                ui,
-                rect(x, y + 276., w / 2. - 6., 40.),
-                "rate",
-                &rate,
-                SPEEDS.len(),
-                &mut f.speed,
-            );
-            let limit = bytes(u64::from(LIMITS[f.limit]) * 1_048_576);
-            cycle(
-                ui,
-                rect(x + w / 2. + 6., y + 276., w / 2. - 6., 40.),
-                "limit",
-                &limit,
-                LIMITS.len(),
-                &mut f.limit,
-            );
-            label(
-                ui,
-                pos2(x, y + 341.),
-                "Os dois limites se aplicam ao vídeo que você repassa para outras pessoas.",
-                12.6,
-                MUTED,
-            );
-        }
-        let quota = u64::from(LIMITS[f.limit]) * 1_048_576;
-        let amount = (s.contributed as f32 / quota as f32).min(1.);
-        let mut heading = "Contribuição nesta sessão".to_owned();
-        if s.links
-            .iter()
-            .any(|l| l.video == Some(peer_rooms::VideoEdge::ToViewer))
-            && s.gauges
-                .video
-                .is_some_and(|v| v.role != peer_rooms::metrics::VideoRole::Source)
-        {
-            heading.push_str("  ·  ");
-            heading.push_str(&paths::upload_label(s.video_upload_kbps));
-        }
-        strong(ui, pos2(x, y + 385.), &heading, 13., SUB);
-        text(
-            ui,
-            pos2(r.right(), y + 385.),
-            Align2::RIGHT_CENTER,
-            &bytes(s.contributed),
-            BOLD,
-            13.,
-            LILAC,
-        );
-        bg(ui, rect(x, y + 407., w, 6.), 3, BASE);
-        if amount > 0. {
-            bg(ui, rect(x, y + 407., w * amount, 6.), 3, LILAC);
-        }
-        if policy == Policy::Isolated {
-            return false;
-        }
-        if s.quota_paused() {
-            paragraph(
-                ui,
-                rect(x, y + 448., w - 193., 51.),
-                "Repasse pausado perto da cota. Para retomar, aumente o limite desta sessão.",
-                12.8,
-                GOLD,
-            );
-        }
-        if button(
-            ui,
-            rect(r.right() - 179., y + 454., 179., 43.),
-            "apply-contribution",
-            ic::CHECK,
-            "Aplicar limites",
-            Btn::Main,
-        ) {
-            let choices = Choices {
-                help: [Help::Never, Help::Viewing, Help::Blind][f.help],
-                mbps: SPEEDS[f.speed],
-                limit_mib: LIMITS[f.limit],
-                ..s.info.choices
-            };
-            match c.request(PeerCmd::Configure(choices)) {
-                Ok(()) => self.notify("Preferências de contribuição enviadas."),
-                Err(e) => self.notify(e.to_string()),
-            }
-        }
-        false
     }
 }

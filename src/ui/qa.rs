@@ -6,6 +6,7 @@ use std::io::Write;
 mod background;
 mod invitation;
 mod navigation;
+mod network;
 mod quick;
 mod screens;
 mod settings;
@@ -15,6 +16,7 @@ enum Await {
     Invite,
     Three,
     Multiple,
+    GuestScreen,
     Video,
     Receiver,
     OwnerLeft,
@@ -39,7 +41,8 @@ enum Step {
     StartDemo,
     EndDemo,
     EndGuest,
-    OpenGroup,
+    OpenGroup(usize, usize),
+    ShareGuest,
     Wheel(f32),
     Resize(f32, f32),
     PickVideo,
@@ -76,6 +79,9 @@ impl Checks {
             .unwrap_or_default();
         let mut plan = match test.as_str() {
             "p2p-screens" => screens::call(),
+            "p2p-centered" => screens::centered(),
+            "p2p-personal" => network::personal(),
+            "p2p-personal-saved" => network::restored(),
             "p2p-storage" => screens::storage(),
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),
@@ -143,9 +149,9 @@ impl Checks {
                 (3.15, Shot("p2p-acessos")),
                 (3.38, Click(453., 246.)),
                 (3.7, Shot("p2p-painel")),
-                (3.93, Click(561., 246.)),
+                (3.93, Click(919., 651.)),
                 (4.22, Shot("p2p-ajuda")),
-                (4.52, Click(683., 246.)),
+                (4.52, Click(579., 485.)),
                 (4.88, Click(957., 328.)),
                 (5.35, Shot("p2p-metricas")),
                 (5.83, Click(613., 554.)),
@@ -153,8 +159,8 @@ impl Checks {
                 (8.65, Click(915., 554.)),
                 (16.25, Click(882., 656.)),
                 (16.74, Shot("p2p-exportar")),
-                (17.1, Click(453., 246.)),
-                (17.45, Click(908., 650.)),
+                (17.1, Click(475., 246.)),
+                (17.45, Click(1054., 485.)),
                 (17.9, Shot("p2p-reconectar")),
                 (18.25, Hit(Key::Escape)),
                 (18.58, Hit(Key::Escape)),
@@ -271,10 +277,14 @@ impl Checks {
                 (11.75, Shot("viewer-stats")),
                 (12.07, Hit(Key::Escape)),
                 (12.5, Click(154., 665.)),
-                (13.1, Shot("route-after")),
-                (13.6, Log("stable")),
-                (14.2, Click(752., 650.)),
-                (14.75, Shot("surviving-link")),
+                (12.9, Shot("member-network")),
+                (13.15, Click(518., 406.)),
+                (13.41, Click(840., 406.)),
+                (13.70, Click(571., 274.)),
+                (14.1, Shot("member-limit")),
+                (14.44, Click(971., 274.)),
+                (14.86, Shot("member-viewing")),
+                (15.1, Log("stable")),
                 (22., Close),
             ],
             "manual" => vec![],
@@ -447,6 +457,9 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::GuestScreen => self
+                    .channel(self.voice)
+                    .is_some_and(|r| r.broadcasts.len() == 1),
                 Await::Multiple => {
                     people == 5
                         && self
@@ -554,7 +567,7 @@ impl App {
                             choices: peer_rooms::Choices {
                                 relay_only,
                                 metrics: true,
-                                ..Default::default()
+                                ..platform::peers::desktop_choices()
                             },
                             local: Default::default(),
                         };
@@ -562,9 +575,11 @@ impl App {
                     }
                 }
             }
-            OpenGroup => {
+            ShareGuest => screens::share(&self.checks.guests[0], self.voice, 720),
+            OpenGroup(count, streams) => {
                 if let Some(code) = self.peer_code.take() {
-                    self.checks.guests = screens::group(&code, self.voice).expect("Loopback test");
+                    self.checks.guests =
+                        screens::group(&code, self.voice, count, streams).expect("Loopback test");
                 }
             }
             EndDemo => self.act(Action::StopOwnStream),

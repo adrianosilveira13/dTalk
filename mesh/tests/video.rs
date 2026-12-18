@@ -335,7 +335,9 @@ fn viewer_quota_and_opt_out_fall_back_without_stopping_the_call() -> Result<()> 
     // must stop forwarding even with a positive balance.
     command(origin, Client::Stop { stream: STREAM })?;
     limits.limit_mib = 32;
-    helper.control.request(Command::Configure(limits))?;
+    helper
+        .control
+        .request(Command::SessionLimit(limits.limit_mib))?;
     wait(3, || helper.control.view().info.choices == limits)?;
     assert!(!helper.control.view().quota_paused());
     std::thread::sleep(Duration::from_millis(200));
@@ -345,8 +347,17 @@ fn viewer_quota_and_opt_out_fall_back_without_stopping_the_call() -> Result<()> 
     burst(&nodes, None, next)?;
     wait(3, || helper.control.view().contributed > capped)?;
     let rekeys = origin.control.view().totals.rekeys;
+    // Adjacent clicks may arrive before the UI gets a fresh view. Neither
+    // limit can restore forwarding after the participant has opted out.
     limits.help = Help::Never;
-    helper.control.request(Command::Configure(limits))?;
+    limits.mbps = 3;
+    limits.limit_mib = 64;
+    helper.control.request(Command::Forwarding(Help::Never))?;
+    helper.control.request(Command::UploadLimit(limits.mbps))?;
+    helper
+        .control
+        .request(Command::SessionLimit(limits.limit_mib))?;
+    wait(3, || helper.control.view().info.choices == limits)?;
     wait(4, || origin.control.view().totals.rekeys > rekeys)?;
     let declined = helper.control.view().contributed;
     burst(&nodes, None, next)?;

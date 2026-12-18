@@ -7,12 +7,12 @@ mod live;
 mod relays;
 mod reports;
 mod setup;
-pub(super) use live::Live;
+pub(super) use live::{Live, Recovery, bytes};
 pub(super) use relays::Relays;
 pub(super) use reports::Reports;
 pub(super) use setup::Setup;
 
-fn mode(policy: Policy) -> &'static str {
+pub(super) fn mode(policy: Policy) -> &'static str {
     match policy {
         Policy::Isolated => "Isolado",
         Policy::Hybrid => "Híbrido",
@@ -32,11 +32,11 @@ impl App {
     pub(in crate::ui) fn peer_panel(&mut self, invites: bool) {
         if let Some(mesh) = &self.mesh {
             self.peer_code = None;
-            self.dialog = Some(Dialog::PeerLive(Box::new(Live::new(
-                mesh.view().info.choices,
-                invites && mesh.view().info.owner,
-                self.dir.clone(),
-            ))));
+            if mesh.view().is_owner() {
+                self.dialog = Some(Dialog::PeerLive(Box::new(Live::new(invites))));
+            } else if !invites {
+                self.network_dialog();
+            }
         } else {
             self.nav = Some(Nav::Refresh);
         }

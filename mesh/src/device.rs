@@ -32,6 +32,14 @@ pub struct Summary {
     pub network: Option<String>,
 }
 
+impl Summary {
+    // Membership is authenticated on creation, join and restore. The public
+    // server key, never a mutable profile or the call coordinator, owns it.
+    pub(crate) fn owned_by(&self, device: PublicKey) -> bool {
+        self.owner && self.server == device
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Membership {
     pub me: Permit,

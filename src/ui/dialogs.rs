@@ -46,6 +46,7 @@ pub(super) enum Dialog {
     PeerRelays(Box<peers::Relays>),
     PeerReports(Box<peers::Reports>),
     PeerLive(Box<peers::Live>),
+    PeerRecovery(peers::Recovery),
     PeerSetup(Box<peers::Setup>),
     Confirm(Confirm),
     ServerMenu,
@@ -74,6 +75,7 @@ impl Dialog {
     fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
             Self::PeerReports(_) => ("peer-reports", "Métricas locais", 606., 500.),
+            Self::PeerRecovery(_) => ("peer-recover", "Reconectar ao servidor", 606., 500.),
             Self::PeerLive(_) => ("peer-live", "Painel P2P", 606., 500.),
             Self::PeerPanel(_) => ("peers", "Opções do servidor", 456., 390.),
             Self::PeerRelays(_) => ("peer-relays", "Relay próprio", 606., 500.),
@@ -126,6 +128,10 @@ impl App {
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
+        if matches!(dialog, Dialog::PeerLive(_)) && !self.admin() {
+            self.peer_code = None;
+            return;
+        }
         let (key, title, w, h) = dialog.frame();
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
@@ -172,6 +178,7 @@ impl App {
             }
             let result = match &mut dialog {
                 Dialog::PeerReports(form) => self.peer_reports(ui, r, form),
+                Dialog::PeerRecovery(form) => self.peer_recovery(ui, r, form),
                 Dialog::PeerLive(form) => self.live_panel(ui, r, form),
                 Dialog::PeerPanel(form) => self.server_details(ui, r, form),
                 Dialog::PeerRelays(form) => self.relay_form(ui, r, form),

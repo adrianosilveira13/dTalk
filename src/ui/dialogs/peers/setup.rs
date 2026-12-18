@@ -44,7 +44,7 @@ impl Setup {
             Origin::Saved(_) => "Conexão e apelido",
         }
     }
-    fn new(profile: Profile, qa: bool) -> Self {
+    fn new(profile: Profile, choices: Choices, qa: bool) -> Self {
         let mut networks = if qa { vec![] } else { platform::interfaces() };
         networks.push(Network {
             name: "Somente neste PC".into(),
@@ -55,7 +55,7 @@ impl Setup {
             name: String::new(),
             profile,
             policy: Policy::Hybrid,
-            choices: crate::platform::peers::desktop_choices(),
+            choices,
             scope: 0,
             local: LocalAddress::default(),
             networks,
@@ -159,7 +159,7 @@ impl Setup {
                 "Só na rede privada selecionada, sem serviços externos. Cada espectador recebe o vídeo diretamente de quem transmite."
             }
             Policy::Hybrid => {
-                "Internet com conexão direta ou relay cifrado. Escolha no Painel P2P se quer repassar o vídeo que estiver assistindo."
+                "Internet com conexão direta ou relay cifrado. Controle o repasse de vídeo em Configurações → Rede e contribuição."
             }
             Policy::Community => {
                 "Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores."
@@ -170,8 +170,15 @@ impl Setup {
 }
 
 impl App {
+    fn new_server_choices(&self) -> Choices {
+        self.media_defaults
+            .as_ref()
+            .unwrap_or(&self.prefs)
+            .network_choices()
+    }
+
     pub(in crate::ui) fn create_peer(&mut self) {
-        let mut f = Setup::new(self.default_profile(), self.qa);
+        let mut f = Setup::new(self.default_profile(), self.new_server_choices(), self.qa);
         match LocalVault(self.dir.clone()).relays() {
             Ok((relays, failed)) => {
                 f.relays = relays;
@@ -198,7 +205,7 @@ impl App {
             }
             anyhow::bail!("Já há uma cópia protegida deste servidor neste PC.");
         }
-        let mut f = Setup::new(profile, self.qa);
+        let mut f = Setup::new(profile, self.new_server_choices(), self.qa);
         if let Some(own) = relay {
             f.relays.push(own);
             f.relay = 1;
@@ -213,7 +220,7 @@ impl App {
         Ok(())
     }
     pub(in crate::ui) fn reopen_peer(&mut self, info: Summary) {
-        let mut f = Setup::new(info.profile, self.qa);
+        let mut f = Setup::new(info.profile, info.choices, self.qa);
         if let Some(id) = &info.network {
             match LocalVault(self.dir.clone()).relay(id) {
                 Ok(relay) => {
@@ -233,7 +240,6 @@ impl App {
         f.scope = info.scope;
         f.policy = info.policy;
         f.local = info.local;
-        f.choices = info.choices;
         f.adapter = f
             .networks
             .iter()
@@ -303,7 +309,11 @@ impl App {
             paragraph(
                 ui,
                 rect(x + 46., y + 174., w - 60., 42.),
-                "Pares podem ver seu IP. O relay transporta dados cifrados. Ao assistir, você ajuda a repassar só a tela escolhida. Ajuste no Painel P2P.",
+                if f.choices.help == peer_rooms::Help::Never {
+                    "Pares podem ver seu IP. O relay transporta dados cifrados. O repasse de vídeo está desativado nas suas configurações."
+                } else {
+                    "Pares podem ver seu IP. O relay transporta dados cifrados. Você só ajuda a repassar a tela que assiste. Ajuste em Rede e contribuição."
+                },
                 13.,
                 SUB,
             );
@@ -442,7 +452,11 @@ impl App {
                 ui,
                 pos2(x, y + 416.),
                 if !saved && f.policy != Policy::Isolated {
-                    "Você ajuda só na tela que assiste. Ajuste o repasse no Painel P2P."
+                    if f.choices.help == peer_rooms::Help::Never {
+                        "Repasse de vídeo desativado. Ajuste em Rede e contribuição."
+                    } else {
+                        "Você só repassa a tela que assiste. Ajuste em Rede e contribuição."
+                    }
                 } else {
                     "Sem gravação de voz, imagem ou mensagens. O envio é manual."
                 },
@@ -536,6 +550,7 @@ mod tests {
                 name: "Test".into(),
                 avatar: 0,
             },
+            Settings::default().network_choices(),
             true,
         )
         .choices;

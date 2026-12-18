@@ -6,7 +6,7 @@
 
 ## Upgrading from Moxim or Fluxo
 
-Manga 1.10.0 replaces Moxim. Use **Início → Atualizações** in an installed Moxim client. For manual installation, close the previous application and its guide before running the installer. The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
+Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, close the previous application and its guide before running the installer. The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
 Manga opens existing profiles in place. Keep the original profile folder. Device identity, invitations and the update channel are unchanged. Update everyone to 1.10.0 or later for full multi-screen support.
 
@@ -17,7 +17,7 @@ Manga opens existing profiles in place. Keep the original profile folder. Device
 3. Use **Convidar** (Invite) to create a single-use code for the other device. Send it privately. Keep the owner connected for the first admission.
 4. On the other device choose **Entrar com convite** (Join with invitation), paste the code, review the server and select **Entrar** (Join). A saved server can be opened from the sidebar later.
 5. Open the same voice channel on both devices. The microphone starts muted. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen. Select **Assistir** on the second device.
-6. Inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
+6. As the server owner, inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
 
 One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
 
@@ -25,19 +25,25 @@ One voice call can be active at a time. Switching calls ends your outgoing strea
 
 Joining voice leaves all remote screens unselected. Each publisher keeps a participant card and gets a second card labeled **Ao vivo**. Click **Assistir** to receive that screen and its application audio. Click another screen to switch, or click the selected card again to stop watching. A stream ending leaves the viewer in voice. It never starts another stream for them.
 
-With chat open or a narrow window, use the strip arrows or the mouse wheel. When no input has focus, the arrow keys, Home and End move through cards. Enter activates a screen. You can publish while watching another person. **Sua tela** returns to the local preview. Stopping your own stream leaves other publishers online.
+The participant strip stays centered under the video as chat opens or closes. When the cards exceed the available width, use the strip arrows or the mouse wheel. When no input has focus, the arrow keys, Home and End move through cards. Enter activates a screen. You can publish while watching another person. **Sua tela** returns to the local preview. Stopping your own stream leaves other publishers online.
 
 ![Two live screens, a participant strip and a chat panel in a five-person call](pt-BR/guide/telas.png)
 
-Under **Painel P2P → Contribuição**, the desktop defaults to **Enquanto assisto** on hybrid and community servers for users without a saved choice. Forwarding applies only to the selected screen and stops when you leave it. The initial limits are 20 Mbps and 1 GiB per session. A saved **Nunca** stays disabled, including the old default. Only community servers allow the separate **Mesmo sem assistir** option. Isolated servers never use volunteers.
+## Personal network settings
+
+The advanced **Painel P2P** is available only to the holder of the server's owner key. A display name or avatar change preserves the role. **Ctrl + Shift + P** opens this panel for owners and **Minha rede** for other participants. Anyone can open **Configurações → Rede e contribuição** from the gear. Choose **Reconectar** there to exchange a private reconnection code with another member.
+
+In a server, changes to forwarding and local metrics apply only to your membership on this PC. From Home, set defaults for new servers. Use **−** and **+** to lower or raise the upload and data limits. Changes save automatically. Local history starts disabled. To record, enable **Salvar métricas deste servidor**. Use **Métricas locais** to export or delete your records. The app never sends these reports to the owner automatically.
+
+The desktop defaults to **Enquanto assisto** on hybrid and community servers for users without a saved choice. Forwarding applies only to the selected screen and stops when you leave it. The initial limits are 20 Mbps and 1 GiB per session. A saved **Nunca** stays disabled, including the old default. Only community servers allow the separate **Mesmo sem assistir** option. Isolated servers never use volunteers.
 
 ## Settings
 
 Manga displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
 
-Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
+Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut, update, storage and network controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
 
-![The Manga settings panel showing a sample profile, search and nine sections](pt-BR/guide/configuracoes.png)
+![The Manga settings panel showing a sample profile, search and ten sections](pt-BR/guide/configuracoes.png)
 
 Settings save automatically. Finish editing your name with **Enter** or by leaving the field. The text below the sidebar tells you which settings you are changing.
 
@@ -123,7 +129,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.10.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.9.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.11.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.11.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

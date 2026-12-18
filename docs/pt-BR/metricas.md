@@ -4,20 +4,20 @@ O objetivo é saber se a chamada se mantém, se o vídeo chega com regularidade 
 
 ## Veja a banda em tempo real
 
-Clique no indicador de FPS do vídeo. **Upload P2P de vídeo** estima a taxa de dados de vídeo protegido que este PC enfileirou para envio no último intervalo de cerca de um segundo. Cada cópia conta, inclusive quando você ajuda outra pessoa. Ficam de fora voz, áudio do jogo, controle e sobrecarga do transporte. O consumo efetivo no roteador pode ser diferente. A taxa também aparece em **Contribuição** durante um repasse.
+Clique no indicador de FPS do vídeo. **Upload P2P de vídeo** estima a taxa de dados de vídeo protegido que este PC enfileirou para envio no último intervalo de cerca de um segundo. Cada cópia conta, inclusive quando você ajuda outra pessoa. Ficam de fora voz, áudio do jogo, controle e sobrecarga do transporte. O consumo efetivo no roteador pode ser diferente. A taxa também aparece em **Rede e contribuição** durante um repasse.
 
 Essas leituras imediatas funcionam mesmo com a coleta desligada. Elas não guardam histórico de rotas individuais. A latência da barra de voz é a maior ida e volta medida entre as pessoas do mesmo canal que chegaram a se conectar com você.
 
 ## Colete uma sessão
 
-1. Clique no servidor na barra esquerda e abra **Painel P2P → Métricas**. Ative **Salvar métricas deste servidor**. Também é possível ativar a coleta nas **Opções avançadas** ao criar ou entrar.
-2. Faça a chamada normalmente. Se perceber um problema, clique em **Voz**, **Vídeo** ou **Conexão** em **Marcar falha agora**. O Manga fecha a amostra atual e registra a categoria naquele instante. Espere um segundo entre marcações.
+1. Clique no servidor na barra esquerda e abra **Configurações → Rede e contribuição**. Ative **Salvar métricas deste servidor**. Também é possível ativar a coleta nas **Opções avançadas** ao criar ou entrar.
+2. Faça a chamada normalmente. Se perceber um problema, abra **Métricas locais** na mesma seção e clique em **Voz**, **Vídeo** ou **Conexão** em **Marcar falha agora**. O Manga fecha a amostra atual e registra a categoria naquele instante. Espere um segundo entre marcações.
 3. Anote o código de seis caracteres que aparece em **Esta sessão**. Para exportar sem interromper a chamada, mantenha essa opção e clique em **Exportar JSON e CSV**. A primeira amostra aparece depois de cerca de dez segundos ou de uma marcação. A exportação inclui as amostras já salvas.
 4. Clique com o botão direito no ícone do servidor e escolha **Desconectar servidor** para concluir só aquela sessão. Fechar o Manga conclui todas as sessões abertas. A preferência fica ligada nesse servidor. **Desativar durante a coleta descarta o relatório em andamento.** Os anteriores ficam guardados.
 5. Para obter a sessão completa, abra **Início → Métricas locais**. Use as setas para selecionar a última gravação pela data, hora local e código. Clique em **Exportar JSON e CSV**. O seletor começa na sessão mais recente. **Todas deste PC** inclui as sessões retidas de todos os servidores.
 6. Clique em **Abrir painel** ou acesse o [painel de métricas](/metricas), escolha **Escolher arquivos** e selecione `metricas.json`. Você pode importar os arquivos de outras pessoas que tenham decidido compartilhá-los. Abra `metricas.csv` em uma planilha se preferir analisar linha por linha.
 
-![Aba Métricas durante a coleta. A opção Esta sessão exibe o código e os botões Voz, Vídeo e Conexão permitem marcar uma falha.](/coleta.png)
+![Janela Métricas locais durante a coleta. A opção Esta sessão exibe o código e os botões Voz, Vídeo e Conexão permitem marcar uma falha.](/coleta.png)
 
 O painel valida o formato e mantém a exportação mais longa de cada sessão repetida. Se duas pessoas estiveram na mesma partida, os dados contam como **duas observações de dispositivos**. Não existe um identificador compartilhado do grupo. O painel aceita até 100 arquivos e 256 MiB por operação, com até 1.000 sessões e 300 mil amostras no conjunto.
 

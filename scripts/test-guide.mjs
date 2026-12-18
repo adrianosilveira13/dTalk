@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "1.10.0");
+    assert.equal(version, "1.11.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -55,6 +55,10 @@ try {
       return img.decode();
     })));
     assert.ok(await $("img").evaluateAll(list => list.every(img => img.complete && img.naturalWidth > 0)), path);
+    const brand = $(".brand img");
+    assert.equal(await brand.getAttribute("src"), "/icone.png");
+    assert.ok(await brand.evaluate(img => img.naturalWidth === img.naturalHeight &&
+      img.width === img.height && parseFloat(getComputedStyle(img).borderRadius) > 0), path);
     if (path === "/p2p") {
       const help = await $("main").innerText();
       assert.match(help, /barra esquerda/);
@@ -80,11 +84,15 @@ try {
           "Enquanto assisto", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
         assert.ok(help.includes(title), title);
       }
+      assert.match(help, /cartões ficam centralizados abaixo do vídeo/i);
+      assert.match(help, /Painel P2P é exclusivo do proprietário/);
+      assert.match(help, /Configurações → Rede e contribuição/);
+      assert.doesNotMatch(help, /Painel P2P → (Contribuição|Métricas)|Aplicar limites/);
       assert.match(help, /Ouvir.*durante a reprodução/);
       assert.match(help, /memória do PC e não é enviada à sala/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),
-        ["/janela.png", "/criar.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/telas.png", "/qualidade.png"]);
+        ["/janela.png", "/criar.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/participantes.png", "/telas.png", "/qualidade.png", "/contribuicao.png"]);
     }
     if (path === "/medicoes") assert.equal(await $(".book img").count(), 1);
     const ids = await page.locator("[id]").evaluateAll(items => items.map(n => n.id));

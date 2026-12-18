@@ -4,7 +4,10 @@ use room_model::clean_name;
 
 impl Engine<'_> {
     pub(super) fn manage(&mut self, cmd: Client) -> Result<()> {
-        ensure!(self.info.owner, "Só o proprietário pode editar o servidor.");
+        ensure!(
+            self.info.owned_by(self.key.public()),
+            "Só o proprietário pode editar o servidor."
+        );
         let mut charter = self.m.directory.charter.clone();
         let mut channels = self.m.directory.channels.clone();
         let mut tickets = self.m.tickets.clone();

@@ -13,10 +13,11 @@ pub(super) enum Page {
     Keys,
     Updates,
     Storage,
+    Network,
 }
 
 impl Page {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Profile,
         Self::Mic,
         Self::Voice,
@@ -26,6 +27,7 @@ impl Page {
         Self::Keys,
         Self::Updates,
         Self::Storage,
+        Self::Network,
     ];
 
     pub fn title(self) -> &'static str {
@@ -39,6 +41,7 @@ impl Page {
             Self::Keys => "Atalhos",
             Self::Updates => "Atualizações",
             Self::Storage => "Armazenamento e dados",
+            Self::Network => "Rede e contribuição",
         }
     }
 
@@ -53,6 +56,7 @@ impl Page {
             Self::Keys => ic::KEYBOARD,
             Self::Updates => ic::ARROWS_CLOCKWISE,
             Self::Storage => ic::FOLDER_OPEN,
+            Self::Network => ic::WIFI_HIGH,
         }
     }
 
@@ -87,6 +91,8 @@ impl Page {
             }
             Self::Keys => "Controle a chamada sem sair do jogo.",
             Self::Storage => "Escolha onde o Manga guarda os servidores desta conta do Windows.",
+            Self::Network if room => "Estes ajustes valem só para você neste servidor.",
+            Self::Network => "O Manga usa estes ajustes ao criar um servidor ou entrar em um novo.",
             Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
         }
     }
@@ -113,6 +119,9 @@ impl Page {
             }
             Self::Keys => {
                 "atalhos teclado teclas jogo foco apertar segurar pressionar falar voz ptt push to talk f2 f3 f5 f6 f7 f12 mouse 4 5 microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
+            }
+            Self::Network => {
+                "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites mbps cota dados video repasse repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao"
             }
             Self::Storage => {
                 "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao"
@@ -214,6 +223,11 @@ mod tests {
             ("ATUALIZAÇÕES", Page::Updates),
             ("reiniciar", Page::Updates),
             ("pasta dos servidores", Page::Storage),
+            ("Minha rede", Page::Network),
+            ("limite de upload", Page::Network),
+            ("métricas locais", Page::Network),
+            ("P2P", Page::Network),
+            ("reconexão", Page::Network),
         ] {
             assert_eq!(Page::first(&normalize(query)), Some(page), "{query}");
         }

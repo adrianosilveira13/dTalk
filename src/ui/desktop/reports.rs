@@ -47,13 +47,11 @@ impl Desktop {
                 return false;
             }
             let view = control.view();
-            let mut choices = view.info.choices;
-            if !choices.metrics && view.current_recording.is_none() {
+            if !view.info.choices.metrics && view.current_recording.is_none() {
                 return false;
             }
             if view.ready && !*sent {
-                choices.metrics = false;
-                *sent = control.request(Command::Configure(choices)).is_ok();
+                *sent = control.request(Command::Metrics(false)).is_ok();
             }
             true
         });

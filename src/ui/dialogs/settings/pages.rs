@@ -91,7 +91,7 @@ impl Preferences {
     ) -> bool {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let preview = rect(x, y, w, r.height() - 231.);
-        art(ui, art_texture, preview, 13, cover_uv(art_texture, preview));
+        landscape(ui, art_texture, preview, 13);
         let shade = Color32::from_black_alpha(172);
         let strip = rect(x, preview.bottom() - 57., w, 57.);
         ui.painter().rect_filled(

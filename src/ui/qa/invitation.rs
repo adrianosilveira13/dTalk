@@ -14,7 +14,6 @@ pub(super) struct Owner {
 impl Owner {
     pub(super) fn new(online: bool) -> Result<Self> {
         let ip = Ipv4Addr::LOCALHOST;
-        let port = TcpListener::bind((ip, 0))?.local_addr()?.port();
         let person = Profile {
             name: "Bia".into(),
             avatar: 4,
@@ -29,7 +28,7 @@ impl Owner {
             ],
             person.clone(),
         )?
-        .configure(person, LocalAddress { ip, port }, Default::default())?
+        .configure(person, LocalAddress { ip, port: 0 }, Default::default())?
         .start(Ephemeral)?;
         let deadline = Instant::now() + Duration::from_secs(3);
         while !node.control.view().ready {
@@ -49,8 +48,24 @@ impl Owner {
             None
         } else {
             // Hold the TCP handshake pending while the guest browses Home.
+            let port = node.control.view().info.local.port;
+            anyhow::ensure!(port != 0);
             node.control.shutdown();
-            Some(TcpListener::bind((ip, port))?)
+            // The transport runtime can release the listener shortly after
+            // shutdown returns on Windows. Keep the same signed address.
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                match TcpListener::bind((ip, port)) {
+                    Ok(socket) => break Some(socket),
+                    Err(err)
+                        if err.kind() == std::io::ErrorKind::AddrInUse
+                            && Instant::now() < deadline =>
+                    {
+                        std::thread::sleep(Duration::from_millis(12));
+                    }
+                    Err(err) => return Err(err.into()),
+                }
+            }
         };
         Ok(Self {
             code,

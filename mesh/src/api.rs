@@ -61,6 +61,14 @@ pub enum Command {
     CheckLinks,
     /// Live settings. Change `relay_only` on the device before connecting.
     Configure(Choices),
+    /// Change a single preference without overwriting other queued changes.
+    Forwarding(crate::Help),
+    /// Manual forwarding ceiling, in decimal Mbps.
+    UploadLimit(u32),
+    /// Total MiB of video this device may forward during the current session.
+    SessionLimit(u32),
+    /// Keep recording consent local and independent from forwarding.
+    Metrics(bool),
     /// Apply a local alias on the same queue as shutdown, even if the user
     /// closes the window while editing their profile.
     UpdateProfile(room_model::Profile),
@@ -151,6 +159,11 @@ pub struct View {
 }
 
 impl View {
+    /// Only a connected device holding this server's owner key may manage it.
+    pub fn is_owner(&self) -> bool {
+        self.ready && self.info.owned_by(self.device)
+    }
+
     /// New forwarding assignments have stopped to preserve this session's cap.
     pub fn quota_paused(&self) -> bool {
         self.info.choices.help != crate::Help::Never

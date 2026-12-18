@@ -115,7 +115,7 @@ impl Preferences {
         let found = self.search(ui, rect(x, y + 68., w, 39.));
         let query = sections::normalize(&self.query);
         let mut top = y + 118.;
-        let step = ((r.height() - 290.) / Page::ALL.len() as f32).clamp(32., 39.);
+        let step = ((r.height() - 285.) / Page::ALL.len() as f32).clamp(28., 39.);
         if !query.is_empty() {
             caption(ui, x + 9., top + 8., "RESULTADOS");
             top += 25.;
@@ -178,13 +178,7 @@ impl Preferences {
             app.guild().map_or("Servidor", |g| g.name.as_str())
         };
         if global {
-            art(
-                ui,
-                &app.logo,
-                square(pos2(x + 22., foot), 34.),
-                0,
-                full_uv(),
-            );
+            app_logo(ui, &app.logo, square(pos2(x + 22., foot), 34.));
         } else {
             avatar(ui, pos2(x + 22., foot), 36., app.prefs.profile.avatar);
         }

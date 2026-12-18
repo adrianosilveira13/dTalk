@@ -1,5 +1,5 @@
 use super::*;
-use peer_rooms::{PathKind, VideoEdge};
+use peer_rooms::{Controller, PathKind, VideoEdge};
 
 fn contact_status(s: &View) -> (String, &'static str, Color32) {
     if s.gauges.voice == 2 {

@@ -1,4 +1,21 @@
-# Testes do Manga 1.10.0
+# Testes do Manga 1.11.0
+
+## Cartões, acesso e preferências
+
+As verificações usaram identidades temporárias, vídeo sintético e um relay de teste no próprio computador.
+
+- Com três pessoas em uma janela de 1380 × 860, as margens entre a área de vídeo e os cartões mediram 146 pixels dos dois lados com o chat aberto e 296 dos dois lados com ele fechado. Em 2559 × 1390, a diferença entre as margens foi de um pixel. Durante a transmissão, o cartão da tela entrou no cálculo.
+- Com a janela em 930 × 610, **End** revelou o último cartão e **Home** voltou ao primeiro. O vídeo continuou chegando. A chamada com cinco pessoas e duas transmissões também manteve as setas, a roda do mouse e a troca de tela.
+- Abrimos um servidor próprio e outro por convite. O botão lateral e **Ctrl + Shift + P** respeitaram as permissões depois de mudar o apelido e o avatar e reabrir o aplicativo. Duas identidades com perfis idênticos continuaram com acessos diferentes.
+- Em uma chamada Híbrida, um participante reduziu o teto de 20 para 15 Mbps e a cota de 1 GiB para 512 MiB. Desligou e reativou o repasse enquanto assistia em 1080p. O vídeo continuou ativo. No Isolado, o repasse ficou indisponível.
+- As métricas começaram desligadas. Ao ativar a coleta de um participante, os outros dispositivos continuaram sem gravar. Desativar descartou a sessão em andamento. Conferimos também a remoção de dois históricos locais com os servidores abertos.
+
+## Logo e paisagem
+
+- Conferimos a imagem quadrada de 1254 × 1254 e a paisagem de 1672 × 941 com os arquivos originais. A interface arredonda os cantos da logo ao desenhar o ícone. O céu e o anel luminoso permanecem visíveis.
+- Comparamos os pixels dos sete tamanhos do ícone do Windows com a imagem redimensionada em 16, 24, 32, 48, 64, 128 e 256 pixels. Conferimos o enquadramento da paisagem em janelas compactas e largas.
+
+## Resultados da versão 1.10.0
 
 As verificações abaixo usaram perfis temporários no Windows, vídeo de teste e uma rede de laboratório. Os resultados descrevem este computador. A qualidade de uma partida também depende da conexão e do equipamento de cada participante.
 

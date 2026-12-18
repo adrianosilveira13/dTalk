@@ -63,7 +63,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.10.0 is the new name for Moxim. [Several people can share their screens](docs/windows.md#choose-a-screen) in one call. Each viewer selects one video and can switch without leaving voice. A scrollable strip keeps people and live screens visible. New profiles can help forward the selected screen while watching. Saved preferences remain in effect. The [storage settings](docs/windows.md#storage-and-privacy) let you move the server directory.
+Manga 1.11.0 centers participant and screen cards under the video as the chat opens or closes. [Several people can share their screens](docs/windows.md#choose-a-screen) in one call. Each viewer selects one video and can switch without leaving voice. Scroll through larger calls with the arrows, keyboard or mouse wheel.
+
+Only the server owner can open the advanced P2P panel. Each person can set forwarding limits and manage local recording of connection metrics under [Rede e contribuição](docs/windows.md#personal-network-settings). Existing server preferences stay in effect. The [storage settings](docs/windows.md#storage-and-privacy) let you move the server directory.
 
 Manga includes eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
 

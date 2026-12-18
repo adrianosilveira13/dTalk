@@ -60,7 +60,7 @@ impl App {
         control: &Controller,
         f: &mut Access,
     ) -> bool {
-        if !s.info.owner {
+        if !s.is_owner() {
             return true;
         }
         let (x, y, w) = (r.left(), r.top(), r.width());
@@ -210,7 +210,7 @@ impl App {
     }
 
     pub(super) fn access_list(&mut self, ui: &mut Ui, r: Rect, s: &View) -> bool {
-        if !s.info.owner {
+        if !s.is_owner() {
             return true;
         }
         let (x, y, w) = (r.left(), r.top(), r.width());

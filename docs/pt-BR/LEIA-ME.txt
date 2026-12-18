@@ -1,4 +1,4 @@
-Manga 1.10.0  •  Windows 11 x64
+Manga 1.11.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -46,7 +46,8 @@ PRIMEIRO SERVIDOR
 4. O amigo usa Entrar com convite, cola o código, clica em Continuar,
    confere o grupo e o apelido e escolhe Entrar. Mantenha o servidor
    aberto até concluir a primeira entrada de cada pessoa.
-5. Abram Gameplay. Em Painel P2P → Conexão → Ver rotas, use Conferir.
+5. Abram Gameplay. O proprietário pode usar Conferir em Painel P2P →
+   Conexão → Ver rotas.
    Quando os convidados têm contato entre si, a chamada pode continuar
    depois que o proprietário sair. O vídeo de quem sair termina.
 
@@ -70,21 +71,31 @@ com rotas diretas ou retransmissores externos. Outros participantes podem
 conhecer seu IP. Um retransmissor pode observar IPs, horários e volume.
 A capacidade de um relay varia. O protocolo P2P está em fase experimental.
 
+Só o proprietário vê o Painel P2P. O Manga confere a chave do servidor.
+Mudar de nome ou avatar mantém as permissões. Ctrl + Shift + P abre o
+painel para o proprietário e Minha rede para os demais participantes.
+
+Na engrenagem, abra Configurações → Rede e contribuição. No Início, os
+ajustes valem para servidores novos. Dentro de um servidor, valem só para
+você naquele grupo. As mudanças são salvas automaticamente.
+
 No Híbrido e no Comunitário, Enquanto assisto é o padrão para quem ainda
 não escolheu. O repasse só vale para o vídeo escolhido. Se você trocar,
 o anterior para. Se parar de assistir, o repasse termina. Preferências
-salvas continuam valendo. Em Painel P2P → Contribuição, escolha Nunca para
+salvas continuam valendo. Em Rede e contribuição, escolha Nunca para
 desativar ou ajuste os limites de upload e cota. Sua própria transmissão
 e a voz ficam de fora da cota. Só o Comunitário permite a contribuição
 opcional Mesmo sem assistir, com vídeo cifrado. No Isolado, não há repasse.
 
-Se os membros antigos não se encontrarem, use Painel P2P → Conexão →
+Se os membros antigos não se encontrarem, use Rede e contribuição →
 Reconectar para trocar um código P2PR1- com alguém já autorizado. Revogar
 um convite impede entradas futuras por ele. Para remover quem já entrou,
 use Acessos → Bloquear. A informação pode demorar a alcançar pares offline.
 
 MÉTRICAS OPCIONAIS
-Em Painel P2P → Métricas, escolha se deseja salvar dados de qualidade.
+Em Rede e contribuição, a opção Salvar métricas deste servidor começa
+desligada. Os dados ficam neste PC. O Manga não envia o histórico ao
+proprietário. Abra Métricas locais para consultar ou exportar os registros.
 Com a coleta ativa, marque falhas de voz, vídeo ou conexão durante o uso.
 As amostras locais ficam protegidas por até 30 dias, em até 30 sessões.
 Anote o código em Esta sessão. É possível exportar durante a chamada.
@@ -100,7 +111,8 @@ Ao entrar na chamada, você ouve a conversa. Cada pessoa que transmite
 ganha um cartão extra Ao vivo. Clique em Assistir para receber a tela e
 o som dela. Clique em outra para trocar ou em Parar de assistir para
 continuar só na voz. Se a transmissão terminar, a próxima fica a seu critério.
-Na faixa abaixo do vídeo, use as setas, a roda do mouse ou ←, →, Home e End.
+Os cartões ficam centralizados abaixo do vídeo, com ou sem o chat.
+Para ver os demais, use as setas, a roda do mouse ou ←, →, Home e End.
 Pressione Enter no cartão para ativá-lo. Várias pessoas podem transmitir
 ao mesmo tempo e cada uma controla sua tela. Atualizem todos para 1.10.0
 ou mais recente para usar a seleção de telas.
@@ -223,7 +235,7 @@ O Manga não grava o conteúdo de áudio ou vídeo das chamadas.
 SE PRECISAR
 • Para imagem congelada, restaure a janela e use o modo janela sem bordas.
   Alguns jogos ou conteúdos protegidos podem impedir a captura.
-• Confira a rota em Painel P2P → Conexão → Ver rotas.
+• O proprietário pode conferir o caminho em Painel P2P → Conexão → Ver rotas.
   Se houver travamentos, escolha a taxa Econômica e 720p a 30 FPS.
   Cada transmissão consome upload de quem envia ou repassa. As taxas
   no seletor são metas e o tráfego real pode ser maior.
