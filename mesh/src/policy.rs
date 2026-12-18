@@ -34,7 +34,8 @@ pub struct Choices {
     /// Use the relay transport exclusively on this device. Choose before start.
     pub relay_only: bool,
     pub help: Help,
-    /// Video contribution only, in decimal megabits per second.
+    /// Video contribution in decimal Mbps or [Self::FOLLOW_PC] for no
+    /// additional membership speed cap. Zero always disables forwarding.
     pub mbps: u32,
     /// An independent maximum number of MiB to forward per session.
     pub limit_mib: u32,
@@ -55,6 +56,14 @@ impl Default for Choices {
 }
 
 impl Choices {
+    /// Local storage only. Draft 1 still advertises at most 200 Mbps.
+    /// Keeping a distinct value preserves an existing manual 200 Mbps cap.
+    pub const FOLLOW_PC: u32 = u32::MAX;
+
+    pub(crate) fn advertised_mbps(self) -> u32 {
+        self.mbps.min(200)
+    }
+
     pub fn effective(mut self, policy: Policy) -> Self {
         self.help = self.help.min(match policy {
             Policy::Isolated => Help::Never,
@@ -65,7 +74,9 @@ impl Choices {
             self.internet = false;
             self.relay_only = false;
         }
-        self.mbps = self.mbps.min(200);
+        if self.mbps != Self::FOLLOW_PC {
+            self.mbps = self.advertised_mbps();
+        }
         self.limit_mib = self.limit_mib.min(1024 * 100);
         if self.limit_mib == 0 || self.mbps == 0 {
             self.help = Help::Never;

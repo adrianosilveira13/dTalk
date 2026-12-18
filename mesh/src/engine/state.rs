@@ -1,5 +1,4 @@
 use super::*;
-use crate::{Choices, Help};
 
 impl Engine<'_> {
     pub(super) fn history(&self) {
@@ -57,6 +56,14 @@ impl Engine<'_> {
     }
 
     pub(super) fn state(&mut self) {
+        self.update_state(false);
+    }
+
+    pub(super) fn changed(&mut self) {
+        self.update_state(true);
+    }
+
+    fn update_state(&mut self, mut announce: bool) {
         // A publisher may replace its encoder without ending the broadcast.
         // A real stop, departure or room change clears the subscription.
         if let Some(current) = self.presence.screen {
@@ -66,8 +73,11 @@ impl Engine<'_> {
                 .map(Broadcast::screen);
             if next != Some(current) {
                 self.select(next);
-                self.announce_presence();
+                announce = true;
             }
+        }
+        if self.refresh_offer() || announce {
+            self.announce_presence();
         }
         self.sync_audio();
         self.replan();
@@ -217,22 +227,10 @@ impl Engine<'_> {
         view.uptime_secs = sampled_at.saturating_duration_since(self.started).as_secs();
         view.saving = self.dirty || self.backup.pending();
     }
-    fn announce_presence(&mut self) {
+    pub(super) fn announce_presence(&mut self) {
         for key in self.peers.keys().copied().collect::<Vec<_>>() {
             self.send_presence(key);
         }
-    }
-    pub(super) fn changed(&mut self) {
-        let Choices { help, mbps, .. } = self.info.choices;
-        let can_help = crate::distribution::Budget::accepting(self.info.choices, self.contributed);
-        self.presence.help = if can_help { help } else { Help::Never };
-        self.presence.mbps = if self.presence.help == Help::Never {
-            0
-        } else {
-            mbps
-        };
-        self.announce_presence();
-        self.state();
     }
     pub(super) fn send_presence(&mut self, key: PublicKey) {
         let peer = &self.peers[&key];
@@ -276,6 +274,7 @@ impl Engine<'_> {
                     let ms = sent.elapsed().as_millis().min(60000) as u32;
                     p.ping = None;
                     p.rtt = Some(ms);
+                    p.delay.sample(ms);
                     p.offset = (clock as i128 + ms as i128 / 2 - now() as i128)
                         .clamp(-86_400_000, 86_400_000) as i64;
                     self.meter.rtt(ms);

@@ -8,12 +8,16 @@ impl Engine<'_> {
         };
         let size = bytes.len() as u64;
         let control = bytes[0] == 0;
+        let audio = bytes[0] == 1;
         if p.pipe.offer(bytes) {
             self.meter.totals.up_bytes += size;
             true
         } else {
             if control {
                 p.bad = true;
+            }
+            if audio && let Some(session) = &self.app.contribution {
+                session.pressure(true);
             }
             self.meter.totals.queue_dropped += 1;
             false
@@ -142,6 +146,7 @@ impl Engine<'_> {
             last: now,
             ping: None,
             rtt: None,
+            delay: Default::default(),
             offset: 0,
             relay: if self.info.policy == Policy::Isolated {
                 Some(false)
@@ -359,7 +364,11 @@ impl Engine<'_> {
                     self.meter.totals.quic_sent += sent.saturating_sub(p.stats.0);
                     self.meter.totals.quic_lost += lost.saturating_sub(p.stats.1);
                     p.stats = (sent, lost);
-                    self.meter.path(p.relay.replace(relay), relay);
+                    let previous = p.relay.replace(relay);
+                    if previous.is_some_and(|old| old != relay) {
+                        p.delay = Default::default();
+                    }
+                    self.meter.path(previous, relay);
                 }
             }
             Event::Packet { id, bytes, .. } => {
@@ -405,6 +414,7 @@ impl Engine<'_> {
     pub(super) fn maintain(&mut self) {
         let now = Instant::now();
         self.expire_media_key(now);
+        self.adjust_upload(now);
         self.retiring
             .retain(|(at, _)| at.elapsed() < Duration::from_millis(600));
         self.pending

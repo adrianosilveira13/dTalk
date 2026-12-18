@@ -63,7 +63,7 @@ pub enum Command {
     Configure(Choices),
     /// Change a single preference without overwriting other queued changes.
     Forwarding(crate::Help),
-    /// Manual forwarding ceiling, in decimal Mbps.
+    /// Manual forwarding ceiling in decimal Mbps or [Choices::FOLLOW_PC].
     UploadLimit(u32),
     /// Total MiB of video this device may forward during the current session.
     SessionLimit(u32),
@@ -234,6 +234,7 @@ pub struct Node {
 }
 
 pub(crate) struct App {
+    pub contribution: Option<crate::upload::Session>,
     pub commands: Receiver<Command>,
     pub notices: Sender<Notice>,
     pub view: Arc<Mutex<View>>,
@@ -282,6 +283,7 @@ impl App {
             done,
         };
         let app = Self {
+            contribution: None,
             commands,
             notices,
             view,

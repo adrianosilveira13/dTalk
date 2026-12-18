@@ -1,4 +1,4 @@
-Manga 1.12.0  •  Windows 11 x64
+Manga 1.13.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -84,9 +84,17 @@ Só o proprietário vê o Painel P2P. O Manga confere a chave do servidor.
 Mudar de nome ou avatar mantém as permissões. Ctrl + Shift + P abre o
 painel para o proprietário e Minha rede para os demais participantes.
 
-Na engrenagem, abra Configurações → Rede e contribuição. No Início, os
-ajustes valem para servidores novos. Dentro de um servidor, valem só para
-você naquele grupo. As mudanças são salvas automaticamente.
+Na engrenagem, abra Configurações → Rede e contribuição. O limite de
+upload soma todos os repasses do PC. O padrão é 50%. Com 40 Mbps
+disponíveis, são até 20 Mbps para ajudar outras pessoas. Use − ou +
+para escolher outro percentual ou selecione Sem limite. Para voltar
+ao padrão, clique em Usar 50%. A escolha fica salva neste PC.
+
+Mesmo sem teto de velocidade, a voz tem prioridade. Se a rede piorar,
+o Manga reduz ou pausa o repasse e retoma aos poucos após a melhora.
+Os limites menores já salvos continuam valendo. Clique em Seguir o PC
+acima do valor em Mbps para retirar o limite extra. A cota por sessão
+começa em 1 GiB e permanece separada da velocidade.
 
 No Híbrido e no Comunitário, Enquanto assisto é o padrão para quem ainda
 não escolheu. O repasse só vale para o vídeo escolhido. Se você trocar,
@@ -109,7 +117,9 @@ A Cloudflare recebe seu IP. A medição usa dados artificiais e pings.
 O teste externo automático exige servidores com internet e rede sem limite
 de dados. Para desativá-lo, desligue Testar a internet ao abrir o Manga.
 Em modo isolado, a verificação usa só dados locais. Os resultados ficam
-na memória durante esta sessão. Os limites de contribuição não mudam.
+na memória durante esta sessão. Por até 15 minutos na mesma rede, a
+medição pode reduzir a estimativa usada no repasse. As preferências
+salvas continuam iguais.
 
 MÉTRICAS OPCIONAIS
 Em Rede e contribuição, a opção Salvar métricas deste servidor começa

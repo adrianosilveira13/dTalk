@@ -82,6 +82,12 @@ impl Desktop {
             last_update: Instant::now(),
             last_motion_check: None,
         };
+        match platform::quality::Monitor::start(app.home.upload.clone()) {
+            Ok(monitor) => app.quality.monitor = Some(monitor),
+            Err(_) => app
+                .home
+                .notify("Não foi possível acompanhar o upload deste PC."),
+        }
         #[cfg(debug_assertions)]
         if qa && std::env::args().any(|a| a == "--test=update-default") {
             app.updates = updates::Updates::preview(&app.home.dir);
@@ -183,7 +189,7 @@ impl Desktop {
             Nav::EraseReports => self.erase_reports(ctx),
             Nav::Preferences => {
                 let prefs = &self.current().prefs;
-                self.preferences(prefs.game_keys, prefs.talk);
+                self.preferences(prefs.game_keys, prefs.talk, prefs.forward_percent);
             }
             Nav::Voice(room) => self.join_voice(room),
             Nav::Transfer(from, room) => self.transfer(from, room),
@@ -196,14 +202,20 @@ impl Desktop {
         ctx.request_repaint();
     }
 
-    fn preferences(&mut self, keys: bool, talk: PushToTalk) {
-        if self.home.prefs.game_keys != keys || self.home.prefs.talk != talk {
+    fn preferences(&mut self, keys: bool, talk: PushToTalk, percent: Option<u8>) {
+        self.home.upload.set_percent(percent);
+        if self.home.prefs.game_keys != keys
+            || self.home.prefs.talk != talk
+            || self.home.prefs.forward_percent != percent
+        {
             self.home.prefs.talk = talk;
             self.home.prefs.game_keys = keys;
+            self.home.prefs.forward_percent = percent;
             self.home.save_prefs();
         }
         for page in self.open.values_mut() {
             page.prefs.game_keys = keys;
+            page.prefs.forward_percent = percent;
             if page.prefs.talk != talk {
                 page.prefs.talk = talk;
                 page.apply_talk();

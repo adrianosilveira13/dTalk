@@ -157,8 +157,9 @@ impl App {
             return;
         }
         let profile_changed = self.prefs.profile != next.profile;
-        let hotkeys_changed =
-            self.prefs.game_keys != next.game_keys || self.prefs.talk != next.talk;
+        let global_changed = self.prefs.game_keys != next.game_keys
+            || self.prefs.talk != next.talk
+            || self.prefs.forward_percent != next.forward_percent;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -168,7 +169,7 @@ impl App {
         }
         let previous = std::mem::replace(&mut self.prefs, next);
         self.apply_media_changes(Some(&previous));
-        if self.mesh.is_none() || hotkeys_changed {
+        if self.mesh.is_none() || global_changed {
             self.nav = Some(Nav::Preferences);
         }
         // Never write a DPAPI file for every intermediate slider position.

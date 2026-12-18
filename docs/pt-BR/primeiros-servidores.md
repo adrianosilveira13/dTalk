@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.12.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.13.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -36,7 +36,7 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 
 - **Modo isolado, Só relay ou relay próprio** impedem a medição externa, inclusive em um servidor aberto em segundo plano. Se houver servidores salvos com modos diferentes, abra apenas os que permitem o teste e use a opção manual.
 - **Download e upload** estimam quanto você consegue receber e enviar. **Latência** mede a ida e volta. **Variação** mostra quanto esse tempo oscila. **Perda de pacotes** indica a parcela dos pings sem resposta. **Congestionamento** compara a latência antes e durante as transferências.
-- Se a rede bloquear os pings, o Manga usa tempos de resposta HTTPS. Um traço indica que faltaram amostras. Uma medição curta pode variar com o horário, a rota e o uso da rede. Ela não altera os limites de contribuição.
+- Se a rede bloquear os pings, o Manga usa tempos de resposta HTTPS. Um traço indica que faltaram amostras. Uma medição curta pode variar com o horário, a rota e o uso da rede. Por até 15 minutos na mesma rede, o teste pode reduzir a estimativa de upload usada no repasse. O percentual e os limites que você escolheu continuam salvos.
 - O teste usa a Cloudflare, com transferências em **speed.cloudflare.com** e pings para **1.1.1.1**. O serviço recebe seu endereço IP. São até **4 MiB de dados de teste** por rodada, além do tráfego de conexão. Nenhuma conversa, identidade, imagem ou gravação faz parte do teste. Os resultados ficam na memória durante a sessão. O histórico de **Métricas locais** tem um controle separado.
 
 ## 2. Crie um servidor
@@ -230,19 +230,35 @@ Para criar um segundo grupo, clique no **+** da barra esquerda. Abra **Opções 
 
 Nos dois modos de internet, participantes com conexão direta podem descobrir seu IP. Um retransmissor pode observar endereços, horários, identificadores de conexão e volume. A lista de servidores e o histórico não são publicados em um catálogo central. Um membro autorizado pode copiar mensagens e gravar o que vê. O protocolo ainda é experimental.
 
-## Compartilhe upload com limites
+## Controle o upload de vídeo
 
-Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição**. No servidor, você altera apenas o seu repasse naquele grupo. No Início, escolha os padrões para novos servidores. Cada servidor salvo mantém seus próprios limites.
+Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição**. O repasse ajuda outras pessoas a assistir à tela que você escolheu. O Manga soma todos os repasses deste PC, mesmo em servidores diferentes.
 
-![Um participante ajusta o repasse de vídeo e a coleta local em um servidor Híbrido.](/contribuicao.png)
+![Em Rede e contribuição, 50% de 40 Mbps permitem repassar até 20 Mbps.](/contribuicao.png)
 
-No Híbrido e no Comunitário, o padrão para quem ainda não escolheu é **Enquanto assisto**. Você pode repassar o vídeo selecionado a outros espectadores. Ao trocar, o repasse anterior termina. Ao parar de assistir, o repasse também para. O modo Isolado sempre envia diretamente.
+### Escolha quanto upload usar
 
-Selecione **Nunca** para desativar o repasse. Uma escolha salva, inclusive **Nunca** em versões anteriores, continua valendo. Só no Comunitário você também pode escolher **Mesmo sem assistir**. Neste caso, um voluntário pode repassar os quadros cifrados sem receber a chave de vídeo nem o áudio do jogo.
+Em **Upload total para repasse**, use **−** ou **+** para mudar o percentual em passos de 5 pontos. A escolha fica salva neste PC.
 
-Use **−** e **+** para ajustar **Limite de upload** e **Cota por sessão**. Os novos valores passam a valer automaticamente para o repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Manga avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota.
+- **50%** é o padrão. Com 40 Mbps disponíveis, o Manga pode usar até 20 Mbps para repassar vídeo.
+- Com **75%**, o teto sobe para 30 Mbps nessa mesma conexão.
+- **Sem limite** remove o teto de velocidade do PC. Clique em **Usar 50%** para voltar ao padrão.
 
-Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um espectador com margem de upload pode experimentar **20 Mbps** e **1 GiB** para ajudar em 1080p60. Para um voluntário sem assistir, o sistema precisa conseguir atender pelo menos dois espectadores. Experimente **40 Mbps** apenas se tiver folga. O repasse usa no máximo um intermediário e até três destinos por voluntário. Se precisar parar, selecione **Nunca** e aplique.
+**Seguir o PC** usa esse ajuste sem um teto extra. Se o servidor já tiver um limite menor, ele continua valendo. Para removê-lo, clique em **Seguir o PC** acima do valor em Mbps. No Início, esse limite extra vale para novos servidores.
+
+**Cota por sessão** controla a quantidade de dados repassados. O padrão é **1 GiB**. Perto da cota, o Manga deixa uma pequena reserva para os pacotes em trânsito e pausa os novos repasses. Aumente a cota para continuar naquela sessão. Sua própria transmissão, a voz e o chat ficam fora desses limites.
+
+### Quando o repasse acontece
+
+No Híbrido e no Comunitário, o padrão é **Enquanto assisto**. Você pode ajudar até três pessoas a assistir à tela selecionada. Ao trocar de tela, o repasse muda junto. Ao parar de assistir, ele termina. Selecione **Nunca** para desativar a contribuição. O Manga mantém as escolhas já salvas.
+
+A opção **Mesmo sem assistir** existe apenas no Comunitário. Quem ajuda sem assistir repassa vídeo cifrado sem receber a chave de vídeo ou o áudio do jogo. No Isolado, cada pessoa recebe a imagem diretamente de quem transmite.
+
+### Se a conexão piorar
+
+O Manga acompanha o upload pelo Windows e observa o atraso e as perdas da chamada. Ele considera o uso de outros programas e só repassa quando há espaço para uma cópia inteira. Um vídeo em 1080p a 60 FPS, por exemplo, precisa de uma margem de 18 Mbps por espectador. Com um percentual definido, o repasse aguarda uma estimativa de upload.
+
+Mesmo em **Sem limite**, a voz tem prioridade. Se a rede ficar congestionada, o Manga reduz ou pausa o repasse. Quem transmite pode enviar a imagem diretamente aos espectadores. Quando a rede melhora, o repasse volta aos poucos na mesma chamada. Isso também funciona na bandeja, com as métricas desativadas e sem iniciar outro teste de internet.
 
 ## Volte sem outro convite
 

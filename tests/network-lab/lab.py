@@ -143,6 +143,9 @@ def test(stack, net, args, mode):
         if (now["direct"] <= attempts["direct"] or now["blocked"] != attempts["blocked"]
                 or not connected(stats(peers), "relay")):
             raise RuntimeError("Random NAT trial did not exercise direct probes")
+    if mode == "forwarding":
+        from forwarding import trial
+        return trial(net, peers, wait_for, stats)
     source.send("go")
     wait_for("playing", peers, lambda s: s[-1]["tone"] and s[-1]["input"] >= 100
              and (not args.video or s[-1]["received"] >= 60))
@@ -322,7 +325,7 @@ def isolated():
     parser.add_argument("--binary", type=Path,
                         default=ROOT / "target/debug/room-network-lab")
     parser.add_argument("--mode", choices=["direct", "relay", "switch", "offline", "random",
-                                             "fixed", "limited", "impaired", "loss", "all"],
+                                             "fixed", "limited", "impaired", "loss", "forwarding", "all"],
                         default="all")
     parser.add_argument("--operator", type=Path, help="Test a trusted room-relay executable")
     parser.add_argument("--seconds", type=int, default=10)
@@ -330,7 +333,7 @@ def isolated():
     parser.add_argument("--video", type=Path, help="Optional synthetic FLV with H.264")
     parser.add_argument("--reduced-video", type=Path, help="Synthetic 720p30 750 kbps rendition")
     args = parser.parse_args()
-    if args.mode in ("limited", "fixed") and not args.video:
+    if args.mode in ("limited", "fixed", "forwarding") and not args.video:
         parser.error("Provide --video at 1080p60 and 12 Mbps")
     if args.mode in ("impaired", "loss") and args.reduced_video and not args.video:
         parser.error("Provide --video to compare the two video renditions")

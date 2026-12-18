@@ -61,6 +61,16 @@ Choose `--mode`. The default `all` runs the five routing trials below. Each tria
 | `offline` | Stop the relay after the direct paths are up, then stop the owner | The direct path stays selected and carries media and chat. The experiment makes no claim about fresh dials. |
 | `random` | Allocate random public ports independently per flow at every carrier | Direct probes cross the gate, yet application traffic uses the relay. Randomized ports make the route expectation probabilistic. |
 
+## Forwarding during a call
+
+```sh
+python3 -B tests/network-lab/lab.py --mode forwarding --video network-test.flv
+```
+
+This separate trial keeps the owner connected as a watching helper. It runs a 1080p60 H.264 stream, synthetic Opus voice and a small UDP echo workload at 60 Hz on the helper's path. The UDP workload simulates game input and responses. The helper starts with an estimated 40 Mbps and the default 50% ceiling. The estimate stays constant while `tc netem` limits its real upstream queue to 7 Mbps with 85 ms of extra delay.
+
+The driver checks that forwarding backs off and pauses, that voice and direct video continue during the pause, and that the helper resumes gradually without reconnecting. It prints the median UDP round-trip time before, during and after the impairment, plus voice and frame counts during the pause. The observed traffic and timings apply to this isolated simulation.
+
 ## Constrained upload
 
 After the initial tests with `network-test.flv`, create a second rendition and run both of the following trials. These require the Linux token bucket filter and `tc`. Only `limited` needs the second file.

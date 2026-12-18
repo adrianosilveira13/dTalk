@@ -77,6 +77,9 @@ struct Settings {
     chat: bool,
     game_keys: bool,
     talk: PushToTalk,
+    // Shared by all open memberships, including those in the tray.
+    // Only an explicit null removes the personal percentage limit.
+    forward_percent: Option<u8>,
     // Defaults for new memberships only. A saved server owns its local
     // Choices, including explicit opt-outs and recording consent.
     help_while_viewing: bool,
@@ -105,6 +108,7 @@ impl Default for Settings {
             chat: true,
             game_keys: false,
             talk: PushToTalk::default(),
+            forward_percent: Some(peer_rooms::upload::DEFAULT_PERCENT),
             help_while_viewing: network.help == peer_rooms::Help::Viewing,
             forward_mbps: network.mbps,
             forward_mib: network.limit_mib,
@@ -138,6 +142,7 @@ impl Settings {
 
 pub struct App {
     dir: PathBuf,
+    upload: peer_rooms::upload::Control,
     folder: dialogs::Folder,
     prefs: Settings,
     media_defaults: Option<Settings>,
@@ -231,7 +236,12 @@ impl App {
         let art = texture(ctx, include_bytes!("../../assets/vale.png"), "Vale");
         let logo = texture(ctx, include_bytes!("../../assets/manga.png"), "Manga");
 
-        Ok(Self::blank(dir, prefs, qa, art, logo, renderer))
+        if matches!(prefs.forward_percent, Some(0 | 101..)) {
+            prefs.forward_percent = Some(peer_rooms::upload::DEFAULT_PERCENT);
+        }
+        let upload = peer_rooms::upload::Control::default();
+        upload.set_percent(prefs.forward_percent);
+        Ok(Self::blank(dir, prefs, qa, art, logo, renderer, upload))
     }
 
     fn server(&self, ctx: &Context, (device, lock): platform::Prepared) -> Result<Self> {
@@ -249,6 +259,7 @@ impl App {
             self.art.clone(),
             self.logo.clone(),
             self.renderer.clone(),
+            self.upload.clone(),
         );
         page.media_defaults = Some(self.prefs.clone());
         page.overrides = overrides;
@@ -258,7 +269,7 @@ impl App {
             );
         }
         let wake = ctx.clone();
-        let node = device.start(vault.session(lock))?;
+        let node = device.start_with_upload(vault.session(lock), &self.upload)?;
         let (session, control) = Session::peer(
             node,
             Arc::new(move || wake.request_repaint()),
@@ -353,10 +364,12 @@ impl App {
         art: TextureHandle,
         logo: TextureHandle,
         renderer: renderer::Renderer,
+        upload: peer_rooms::upload::Control,
     ) -> Self {
         let chat_open = prefs.chat;
         Self {
             dir,
+            upload,
             prefs,
             media_defaults: None,
             defaults_changed: false,

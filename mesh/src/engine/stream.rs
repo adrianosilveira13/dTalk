@@ -99,6 +99,7 @@ pub(super) struct Distribution {
     sending: Option<Sending>,
     receiving: Option<Receiving>,
     budget: Budget,
+    pub(super) retry_at: Option<Instant>,
     excluded: HashSet<PublicKey>,
 }
 
@@ -203,7 +204,7 @@ impl Engine<'_> {
 
     /// The desktop has one incoming video pipeline and an independent
     /// outgoing pipeline. Blind forwarding is only for explicit volunteers.
-    fn incoming(&self) -> Option<&Broadcast> {
+    pub(super) fn incoming(&self) -> Option<&Broadcast> {
         if self.presence.watching {
             self.selected()
         } else if self.info.policy == Policy::Community && self.info.choices.help == Help::Blind {
@@ -329,7 +330,7 @@ impl Engine<'_> {
                 })
         })
     }
-    fn can_forward(&self) -> bool {
+    pub(super) fn can_forward(&self) -> bool {
         self.info.policy != Policy::Isolated
             && self.info.choices.help != Help::Never
             && (self.presence.watching
@@ -600,6 +601,11 @@ impl Engine<'_> {
                         self.contributed,
                         bytes.len(),
                     )
+                    || self
+                        .app
+                        .contribution
+                        .as_ref()
+                        .is_some_and(|s| !s.charge(bytes.len()))
                 {
                     self.distribution
                         .receiving
@@ -611,6 +617,9 @@ impl Engine<'_> {
                     break;
                 }
                 if !self.offer(k, bytes.clone()) {
+                    if let Some(session) = &self.app.contribution {
+                        session.pressure(false);
+                    }
                     // Drain each independent path. A full queue at one
                     // neighbor must not withhold the frame from the others.
                     self.distribution
@@ -629,7 +638,17 @@ impl Engine<'_> {
             // in-flight data. The per-copy hard limit always applies.
             let retiring = self.presence.help != Help::Never
                 && !Budget::accepting(self.info.choices, self.contributed);
-            if stopped || retiring {
+            if (stopped || retiring) && self.app.contribution.is_some() {
+                // A local cap can fall below bytes already sent in the
+                // rolling second. Withdraw this offer while they expire.
+                // Fallback would blacklist this helper for the broadcast.
+                if stopped {
+                    self.distribution.retry_at = Some(Instant::now() + Duration::from_secs(1));
+                }
+                if self.refresh_offer() {
+                    self.announce_presence();
+                }
+            } else if stopped || retiring {
                 let rx = self.distribution.receiving.as_mut().unwrap();
                 rx.missing_since = None;
                 let epoch = rx.epoch;
@@ -640,9 +659,9 @@ impl Engine<'_> {
                         epoch,
                     },
                 );
-            }
-            if retiring {
-                self.changed();
+                if retiring {
+                    self.changed();
+                }
             }
         }
         if let Some(key) = secret

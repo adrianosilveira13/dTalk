@@ -70,6 +70,7 @@ impl Desktop {
 }
 
 pub(super) struct Check {
+    pub(super) monitor: Option<platform::quality::Monitor>,
     preference: PathBuf,
     local_only: bool,
     automatic: bool,
@@ -92,6 +93,7 @@ impl Check {
                 .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
         });
         let mut check = Self {
+            monitor: None,
             preference,
             local_only,
             automatic,
@@ -153,9 +155,11 @@ impl Check {
         if scope == Scope::Local || pause != Pause::None {
             self.cancel();
         }
-        if scope == Scope::Local {
+        if scope == Scope::Local && self.result.take().is_some() {
             // A prior Internet sample must not appear as an isolated measurement.
-            self.result = None;
+            if let Some(monitor) = &self.monitor {
+                monitor.tested(None);
+            }
         }
         while let Some(task) = self.job.as_ref() {
             match task.events.try_recv() {
@@ -170,6 +174,9 @@ impl Check {
                 Ok(Event::Result(sample)) => {
                     self.job = None;
                     if let Some(sample) = sample {
+                        if let Some(monitor) = &self.monitor {
+                            monitor.tested(sample.up);
+                        }
                         self.result = Some(sample);
                         self.measured_at = platform::formatted_time(now());
                     } else {

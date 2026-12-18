@@ -1,4 +1,12 @@
-# Testes do Manga 1.12.0
+# Testes do Manga 1.13.0
+
+## Controle de upload e prioridade da voz
+
+- Em dois servidores simultâneos, oito clientes de teste usaram conexões QUIC privadas. Um PC participou das duas chamadas. Com 40 Mbps disponíveis e vídeo em 720p a 60 FPS, o PC repassou uma cópia por servidor a 50%, três cópias no total a 75% e quatro com **Sem limite**. Ao limitar o primeiro servidor a 8 Mbps, o segundo continuou com duas cópias. A queda da estimativa para 2 Mbps suspendeu ambos os repasses. Os dois voltaram aos poucos na mesma transmissão.
+- Em três redes simuladas, usamos voz Opus, vídeo H.264 em 1080p a 60 FPS e tráfego UDP de um jogo simulado a 60 Hz. Mantivemos a estimativa em 40 Mbps e reduzimos a saída do voluntário para 7 Mbps com 85 ms de atraso adicional. A mediana da ida e volta do jogo foi de 16,31 ms antes, 101,53 ms durante e 16,27 ms depois. O teto de repasse caiu de 20 para 9 Mbps e depois para zero. Em dois segundos de pausa, chegaram 200 blocos de voz e 121 quadros de vídeo direto. O repasse voltou em etapas, sem reconexão. Esses tempos descrevem o ensaio em laboratório.
+- No Windows, conferimos as escolhas de 50%, 75% e **Sem limite**, a persistência ao reabrir o Manga e a volta ao padrão. Três perfis temporários em rede isolada registraram zero bytes repassados. O receptor em segundo plano decodificou 1.519 quadros em 25,307 segundos. Na rede híbrida, um participante ajudou a entregar o vídeo e o receptor decodificou 934 quadros em 15,565 segundos. A chamada continuou após a saída do proprietário.
+
+## Resultados da versão 1.12.0
 
 Os testes usaram perfis temporários no Windows e fontes de exemplo.
 

@@ -24,6 +24,7 @@ mod transport;
 pub use device::{Device, MAX_SNAPSHOT, Summary};
 mod api;
 pub mod metrics;
+pub mod upload;
 mod wire;
 pub use api::{
     Command, Controller, Ephemeral, LinkCheck, LinkInfo, Member, Node, Notice, PathKind, Vault,

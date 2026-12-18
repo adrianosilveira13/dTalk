@@ -102,24 +102,14 @@ pub(crate) fn plan(
     tree
 }
 
-pub(crate) struct Budget {
-    at: Instant,
-    available: f64,
-}
-impl Default for Budget {
-    fn default() -> Self {
-        Self {
-            at: Instant::now(),
-            available: crate::flv::MAX_PACKET as f64,
-        }
-    }
-}
+#[derive(Default)]
+pub(crate) struct Budget(crate::upload::Window);
 impl Budget {
     /// Reserve up to 250 ms of upload (at most 1/16 of this session's
     /// allowance) for packets already on the way during a handover.
     pub fn accepting(c: Choices, used: u64) -> bool {
         let total = u64::from(c.limit_mib) * 1_048_576;
-        let reserve = (u64::from(c.mbps) * 31_250).min(total / 16);
+        let reserve = (u64::from(c.advertised_mbps()) * 31_250).min(total / 16);
         c.help != Help::Never && c.mbps > 0 && used < total - reserve
     }
 
@@ -130,17 +120,12 @@ impl Budget {
         {
             return false;
         }
-        let rate = c.mbps as f64 * 125_000.;
-        let limit = (rate / 2.).max(crate::flv::MAX_PACKET as f64);
-        let now = Instant::now();
-        self.available =
-            (self.available + now.duration_since(self.at).as_secs_f64() * rate).min(limit);
-        self.at = now;
-        if (bytes as f64) > self.available {
-            return false;
-        }
-        self.available -= bytes as f64;
-        true
+        let kbps = if c.mbps == Choices::FOLLOW_PC {
+            crate::upload::UNLIMITED
+        } else {
+            c.advertised_mbps() * 1000
+        };
+        self.0.charge(Instant::now(), kbps, bytes as u64)
     }
 }
 
@@ -148,6 +133,25 @@ impl Budget {
 mod tests {
     use super::*;
     use iroh::SecretKey;
+    #[test]
+    fn automatic_speed_preserves_manual_200_and_the_session_quota() {
+        let auto = Choices {
+            help: Help::Viewing,
+            mbps: Choices::FOLLOW_PC,
+            limit_mib: 64,
+            ..Default::default()
+        }
+        .effective(Policy::Hybrid);
+        let manual = Choices { mbps: 200, ..auto }.effective(Policy::Hybrid);
+        assert_ne!(auto, manual);
+        assert_eq!(auto.advertised_mbps(), 200);
+        let mut budget = Budget::default();
+        assert!(!budget.spend(manual, 0, 25_000_001));
+        assert!(budget.spend(auto, 0, 25_000_001));
+        assert!(!budget.spend(manual, 25_000_001, 1));
+        assert!(!budget.spend(auto, 64 * 1_048_576, 1));
+        assert!(!budget.spend(auto.effective(Policy::Isolated), 0, 1));
+    }
     #[test]
     fn handover_reserve_never_relaxes_the_hard_cap() {
         let mut c = Choices {

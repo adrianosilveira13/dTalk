@@ -1,5 +1,5 @@
-//! Personal forwarding limits. A room changes only its own encrypted device
-//! record. Home supplies defaults only when creating a new membership.
+//! The percentage belongs to the PC. Forwarding consent, an optional
+//! lower rate and the data quota belong to the local membership.
 use super::*;
 use peer_rooms::{Choices, Command, Help, Policy, View};
 use peers::{bytes, mode};
@@ -85,32 +85,171 @@ fn contribution(ui: &Ui, r: Rect, policy: Policy, choice: &mut Choices) {
     choice.help = options[index];
     let detail = match choice.help {
         Help::Never => {
-            "Este PC não repassa vídeos de outras pessoas. Você continua podendo assistir e transmitir sua própria tela."
+            "Você pode assistir e transmitir sua tela sem repassar o vídeo de outras pessoas."
         }
         Help::Viewing => {
-            "Você ajuda até três pessoas a assistir à tela que escolheu. Ao trocar de tela, o repasse muda junto. Ao parar de assistir, ele termina."
+            "Você ajuda até três pessoas a assistir à tela que escolheu. Se sair, o repasse termina."
         }
         Help::Blind => {
-            "Este PC pode repassar vídeo cifrado do canal mesmo sem assistir. A chave para ver o vídeo só chega quando você escolhe assistir."
+            "Sem assistir, você repassa o vídeo cifrado e não recebe a chave para abri-lo."
         }
     };
-    paragraph(ui, rect(x, y + 83., w, 44.), detail, 13.5, SUB);
+    label(ui, pos2(x, y + 86.), detail, 13., SUB);
+}
+
+const PERCENTAGES: &[u32] = &[
+    5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100,
+];
+
+fn speed(kbps: u32) -> String {
+    if kbps < 1000 && kbps != 0 {
+        return format!("{kbps} kbps");
+    }
+    let mbps = kbps / 1000;
+    let tenth = kbps / 100 % 10;
+    if tenth == 0 {
+        format!("{mbps} Mbps")
+    } else {
+        format!("{mbps},{tenth} Mbps")
+    }
+}
+
+fn status_line(status: peer_rooms::upload::Status) -> (String, Color32) {
+    let active = status.forwarding_kbps;
+    match (status.available_kbps, status.allowance_kbps) {
+        (None, Some(0)) => ("Aguardando estimativa de upload".into(), MUTED),
+        (_, Some(0)) => ("Repasse pausado para proteger a voz".into(), GOLD),
+        (_, Some(rate)) if status.recovering => {
+            (format!("Retomada gradual · até {}", speed(rate)), GOLD)
+        }
+        (_, Some(rate)) if active > 0 => (
+            format!("Repassando {} · até {}", speed(active), speed(rate)),
+            GREEN,
+        ),
+        (Some(available), Some(rate)) => (
+            format!("Até {} de {} disponíveis", speed(rate), speed(available)),
+            SUB,
+        ),
+        (_, None) if active > 0 => (format!("Repassando {}", speed(active)), GREEN),
+        _ => ("A voz continua com prioridade".into(), SUB),
+    }
+}
+
+fn computer(ui: &Ui, r: Rect, status: peer_rooms::upload::Status, percent: &mut Option<u8>) {
+    let center = r.center().y;
+    let x = r.left() + 15.;
+    let right = r.right() - 12.;
+    bg(ui, r, 11, FIELD);
+    glyph(
+        ui,
+        pos2(x + 9., center - 11.),
+        ic::CLOUD_ARROW_UP,
+        20.,
+        LILAC,
+    );
+    strong(
+        ui,
+        pos2(x + 26., center - 11.),
+        "Upload total para repasse",
+        14.,
+        FG,
+    );
+    let (detail, color) = status_line(status);
+    label(ui, pos2(x, center + 12.), &detail, 13., color);
+    let area = rect(right - 276., center - 19., 142., 38.);
+    let toggle = rect(right - 124., center - 19., 124., 38.);
+    if let Some(p) = percent {
+        let mut value = u32::from(*p);
+        limit(
+            ui,
+            area,
+            "pc-rate",
+            PERCENTAGES,
+            &mut value,
+            format!("{p}%"),
+        );
+        *p = value as u8;
+        if button(ui, toggle, "uncap", ic::INFINITY, "Sem limite", Btn::Sub) {
+            *percent = None;
+        }
+    } else {
+        bg(ui, area, 9, SELECT);
+        border(ui, area, 9, rgb(0x634e8b));
+        glyph(
+            ui,
+            pos2(area.left() + 20., center),
+            ic::INFINITY,
+            20.,
+            LILAC,
+        );
+        middle(
+            ui,
+            area.center() + vec2(10., 0.),
+            "Sem limite",
+            BOLD,
+            14.,
+            LILAC,
+        );
+        if button(
+            ui,
+            toggle,
+            "reset-pc",
+            ic::ARROW_COUNTER_CLOCKWISE,
+            "Usar 50%",
+            Btn::Sub,
+        ) {
+            *percent = Some(peer_rooms::upload::DEFAULT_PERCENT);
+        }
+    }
+}
+
+fn limits(ui: &Ui, r: Rect, choice: &mut Choices, home: bool, ceiling: Option<u32>) {
+    let (x, y, w) = (r.left(), r.top(), r.width());
     let half = (w - 14.) * 0.5;
-    caption(ui, x, y + 142., "LIMITE DE UPLOAD");
-    caption(ui, x + half + 14., y + 142., "COTA POR SESSÃO");
-    let speed = format!("{} Mbps", choice.mbps);
+    let manual = choice.mbps != Choices::FOLLOW_PC;
+    caption(
+        ui,
+        x,
+        y + 8.,
+        if home && manual {
+            "NOVOS SERVIDORES"
+        } else if home {
+            "LIMITE PARA NOVOS SERVIDORES"
+        } else {
+            "LIMITE NESTE SERVIDOR"
+        },
+    );
+    caption(ui, x + half + 14., y + 8., "COTA POR SESSÃO");
+    let rate = rect(x, y + 25., half, 39.);
+    let speed = if manual {
+        format!("{} Mbps", choice.mbps)
+    } else {
+        "Seguir o PC".into()
+    };
+    // The first decrease from automatic should actually lower the limit,
+    // even on a connection well below the largest manual preset.
+    let speeds = if let Some(cap) = ceiling.filter(|_| !manual) {
+        &SPEEDS[..SPEEDS.partition_point(|n| n * 1000 < cap).max(1)]
+    } else {
+        SPEEDS
+    };
+    limit(ui, rate, "rate", speeds, &mut choice.mbps, speed);
+    if manual
+        && button(
+            ui,
+            rect(x + half - 110., y - 5., 110., 26.),
+            "follow-pc",
+            ic::ARROW_COUNTER_CLOCKWISE,
+            "Seguir o PC",
+            Btn::Ghost,
+        )
+    {
+        choice.mbps = Choices::FOLLOW_PC;
+    }
     let quota = bytes(u64::from(choice.limit_mib) * MIB);
     limit(
         ui,
-        rect(x, y + 161., half, 41.),
-        "rate",
-        SPEEDS,
-        &mut choice.mbps,
-        speed,
-    );
-    limit(
-        ui,
-        rect(x + half + 14., y + 161., half, 41.),
+        rect(x + half + 14., y + 25., half, 39.),
         "quota",
         QUOTAS,
         &mut choice.limit_mib,
@@ -118,7 +257,7 @@ fn contribution(ui: &Ui, r: Rect, policy: Policy, choice: &mut Choices) {
     );
 }
 
-fn usage(ui: &Ui, r: Rect, view: &View) {
+fn usage(ui: &Ui, r: Rect, view: &View, allowance: Option<u32>) {
     let (x, y, w) = (r.left(), r.top(), r.width());
     let c = view.info.choices;
     let quota = u64::from(c.limit_mib) * MIB;
@@ -138,26 +277,31 @@ fn usage(ui: &Ui, r: Rect, view: &View) {
     {
         title.push_str("  ·  ");
         title.push_str(&paths::upload_label(view.video_upload_kbps));
+    } else if c.help != Help::Never
+        && c.mbps != Choices::FOLLOW_PC
+        && allowance.is_none_or(|v| v > c.mbps * 1000)
+    {
+        title.push_str(&format!("  ·  Limite do servidor de {} Mbps", c.mbps));
     }
     strong(
         ui,
-        pos2(x, y + 226.),
+        pos2(x, y + 10.),
         &title,
         13.,
         if paused { GOLD } else { SUB },
     );
     text(
         ui,
-        pos2(r.right(), y + 226.),
+        pos2(r.right(), y + 10.),
         Align2::RIGHT_CENTER,
         &bytes(view.contributed),
         BOLD,
         13.,
         LILAC,
     );
-    bg(ui, rect(x, y + 244., w, 6.), 3, BASE);
+    bg(ui, rect(x, y + 25., w, 6.), 3, BASE);
     if share > 0. {
-        bg(ui, rect(x, y + 244., w * share, 6.), 3, LILAC);
+        bg(ui, rect(x, y + 25., w * share, 6.), 3, LILAC);
     }
 }
 
@@ -168,7 +312,11 @@ impl App {
             let view = c.view();
             (c, view)
         });
-        let mut top = y + 270.;
+        let desktop = self.upload.status();
+        let pc = rect(x, y + 108., w, 65.);
+        let limits_area = rect(x, y + 187., w, 64.);
+        let mut top = y + 302.;
+        let compact = r.height() < 410.;
         if let Some((controller, view)) = &server {
             let policy = view.info.policy;
             text(
@@ -185,7 +333,9 @@ impl App {
             if policy == Policy::Isolated {
                 top = y + 166.;
             } else {
-                usage(ui, r, view);
+                computer(ui, pc, desktop, &mut next.forward_percent);
+                limits(ui, limits_area, &mut chosen, false, desktop.ceiling_kbps);
+                usage(ui, rect(x, y + 258., w, 32.), view, desktop.allowance_kbps);
                 // Only send the fields edited in this frame. The network
                 // worker may still be saving a previous click.
                 let current = view.info.choices;
@@ -204,25 +354,33 @@ impl App {
         } else {
             let mut chosen = next.network_choices();
             contribution(ui, r, Policy::Hybrid, &mut chosen);
+            computer(ui, pc, desktop, &mut next.forward_percent);
+            limits(ui, limits_area, &mut chosen, true, desktop.ceiling_kbps);
             next.help_while_viewing = chosen.help == Help::Viewing;
             next.forward_mbps = chosen.mbps;
             next.forward_mib = chosen.limit_mib;
-            paragraph(
+            label(
                 ui,
-                rect(x, y + 219., w, 43.),
-                "Esses limites se aplicam só ao vídeo repassado. Servidores salvos mantêm seus ajustes. Em redes isoladas, o repasse fica desligado.",
+                pos2(x, y + 274.),
+                "Servidores salvos mantêm os próprios limites. Redes isoladas não fazem repasse.",
                 13.,
                 MUTED,
             );
         }
 
-        let panel = rect(x, top, w, 65.);
+        let panel_h = if compact { 54. } else { 65. };
+        if compact && top > y + 200. {
+            top = y + 289.;
+        }
+        let actions_y = top + panel_h + if compact { 7. } else { 12. };
+        let panel_y = top + panel_h / 2.;
+        let panel = rect(x, top, w, panel_h);
         bg(ui, panel, 10, FIELD);
-        glyph(ui, pos2(x + 28., top + 32.), ic::CHART_LINE_UP, 22., LILAC);
+        glyph(ui, pos2(x + 28., panel_y), ic::CHART_LINE_UP, 22., LILAC);
         if let Some((controller, view)) = server {
             strong(
                 ui,
-                pos2(x + 53., top + 21.),
+                pos2(x + 53., panel_y - 11.),
                 "Salvar métricas deste servidor",
                 14.,
                 FG,
@@ -230,7 +388,7 @@ impl App {
             let enabled_before = view.info.choices.metrics;
             label(
                 ui,
-                pos2(x + 53., top + 43.),
+                pos2(x + 53., panel_y + 11.),
                 if enabled_before {
                     "Ao desativar, a coleta em andamento será descartada."
                 } else {
@@ -250,7 +408,7 @@ impl App {
             }
             if button(
                 ui,
-                rect(r.right() - 165., top + 77., 165., 37.),
+                rect(r.right() - 165., actions_y, 165., 37.),
                 "recover-member",
                 ic::ARROWS_CLOCKWISE,
                 "Reconectar",
@@ -261,14 +419,14 @@ impl App {
         } else {
             strong(
                 ui,
-                pos2(x + 53., top + 21.),
+                pos2(x + 53., panel_y - 11.),
                 "Métricas desativadas por padrão",
                 14.,
                 FG,
             );
             label(
                 ui,
-                pos2(x + 53., top + 43.),
+                pos2(x + 53., panel_y + 11.),
                 "Você escolhe em cada servidor se quer salvar o histórico neste PC.",
                 13.,
                 SUB,
@@ -276,7 +434,7 @@ impl App {
         }
         if button(
             ui,
-            rect(x, top + 77., 180., 37.),
+            rect(x, actions_y, 180., 37.),
             "my-reports",
             ic::CHART_LINE_UP,
             "Métricas locais",
@@ -293,13 +451,31 @@ mod tests {
 
     #[test]
     fn reducing_a_limit_never_wraps_or_rounds_a_custom_value_up() {
-        for values in [SPEEDS, QUOTAS] {
+        for values in [SPEEDS, QUOTAS, PERCENTAGES] {
             assert!(values.windows(2).all(|pair| pair[0] < pair[1]));
             assert_eq!(adjacent(values, values[0]).0, None);
             assert_eq!(adjacent(values, *values.last().unwrap()).1, None);
         }
         assert_eq!(adjacent(SPEEDS, 9), (Some(8), Some(10)));
         assert_eq!(adjacent(QUOTAS, 45), (None, Some(64)));
+    }
+
+    #[test]
+    fn migrating_a_saved_profile_preserves_the_personal_cap_and_explicit_opt_out() {
+        let mut profile: Settings =
+            serde_json::from_str(r#"{"forward_mbps":20,"help_while_viewing":false}"#).unwrap();
+        assert_eq!(profile.forward_percent, Some(50));
+        for choice in [None, Some(25), Some(75), Some(100)] {
+            profile.forward_percent = choice;
+            let saved: Settings =
+                serde_json::from_slice(&serde_json::to_vec(&profile).unwrap()).unwrap();
+            assert_eq!(saved.forward_percent, choice);
+            assert_eq!(saved.network_choices().mbps, 20);
+            assert_eq!(saved.network_choices().help, Help::Never);
+        }
+        assert_eq!(speed(40_000), "40 Mbps");
+        assert_eq!(speed(3_875), "3,8 Mbps");
+        assert_eq!(speed(500), "500 kbps");
     }
 
     #[test]

@@ -9,7 +9,9 @@ use windows_sys::Win32::{NetworkManagement::IpHelper::*, Networking::WinSock::*}
 
 mod internet;
 mod stats;
+mod uplink;
 pub use stats::{Congestion, Sample};
+pub use uplink::Monitor;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub enum Access {
@@ -47,7 +49,7 @@ fn mbps(bits: u64) -> Option<f64> {
     (bits != 0 && bits != u64::MAX).then_some(bits as f64 / 1_000_000.)
 }
 
-fn inspect() -> Local {
+fn inspect() -> (Local, u32) {
     let mut hint = NL_NETWORK_CONNECTIVITY_HINT::default();
     let mut index = 0;
     let mut estimates = MIB_IP_NETWORK_CONNECTION_BANDWIDTH_ESTIMATES::default();
@@ -68,7 +70,7 @@ fn inspect() -> Local {
             report.down = mbps(estimates.InboundBandwidthInformation.Bandwidth);
             report.up = mbps(estimates.OutboundBandwidthInformation.Bandwidth);
         }
-        report
+        (report, index)
     }
 }
 
@@ -115,7 +117,7 @@ impl Task {
                 ctx.request_repaint();
                 sent
             };
-            let local = inspect();
+            let (local, _) = inspect();
             if !emit(Event::Local(local)) { return; }
             let Some(manual) = internet else { return; };
             if !allowed(local.access, manual) {

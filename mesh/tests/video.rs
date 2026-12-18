@@ -1,4 +1,7 @@
 mod common;
+#[cfg(feature = "custom-relays")]
+#[path = "video/upload.rs"]
+mod shared_upload;
 #[path = "video/simultaneous.rs"]
 mod simultaneous;
 use anyhow::{Result, ensure};

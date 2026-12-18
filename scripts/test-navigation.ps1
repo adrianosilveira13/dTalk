@@ -256,11 +256,23 @@ Assert-MangaState cancelou-convite @{selected=$false;open=0;saved=1}
 Assert-MangaState entrou-convite @{active=2;open=1;saved=2;connected=1;voices=0}
 Assert-MangaState convite-repetido @{active=2;open=1;saved=2;connected=1;modal=$false}
 if (@(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2').Count -ne 2) { throw 'Entrada duplicada' }
+Invoke-MangaNavigation 'upload' '--qa-save-media'
+Assert-MangaState upload-default @{settings='network';sharePercent=50;pcLimit=20000}
+Assert-MangaState upload-raised @{sharePercent=75;pcLimit=30000}
+Invoke-MangaNavigation 'upload-saved' '--qa-save-media'
+Assert-MangaState upload-saved @{sharePercent=75;pcLimit=30000}
+Assert-MangaState upload-unlimited @{sharePercent=0;pcLimit=0}
+Invoke-MangaNavigation 'upload-reset' '--qa-save-media'
+Assert-MangaState upload-reopened @{sharePercent=0;pcLimit=0}
+Assert-MangaState upload-reset @{sharePercent=50;pcLimit=20000}
+Assert-MangaState upload-manual @{upload=15;followPC=$false;pcLimit=20000}
+Assert-MangaState upload-follow @{followPC=$true;pcLimit=20000}
+Assert-MangaState upload-compact @{settings='network';sharePercent=50;pcLimit=20000}
 Invoke-MangaNavigation 'personal' '--qa-save-media'
-Assert-MangaState network-home @{settings='network';upload=20;quota=1024;help='viewing';metrics=$false}
+Assert-MangaState network-home @{settings='network';followPC=$true;quota=1024;help='viewing';metrics=$false}
 Assert-MangaState network-off @{upload=15;quota=512;help='never'}
 Assert-MangaState network-alias @{active=1;owner=$true;testAlias=$true;avatar=3}
-Assert-MangaState network-isolated @{settings='network';help='never';metrics=$false;upload=20;quota=1024}
+Assert-MangaState network-isolated @{settings='network';help='never';metrics=$false;followPC=$true;quota=1024}
 Assert-MangaState network-owner @{active=1;owner=$true;adminPanel=$true}
 Assert-MangaState network-member @{active=2;owner=$false;adminPanel=$false;metrics=$false}
 Assert-MangaState network-personal @{active=2;settings='network';adminPanel=$false;metrics=$false}

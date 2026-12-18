@@ -40,7 +40,7 @@ fn fixture() -> Release {
         repository: REPO.into(),
         channel: "stable".into(),
         target: "windows-x86_64".into(),
-        version: "1.12.0".into(),
+        version: "1.13.0".into(),
         published,
         expires: published + 3600,
         size: IMAGE.len() as u64,
@@ -88,7 +88,7 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
     let r = fixture();
     let signed = sign(&r);
     assert_eq!(c.authenticate(&signed).unwrap(), r);
-    assert_eq!(r.asset(), "Manga-Setup-1.12.0-x64.exe");
+    assert_eq!(r.asset(), "Manga-Setup-1.13.0-x64.exe");
     let mut tampered: Envelope = serde_json::from_slice(&signed).unwrap();
     tampered.signed.push(' ');
     assert!(
@@ -155,8 +155,8 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
 fn version_floor_and_expiry_are_enforced() {
     let r = fixture();
     let t = r.published;
-    assert!(r.check("1.11.255", None, t).unwrap());
-    assert!(!r.check("1.12.0", None, t).unwrap());
+    assert!(r.check("1.12.255", None, t).unwrap());
+    assert!(!r.check("1.13.0", None, t).unwrap());
     assert!(r.check("2.0.0", None, t).is_err());
     assert!(r.check("1.0.0", None, r.expires).is_err());
     assert!(r.check("1.0.0", None, t - 301).is_err());
@@ -354,7 +354,7 @@ fn invalid_download_never_replaces_a_good_file_and_replay_is_blocked() -> Result
     let folder = Folder::create();
     let r = fixture();
     let old = Release {
-        version: "1.11.0".into(),
+        version: "1.12.0".into(),
         ..r.clone()
     };
     let (feed, server) = serve(vec![

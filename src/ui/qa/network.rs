@@ -2,13 +2,48 @@
 //! through a loopback invitation. Use the same gear and shortcuts as users.
 use super::*;
 
+pub(super) fn upload(test: &str) -> Vec<(f32, Step)> {
+    let mut steps = vec![(0.5, Click(36., 826.)), (0.9, Click(320., 644.))];
+    match test {
+        "p2p-upload" => steps.extend([
+            (1.25, Shot("upload-default")),
+            (1.52, Click(958., 366.)),
+            (1.75, Click(958., 366.)),
+            (1.98, Click(958., 366.)),
+            (2.21, Click(958., 366.)),
+            (2.44, Click(958., 366.)),
+            (2.76, Shot("upload-raised")),
+            (3.0, Close),
+        ]),
+        "p2p-upload-saved" => steps.extend([
+            (1.25, Shot("upload-saved")),
+            (1.55, Click(1046., 366.)),
+            (1.94, Shot("upload-unlimited")),
+            (2.17, Close),
+        ]),
+        _ => steps.extend([
+            (1.28, Shot("upload-reopened")),
+            (1.55, Click(1046., 366.)),
+            (1.92, Shot("upload-reset")),
+            (2.18, Click(518., 456.)),
+            (2.49, Shot("upload-manual")),
+            (2.75, Click(792., 419.)),
+            (3.07, Shot("upload-follow")),
+            (3.28, Resize(930., 610.)),
+            (3.75, Shot("upload-compact")),
+            (4.03, Close),
+        ]),
+    }
+    steps
+}
+
 pub(super) fn personal() -> Vec<(f32, Step)> {
     vec![
         (0.6, Click(36., 826.)),
         (0.95, Click(320., 644.)),
         (1.34, Shot("network-home")),
-        (1.65, Click(518., 406.)),
-        (1.90, Click(840., 406.)),
+        (1.65, Click(518., 456.)),
+        (1.90, Click(840., 456.)),
         (2.15, Click(570., 274.)),
         (2.52, Shot("network-off")),
         (2.85, Hit(Key::Escape)),

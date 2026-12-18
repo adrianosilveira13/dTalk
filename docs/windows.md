@@ -54,9 +54,18 @@ Open **Início → Testar conexão** or **Configurações → Rede e contribuiç
 
 The advanced **Painel P2P** is available only to the holder of the server's owner key. A display name or avatar change preserves the role. **Ctrl + Shift + P** opens this panel for owners and **Minha rede** for other participants. Anyone can open **Configurações → Rede e contribuição** from the gear. Choose **Reconectar** there to exchange a private reconnection code with another member.
 
-In a server, changes to forwarding and local metrics apply only to your membership on this PC. From Home, set defaults for new servers. Use **−** and **+** to lower or raise the upload and data limits. Changes save automatically. Local history starts disabled. To record, enable **Salvar métricas deste servidor**. Use **Métricas locais** to export or delete your records. The app never sends these reports to the owner automatically.
+Open **Configurações → Rede e contribuição** from Home or a server. **Upload total para repasse** limits the combined copies of other people's video across every open membership. The default is **50%**. At 40 Mbps available, the PC can forward up to 20 Mbps. Choose **75%** for 30 Mbps, **Sem limite** for no personal speed ceiling, or **Usar 50%** to restore the default. The choice is saved on this PC. Your microphone, screen broadcast, chat and network headers stay outside this forwarding budget.
 
-The desktop defaults to **Enquanto assisto** on hybrid and community servers for users without a saved choice. Forwarding applies only to the selected screen and stops when you leave it. The initial limits are 20 Mbps and 1 GiB per session. A saved **Nunca** stays disabled, including the old default. Only community servers allow the separate **Mesmo sem assistir** option. Isolated servers never use volunteers.
+![Manga sharing a 20 Mbps limit across servers on a simulated 40 Mbps connection](pt-BR/guide/contribuicao.png)
+
+- **Seguir o PC** is the default for new memberships. You can set an additional, lower Mbps limit for this server or set defaults for future memberships from Home. An existing numeric limit stays in place, even with **Sem limite**. Select **Seguir o PC** above the Mbps field to remove it.
+- **Cota por sessão** is a separate data allowance, initially 1 GiB. The volunteer can stop accepting new copies shortly before reaching it. Adjusting the speed does not reset usage.
+- **Enquanto assisto** is the initial desktop choice for hybrid and community servers. It forwards the selected screen only. Leaving the screen stops that contribution. **Nunca** blocks forwarding, and saved opt-outs are preserved. Only community servers allow **Mesmo sem assistir**. Isolated servers never use volunteers.
+- **Salvar métricas deste servidor** is off by default. Use **Métricas locais** to export or delete your own records. The app never sends them to the owner automatically.
+
+The Windows client samples the active interface once per second, using [historical bandwidth estimates](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getipnetworkconnectionbandwidthestimates) and the [outgoing byte counter](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2). It discounts competing traffic. A recent eligible [connection check](#connection-check) can lower the estimate for up to 15 minutes on the same network. Nominal adapter speed alone cannot establish internet capacity. With a percentage selected, forwarding waits for an estimate. This monitoring runs in the tray, works without recording and starts no external speed tests.
+
+Planning admits whole copies at the quality's maximum rate, with up to three destinations per volunteer. The desktop also checks encrypted video bytes per copy over a rolling second. A lower limit takes effect on subsequent sends. The actual rate can be lower than the ceiling. Rising call latency, loss, late voice packets or full send queues can reduce or pause forwarding even in **Sem limite**. The publisher can serve viewers directly while the helper recovers in steps without rejoining.
 
 ## Settings
 
@@ -150,7 +159,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.12.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.12.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.13.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

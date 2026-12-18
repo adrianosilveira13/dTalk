@@ -84,6 +84,7 @@ impl Checks {
             "p2p-centered" => screens::centered(),
             "p2p-personal" => network::personal(),
             "p2p-personal-saved" => network::restored(),
+            "p2p-upload" | "p2p-upload-saved" | "p2p-upload-reset" => network::upload(&test),
             "p2p-storage" => screens::storage(),
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),
@@ -303,8 +304,8 @@ impl Checks {
                 (12.07, Hit(Key::Escape)),
                 (12.5, Click(154., 665.)),
                 (12.9, Shot("member-network")),
-                (13.15, Click(518., 406.)),
-                (13.41, Click(840., 406.)),
+                (13.15, Click(518., 456.)),
+                (13.41, Click(840., 456.)),
                 (13.70, Click(571., 274.)),
                 (14.1, Shot("member-limit")),
                 (14.44, Click(971., 274.)),
@@ -596,6 +597,8 @@ impl App {
                             choices: peer_rooms::Choices {
                                 relay_only,
                                 metrics: true,
+                                // Exercise an existing 1.12 membership limit.
+                                mbps: 20,
                                 ..platform::peers::desktop_choices()
                             },
                             local: Default::default(),

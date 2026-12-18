@@ -66,7 +66,7 @@ impl Vault for TestVault {
     }
 }
 
-fn start(reports: mpsc::SyncSender<Observation>) -> Result<(Node, Id)> {
+fn start(reports: mpsc::SyncSender<Observation>, pc: &upload::Control) -> Result<(Node, Id)> {
     let mut line = String::new();
     io::stdin().read_line(&mut line)?;
     let (network, name, code): (serde_json::Value, String, Option<String>) =
@@ -102,7 +102,7 @@ fn start(reports: mpsc::SyncSender<Observation>) -> Result<(Node, Id)> {
                 ..Choices::default()
             },
         )?
-        .start(TestVault(reports))?;
+        .start_with_upload(TestVault(reports), pc)?;
     let start = Instant::now();
     while !node.control.view().ready {
         ensure!(
@@ -174,7 +174,9 @@ pub fn run() -> Result<()> {
     let mut suggestion = None;
     let mut adaptive = false;
     let (reports, response) = mpsc::sync_channel(1);
-    let (node, room) = start(reports)?;
+    let pc = upload::Control::default();
+    let (node, room) = start(reports, &pc)?;
+    let mut refresh = Instant::now();
     let (commands, input) = mpsc::sync_channel(8);
     thread::spawn(move || {
         for cmd in io::stdin().lock().lines().map_while(Result::ok) {
@@ -199,6 +201,12 @@ pub fn run() -> Result<()> {
     let mut voice_interval = Interval::default();
     let mut frame_interval = Interval::default();
     loop {
+        if Instant::now() >= refresh {
+            // Constant on purpose. The forwarding trial has to react to
+            // actual path conditions without a hint from the driver.
+            pc.observe(Some(40_000));
+            refresh = Instant::now() + Duration::from_secs(1);
+        }
         for packet in node.rx.try_iter() {
             match packet {
                 Packet::Control(Server::State { rooms, .. }) if video.is_empty() => {
@@ -266,6 +274,7 @@ pub fn run() -> Result<()> {
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Ok(cmd) => match cmd.as_str() {
+                "volunteer" => node.control.request(Command::Forwarding(Help::Viewing))?,
                 "adaptive" => {
                     ensure!(
                         !reduced.is_empty() && playback.is_some(),
@@ -366,6 +375,8 @@ pub fn run() -> Result<()> {
                             "voice_ms":voice_interval.longest_ms,
                             "frame_ms":frame_interval.longest_ms,
                             "video_gaps":t.video_gaps,"lost":t.quic_lost,
+                            "forwarded":v.contributed, "allowed":pc.status().allowance_kbps,
+                            "forwarding":pc.status().forwarding_kbps,
                             "path_to_direct":t.path_to_direct,"path_to_relay":t.path_to_relay,
                         })
                     );

@@ -563,6 +563,9 @@ mod tests {
             assert_eq!(off.effective(policy).help, Help::Never);
         }
         assert_eq!(choices.effective(Policy::Isolated).help, Help::Never);
-        assert_eq!((choices.mbps, choices.limit_mib), (20, 1024));
+        assert_eq!(
+            (choices.mbps, choices.limit_mib),
+            (peer_rooms::Choices::FOLLOW_PC, 1024)
+        );
     }
 }

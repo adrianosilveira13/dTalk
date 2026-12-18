@@ -36,6 +36,7 @@ mod links;
 mod partition;
 mod state;
 mod stream;
+mod uplink;
 
 struct Pending {
     pipe: Pipe,
@@ -51,6 +52,7 @@ struct Peer {
     last: Instant,
     ping: Option<(u64, Instant)>,
     rtt: Option<u32>,
+    delay: uplink::Delay,
     offset: i64,
     relay: Option<bool>,
     stats: (u64, u64),
@@ -107,12 +109,32 @@ struct Engine<'a> {
     backup: backup::Backup,
     ended: bool,
     contributed: u64,
+    health: uplink::Health,
 }
 
 impl Device {
     /// Start without blocking the caller. Read notices for asynchronous errors.
-    pub fn start(self, mut vault: impl Vault) -> Result<Node> {
-        let (app, node) = App::channels(self.info.clone(), self.key.public());
+    pub fn start(self, vault: impl Vault) -> Result<Node> {
+        self.launch(vault, None)
+    }
+
+    /// Start a membership sharing this computer's video forwarding allowance.
+    /// Feed passive capacity samples to the same control for all memberships.
+    pub fn start_with_upload(
+        self,
+        vault: impl Vault,
+        upload: &crate::upload::Control,
+    ) -> Result<Node> {
+        self.launch(vault, Some(upload.register()))
+    }
+
+    fn launch(
+        self,
+        mut vault: impl Vault,
+        contribution: Option<crate::upload::Session>,
+    ) -> Result<Node> {
+        let (mut app, node) = App::channels(self.info.clone(), self.key.public());
+        app.contribution = contribution;
         std::thread::Builder::new()
             .name("peer-room".into())
             .spawn(move || {
@@ -186,6 +208,7 @@ impl<'a> Engine<'a> {
             backup: Default::default(),
             ended: false,
             contributed: 0,
+            health: Default::default(),
         };
         app.emit(Server::Welcome {
             id: e.me(),

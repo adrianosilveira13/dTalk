@@ -61,6 +61,9 @@ impl Desktop {
         state["metricsPanel"] = matches!(page.dialog, Some(Dialog::PeerReports(_))).into();
         state["help"] = serde_json::json!(choices.help);
         state["upload"] = choices.mbps.into();
+        state["followPC"] = (choices.mbps == peer_rooms::Choices::FOLLOW_PC).into();
+        state["sharePercent"] = page.prefs.forward_percent.unwrap_or(0).into();
+        state["pcLimit"] = page.upload.status().ceiling_kbps.unwrap_or(0).into();
         state["quota"] = choices.limit_mib.into();
         state["metrics"] = choices.metrics.into();
         if let Some(room) = page.channel(page.voice) {

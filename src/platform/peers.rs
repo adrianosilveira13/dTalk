@@ -25,6 +25,7 @@ pub struct LocalVault(pub PathBuf);
 pub(crate) fn desktop_choices() -> Choices {
     Choices {
         help: Help::Viewing,
+        mbps: Choices::FOLLOW_PC,
         ..Choices::default()
     }
 }
