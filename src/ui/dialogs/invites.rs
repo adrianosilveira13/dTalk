@@ -44,7 +44,7 @@ impl App {
             )
         } else if value.starts_with("FX1") || value.starts_with("FX2") {
             (
-                "Este convite é da versão antiga. Peça ao seu amigo um novo convite pelo Moxim.",
+                "Este convite é da versão antiga. Peça ao seu amigo um novo convite pelo Manga.",
                 GOLD,
             )
         } else if value.is_empty() {

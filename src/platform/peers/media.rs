@@ -61,12 +61,13 @@ fn purpose(key: PublicKey) -> Vec<u8> {
 }
 
 impl LocalVault {
-    fn media_file(&self, key: PublicKey) -> PathBuf {
-        self.file(key).with_extension("fpc")
+    fn media_file(&self, key: PublicKey) -> Result<PathBuf> {
+        Ok(self.file(key)?.with_extension("fpc"))
     }
 
     pub fn media_options(&self, key: PublicKey) -> Result<MediaOptions> {
-        let mut input = match fs::File::open(self.media_file(key)) {
+        let _dir = super::folder::DIRECTORY.read_recursive();
+        let mut input = match fs::File::open(self.media_file(key)?) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 return Ok(MediaOptions::default());
             }
@@ -84,17 +85,19 @@ impl LocalVault {
     }
 
     pub fn save_media_options(&self, key: PublicKey, settings: &MediaOptions) -> Result<()> {
+        let _dir = super::folder::DIRECTORY.read_recursive();
         ensure!(self.exists(key), "Aguarde a primeira conexão ao servidor.");
         settings.validate()?;
         if settings == &MediaOptions::default() {
             return self.remove_media_options(key);
         }
         let bytes = protect(&serde_json::to_vec(settings)?, &purpose(key))?;
-        replace(&self.media_file(key), &bytes)
+        replace(&self.media_file(key)?, &bytes)
     }
 
     pub(super) fn remove_media_options(&self, key: PublicKey) -> Result<()> {
-        match fs::remove_file(self.media_file(key)) {
+        let _dir = super::folder::DIRECTORY.read_recursive();
+        match fs::remove_file(self.media_file(key)?) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
             _ => Ok(()),
         }
@@ -148,12 +151,12 @@ mod tests {
         vault.save_media_options(x, &prefs)?;
         assert!(vault.media_options(x)? == prefs);
         assert!(vault.media_options(y)? == MediaOptions::default());
-        let path = vault.media_file(x);
+        let path = vault.media_file(x)?;
         assert!(!fs::read(&path)?.windows(10).any(|s| s == b"test-input"));
-        fs::copy(&path, vault.media_file(y))?;
+        fs::copy(&path, vault.media_file(y)?)?;
         assert!(vault.media_options(y).is_err());
         vault.save_media_options(y, &MediaOptions::default())?;
-        assert!(!vault.media_file(y).exists());
+        assert!(!vault.media_file(y)?.exists());
         for invalid in [-0.01, 2.01, f32::NAN, f32::INFINITY] {
             for input in [true, false] {
                 let mut broken = prefs.clone();

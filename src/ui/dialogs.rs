@@ -6,6 +6,7 @@ mod invites;
 mod manage;
 mod peers;
 mod settings;
+pub(super) use settings::Folder;
 mod share;
 
 pub(super) enum Confirm {
@@ -19,7 +20,7 @@ pub(super) enum Confirm {
     Clear,
     DeleteRoom(Uid),
     Kick(Uid),
-    StopGuest(u64),
+    StopGuest(Screen),
 }
 pub(super) struct Picker {
     room: Uid,

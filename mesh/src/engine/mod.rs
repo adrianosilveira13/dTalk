@@ -16,7 +16,9 @@ use crate::{
 use anyhow::{Context, Result, bail, ensure};
 use crossbeam_channel::{select, tick};
 use iroh::{PublicKey, SecretKey};
-use room_model::{Broadcast, Client, Guild, Id, Kind, MAX_PEOPLE, Packet, Person, Room, Server};
+use room_model::{
+    Broadcast, Client, Guild, Id, Kind, MAX_PEOPLE, Packet, Person, Room, Screen, Server,
+};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     sync::Arc,
@@ -45,6 +47,7 @@ struct Peer {
     pipe: Pipe,
     permit: Permit,
     presence: Option<Presence>,
+    selective: bool,
     last: Instant,
     ping: Option<(u64, Instant)>,
     rtt: Option<u32>,

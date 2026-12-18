@@ -34,6 +34,16 @@ class SchemaTests(unittest.TestCase):
             self.validator.validate(op)
             self.assertFalse(self.validator.is_valid(dict(op, unsupported=1)))
 
+    def test_optional_screen_selection(self):
+        original = next(op for op in self.fixtures["control"] if op["t"] == "presence")
+        state = dict(original["state"], room=1, watching=True, screen={"user": 17, "stream": 43})
+        self.validator.validate(dict(original, state=state))
+        for invalid in (dict(state, room=0), dict(state, watching=False),
+                        dict(state, screen={"user": 17, "stream": 0}),
+                        dict(state, screen={"user": 0, "stream": 43}),
+                        dict(state, screen={"user": 17, "stream": 43, "title": "hidden"})):
+            self.assertFalse(self.validator.is_valid(dict(original, state=invalid)))
+
     def test_signed_objects(self):
         outer = decode(self.fixtures["invitation"][5:])
         self.document("SignedOffer", outer)

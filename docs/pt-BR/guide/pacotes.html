@@ -1,27 +1,27 @@
 <main class="wrap files" id="main">
- <div class="eyebrow">Moxim @VERSION@ · Windows x64</div>
+ <div class="eyebrow">Manga @VERSION@ · Windows x64</div>
  <h1>Arquivos desta versão</h1>
- <p>Os botões localizam arquivos no Explorador do Windows deste PC. Quem já instalou o Moxim pode consultar <strong>Início → Atualizações</strong>. Para convidar alguém, envie o código do convite em uma mensagem privada. O endereço deste guia só funciona localmente.</p>
+ <p>Os botões localizam arquivos no Explorador do Windows deste PC. Quem já instalou o Manga pode consultar <strong>Início → Atualizações</strong>. Para convidar alguém, envie o código do convite em uma mensagem privada. O endereço deste guia só funciona localmente.</p>
  <section aria-labelledby="jogar">
   <h2 id="jogar">Para usar com os amigos</h2>
   <article class="file" id="instalador">
    <div><h3>Instalador para Windows</h3>
     <p>Recomendado para o grupo. Inclui o aplicativo, o FFmpeg, o guia e os atalhos no menu Iniciar. A instalação vale para a conta atual.</p>
-    <code>Moxim-Setup-@VERSION@-x64.exe</code>
+    <code>Manga-Setup-@VERSION@-x64.exe</code>
    </div>
    <form method="post" action="/mostrar-instalador"><button class="primary">Mostrar instalador</button></form>
   </article>
   <article class="file" id="executavel">
    <div><h3>Aplicativo neste PC</h3>
     <p>Abra pelo menu Iniciar ou localize o executável da mesma pasta deste guia. Mantenha o FFmpeg junto para transmitir e assistir.</p>
-    <code>Moxim.exe</code>
+    <code>Manga.exe</code>
    </div>
    <form method="post" action="/mostrar-executavel"><button>Mostrar executável</button></form>
   </article>
   <article class="file" id="portatil">
    <div><h3>Versão portátil</h3>
     <p>Extraia a pasta completa antes de abrir. A atualização é manual. O perfil e os acessos P2P continuam vinculados ao usuário do Windows.</p>
-    <code>Moxim-Windows-@VERSION@-x64.zip</code>
+    <code>Manga-Windows-@VERSION@-x64.zip</code>
    </div>
    <form method="post" action="/mostrar-portatil"><button>Mostrar ZIP portátil</button></form>
   </article>
@@ -31,7 +31,7 @@
   <article class="file" id="codigo">
    <div><h3>Repositório Git completo</h3>
     <p>A pasta contém o histórico até a tag <code>v@VERSION@</code>. Para clonar em outro PC, copie o bundle e rode o comando abaixo na pasta que recebeu o arquivo.</p>
-    <code>git clone Moxim-@VERSION@.bundle moxim</code>
+    <code>git clone Manga-@VERSION@.bundle manga</code>
    </div>
    <div class="actions">
     <form method="post" action="/mostrar-repositorio"><button>Abrir repositório</button></form>
@@ -41,7 +41,7 @@
   <article class="file" id="fonte">
    <div><h3>Código-fonte da versão</h3>
     <p>Código, recursos, testes, documentos e scripts de compilação em um ZIP sem o histórico do Git. Comece pelo <code>README.md</code>.</p>
-    <code>Moxim-fonte-@VERSION@.zip</code>
+    <code>Manga-fonte-@VERSION@.zip</code>
    </div>
    <form method="post" action="/mostrar-fonte"><button>Mostrar código-fonte</button></form>
   </article>
@@ -62,7 +62,7 @@
   <article class="file" id="integridade">
    <div><h3>Somas SHA-256</h3>
     <p>Confirme a procedência antes de instalar. Esta versão não tem assinatura Authenticode. No PowerShell, compare o resultado com o valor recebido por um canal confiável.</p>
-    <code>Get-FileHash .\Moxim-Setup-@VERSION@-x64.exe</code>
+    <code>Get-FileHash .\Manga-Setup-@VERSION@-x64.exe</code>
    </div>
    <form method="post" action="/mostrar-somas"><button>Mostrar somas</button></form>
   </article>

@@ -178,7 +178,7 @@ foreach ($Papel in @('host', 'source', 'sink')) {
         $Tempo = [long]$Matches[1]
         $Quadros = [long]$Matches[2]
         if ($Tempo -lt 1000 * $SegundosMinimizado -or $Quadros -le 0) {
-            throw "Moxim interrompido em segundo plano em $Papel."
+            throw "Manga interrompido em segundo plano em $Papel."
         }
         if ($Eventos -notmatch "p2p-$Papel restored .*people=2 connected=true live=Some") {
             throw "Chamada perdida em segundo plano em $Papel."
@@ -202,7 +202,7 @@ try {
 } finally {
     $Processo.Dispose()
 }
-$Pacote = @(Get-ChildItem (Join-Path $Saida 'Exportacoes\Moxim-*\metricas.json'))
+$Pacote = @(Get-ChildItem (Join-Path $Saida 'Exportacoes\Manga-*\metricas.json'))
 if ($Pacote.Count -ne 1) { throw 'Exportacao de teste ausente ou em duplicidade.' }
 $Json = [IO.File]::ReadAllText($Pacote[0].FullName) | ConvertFrom-Json
 $Tabela = @(Import-Csv -LiteralPath (Join-Path $Pacote[0].DirectoryName 'metricas.csv'))

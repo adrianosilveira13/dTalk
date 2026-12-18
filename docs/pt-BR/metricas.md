@@ -1,6 +1,6 @@
 # Como medir as partidas
 
-O objetivo é saber se a chamada se mantém, se o vídeo chega com regularidade e quanto upload o repasse poupa para quem transmite. Cada pessoa escolhe se quer participar. O Moxim nunca pede uma gravação da conversa nem precisa do conteúdo de uma mensagem para montar o relatório.
+O objetivo é saber se a chamada se mantém, se o vídeo chega com regularidade e quanto upload o repasse poupa para quem transmite. Cada pessoa escolhe se quer participar. O Manga nunca pede uma gravação da conversa nem precisa do conteúdo de uma mensagem para montar o relatório.
 
 ## Veja a banda em tempo real
 
@@ -11,9 +11,9 @@ Essas leituras imediatas funcionam mesmo com a coleta desligada. Elas não guard
 ## Colete uma sessão
 
 1. Clique no servidor na barra esquerda e abra **Painel P2P → Métricas**. Ative **Salvar métricas deste servidor**. Também é possível ativar a coleta nas **Opções avançadas** ao criar ou entrar.
-2. Faça a chamada normalmente. Se perceber um problema, clique em **Voz**, **Vídeo** ou **Conexão** em **Marcar falha agora**. O Moxim fecha a amostra atual e registra a categoria naquele instante. Espere um segundo entre marcações.
+2. Faça a chamada normalmente. Se perceber um problema, clique em **Voz**, **Vídeo** ou **Conexão** em **Marcar falha agora**. O Manga fecha a amostra atual e registra a categoria naquele instante. Espere um segundo entre marcações.
 3. Anote o código de seis caracteres que aparece em **Esta sessão**. Para exportar sem interromper a chamada, mantenha essa opção e clique em **Exportar JSON e CSV**. A primeira amostra aparece depois de cerca de dez segundos ou de uma marcação. A exportação inclui as amostras já salvas.
-4. Clique com o botão direito no ícone do servidor e escolha **Desconectar servidor** para concluir só aquela sessão. Fechar o Moxim conclui todas as sessões abertas. A preferência fica ligada nesse servidor. **Desativar durante a coleta descarta o relatório em andamento.** Os anteriores ficam guardados.
+4. Clique com o botão direito no ícone do servidor e escolha **Desconectar servidor** para concluir só aquela sessão. Fechar o Manga conclui todas as sessões abertas. A preferência fica ligada nesse servidor. **Desativar durante a coleta descarta o relatório em andamento.** Os anteriores ficam guardados.
 5. Para obter a sessão completa, abra **Início → Métricas locais**. Use as setas para selecionar a última gravação pela data, hora local e código. Clique em **Exportar JSON e CSV**. O seletor começa na sessão mais recente. **Todas deste PC** inclui as sessões retidas de todos os servidores.
 6. Clique em **Abrir painel** ou acesse o [painel de métricas](/metricas), escolha **Escolher arquivos** e selecione `metricas.json`. Você pode importar os arquivos de outras pessoas que tenham decidido compartilhá-los. Abra `metricas.csv` em uma planilha se preferir analisar linha por linha.
 
@@ -52,7 +52,7 @@ O painel considera o tempo de vídeo entre duas amostras consecutivas com o mesm
 
 A coleta começa desligada. Cada servidor aberto com a coleta ativada produz um registro local protegido pela conta do Windows. O aplicativo grava aproximadamente a cada dez segundos, ao marcar uma falha e ao encerrar normalmente. Retém as 8.640 amostras mais recentes de cada registro. A limpeza mantém até 30 registros com última gravação nos últimos 30 dias. É aplicada na criação, consulta e exportação dos registros.
 
-Os arquivos exportados ficam legíveis em uma pasta nova de **Exportacoes** dentro dos dados locais do Moxim. Confira o conteúdo antes de enviar. Eles não incluem nome, IP, chave pública, identificador permanente, nome do canal ou servidor, conversa, imagem, áudio, título de janela ou horário absoluto de início. Ainda revelam o modo de conexão, hábitos de uso, duração e características de desempenho.
+Os arquivos exportados ficam legíveis em uma pasta nova de **Exportacoes** dentro dos dados locais do Manga. Confira o conteúdo antes de enviar. Eles não incluem nome, IP, chave pública, identificador permanente, nome do canal ou servidor, conversa, imagem, áudio, título de janela ou horário absoluto de início. Ainda revelam o modo de conexão, hábitos de uso, duração e características de desempenho.
 
 **Apagar dados** pede confirmação, interrompe a coleta nos servidores abertos e remove os registros protegidos de todos os servidores neste PC. Um servidor fechado com a coleta habilitada pode começar um novo registro na próxima vez que você o abrir. As cópias exportadas permanecem na pasta escolhida. **Limpar painel** remove as medições exibidas na aba. O painel funciona sem conta e não usa serviços de análise nem o armazenamento do navegador.
 
@@ -89,7 +89,7 @@ O JSON contém uma lista de registros. Cada registro contém `build` com os trê
 | `video_role` | Papel de vídeo no fim do intervalo. `source` transmite, `viewer` assiste e pode ajudar, `helper` repassa sem assistir |
 | `video_height`, `video_target_fps` | Altura alvo em pixels e quadros por segundo configurados. Correspondem a `height` e `target_fps` no JSON |
 | `viewers`, `helpers` | Números de espectadores e ajudantes previstos no plano. Só o transmissor informa esses campos |
-| `cpu_permille`, `memory_mib` | CPU em milésimos da capacidade total e memória residente do processo Moxim em MiB. Divida a CPU por 10 para obter a porcentagem. Com vários servidores abertos, os dois valores representam o aplicativo inteiro. Evite somar registros simultâneos. Os processos do FFmpeg ficam fora |
+| `cpu_permille`, `memory_mib` | CPU em milésimos da capacidade total e memória residente do processo Manga em MiB. Divida a CPU por 10 para obter a porcentagem. Com vários servidores abertos, os dois valores representam o aplicativo inteiro. Evite somar registros simultâneos. Os processos do FFmpeg ficam fora |
 | `rtt_p50_ms`, `rtt_p95_ms` | Mediana e p95 do tempo de ida e volta aos pares, em ms |
 | `voice_interval_max_ms` | Maior intervalo em ms entre blocos de voz originais decodificados na mesma trilha. Exclui o som do jogo e as reconstruções do Opus |
 | `jitter_p95_ms` | P95 da variação absoluta entre os intervalos de envio e chegada de voz, em ms |

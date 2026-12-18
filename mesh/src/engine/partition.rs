@@ -165,7 +165,7 @@ fn partition(mut pair: [Engine<'_>; 2], nodes: [Node; 2], room: Id) -> Result<()
             }
             .into(),
         )?;
-        assert_eq!(peer.visible_live(room).unwrap().user, peer.me());
+        assert_eq!(peer.default_screen(None).unwrap().user, peer.me());
         // More than one page in each direction.
         for j in 0..5 {
             peer.client(
@@ -182,8 +182,9 @@ fn partition(mut pair: [Engine<'_>; 2], nodes: [Node; 2], room: Id) -> Result<()
         p.iter().all(|e| {
             e.meter.gauges.voice == 2
                 && e.coordinator == leader
-                && e.visible_live(room).is_some_and(|live| live.user == leader)
-                && e.presence.live.is_some() == (e.me() == leader)
+                && e.screens(room).count() == 2
+                && e.presence.live.is_some()
+                && e.selected().is_none()
                 && e.m.feeds[&room].messages().len() == 10
         })
     })?;
@@ -197,7 +198,7 @@ fn partition(mut pair: [Engine<'_>; 2], nodes: [Node; 2], room: Id) -> Result<()
             .collect::<Vec<_>>()
     });
     assert_eq!(histories[0], histories[1]);
-    for (i, node) in nodes.iter().enumerate() {
+    for node in &nodes {
         let stopped: Vec<_> = node
             .rx
             .try_iter()
@@ -206,11 +207,7 @@ fn partition(mut pair: [Engine<'_>; 2], nodes: [Node; 2], room: Id) -> Result<()
                 _ => None,
             })
             .collect();
-        if pair[i].me() == leader {
-            assert!(stopped.is_empty());
-        } else {
-            assert_eq!(stopped, [100 + i as u64]);
-        }
+        assert!(stopped.is_empty());
     }
     exchange(&mut pair, &nodes)
 }
@@ -251,7 +248,8 @@ fn signed_video_waits_for_the_correct_plan_and_stops_on_opt_out() -> Result<()> 
             }
             .into(),
         )?;
-        drive(&mut pair, false, |p| p[1].visible_live(room).is_some())?;
+        drive(&mut pair, false, |p| p[1].screens(room).next().is_some())?;
+        pair[1].client(Client::Watch { enabled: true }.into())?;
         let [tx, rx] = &mut pair;
         let origin = tx.key.public();
         let server = tx.info.server;

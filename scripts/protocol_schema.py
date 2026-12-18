@@ -74,6 +74,7 @@ def schema():
         "Quality": obj(height={"enum": [720, 1080, 1440]}, fps={"enum": [30, 60]}),
         "Broadcast": obj(user=room, quality=ref("Quality"), audio=flag,
                          demo=flag, since=number(u64), stream=seq),
+        "Screen": obj(user=room, stream=seq),
         "Presence": obj(profile=ref("Profile"), room=scope, mic=flag, deaf=flag, watching=flag,
                         help={"enum": ["never", "viewing", "blind"]},
                         mbps=number(200), live=choice(ref("Broadcast"), null)),
@@ -89,6 +90,11 @@ def schema():
         "Assignment": obj(room=room, stream=seq, epoch=seq, first_seq=seq,
                           via=key, forward=array(key, 3), secret=choice(digest, null)),
     }
+    # Draft-1 peers never see the extension unless they offer it first.
+    presence = definitions["Presence"]
+    presence["properties"]["screen"] = ref("Screen")
+    presence["if"] = {"required": ["screen"]}
+    presence["then"] = {"properties": {"room": room, "watching": {"const": True}}}
     ops = [
         operation("enroll", token=digest),
         operation("grant", owner=ref("Card"), proof=document(512), catalog=ref("Catalog")),

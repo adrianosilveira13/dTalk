@@ -14,7 +14,7 @@ def command(*args):
     return subprocess.check_output(args, cwd=ROOT, text=True, encoding="utf-8").strip()
 
 
-def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Moxim") -> str:
+def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Manga") -> str:
     metadata = json.loads(command(
         "cargo", "metadata", "--locked", "--offline", "--format-version", "1",
         "--filter-platform", target, "--manifest-path", manifest,

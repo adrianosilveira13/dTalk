@@ -34,7 +34,7 @@ const ratio = (a, b) => b ? a / b : null;
 const blank = () => Object.fromEntries(counters.map(name => [name, 0]));
 
 function check(ok) {
-  if (!ok) throw new Error("Use um arquivo metricas.json completo, exportado pelo Moxim.");
+  if (!ok) throw new Error("Use um arquivo metricas.json completo, exportado pelo Manga.");
 }
 
 function fields(obj, allowed) {

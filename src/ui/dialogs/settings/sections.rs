@@ -12,10 +12,11 @@ pub(super) enum Page {
     Sounds,
     Keys,
     Updates,
+    Storage,
 }
 
 impl Page {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Profile,
         Self::Mic,
         Self::Voice,
@@ -24,6 +25,7 @@ impl Page {
         Self::Sounds,
         Self::Keys,
         Self::Updates,
+        Self::Storage,
     ];
 
     pub fn title(self) -> &'static str {
@@ -36,6 +38,7 @@ impl Page {
             Self::Sounds => "Sons e avisos",
             Self::Keys => "Atalhos",
             Self::Updates => "Atualizações",
+            Self::Storage => "Armazenamento e dados",
         }
     }
 
@@ -49,6 +52,7 @@ impl Page {
             Self::Sounds => ic::BELL,
             Self::Keys => ic::KEYBOARD,
             Self::Updates => ic::ARROWS_CLOCKWISE,
+            Self::Storage => ic::FOLDER_OPEN,
         }
     }
 
@@ -62,7 +66,7 @@ impl Page {
     }
 
     pub fn global(self) -> bool {
-        matches!(self, Self::Keys | Self::Updates)
+        matches!(self, Self::Keys | Self::Updates | Self::Storage)
     }
 
     pub fn hint(self, room: bool, live: bool) -> &'static str {
@@ -82,6 +86,7 @@ impl Page {
                 "Escolha o que ouvir neste PC. O volume da voz e do jogo permanece igual."
             }
             Self::Keys => "Controle a chamada sem sair do jogo.",
+            Self::Storage => "Escolha onde o Manga guarda os servidores desta conta do Windows.",
             Self::Updates => "Escolha quando baixar e instalar novas versões neste PC.",
         }
     }
@@ -108,6 +113,9 @@ impl Page {
             }
             Self::Keys => {
                 "atalhos teclado teclas jogo foco apertar segurar pressionar falar voz ptt push to talk f2 f3 f5 f6 f7 f12 mouse 4 5 microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
+            }
+            Self::Storage => {
+                "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao"
             }
             Self::Updates => {
                 "atualizacoes atualizacao atualizar automatica automaticas instalar instalacao baixar download versao reiniciar adiar sair verificar github"
@@ -205,6 +213,7 @@ mod tests {
             ("Ctrl + Shift + F9", Page::Keys),
             ("ATUALIZAÇÕES", Page::Updates),
             ("reiniciar", Page::Updates),
+            ("pasta dos servidores", Page::Storage),
         ] {
             assert_eq!(Page::first(&normalize(query)), Some(page), "{query}");
         }

@@ -55,7 +55,7 @@ impl Setup {
             name: String::new(),
             profile,
             policy: Policy::Hybrid,
-            choices: Choices::default(),
+            choices: crate::platform::peers::desktop_choices(),
             scope: 0,
             local: LocalAddress::default(),
             networks,
@@ -159,7 +159,7 @@ impl Setup {
                 "Só na rede privada selecionada, sem serviços externos. Cada espectador recebe o vídeo diretamente de quem transmite."
             }
             Policy::Hybrid => {
-                "Internet com conexão direta quando possível e retransmissão cifrada pelo Iroh quando necessário. Espectadores podem optar por ajudar com o vídeo."
+                "Internet com conexão direta ou relay cifrado. Escolha no Painel P2P se quer repassar o vídeo que estiver assistindo."
             }
             Policy::Community => {
                 "Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores."
@@ -303,7 +303,7 @@ impl App {
             paragraph(
                 ui,
                 rect(x + 46., y + 174., w - 60., 42.),
-                "A conexão é direta quando possível. Participantes podem ver seu IP. Se necessário, um relay repassa os dados cifrados.",
+                "Pares podem ver seu IP. O relay transporta dados cifrados. Ao assistir, você ajuda a repassar só a tela escolhida. Ajuste no Painel P2P.",
                 13.,
                 SUB,
             );
@@ -441,7 +441,11 @@ impl App {
             label(
                 ui,
                 pos2(x, y + 416.),
-                "Sem gravação de voz, imagem ou mensagens. O envio é manual.",
+                if !saved && f.policy != Policy::Isolated {
+                    "Você ajuda só na tela que assiste. Ajuste o repasse no Painel P2P."
+                } else {
+                    "Sem gravação de voz, imagem ou mensagens. O envio é manual."
+                },
                 12.5,
                 MUTED,
             );
@@ -517,5 +521,33 @@ impl App {
             return true;
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use peer_rooms::Help;
+
+    #[test]
+    fn new_desktop_profiles_help_only_when_viewing_where_allowed() {
+        let choices = Setup::new(
+            Profile {
+                name: "Test".into(),
+                avatar: 0,
+            },
+            true,
+        )
+        .choices;
+        for policy in [Policy::Hybrid, Policy::Community] {
+            assert_eq!(choices.effective(policy).help, Help::Viewing);
+            let off = Choices {
+                limit_mib: 0,
+                ..choices
+            };
+            assert_eq!(off.effective(policy).help, Help::Never);
+        }
+        assert_eq!(choices.effective(Policy::Isolated).help, Help::Never);
+        assert_eq!((choices.mbps, choices.limit_mib), (20, 1024));
     }
 }

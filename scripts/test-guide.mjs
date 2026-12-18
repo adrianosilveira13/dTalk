@@ -45,9 +45,9 @@ try {
   for (const path of routes) {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
-    const version = response.headers()["x-moxim-version"];
-    assert.equal(version, "1.9.0");
-    assert.ok((await page.title()).endsWith("Moxim " + version));
+    const version = response.headers()["x-manga-version"];
+    assert.equal(version, "1.10.0");
+    assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
     await $("img").evaluateAll(list => Promise.all(list.map(img => {
@@ -69,21 +69,22 @@ try {
       assert.doesNotMatch(help, /para instalar imediatamente, encerre a chamada/i);
       assert.match(help, /Ctrl \+ F/);
       assert.match(help, /salva as alterações automaticamente/);
-      assert.match(help, /Usar padrão do Moxim/);
+      assert.match(help, /Usar padrão do Manga/);
       assert.match(help, /Configurações → Microfone/);
       assert.doesNotMatch(help, /Configurações → Áudio|clique em Salvar/i);
       assert.match(help, /Isolamento de ruídos/);
       for (const title of ["botão direito", "engrenagem ao lado do fone", "Perfil de voz",
           "Voz focada", "Entrada direta", "Personalizado", "Cancelamento de eco",
           "Ganho automático", "Apertar para falar", "F6", "Volume de entrada", "Nível de entrada",
-          "Volume de saída", "0% a 200%", "Configurações de voz", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
+          "Volume de saída", "0% a 200%", "Configurações de voz", "Armazenamento e dados", "Mover agora", "Assistir", "Parar de assistir",
+          "Enquanto assisto", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
         assert.ok(help.includes(title), title);
       }
       assert.match(help, /Ouvir.*durante a reprodução/);
       assert.match(help, /memória do PC e não é enviada à sala/);
       assert.doesNotMatch(help, /Servidores P2P →|nova janela|janela principal/i);
       assert.deepEqual(await $(".book img").evaluateAll(images => images.map(i => i.getAttribute("src"))),
-        ["/janela.png", "/criar.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/qualidade.png"]);
+        ["/janela.png", "/criar.png", "/configuracoes.png", "/sons.png", "/microfone.png", "/fone.png", "/voz.png", "/atalhos.png", "/rede.png", "/rotas.png", "/telas.png", "/qualidade.png"]);
     }
     if (path === "/medicoes") assert.equal(await $(".book img").count(), 1);
     const ids = await page.locator("[id]").evaluateAll(items => items.map(n => n.id));
@@ -222,7 +223,7 @@ try {
     await input.setInputFiles({name: "bad.json", mimeType: "application/json", buffer: malformed});
     await $("#status").getByText(/completo/).waitFor();
     assert.equal(await $("#which option").count(), n);
-    await csv("moxim-comparacao.csv", await $("#comparison tbody tr").count());
+    await csv("manga-comparacao.csv", await $("#comparison tbody tr").count());
     console.log("Sessões locais importadas sem duplicação", n);
   }
   await $("#reset").click();

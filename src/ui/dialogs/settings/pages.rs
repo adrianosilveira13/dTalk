@@ -198,7 +198,7 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 94.),
-        "Se o codificador da placa de vídeo não iniciar, o Moxim tenta usar a CPU.",
+        "Se o codificador da placa de vídeo não iniciar, o Manga tenta usar a CPU.",
         13.,
         SUB,
     );
@@ -273,8 +273,8 @@ pub(super) fn voice(ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) -> bool
     profile.mode = modes[index];
     let description = match profile.mode {
         Focused => "Padrão para conversas. Reduz sons do ambiente e equilibra a voz.",
-        Direct => "Transmite o sinal do microfone sem os filtros do Moxim.",
-        Custom => "Escolha os filtros. O Moxim lembra sua combinação ao trocar de perfil.",
+        Direct => "Transmite o sinal do microfone sem os filtros do Manga.",
+        Custom => "Escolha os filtros. O Manga lembra sua combinação ao trocar de perfil.",
     };
     label(ui, pos2(x, y + 70.), description, 13., SUB);
     let mut effects = profile.processing();
@@ -383,7 +383,7 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
         if i == 0 {
             caption(ui, x, top - 23., "AÇÃO");
             caption(ui, x + w - 268., top - 23., "NO JOGO");
-            caption(ui, x + w - 124., top - 23., "NO MOXIM");
+            caption(ui, x + w - 124., top - 23., "NO MANGA");
         }
         line(ui, pos2(x, top - 5.), pos2(r.right(), top - 5.), LINE);
         label(ui, pos2(x, top + 16.), action, 13.5, FG);

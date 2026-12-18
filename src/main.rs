@@ -14,5 +14,5 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("Moxim runs on Windows. Test the dTalk engine with cargo test --workspace.");
+    eprintln!("Manga runs on Windows. Test the dTalk engine with cargo test --workspace.");
 }

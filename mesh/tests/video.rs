@@ -1,4 +1,6 @@
 mod common;
+#[path = "video/simultaneous.rs"]
+mod simultaneous;
 use anyhow::{Result, ensure};
 use common::*;
 use peer_rooms::{model::*, *};
@@ -8,6 +10,25 @@ use std::{
 };
 
 const STREAM: u64 = 99;
+
+// A dedicated loopback relay keeps synthetic media tests off public
+// infrastructure. Configure it before any device initializes the relay map.
+fn configure_relay() -> Result<()> {
+    #[cfg(feature = "custom-relays")]
+    if let Some(path) = std::env::var_os("DTALK_TEST_LOOPBACK") {
+        static LOCAL: std::sync::Once = std::sync::Once::new();
+        let credential = zeroize::Zeroizing::new(std::fs::read_to_string(path)?);
+        let relay = RelayCredential::parse(&credential)?;
+        ensure!(relay.url().starts_with("https://127.0.0.1:"));
+        LOCAL.call_once(|| {
+            relay
+                .install()
+                .expect("install test relay before first use")
+        });
+    }
+    Ok(())
+}
+
 fn tag(key: bool, configuration: bool, size: usize) -> Arc<[u8]> {
     let mut data = vec![0u8; size + 15];
     data[0] = 9;
@@ -83,6 +104,23 @@ fn burst(nodes: &[Node], hidden: Option<usize>, stream: u64) -> Result<()> {
     Ok(())
 }
 
+fn watch(node: &Node, room: Id, stream: u64) -> Result<()> {
+    let mut screen = None;
+    wait(5, || {
+        for event in node.rx.try_iter() {
+            if let Packet::Control(Server::State { rooms, .. }) = event {
+                screen = rooms
+                    .iter()
+                    .find(|r| r.id == room)
+                    .and_then(|r| r.broadcasts.iter().find(|b| b.stream == stream))
+                    .map(Broadcast::screen);
+            }
+        }
+        screen.is_some()
+    })?;
+    command(node, Client::SelectScreen { room, screen })
+}
+
 fn edges(node: &Node, edge: VideoEdge) -> usize {
     node.control
         .view()
@@ -93,6 +131,7 @@ fn edges(node: &Node, edge: VideoEdge) -> usize {
 }
 
 fn video(policy: Policy, n: usize) -> Result<()> {
+    configure_relay()?;
     let voice = Channel::new("Call", Kind::Voice, 1);
     let room = voice.id;
     let mut host = create(policy, vec![voice])?.start(Ephemeral)?;
@@ -137,6 +176,12 @@ fn video(policy: Policy, n: usize) -> Result<()> {
             stream: STREAM,
         },
     )?;
+    for (index, viewer) in nodes.iter().enumerate().skip(1) {
+        if Some(index) != hidden {
+            watch(viewer, room, STREAM)?;
+        }
+    }
+    watch(&host, room, STREAM)?;
     std::thread::sleep(Duration::from_millis(250));
     burst(&nodes, hidden, STREAM)?;
     wait(3, || nodes[0].control.view().totals.video_source_bytes > 0)?;
@@ -225,6 +270,7 @@ fn community_helper_cannot_watch_and_leaves() -> Result<()> {
 #[test]
 #[ignore = "requires public relay access, synthetic media only"]
 fn viewer_quota_and_opt_out_fall_back_without_stopping_the_call() -> Result<()> {
+    configure_relay()?;
     let channel = Channel::new("Screen", Kind::Voice, 0);
     let room = channel.id;
     let host = create(Policy::Hybrid, vec![channel])?.start(Ephemeral)?;
@@ -267,7 +313,11 @@ fn viewer_quota_and_opt_out_fall_back_without_stopping_the_call() -> Result<()> 
                 demo: true,
                 stream,
             },
-        )
+        )?;
+        for viewer in &nodes[1..] {
+            watch(viewer, room, stream)?;
+        }
+        Ok::<_, anyhow::Error>(())
     };
     begin(STREAM)?;
     wait(3, || origin.control.view().totals.rekeys >= 1)?;

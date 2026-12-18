@@ -1,4 +1,23 @@
-# Validação do cliente na versão 1.3.0 (anterior ao Moxim)
+# Testes do Manga 1.10.0
+
+As verificações abaixo usaram perfis temporários no Windows, vídeo de teste e uma rede de laboratório. Os resultados descrevem este computador. A qualidade de uma partida também depende da conexão e do equipamento de cada participante.
+
+## Transmissões simultâneas
+
+- Cinco participantes entraram em uma chamada com duas transmissões. Antes de clicar em **Assistir**, o cliente recebeu a conversa sem decodificar vídeo. Cada transmissão apareceu ao lado do cartão de quem a iniciou.
+- Com o chat aberto, as setas, a rolagem e o teclado permitiram chegar às duas pontas da faixa. A seleção continuou ativa em uma janela de 930 × 610.
+- O espectador trocou de 720p para 1080p e iniciou uma terceira transmissão enquanto assistia. Encerrar o envio local manteve a reprodução. Parar de assistir manteve a conversa. O fim da tela escolhida não abriu outra.
+- Dois transmissores usaram o mesmo número de fluxo. Os testes conferiram a origem da imagem e do áudio do jogo e a continuidade da voz na troca. No Híbrido, o repasse acompanhou a escolha e respeitou a cota. No Isolado, não houve repasse.
+
+## Atualização e arquivos locais
+
+Em uma instalação de teste, o Moxim 1.9.0 baixou o Manga durante uma chamada. O comando de reinício encerrou a voz e a transmissão antes da instalação. O instalador reaproveitou a pasta anterior e atualizou os atalhos. A busca seguinte reconheceu a versão instalada. As verificações usaram um canal local com uma chave de teste.
+
+Os perfis de proprietário e participante mantiveram a identidade, o histórico permitido, o convite e as preferências. Ao mudar a pasta de servidores, conferimos os arquivos gravados e a volta ao padrão. Uma falha de gravação deixou a origem em uso. O seletor automático do teste escolheu uma pasta temporária.
+
+No Windows, verificamos o ícone do aplicativo, do guia e do instalador em 16, 24, 32, 48, 64, 128 e 256 pixels. Também verificamos o registro do ícone na bandeja.
+
+## Resultados históricos da versão 1.3.0
 
 A versão 1.3.0 reúne os servidores P2P em uma janela. Verificamos a navegação, a volta após fechar o aplicativo, a continuidade da voz e do vídeo, o uso opcional de relays e as métricas locais. Os exemplos de vídeo usaram material sintético. Os números abaixo descrevem este computador e não preveem o desempenho entre duas casas.
 
@@ -123,7 +142,7 @@ O Edge importou um arquivo JSON de 248.684.681 bytes com **259.200 amostras simu
 
 Ao tentar adicionar outras cinco sessões, o conjunto chegaria a 302.400 amostras. O painel avisou sobre o limite de 300 mil, preservou os dados e manteve a sessão selecionada. O navegador não fez nenhuma requisição durante a análise, entre o fim do carregamento do guia e a limpeza do painel.
 
-Para repetir no Windows, abra o **Guia do Moxim** instalado. Em uma cópia do repositório com Node.js, `playwright-core` e Microsoft Edge disponíveis, rode `node scripts/test-volume.mjs --instalado`. Reserve 300 MiB temporários. O teste gera apenas dados fictícios e remove os lotes ao terminar.
+Para repetir no Windows, abra o **Guia do Manga** instalado. Em uma cópia do repositório com Node.js, `playwright-core` e Microsoft Edge disponíveis, rode `node scripts/test-volume.mjs --instalado`. Reserve 300 MiB temporários. O teste gera apenas dados fictícios e remove os lotes ao terminar.
 
 ## CGNAT e mudança de rota
 
@@ -311,7 +330,7 @@ No Windows, com o FFmpeg disponível, execute os roteiros pelo PowerShell. O pri
 ```powershell
 cargo build --locked
 cargo build --release --locked
-./scripts/test-p2p-profile.ps1 -Executavel ./target/release/moxim.exe
+./scripts/test-p2p-profile.ps1 -Executavel ./Manga/Manga.exe
 ./scripts/test-navigation.ps1 -Executavel ./target/debug/moxim.exe
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe -SegundosMinimizado 1800

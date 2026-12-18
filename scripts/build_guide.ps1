@@ -8,7 +8,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Could not render the guide" }
     $Options = @("docs/pt-BR/guide/main.rs", "--edition", "2024", "--target", $Target,
                 "-C", "opt-level=s", "-C", "strip=symbols", "--remap-path-prefix=$env:USERPROFILE=build")
-    $OutputFile = "dist/GuiaMoxim.exe"
+    $OutputFile = "dist/GuiaManga.exe"
     if ($Test) {
         $Options += @("--cfg", "guia_teste")
         $OutputFile = "dist/Guia-Teste.exe"

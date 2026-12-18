@@ -130,7 +130,7 @@ def revision():
 
 def setup_name(version):
     version_tuple(version)
-    return f"Moxim-Setup-{version}-x64.exe"
+    return f"Manga-Setup-{version}-x64.exe"
 
 
 def prepare(config, key_path, ffmpeg, *, read_password=getpass.getpass):
@@ -193,7 +193,11 @@ def publish(config, cli, notes, ffmpeg_source=None):
                     "Refusing to publish an older release")
     body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · Windows 11 x64\n\n"
             f"SHA-256 of `{installer.name}`\n\n`{release['sha256']}`\n")
-    assets = [installer, signed]
+    # Both URLs must remain available for clients that skip the rename release.
+    legacy = DIST / f"Moxim-Setup-{VERSION}-x64.exe"
+    require(legacy.is_file() and not legacy.is_symlink() and digest(legacy) == release["sha256"],
+            "The Moxim compatibility installer must be identical to the Manga installer")
+    assets = [installer, legacy, signed]
     if ffmpeg_source is not None:
         require(ffmpeg_source.is_file() and not ffmpeg_source.is_symlink()
                 and re.fullmatch(r"FFmpeg-[0-9]+(?:\.[0-9]+){1,2}-source\.zip", ffmpeg_source.name),
@@ -202,13 +206,14 @@ def publish(config, cli, notes, ffmpeg_source=None):
         body += f"\nSHA-256 of `{ffmpeg_source.name}`\n\n`{source_digest}`\n"
         assets.append(ffmpeg_source.resolve())
     gh("release", "create", version_tag, *map(str, assets), "--repo", repo, "--draft",
-       "--title", f"Moxim {VERSION} for Windows", "--notes", body)
+       "--title", f"Manga {VERSION} for Windows", "--notes", body)
     with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
         gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
            *(arg for asset in assets for arg in ("--pattern", asset.name)))
         downloaded = (Path(folder) / MANIFEST).read_bytes()
         require(downloaded == signed.read_bytes(), "The draft manifest changed")
-        verify(config, VERSION, Path(folder) / installer.name, downloaded, int(time.time()))
+        for asset in (installer, legacy):
+            verify(config, VERSION, Path(folder) / asset.name, downloaded, int(time.time()))
         if ffmpeg_source is not None:
             require(digest(Path(folder) / ffmpeg_source.name) == source_digest,
                     "The draft FFmpeg source archive changed")

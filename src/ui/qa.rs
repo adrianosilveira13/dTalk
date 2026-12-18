@@ -7,12 +7,14 @@ mod background;
 mod invitation;
 mod navigation;
 mod quick;
+mod screens;
 mod settings;
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 enum Await {
     Ready,
     Invite,
     Three,
+    Multiple,
     Video,
     Receiver,
     OwnerLeft,
@@ -35,6 +37,11 @@ enum Step {
     OpenPair,
     JoinVoice,
     StartDemo,
+    EndDemo,
+    EndGuest,
+    OpenGroup,
+    Wheel(f32),
+    Resize(f32, f32),
     PickVideo,
     Close,
     Hit(Key),
@@ -56,6 +63,7 @@ pub struct Checks {
     cross_sent: bool,
     background: background::Background,
     owner: Option<invitation::Owner>,
+    guests: Vec<Session>,
 }
 impl Checks {
     pub(super) fn synthetic_mic(&self) -> bool {
@@ -67,6 +75,8 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
+            "p2p-screens" => screens::call(),
+            "p2p-storage" => screens::storage(),
             "p2p-preferences" => settings::personal(),
             "p2p-preferences-small" => settings::compact(),
             "p2p-sounds" => settings::sounds(),
@@ -234,7 +244,7 @@ impl Checks {
                 (1.35, Await(Await::Three)),
                 (1.85, StartDemo),
                 (3.95, Await(Await::Video)),
-                (4.1, Click(451., 745.)),
+                (4.1, Click(408., 582.)),
                 (4.75, Shot("source-stats")),
                 (5.18, Hit(Key::Escape)),
                 (5.75, Log("before-drop")),
@@ -257,7 +267,7 @@ impl Checks {
                 (8.7, Await(Await::Handover)),
                 (9.95, Log("after-drop")),
                 (11., Shot("continued")),
-                (11.25, Click(451., 745.)),
+                (11.25, Click(408., 582.)),
                 (11.75, Shot("viewer-stats")),
                 (12.07, Hit(Key::Escape)),
                 (12.5, Click(154., 665.)),
@@ -279,6 +289,7 @@ impl Checks {
             start: Instant::now(),
             step: 0,
             owner: None,
+            guests: vec![],
             background: background::Background::extend(&test, &mut plan),
             plan,
             test,
@@ -309,6 +320,13 @@ impl Checks {
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         match step {
+            Wheel(step) => raw.events.push(Event::MouseWheel {
+                unit: MouseWheelUnit::Line,
+                delta: vec2(step, 0.),
+                phase: TouchPhase::Move,
+                source: MouseWheelSource::Unknown,
+                modifiers: Modifiers::NONE,
+            }),
             Hover(x, y) => raw.events.push(Event::PointerMoved(pos2(x, y))),
             Click(x, y) | RightClick(x, y) => {
                 let pos = pos2(x, y);
@@ -376,7 +394,20 @@ impl Checks {
 impl App {
     // Synthetic receiver for examples/windows_peer.rs. The two signed chat
     // replies contain only counters. No desktop capture or microphone input.
+    fn watch_test_screen(&self) {
+        if let Some(call) = self.channel(self.voice)
+            && call.watching.is_none()
+            && let Some(live) = call.broadcasts.iter().find(|b| b.user != self.me)
+        {
+            self.send(Client::SelectScreen {
+                room: self.voice,
+                screen: Some(live.screen()),
+            });
+        }
+    }
+
     fn qa_cross(&mut self, ctx: &Context) {
+        self.watch_test_screen();
         if self.messages.iter().any(|m| m.text == "trial-finish") {
             ctx.send_viewport_cmd(ViewportCommand::Close);
             return;
@@ -416,7 +447,14 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::Multiple => {
+                    people == 5
+                        && self
+                            .channel(self.voice)
+                            .is_some_and(|r| r.broadcasts.len() == 2)
+                }
                 Await::Video => {
+                    self.watch_test_screen();
                     people == 3 && self.stats.decoded_total >= 30 && self.stats.decoded > 0.
                 }
                 Await::Receiver => self
@@ -446,10 +484,17 @@ impl App {
                 self.checks.waiting = None;
                 self.checks.start += since.elapsed();
                 if !ok {
-                    let _ = std::fs::write(self.dir.join("qa-timeout"), []);
+                    let screens = self.channel(self.voice).map_or(0, |r| r.broadcasts.len());
+                    let _ = std::fs::write(
+                        self.dir.join("qa-timeout"),
+                        format!("{condition:?} people={people} screens={screens}"),
+                    );
                     ctx.send_viewport_cmd(ViewportCommand::Close);
                 }
             }
+        }
+        if self.checks.test == "p2p-host" {
+            self.watch_test_screen();
         }
         if self.checks.test == "p2p-cross" {
             self.qa_cross(ctx);
@@ -517,6 +562,14 @@ impl App {
                     }
                 }
             }
+            OpenGroup => {
+                if let Some(code) = self.peer_code.take() {
+                    self.checks.guests = screens::group(&code, self.voice).expect("Loopback test");
+                }
+            }
+            EndDemo => self.act(Action::StopOwnStream),
+            EndGuest => self.checks.guests[0].act(Action::StopOwnStream),
+            Resize(w, h) => ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(w, h))),
             PickVideo => self.show_picker(),
             StartDemo => {
                 if self.mesh.is_some() && self.voice != 0 {

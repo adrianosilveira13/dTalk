@@ -35,6 +35,12 @@ impl Speakers {
         self.failed = None;
     }
 
+    pub fn clear_game(&self) {
+        if let Some(output) = &self.active {
+            output.clear_game();
+        }
+    }
+
     pub fn volume(&self, vol: Volume) {
         if let Some(out) = &self.active {
             out.volume(vol);

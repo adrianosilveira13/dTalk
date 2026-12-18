@@ -1,5 +1,7 @@
 use super::*;
+mod folder;
 mod pages;
+pub(in crate::ui) use folder::Folder;
 mod sections;
 mod sidebar;
 use sections::Page;
@@ -117,12 +119,14 @@ impl App {
                 Page::Video => "video",
                 Page::Keys => "keys",
                 Page::Updates => "updates",
+                Page::Storage => "storage",
             }
         } else {
             "empty"
         })
     }
     fn open_preferences(&mut self, page: Page) {
+        self.folder.refresh();
         self.dialog = Some(Dialog::Preferences(Box::new(Preferences {
             page,
             query: String::new(),
@@ -202,6 +206,9 @@ impl App {
     ) -> bool {
         let previous_page = form.page;
         let found = form.sidebar(self, ui, r);
+        if previous_page != Page::Storage && form.page == Page::Storage {
+            self.folder.refresh();
+        }
         if !found || form.page != Page::Mic {
             form.audio.stop();
         }
@@ -344,6 +351,7 @@ impl App {
             }
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
+            Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
             && ui.input(|i| i.pointer.primary_down());
@@ -355,7 +363,7 @@ impl App {
                 rect(body.right() - 337., footer_y - 19., 209., 38.),
                 "restore-category",
                 ic::ARROW_COUNTER_CLOCKWISE,
-                "Usar padrão do Moxim",
+                "Usar padrão do Manga",
                 Btn::Soft,
             )
         {
@@ -365,7 +373,7 @@ impl App {
             self.save_pending = true;
             self.apply_preferences(restored, false);
         }
-        if form.page != Page::Updates {
+        if !matches!(form.page, Page::Updates | Page::Storage) {
             if self.save_failed {
                 if button(
                     ui,
@@ -456,7 +464,7 @@ impl App {
         };
         let (x, t, w) = (r.left(), r.top(), r.width());
         let stats = &self.stats;
-        let mine = self.on_air();
+        let mine = live.user == self.me;
         let fps = if mine { stats.fps } else { stats.decoded };
         let peer = self.mesh.as_ref().map(|mesh| mesh.view());
         let Some(view) = &peer else {

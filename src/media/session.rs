@@ -145,7 +145,8 @@ impl Session {
                     encoder: None,
                     preparing: None,
                     decoder: None,
-                    watching: true,
+                    watching: None,
+                    sent_frames: 0,
                     preview: true,
                     frames: 0,
                     bytes: 0,
@@ -305,7 +306,10 @@ struct Worker {
     encoder: Option<Encoder>,
     preparing: Option<Preparing>,
     decoder: Option<Player>,
-    watching: bool,
+    // Only the selected remote screen is decoded. Our own capture may
+    // continue in parallel; previews use the player only when it is free.
+    watching: Option<Broadcast>,
+    sent_frames: u64,
     preview: bool,
     frames: u64,
     bytes: u64,
@@ -376,7 +380,8 @@ impl Worker {
                 recv(ping)->_=>self.send(Client::Ping{time:now()}),
             }
         }
-        self.reset_media();
+        self.watching = None;
+        self.reset_capture();
         self.mic.mute();
         self.out.stop();
         self.emit(Update::Closed);
@@ -498,7 +503,7 @@ impl Worker {
                     .as_ref()
                     .is_some_and(|b| b.user == self.me && b.stream == stream)
                 {
-                    self.reset_media();
+                    self.reset_capture();
                 }
                 self.send(Client::Stop { stream });
             }
@@ -529,17 +534,14 @@ impl Worker {
                     return;
                 }
                 if self.ffmpeg.is_none() {
-                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Moxim.");
+                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Manga.");
                     return;
                 }
                 if !c.source.available() {
                     self.notice("A janela selecionada foi fechada.");
                     return;
                 }
-                if self.pending.is_some()
-                    || self.live.as_ref().map(|l| l.stream) != replace
-                    || self.live.as_ref().is_some_and(|l| l.user != self.me)
-                {
+                if self.pending.is_some() || self.live.as_ref().map(|l| l.stream) != replace {
                     self.notice("A transmissão do canal mudou. Selecione a fonte novamente.");
                     return;
                 }
@@ -561,7 +563,7 @@ impl Worker {
             }
             Action::Preview(on) => {
                 self.preview = on;
-                if !on && self.live.as_ref().is_some_and(|l| l.user == self.me) {
+                if !on && self.watching.is_none() {
                     self.drop_player();
                 }
             }
@@ -597,7 +599,8 @@ impl Worker {
             } => {
                 self.voice_gains
                     .retain(|k, _| contacts.iter().any(|(id, _)| id == k));
-                let previous = playback::source(self.voice, self.live.as_ref());
+                let previous = playback::source(self.voice, self.watching.as_ref());
+                let capture = playback::source(self.voice, self.live.as_ref());
                 if self.voice != *room {
                     self.pending = None;
                     self.voice = *room;
@@ -612,15 +615,21 @@ impl Worker {
                         self.out.alert(sound, self.vol, &self.audio_tx);
                     }
                 }
-                let live = channel.and_then(|r| r.live.clone());
-                let mine = channel.and_then(|r| r.members.iter().find(|p| p.id == self.me));
-                self.watching = mine.is_some_and(|m| m.watching);
-                if previous != playback::source(*room, live.as_ref()) {
-                    self.reset_media();
+                let watching = channel.and_then(Room::selected).cloned();
+                let live = channel.and_then(|r| r.broadcast(self.me)).cloned();
+                if previous != playback::source(*room, watching.as_ref()) {
+                    self.reset_player();
+                    self.out.clear_game();
+                } else if self.watching.as_ref().is_some_and(|s| s.audio)
+                    && watching.as_ref().is_none_or(|s| !s.audio)
+                {
+                    self.out.clear_game();
+                }
+                self.watching = watching;
+                if capture != playback::source(*room, live.as_ref()) {
+                    self.reset_capture();
                     self.live = live;
-                    if let Some(l) = self.live.clone()
-                        && l.user == self.me
-                    {
+                    if let Some(l) = self.live.clone() {
                         if let Some(pending) = self.pending.take()
                             && pending.stream == l.stream
                         {
@@ -642,9 +651,6 @@ impl Worker {
                 } else {
                     self.live = live;
                 }
-                if !self.watching && self.encoder.is_none() {
-                    self.drop_player();
-                }
             }
             Server::Direct { peer, update } => {
                 if let Some(sound) = self.alerts.direct(self.me, *peer, update) {
@@ -660,7 +666,7 @@ impl Worker {
                     .as_ref()
                     .is_some_and(|l| l.user == self.me && l.stream == *stream)
                 {
-                    self.reset_media();
+                    self.reset_capture();
                 }
             }
             _ => {}
@@ -742,7 +748,7 @@ impl Worker {
                 stream: live.stream,
             });
         }
-        self.reset_media();
+        self.reset_capture();
         self.notice(reason);
     }
     fn encoder_failed(&mut self) {
@@ -751,7 +757,7 @@ impl Worker {
             return;
         };
         self.encoder = None;
-        if self.frames == 0 && config.codec != Codec::Cpu && config.source.available() {
+        if self.sent_frames == 0 && config.codec != Codec::Cpu && config.source.available() {
             self.notice("O codificador de vídeo não iniciou. Tentando pela CPU.");
             let fallback = Capture {
                 codec: Codec::Cpu,
@@ -764,7 +770,7 @@ impl Worker {
         }
         let message = if !config.source.available() {
             "A janela compartilhada foi fechada."
-        } else if self.frames == 0 {
+        } else if self.sent_frames == 0 {
             match config.source {
                 Target::Window { .. } => {
                     "Sem imagem. Confira se a tela está ligada, restaure a janela e tente o modo sem bordas."
@@ -785,7 +791,7 @@ impl Worker {
         self.decoder = None;
         *self.latest.lock() = None;
     }
-    fn reset_media(&mut self) {
+    fn reset_capture(&mut self) {
         self.video_edit = None;
         self.preparing = None;
         self.game = None;
@@ -794,6 +800,12 @@ impl Worker {
             self.emit(Update::Capture(None));
         }
         self.live = None;
+        self.sent_frames = 0;
+        if self.watching.is_none() {
+            self.reset_player();
+        }
+    }
+    fn reset_player(&mut self) {
         self.drop_player();
         self.frames = 0;
         self.bytes = 0;
@@ -809,23 +821,20 @@ impl Worker {
         {
             return;
         }
-        self.frames += 1;
-        self.bytes += (v.frame.len() + v.init.len()) as u64;
-        if self.preview {
-            self.decode(v.clone(), true);
+        self.sent_frames += 1;
+        if self.watching.is_none() {
+            self.frames += 1;
+            self.bytes += (v.frame.len() + v.init.len()) as u64;
+            if self.preview {
+                self.decode(v.clone(), true);
+            }
         }
         if self.link.tx.try_send(Packet::Video(v)).is_err() {
             self.fail("Rede congestionada. Tente reduzir a resolução ou os FPS.".into());
         }
     }
     fn view(&mut self, v: Video) {
-        if self.watching
-            && self
-                .live
-                .as_ref()
-                .is_some_and(|l| l.stream == v.stream && l.user != self.me)
-            && flv_valid(&v)
-        {
+        if self.watching.as_ref().is_some_and(|l| l.stream == v.stream) && flv_valid(&v) {
             self.frames += 1;
             self.bytes += (v.frame.len() + v.init.len()) as u64;
             self.decode(v, false);
@@ -844,7 +853,7 @@ impl Worker {
                 self.video_error = true;
                 return;
             };
-            let Some(l) = &self.live else {
+            let Some(l) = self.watching.as_ref().or(self.live.as_ref()) else {
                 return;
             };
             match Player::start(
@@ -889,7 +898,7 @@ impl Worker {
             }
         }
         self.out.release_if_idle();
-        if self.live.is_none() {
+        if self.live.is_none() && self.watching.is_none() {
             return;
         }
         self.apply_video_edit();
@@ -911,7 +920,7 @@ impl Worker {
             return;
         }
         if let Some(enc) = &self.encoder
-            && self.frames == 0
+            && self.sent_frames == 0
             && enc.started.elapsed() > Duration::from_secs(7)
         {
             self.encoder_failed();
@@ -973,11 +982,10 @@ impl Worker {
             return;
         }
         if a.stream != 0
-            && (!self.watching
-                || !self
-                    .live
-                    .as_ref()
-                    .is_some_and(|l| l.user == a.user && l.stream == a.stream && l.audio))
+            && !self
+                .watching
+                .as_ref()
+                .is_some_and(|l| l.user == a.user && l.stream == a.stream && l.audio)
         {
             return;
         }

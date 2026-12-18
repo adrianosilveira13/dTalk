@@ -215,6 +215,7 @@ mod tests {
                 "",
                 &volume,
                 &alerts,
+                &std::sync::atomic::AtomicU64::new(0),
                 rx,
                 |mix| {
                     for frame in mix {

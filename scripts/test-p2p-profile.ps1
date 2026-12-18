@@ -7,19 +7,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Exe = (Get-Item -LiteralPath $Executavel).FullName
-if ((Split-Path -Leaf $Exe) -ne 'Moxim.exe') { throw 'Use o Moxim.exe de distribuicao.' }
+if ((Split-Path -Leaf $Exe) -ne 'Manga.exe') { throw 'Use o Manga.exe de distribuicao.' }
 Add-Type -AssemblyName System.Security
 $Criador = if ($VersaoAnterior) { (Get-Item -LiteralPath $VersaoAnterior).FullName } else { $Exe }
-$Raiz = Join-Path $env:TEMP ('Moxim-Perfil-' + [guid]::NewGuid().ToString('N'))
+$Raiz = Join-Path $env:TEMP ('Manga-Perfil-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $Raiz
 $Original = [IO.Path]::GetFileNameWithoutExtension($Criador)
-if ($Original -notin @('Fluxo', 'Moxim')) { throw 'Use a Fluxo or Moxim baseline.' }
+if ($Original -notin @('Fluxo', 'Moxim', 'Manga')) { throw 'Use a Fluxo, Moxim or Manga baseline.' }
 $Servidores = Join-Path $Raiz "$Original\Servidores"
 $Metricas = Join-Path $Raiz "$Original\Metricas"
 $Nome = 'Arena de homologacao'
 $Apelido = 'Perfil temporario'
 
-function Start-MoximPerfilTeste($Programa, $Acao, $Local, [bool]$Medir) {
+function Start-MangaPerfilTeste($Programa, $Acao, $Local, [bool]$Medir) {
     $Title = [IO.Path]::GetFileNameWithoutExtension($Programa)
     $Info = New-Object Diagnostics.ProcessStartInfo
     $Info.FileName = $Programa
@@ -44,21 +44,21 @@ function Start-MoximPerfilTeste($Programa, $Acao, $Local, [bool]$Medir) {
         do {
             Start-Sleep -Milliseconds 180
             $Processo.Refresh()
-            if ($Processo.HasExited) { throw 'O Moxim encerrou antes de abrir o servidor.' }
+            if ($Processo.HasExited) { throw 'O Manga encerrou antes de abrir o servidor.' }
             if ($Tempo.Elapsed.TotalSeconds -gt 18) { throw 'Servidor sem resposta.' }
         } until ($Processo.MainWindowHandle -ne 0 -and $Processo.Responding -and
                  $Processo.MainWindowTitle -like "$Title*P2P*" -and $Tempo.Elapsed.TotalSeconds -ge 2)
         if (!$Processo.CloseMainWindow() -or !$Processo.WaitForExit(12000)) {
             throw 'Falha ao fechar o perfil de teste.'
         }
-        if ($Processo.ExitCode -ne 0) { throw 'Saida inesperada do Moxim.' }
+        if ($Processo.ExitCode -ne 0) { throw 'Saida inesperada do Manga.' }
     } finally {
         if (!$Processo.HasExited) { $null = $Processo.CloseMainWindow() }
         $Processo.Dispose()
     }
 }
 
-function Read-MoximIndiceTeste([bool]$Medir) {
+function Read-MangaIndiceTeste([bool]$Medir) {
     $Arquivos = @(Get-ChildItem -LiteralPath $Servidores -File -Filter '*.fp2')
     if ($Arquivos.Count -ne 1) { throw 'Esperado um unico servidor temporario.' }
     $Dados = [IO.File]::ReadAllBytes($Arquivos[0].FullName)
@@ -86,18 +86,18 @@ $Criar = @{Create=@{
     name=$Nome; icon=1; policy='isolated'
     channels=@(@{name='Gameplay'; kind='voice'; id=4; icon=2; generation=23})
 }}
-Start-MoximPerfilTeste $Criador $Criar @{ip='127.0.0.1'; port=0} $false
-$Antes = Read-MoximIndiceTeste $false
+Start-MangaPerfilTeste $Criador $Criar @{ip='127.0.0.1'; port=0} $false
+$Antes = Read-MangaIndiceTeste $false
 if ((Test-Path -LiteralPath $Metricas) -and @(Get-ChildItem -LiteralPath $Metricas -Filter '*.fmr').Count) {
     throw 'Metrica gravada sem consentimento.'
 }
 Write-Output 'OK. Servidor isolado salvo, indice protegido e nenhuma coleta.'
 
-Start-MoximPerfilTeste $Exe @{Saved=@{server=$Antes.server}} $Antes.local $true
-$Depois = Read-MoximIndiceTeste $true
+Start-MangaPerfilTeste $Exe @{Saved=@{server=$Antes.server}} $Antes.local $true
+$Depois = Read-MangaIndiceTeste $true
 if ($Antes.server -cne $Depois.server) { throw 'A identidade mudou durante a reabertura.' }
-if ($Original -eq 'Fluxo' -and (Test-Path -LiteralPath (Join-Path $Raiz 'Moxim\Servidores'))) {
-    throw 'A duplicate Moxim profile was created.'
+if ($Original -ne 'Manga' -and (Test-Path -LiteralPath (Join-Path $Raiz 'Manga\Servidores'))) {
+    throw 'A duplicate Manga profile was created.'
 }
 $Relatorios = @(Get-ChildItem -LiteralPath $Metricas -File -Filter '*.fmr')
 if ($Relatorios.Count -ne 1) { throw 'Falha ao gravar as metricas autorizadas.' }
@@ -110,5 +110,5 @@ $Chave = [Security.Cryptography.ProtectedData]::Unprotect(
     [IO.File]::ReadAllBytes($Atalho), [Text.Encoding]::UTF8.GetBytes('Fluxo/P2P/recent/1'),
     [Security.Cryptography.DataProtectionScope]::CurrentUser)
 if ($Chave.Length -ne 32) { throw 'Atalho protegido incorreto.' }
-Write-Output 'OK. O Moxim reabriu a identidade, protegeu o ultimo acesso e gravou a sessao autorizada.'
+Write-Output 'OK. O Manga reabriu a identidade, protegeu o ultimo acesso e gravou a sessao autorizada.'
 Remove-Item -LiteralPath $Raiz -Recurse -Force

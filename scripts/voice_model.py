@@ -1,4 +1,4 @@
-"""Fetch the pinned voice model explicitly. Packaging and Moxim itself work offline."""
+"""Fetch the pinned voice model explicitly. Packaging and Manga itself work offline."""
 import argparse
 import hashlib
 import io

@@ -3,7 +3,7 @@ use super::*;
 impl App {
     pub(in crate::ui) fn show_picker(&mut self) {
         let mut sources = if self.qa { vec![] } else { sources::list() };
-        let replace = self.live().filter(|l| l.user == self.me).map(|l| l.stream);
+        let replace = self.own_screen().map(|l| l.stream);
         let active = replace.and(self.capture);
         let target = active.map(|c| c.source);
         let rate = active.map(|c| c.rate).unwrap_or_else(|| {
@@ -31,7 +31,7 @@ impl App {
             target,
             quality: active.map_or(self.prefs.quality, |c| c.quality),
             cursor: active.map_or(self.prefs.cursor, |c| c.cursor),
-            audio: active.is_some_and(|c| c.audio) && self.live().is_some_and(|l| l.audio),
+            audio: active.is_some_and(|c| c.audio) && self.own_screen().is_some_and(|l| l.audio),
             filter: String::new(),
         };
         self.dialog = Some(Dialog::Share(form));
@@ -39,7 +39,7 @@ impl App {
     pub(super) fn share_form(&mut self, ui: &mut Ui, r: Rect, form: &mut Picker) -> bool {
         if self.voice == 0
             || form.room != self.voice
-            || form.replace != self.live().map(|l| l.stream)
+            || form.replace != self.own_screen().map(|l| l.stream)
         {
             self.notify("O canal ou a transmissão mudou. Abra o seletor de novo.");
             return true;
@@ -301,7 +301,7 @@ impl App {
             label(
                 ui,
                 pos2(x, t + 438.),
-                "Se faltar upload, o Moxim pode reduzir a qualidade até 720p a 30 FPS.",
+                "Se faltar upload, o Manga pode reduzir a qualidade até 720p a 30 FPS.",
                 12.,
                 SUB,
             );

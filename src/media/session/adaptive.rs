@@ -38,7 +38,7 @@ impl Worker {
             || self.preparing.is_some()
             || self.voice == 0
             || live.user != self.me
-            || self.frames == 0
+            || self.sent_frames == 0
             || enc.started.elapsed() < Duration::from_secs(3)
         {
             return;

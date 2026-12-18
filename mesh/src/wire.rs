@@ -9,9 +9,13 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use iroh::PublicKey;
-use room_model::{Broadcast, Id, Kind, Person, Profile};
+use room_model::{Broadcast, Id, Kind, Person, Profile, Screen};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+/// Optional draft-1 screen selection. Only an inbound ping, never its
+/// ordinary pong echo, advertises support on this authenticated connection.
+pub(crate) const SCREEN_OFFER: u64 = u64::from_be_bytes(*b"dTview01");
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +25,8 @@ pub(crate) struct Presence {
     pub mic: bool,
     pub deaf: bool,
     pub watching: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<Screen>,
     pub help: Help,
     pub mbps: u32,
     pub live: Option<Broadcast>,
@@ -34,18 +40,36 @@ impl Presence {
             mic: false,
             deaf: false,
             watching: false,
+            screen: None,
             help: Help::Never,
             mbps: 0,
             live: None,
         }
     }
-    pub fn for_peer(&self, to: &Permit) -> Self {
+    pub fn for_peer(&self, to: &Permit, selective: bool, remote: Option<&Self>) -> Self {
         if !to.allows(self.room) {
             let mut idle = Self::idle(self.profile.clone());
             idle.deaf = self.deaf;
             idle
         } else {
-            self.clone()
+            let mut state = self.clone();
+            if !selective {
+                // A pre-extension sender interprets a bare true as a
+                // subscription to its broadcast. Never send it to a bystander.
+                state.watching = state
+                    .screen
+                    .take()
+                    .is_some_and(|s| s.user == short_id(to.server, to.device));
+                state.help = Help::Never;
+                state.mbps = 0;
+                // Legacy senders resolve concurrent starts by stopping their
+                // own broadcast. Wait for their first presence, and only
+                // announce our broadcast to them while they are viewers.
+                if remote.is_none_or(|p| p.live.is_some()) {
+                    state.live = None;
+                }
+            }
+            state
         }
     }
     pub fn person(&self, permit: &Permit) -> Person {
@@ -62,6 +86,15 @@ impl Presence {
     pub fn validate(&self, from: &Permit, me: &Permit, directory: &Directory) -> Result<()> {
         check_profile(&self.profile)?;
         ensure!(self.mbps <= 200, "Invalid contribution");
+        if let Some(screen) = self.screen {
+            ensure!(
+                self.watching
+                    && screen.user != 0
+                    && screen.stream != 0
+                    && screen.user != short_id(from.server, from.device),
+                "Invalid screen selection"
+            );
+        }
         if self.room == 0 {
             ensure!(
                 self.live.is_none() && !self.mic && !self.watching,
@@ -216,10 +249,52 @@ mod tests {
         p.room = 888;
         p.mic = true;
         p.watching = true;
-        let visible = p.for_peer(&to);
+        let visible = p.for_peer(&to, true, None);
         assert_eq!(
             (visible.room, visible.mic, visible.watching),
             (0, false, false)
         );
+    }
+
+    #[test]
+    fn a_legacy_publisher_can_keep_sending_until_it_stops() {
+        let peer = Permit {
+            server: SecretKey::generate().public(),
+            device: SecretKey::generate().public(),
+            scope: 0,
+        };
+        let mut ours = Presence::idle(Profile {
+            name: "A".into(),
+            avatar: 0,
+        });
+        let mut remote = ours.clone();
+        ours.room = 37;
+        remote.room = ours.room;
+        ours.live = Some(Broadcast {
+            user: 1,
+            quality: Default::default(),
+            audio: true,
+            demo: true,
+            since: 1,
+            stream: 17,
+        });
+        ours.watching = true;
+        ours.help = Help::Viewing;
+        ours.mbps = 20;
+        ours.screen = Some(Screen {
+            user: short_id(peer.server, peer.device),
+            stream: 17,
+        });
+        assert!(ours.for_peer(&peer, false, None).live.is_none());
+        remote.live = ours.live.clone();
+        remote.live.as_mut().unwrap().user = ours.screen.unwrap().user;
+        let state = ours.for_peer(&peer, false, Some(&remote));
+        assert!(state.live.is_none() && state.watching && state.screen.is_none());
+        assert_eq!((state.help, state.mbps), (Help::Never, 0));
+        assert!(ours.for_peer(&peer, true, Some(&remote)) == ours);
+        remote.live = None;
+        ours.screen = None;
+        ours.watching = false;
+        assert_eq!(ours.for_peer(&peer, false, Some(&remote)).live, ours.live);
     }
 }

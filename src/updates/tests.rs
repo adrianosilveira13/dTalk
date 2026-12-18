@@ -88,7 +88,7 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
     let r = fixture();
     let signed = sign(&r);
     assert_eq!(c.authenticate(&signed).unwrap(), r);
-    assert_eq!(r.asset(), "Moxim-Setup-1.10.0-x64.exe");
+    assert_eq!(r.asset(), "Manga-Setup-1.10.0-x64.exe");
     let mut tampered: Envelope = serde_json::from_slice(&signed).unwrap();
     tampered.signed.push(' ');
     assert!(
@@ -395,8 +395,10 @@ fn windows_installer_handoff() -> Result<()> {
     let old = std::env::var("DTALK_TEST_FROM")?;
     let (identity, executable) = if root.join(&old).join("Fluxo-Teste-Instalador.exe").is_file() {
         ("FluxoValidacaoInstalador", "Fluxo.exe")
-    } else {
+    } else if root.join(&old).join("Moxim-Teste-Instalador.exe").is_file() {
         ("MoximValidacaoInstalador", "Moxim.exe")
+    } else {
+        ("MangaValidacaoInstalador", "Manga.exe")
     };
     let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").context("No local app data")?)
         .join("Programs")
@@ -415,7 +417,7 @@ fn windows_installer_handoff() -> Result<()> {
         r.product == PRODUCT && r.version == CURRENT,
         "Not the expected fixture"
     );
-    let bytes = read_limited(&root.join("Moxim-Teste-Instalador.exe"), MAX_INSTALLER)?;
+    let bytes = read_limited(&root.join("Manga-Teste-Instalador.exe"), MAX_INSTALLER)?;
     let (feed, server) = serve(vec![index(signed), image(&r, bytes)])?;
     // A fixture has a fresh signing key. Never reuse another run's trusted history.
     let staging = root.join(std::env::var("DTALK_TEST_STAGING")?);
@@ -429,5 +431,39 @@ fn windows_installer_handoff() -> Result<()> {
     ensure!(staged.attempted(), "Expected a saved retry marker");
     // Hold the test executable open long enough to catch an installer that skips the wait.
     thread::sleep(Duration::from_millis(1700));
+    Ok(())
+}
+
+/// Exercise the first check after NSIS exits, including the previous
+/// generation's verified cache and retry marker. Only the test channel and
+/// a fresh staging directory created by the Windows harness are accepted.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the completed handoff from scripts/test-update.ps1"]
+fn windows_after_installer() -> Result<()> {
+    let root =
+        PathBuf::from(std::env::var_os("DTALK_TEST_DIRECTORY").context("Use the update harness")?);
+    let dir = root
+        .join(std::env::var("DTALK_TEST_STAGING")?)
+        .canonicalize()?;
+    ensure!(
+        dir.parent() == Some(root.canonicalize()?.as_path())
+            && dir
+                .file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(|name| name.starts_with("staging-"))
+    );
+    let config = fs::read_to_string(root.join("test-channel.json"))?;
+    let test = Channel::parse(&config)?.context("Missing temporary test key")?;
+    let signed = read_limited(&root.join("windows-x64.json"), MAX_INDEX)?;
+    let release = test.authenticate(&signed)?;
+    ensure!(test.repository == REPO && release.product == PRODUCT && release.version == CURRENT);
+    ensure!(read_limited(&dir.join(INDEX_CACHE), MAX_INDEX)? == signed);
+    ensure!(dir.join(PAYLOAD).is_file() && dir.join(ATTEMPT).is_file());
+    let (feed, server) = serve(vec![index(signed)])?;
+    ensure!(test.stage(&dir, CURRENT, &feed, |_, _| true)?.is_none());
+    server.join().unwrap()?;
+    ensure!(dir.join(INDEX_CACHE).is_file());
+    ensure!(!dir.join(PAYLOAD).exists() && !dir.join(ATTEMPT).exists());
     Ok(())
 }

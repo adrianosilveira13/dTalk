@@ -201,6 +201,20 @@ pub fn run() -> Result<()> {
     loop {
         for packet in node.rx.try_iter() {
             match packet {
+                Packet::Control(Server::State { rooms, .. }) if video.is_empty() => {
+                    if let Some(call) = rooms.iter().find(|r| r.id == room)
+                        && call.watching.is_none()
+                        && let Some(live) = call.broadcasts.first()
+                    {
+                        send(
+                            &node,
+                            Client::SelectScreen {
+                                room,
+                                screen: Some(live.screen()),
+                            },
+                        )?;
+                    }
+                }
                 Packet::Control(Server::History { messages, .. }) => {
                     chat |= messages.iter().any(|m| m.text == "after owner");
                 }

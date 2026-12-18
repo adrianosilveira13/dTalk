@@ -49,14 +49,28 @@ fn main() -> Result<()> {
                 ensure!(picture.is_none() && !requested_stop);
                 picture = Some(video);
             }
-            Packet::Control(Server::State { rooms, .. }) if requested_stop => {
+            Packet::Control(Server::State { rooms, .. }) => {
                 let Some(shared) = rooms.iter().find(|r| r.id == room) else {
                     bail!("Missing voice channel");
                 };
                 let Some(guest) = shared.members.iter().find(|p| !p.host) else {
                     continue;
                 };
-                if echo.is_none() && shared.live.is_none() && guest.watching {
+                if !requested_stop {
+                    if shared.watching.is_none()
+                        && let Some(b) = shared.broadcast(guest.id)
+                    {
+                        send(
+                            &host,
+                            Client::SelectScreen {
+                                room,
+                                screen: Some(b.screen()),
+                            },
+                        )?;
+                    }
+                    continue;
+                }
+                if echo.is_none() && shared.broadcasts.is_empty() {
                     let stream = loop {
                         let candidate = getrandom::u64()?;
                         if candidate != 0 && candidate != picture.as_ref().unwrap().stream {
@@ -80,8 +94,7 @@ fn main() -> Result<()> {
                     echo = Some(stream);
                 } else if let Some(stream) = echo
                     && shared
-                        .live
-                        .as_ref()
+                        .broadcast(1)
                         .is_some_and(|live| live.user == 1 && live.stream == stream)
                 {
                     if !replied && !guest.mic && guest.watching {

@@ -78,6 +78,9 @@ impl Desktop {
         if qa && std::env::args().any(|a| a == "--test=update-default") {
             app.updates = updates::Updates::preview(&app.home.dir);
         }
+        if !qa {
+            platform::install_tray(cc);
+        }
         app.refresh();
         app.recent = LocalVault(app.home.dir.clone()).recent();
         if let Some(device) = peer {

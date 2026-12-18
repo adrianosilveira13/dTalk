@@ -44,9 +44,9 @@ def create(path: Path, release: bool) -> str:
 
 def check_sources(source: Path) -> None:
     with ZipFile(source) as archive:
-        expected = {"Moxim-fonte/MANIFEST.txt"}
+        expected = {"Manga-fonte/MANIFEST.txt"}
         for file in rust_sources():
-            name = "Moxim-fonte/" + file.relative_to(ROOT).as_posix()
+            name = "Manga-fonte/" + file.relative_to(ROOT).as_posix()
             if archive.read(name) != file.read_bytes():
                 raise ValueError("The source archive is from another revision. Rebuild the packages.")
             expected.add(name)
@@ -62,12 +62,12 @@ def main():
     dest = args.output.resolve()
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="moxim-repo-", dir=dest) as tmp:
-        staged = Path(tmp) / f"Moxim-{VERSION}.bundle"
+        staged = Path(tmp) / f"Manga-{VERSION}.bundle"
         head = create(staged, not args.test)
         print("Verified clone", head)
         if args.test:
             return
-        sources = dest / f"Moxim-fonte-{VERSION}.zip"
+        sources = dest / f"Manga-fonte-{VERSION}.zip"
         check_sources(sources)
         relay = dest / RELAY
         extras = []

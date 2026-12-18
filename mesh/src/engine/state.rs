@@ -14,17 +14,61 @@ impl Engine<'_> {
             messages,
         });
     }
-    pub(super) fn visible_live(&self, room: Id) -> Option<Broadcast> {
-        let local = std::iter::once(&self.presence);
-        local
+    pub(super) fn screens(&self, room: Id) -> impl Iterator<Item = &Broadcast> {
+        std::iter::once(&self.presence)
             .chain(self.peers.values().filter_map(|p| p.presence.as_ref()))
-            .filter(|p| p.room == room)
+            .filter(move |p| p.room == room && room != 0)
             .filter_map(|p| p.live.as_ref())
-            .min_by_key(|l| (l.user, l.stream))
-            .cloned()
     }
+
+    pub(super) fn selected(&self) -> Option<&Broadcast> {
+        let screen = self.presence.screen?;
+        self.screens(self.presence.room)
+            .find(|b| b.screen() == screen)
+    }
+
+    pub(super) fn default_screen(&self, except: Option<Id>) -> Option<&Broadcast> {
+        self.screens(self.presence.room)
+            .filter(|b| Some(b.user) != except)
+            .min_by_key(|b| (b.user, b.stream))
+    }
+
+    pub(super) fn watches(&self, peer: &Peer, screen: Screen) -> bool {
+        let Some(state) = &peer.presence else {
+            return false;
+        };
+        if !state.watching || state.room == 0 || state.room != self.presence.room {
+            return false;
+        }
+        if peer.selective {
+            state.screen == Some(screen)
+        } else {
+            // Earlier clients can watch only the deterministic first screen.
+            state.live.is_none()
+                && self
+                    .default_screen(None)
+                    .is_some_and(|b| b.screen() == screen)
+        }
+    }
+
+    fn select(&mut self, screen: Option<Screen>) {
+        self.presence.screen = screen;
+        self.presence.watching = screen.is_some();
+    }
+
     pub(super) fn state(&mut self) {
-        self.resolve_live();
+        // A publisher may replace its encoder without ending the broadcast.
+        // A real stop, departure or room change clears the subscription.
+        if let Some(current) = self.presence.screen {
+            let next = self
+                .screens(self.presence.room)
+                .find(|b| b.user == current.user)
+                .map(Broadcast::screen);
+            if next != Some(current) {
+                self.select(next);
+                self.announce_presence();
+            }
+        }
         self.sync_audio();
         self.replan();
         let c = &self.m.directory.charter;
@@ -56,7 +100,10 @@ impl Engine<'_> {
                 name: r.name.clone(),
                 kind: r.kind,
                 icon: r.icon,
-                live: self.visible_live(r.id),
+                broadcasts: self.screens(r.id).cloned().collect(),
+                watching: (r.id == self.presence.room)
+                    .then_some(self.presence.screen)
+                    .flatten(),
                 members: online.iter().filter(|p| p.room == r.id).cloned().collect(),
             })
             .collect();
@@ -105,12 +152,15 @@ impl Engine<'_> {
             .collect();
         links.sort_unstable_by_key(|l| (!l.in_voice, l.id));
         let check = self.link_check();
+        let watching = self
+            .selected()
+            .map(|b| (self.presence.room, b.user, b.stream));
         let stream = self
-            .visible_live(self.presence.room)
-            .map(|live| (live.user, live.stream));
-        let watching = stream
-            .filter(|(user, _)| self.presence.watching && *user != self.me())
-            .map(|(user, stream)| (self.presence.room, user, stream));
+            .presence
+            .live
+            .as_ref()
+            .or_else(|| self.selected())
+            .map(|b| (b.user, b.stream));
         self.app
             .decoded
             .watch(watching, self.meter.recording.is_some(), sampled_at);
@@ -167,23 +217,9 @@ impl Engine<'_> {
         view.uptime_secs = sampled_at.saturating_duration_since(self.started).as_secs();
         view.saving = self.dirty || self.backup.pending();
     }
-    /// Concurrent starts (including a partition healing) converge without a host.
-    fn resolve_live(&mut self) {
-        let Some(ours) = self.presence.live.as_ref() else {
-            return;
-        };
-        if self
-            .visible_live(self.presence.room)
-            .is_some_and(|l| l.user != self.me())
-        {
-            self.app.emit(Server::OffAir {
-                stream: ours.stream,
-                message: "Outra transmissão começou ao mesmo tempo e ficou com o canal.".into(),
-            });
-            self.presence.live = None;
-            for key in self.peers.keys().copied().collect::<Vec<_>>() {
-                self.send_presence(key);
-            }
+    fn announce_presence(&mut self) {
+        for key in self.peers.keys().copied().collect::<Vec<_>>() {
+            self.send_presence(key);
         }
     }
     pub(super) fn changed(&mut self) {
@@ -195,16 +231,17 @@ impl Engine<'_> {
         } else {
             mbps
         };
-        for key in self.peers.keys().copied().collect::<Vec<_>>() {
-            self.send_presence(key);
-        }
+        self.announce_presence();
         self.state();
     }
     pub(super) fn send_presence(&mut self, key: PublicKey) {
+        let peer = &self.peers[&key];
         self.send(
             key,
             Op::Presence {
-                state: self.presence.for_peer(&self.peers[&key].permit),
+                state: self
+                    .presence
+                    .for_peer(&peer.permit, peer.selective, peer.presence.as_ref()),
             },
         );
     }
@@ -217,13 +254,20 @@ impl Engine<'_> {
     }
     pub(super) fn receive(&mut self, from: PublicKey, op: Op) -> Result<()> {
         match op {
-            Op::Ping { nonce } => self.send(
-                from,
-                Op::Pong {
-                    nonce,
-                    clock: now(),
-                },
-            ),
+            Op::Ping { nonce } => {
+                self.send(
+                    from,
+                    Op::Pong {
+                        nonce,
+                        clock: now(),
+                    },
+                );
+                if nonce == crate::wire::SCREEN_OFFER && !self.peers[&from].selective {
+                    self.peers.get_mut(&from).unwrap().selective = true;
+                    self.send_presence(from);
+                    self.state();
+                }
+            }
             Op::Pong { nonce, clock } => {
                 let p = self.peers.get_mut(&from).unwrap();
                 if let Some((echo, sent)) = p.ping
@@ -280,6 +324,9 @@ impl Engine<'_> {
             Op::Directory { catalog } => self.catalog(catalog)?,
             Op::Presence { state } => {
                 let p = self.peers.get_mut(&from).unwrap();
+                if state.watching && p.selective != state.screen.is_some() {
+                    return Ok(());
+                }
                 if state
                     .validate(&p.permit, &self.m.me, &self.m.directory)
                     .is_ok()
@@ -289,7 +336,14 @@ impl Engine<'_> {
                         self.m.aliases.insert(from, state.profile.name.clone());
                         self.dirty = true;
                     }
+                    let update_legacy = !p.selective
+                        && self.presence.live.is_some()
+                        && p.presence.as_ref().is_some_and(|old| old.live.is_none())
+                            != state.live.is_none();
                     p.presence = Some(state);
+                    if update_legacy {
+                        self.send_presence(from);
+                    }
                     self.state();
                 }
             }
@@ -358,6 +412,27 @@ impl Engine<'_> {
         self.history();
     }
 
+    fn stop_screen(&mut self, screen: Screen) {
+        if !self
+            .screens(self.presence.room)
+            .any(|b| b.screen() == screen)
+        {
+            return;
+        }
+        if screen.user == self.me() {
+            self.presence.live = None;
+        } else if self.info.owner
+            && let Some(k) = self.key_for(screen.user)
+        {
+            self.send(
+                k,
+                Op::Cut {
+                    stream: screen.stream,
+                },
+            );
+        }
+    }
+
     pub(super) fn client(&mut self, packet: Packet<Client>) -> Result<()> {
         if let Packet::Video(video) = packet {
             return self.publish(video);
@@ -398,7 +473,7 @@ impl Engine<'_> {
                     self.presence.room = room;
                     self.presence.mic = false;
                     self.presence.live = None;
-                    self.presence.watching = true;
+                    self.select(None);
                 }
                 self.focus = room;
                 self.changed();
@@ -409,7 +484,7 @@ impl Engine<'_> {
                 self.presence.room = 0;
                 self.presence.mic = false;
                 self.presence.live = None;
-                self.presence.watching = false;
+                self.select(None);
             }
             Client::Status { room, mic, deaf } => {
                 if room != self.presence.room {
@@ -426,7 +501,7 @@ impl Engine<'_> {
                 demo,
                 stream,
             } => {
-                let previous = self.visible_live(room);
+                let previous = self.presence.live.clone();
                 let allowed = match (replace, previous.as_ref()) {
                     (None, None) => true,
                     (Some(old), Some(l)) => l.user == self.me() && l.stream == old && stream != old,
@@ -440,7 +515,7 @@ impl Engine<'_> {
                 {
                     self.app.emit(Server::OffAir {
                         stream,
-                        message: "Já existe uma transmissão ou o formato é inválido.".into(),
+                        message: "Sua transmissão mudou ou o formato é inválido.".into(),
                     });
                     return Ok(());
                 }
@@ -454,20 +529,26 @@ impl Engine<'_> {
                 });
             }
             Client::Stop { stream } => {
-                let Some(live) = self
-                    .visible_live(self.presence.room)
-                    .filter(|l| l.stream == stream)
-                else {
-                    return Ok(());
-                };
-                if live.user == self.me() {
-                    self.presence.live = None;
-                } else if self.info.owner
-                    && let Some(k) = self.key_for(live.user)
-                {
-                    self.send(k, Op::Cut { stream });
+                // The legacy command addresses our own capture first. Never
+                // moderate a different user on an ambiguous stream number.
+                let screen = self
+                    .presence
+                    .live
+                    .as_ref()
+                    .filter(|b| b.stream == stream)
+                    .map(Broadcast::screen)
+                    .or_else(|| {
+                        let mut matching = self
+                            .screens(self.presence.room)
+                            .filter(|b| b.stream == stream);
+                        let target = matching.next()?.screen();
+                        matching.next().is_none().then_some(target)
+                    });
+                if let Some(target) = screen {
+                    self.stop_screen(target)
                 }
             }
+            Client::StopScreen { screen } => self.stop_screen(screen),
             Client::NoAudio { stream } => {
                 if let Some(l) = &mut self.presence.live
                     && l.stream == stream
@@ -476,7 +557,31 @@ impl Engine<'_> {
                 }
             }
             Client::Watch { enabled } => {
-                self.presence.watching = enabled && self.presence.room != 0
+                let screen = if enabled {
+                    let mut feeds = self
+                        .screens(self.presence.room)
+                        .filter(|b| b.user != self.me());
+                    let Some(b) = feeds.next() else { return Ok(()) };
+                    if feeds.next().is_some() {
+                        return Ok(());
+                    }
+                    Some(b.screen())
+                } else {
+                    None
+                };
+                self.select(screen);
+            }
+            Client::SelectScreen { room, screen } => {
+                if room == 0
+                    || room != self.presence.room
+                    || screen.is_some_and(|wanted| {
+                        wanted.user == self.me()
+                            || !self.screens(room).any(|b| b.screen() == wanted)
+                    })
+                {
+                    return Ok(());
+                }
+                self.select(screen);
             }
             Client::UpdateProfile { profile } => {
                 crate::access::check_profile(&profile)?;

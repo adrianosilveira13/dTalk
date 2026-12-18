@@ -31,9 +31,6 @@ def signed_input(server, packet):
 
 
 def publish(link, key, server, device, room, stream):
-    user = max(2, int.from_bytes(sha256(bytes.fromhex(device)).digest()[:4], "big"))
-    live = dict(user=user, quality=QUALITY, audio=False, demo=True, since=now(), stream=stream)
-    presence(link, room, live=live)
     secret, epoch, seq = token_bytes(32), randbits(64) or 1, 1
     link.send("plan", assignment=dict(room=room, stream=stream, epoch=epoch, first_seq=seq,
                                       via=device, forward=[], secret=encode(secret)))
@@ -44,9 +41,11 @@ def publish(link, key, server, device, room, stream):
     link.send_frame(packet + key.sign(signed_input(server, packet)))
 
 
-def presence(link, room, live=None, mic=True, watching=True):
-    state = dict(profile=PROFILE, room=room, mic=mic, deaf=False, watching=watching,
+def presence(link, room, live=None, mic=True, screen=None):
+    state = dict(profile=PROFILE, room=room, mic=mic, deaf=False, watching=screen is not None,
                  help="never", mbps=0, live=live)
+    if screen is not None:
+        state["screen"] = screen
     link.send("presence", state=state)
 
 
@@ -78,7 +77,10 @@ def verify_video(frame, server, plan):
 
 def exchange(link, key, server, device, room):
     ours = randbits(64) or 1
-    started = stopped = audio = video = False
+    started = sent = stopped = audio = video = offered = False
+    user = max(2, int.from_bytes(sha256(bytes.fromhex(device)).digest()[:4], "big"))
+    offer = int.from_bytes(b"dTview01", "big")
+    link.send("ping", nonce=offer)
     remote = plan = None
     for _ in range(64):
         frame = link.receive_frame()
@@ -86,23 +88,31 @@ def exchange(link, key, server, device, room):
             msg = parse(frame[1:])
             if msg["t"] == "ping":
                 link.send("pong", nonce=msg["nonce"], clock=now())
+                offered |= msg["nonce"] == offer
             elif msg["t"] == "presence":
                 state = msg["state"]
                 if not started and (state["room"] == 0 or not state["mic"]):
                     continue
                 check(state["room"] == room and state["mic"] and not state["deaf"])
-                check(state["watching"])
+                check(offered and state["watching"] == ("screen" in state))
                 live = state["live"]
                 if not started:
-                    check(live is None)
-                    publish(link, key, server, device, room, ours)
+                    check(live is None and not state["watching"])
+                    ours_live = dict(user=user, quality=QUALITY, audio=False, demo=True,
+                                     since=now(), stream=ours)
+                    presence(link, room, live=ours_live)
                     started = True
+                elif state["watching"] and not sent:
+                    check(state["screen"] == dict(user=user, stream=ours))
+                    publish(link, key, server, device, room, ours)
+                    sent = True
                 elif live:
                     check(stopped and live["user"] == 1 and live["stream"] not in (0, ours))
                     check(live["quality"] == QUALITY and live["demo"] and not live["audio"])
                     remote = live["stream"]
+                    presence(link, room, screen=dict(user=1, stream=remote))
             elif msg["t"] == "cut":
-                check(started and not stopped and msg["stream"] == ours)
+                check(sent and not stopped and msg["stream"] == ours)
                 stopped = True
                 presence(link, room)
             elif msg["t"] == "plan":
@@ -112,7 +122,7 @@ def exchange(link, key, server, device, room):
                 check(plan["first_seq"] == 1 and plan["epoch"] > 0)
                 check(plan["via"] == server and plan["forward"] == [])
                 check(len(decode(plan["secret"])) == 32)
-                presence(link, room, mic=False)
+                presence(link, room, mic=False, screen=dict(user=1, stream=remote))
         elif frame[0] == 1:
             check(plan and not audio)
             verify_audio(frame, room)
@@ -122,7 +132,7 @@ def exchange(link, key, server, device, room):
             verify_video(frame, server, plan)
             video = True
         if audio and video:
-            presence(link, room, mic=False, watching=False)
+            presence(link, room, mic=False)
             return
     raise TimeoutError("expected echoed audio and video")
 

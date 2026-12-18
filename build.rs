@@ -1,6 +1,6 @@
 fn main() {
-    println!("cargo:rerun-if-changed=assets/moxim.ico");
-    println!("cargo:rerun-if-changed=assets/moxim.rc");
+    println!("cargo:rerun-if-changed=assets/manga.ico");
+    println!("cargo:rerun-if-changed=assets/manga.rc");
     let target = std::env::var("TARGET").unwrap();
     if target.ends_with("windows-gnu") {
         let out =
@@ -11,7 +11,7 @@ fn main() {
             "x86_64-w64-mingw32-windres"
         };
         let status = std::process::Command::new(tool)
-            .args(["-i", "assets/moxim.rc", "-O", "coff", "-o"])
+            .args(["-i", "assets/manga.rc", "-O", "coff", "-o"])
             .arg(&out)
             .status()
             .expect("windres");
@@ -22,7 +22,7 @@ fn main() {
         match std::process::Command::new("rc.exe")
             .args(["/nologo", "/fo"])
             .arg(&out)
-            .arg("assets/moxim.rc")
+            .arg("assets/manga.rc")
             .status()
         {
             Ok(status) if status.success() => {

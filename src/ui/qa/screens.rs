@@ -1,0 +1,118 @@
+//! Four ephemeral loopback guests. Two run the real FFmpeg test pattern,
+//! without access to a display, a microphone or a user's saved identities.
+use super::*;
+use peer_rooms::{Device, Ephemeral, Invitation, Policy, short_id};
+
+pub(super) fn group(code: &str, room: Uid) -> Result<Vec<Session>> {
+    let ticket = Invitation::parse(code)?;
+    let mut guests = vec![];
+    for (i, name) in ["Nina", "Caio", "Bia", "André"].into_iter().enumerate() {
+        let d = Device::join(
+            ticket.clone(),
+            Profile {
+                name: name.into(),
+                avatar: (i + 1) as u8,
+            },
+        )?;
+        anyhow::ensure!(
+            d.summary().policy == Policy::Isolated && d.summary().local.ip.is_loopback()
+        );
+        let id = short_id(ticket.server(), d.public_key());
+        let (session, control) =
+            Session::peer(d.start(Ephemeral)?, Arc::new(|| {}), Volume::default());
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !control.view().ready {
+            anyhow::ensure!(Instant::now() < deadline, "Demo guest not admitted");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        session.send(Client::Join { room });
+        loop {
+            if matches!(session.updates.recv_deadline(deadline)?, Update::Server(Server::State { room: joined, .. }) if joined == room)
+            {
+                break;
+            }
+        }
+        guests.push((id, session));
+    }
+    guests.sort_by_key(|s| s.0);
+    for (index, (_, s)) in guests.iter().take(2).enumerate() {
+        s.act(Action::Go {
+            room,
+            replace: None,
+            capture: Capture {
+                source: Target::Demo,
+                quality: Quality {
+                    height: [720, 1080][index],
+                    fps: 30,
+                },
+                codec: Codec::Cpu,
+                rate: Rate::Balanced,
+                cursor: false,
+                audio: false,
+            },
+        });
+    }
+    Ok(guests.into_iter().map(|(_, s)| s).collect())
+}
+
+pub(super) fn call() -> Vec<(f32, Step)> {
+    vec![
+        (0.4, Await(Await::Ready)),
+        (0.6, JoinVoice),
+        (0.9, EnrollPair),
+        (1.1, Await(Await::Invite)),
+        (1.3, OpenGroup),
+        (2.1, Await(Await::Multiple)),
+        (2.5, Shot("voice-only")),
+        (2.85, Click(680., 711.)),
+        (4.95, Shot("watching-a")),
+        (5.22, Click(1038., 634.)),
+        (5.52, Shot("end-arrow")),
+        (5.81, Click(1002., 634.)),
+        (6.11, Shot("start-arrow")),
+        (6.42, Hover(690., 710.)),
+        (6.6, Wheel(-2.)),
+        (6.95, Shot("end-wheel")),
+        (7.24, Hit(Key::Home)),
+        (7.57, Shot("start-key")),
+        (7.85, Hit(Key::End)),
+        (8.1, Shot("end-key")),
+        (8.32, Hit(Key::Home)),
+        (8.64, Click(982., 709.)),
+        (10.93, Shot("watching-b")),
+        (11.1, Resize(930., 610.)),
+        (11.83, Shot("watching-small")),
+        (12.05, Resize(1380., 860.)),
+        (12.8, StartDemo),
+        (14.92, Shot("duplex")),
+        (15.38, EndDemo),
+        (16.1, Shot("still-watching")),
+        (16.55, Click(916., 582.)),
+        (17.04, Shot("stopped")),
+        (17.20, Hit(Key::Home)),
+        (17.55, Click(684., 709.)),
+        (19.25, Shot("watching-again")),
+        (19.60, EndGuest),
+        (20.39, Shot("ended")),
+        (20.85, Close),
+    ]
+}
+
+pub(super) fn storage() -> Vec<(f32, Step)> {
+    vec![
+        (0.65, Shot("no-prompt")),
+        (1., Click(36., 826.)),
+        (1.35, Modified(Key::F, Modifiers::CTRL)),
+        (1.72, Type("pasta")),
+        (2.19, Shot("storage-search")),
+        (2.51, Hit(Key::Escape)),
+        (2.9, Shot("storage")),
+        (3.26, Click(582., 446.)),
+        (3.97, Shot("destination")),
+        (4.34, Click(580., 520.)),
+        (4.99, Shot("moved")),
+        (5.35, Resize(930., 610.)),
+        (5.91, Shot("storage-small")),
+        (6.4, Close),
+    ]
+}

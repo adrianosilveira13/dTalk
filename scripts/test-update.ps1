@@ -2,14 +2,16 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.8.0",
+    [string]$From = "1.9.0",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"
 $Folder = (Resolve-Path -LiteralPath $Folder).Path
 if ($From -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a numeric base version" }
-$Product = "MoximValidacaoInstalador"
-$Previous = if (Test-Path -LiteralPath "$Folder\$From\Fluxo-Teste-Instalador.exe") { "Fluxo" } else { "Moxim" }
+$Product = "MangaValidacaoInstalador"
+$Previous = if (Test-Path -LiteralPath "$Folder\$From\Fluxo-Teste-Instalador.exe") { "Fluxo" }
+    elseif (Test-Path -LiteralPath "$Folder\$From\Moxim-Teste-Instalador.exe") { "Moxim" }
+    else { "Manga" }
 $PreviousId = "$($Previous)ValidacaoInstalador"
 $Install = Join-Path $env:LOCALAPPDATA "Programs\$PreviousId"
 $PreviousRegistry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$PreviousId"
@@ -17,7 +19,7 @@ $Registry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Product"
 $Menu = [Environment]::GetFolderPath("Programs")
 $Uninstall = Join-Path $Install "Desinstalar.exe"
 $Test = Join-Path $Folder "lib-tests.exe"
-$Setup = Join-Path $Folder "Moxim-Teste-Instalador.exe"
+$Setup = Join-Path $Folder "Manga-Teste-Instalador.exe"
 $Base = Join-Path $Folder "$From\$Previous-Teste-Instalador.exe"
 $Marker = Join-Path $Install "retained.txt"
 $Token = [Guid]::NewGuid().ToString()
@@ -38,8 +40,8 @@ function Invoke-TestSetup([string]$File, [int]$Expected) {
     if ($Process.ExitCode -ne $Expected) { throw "Installer returned $($Process.ExitCode), expected $Expected" }
 }
 function Get-TestClient {
-    Get-Process -Name Moxim -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -eq (Join-Path $Install "Moxim.exe") } |
+    Get-Process -Name Manga -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -eq (Join-Path $Install "Manga.exe") } |
         Select-Object -First 1
 }
 function Close-TestClient($Client) {
@@ -52,7 +54,7 @@ function Close-TestClient($Client) {
     }
 }
 function Assert-InstalledBuild([string]$Version, [string]$Directory) {
-    $Brand = if ($Version -eq $From) { $Previous } else { "Moxim" }
+    $Brand = if ($Version -eq $From) { $Previous } else { "Manga" }
     $Identity = "$($Brand)ValidacaoInstalador"
     $State = Get-ItemProperty -LiteralPath "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Identity"
     if ($State.DisplayVersion -ne $Version -or $State.InstallLocation -ne $Install) {
@@ -130,12 +132,15 @@ try {
         Write-Output "PASS: the update left the client closed"
     }
     Assert-InstalledBuild $Meta.version $Folder
-    if ($Previous -ne "Moxim") {
-        foreach ($Old in @("$Install\Fluxo.exe", "$Install\GuiaFluxo.exe", $PreviousRegistry,
+    & $Test --ignored --exact updates::tests::windows_after_installer --test-threads=1
+    if ($LASTEXITCODE) { throw "The first post-install update check failed" }
+    Write-Output "PASS: the next check kept the verified manifest and cleared the installer and retry marker"
+    if ($Previous -ne "Manga") {
+        foreach ($Old in @("$Install\$Previous.exe", "$Install\Guia$Previous.exe", $PreviousRegistry,
                             "$Menu\$PreviousId.lnk", "$Menu\Guia-$PreviousId.lnk")) {
             if (Test-Path -LiteralPath $Old) { throw "The previous product was left behind" }
         }
-        Write-Output "PASS: replaced Fluxo executables, registered Moxim and updated Start menu shortcuts"
+        Write-Output "PASS: replaced $Previous executables, registered Manga and updated Start menu shortcuts"
     }
     Write-Output "PASS: signed HTTPS handoff $From -> $($Meta.version), verified client, guide, codec, voice model and user file"
 } finally {

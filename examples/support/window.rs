@@ -90,6 +90,36 @@ impl Trial {
                 stream,
             },
         )?;
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            if let Packet::Control(Server::State { rooms, .. }) =
+                self.watcher.rx.recv_deadline(deadline)?
+                && let Some(screen) = rooms
+                    .iter()
+                    .find(|r| r.id == self.room)
+                    .and_then(|r| r.broadcasts.iter().find(|s| s.stream == stream))
+            {
+                command(
+                    &self.watcher,
+                    Client::SelectScreen {
+                        room: self.room,
+                        screen: Some(screen.screen()),
+                    },
+                )?;
+                break;
+            }
+        }
+        while !self
+            .source
+            .control
+            .view()
+            .gauges
+            .video
+            .is_some_and(|v| v.viewers == Some(1))
+        {
+            ensure!(Instant::now() < deadline, "Viewer did not subscribe");
+            std::thread::sleep(Duration::from_millis(10));
+        }
         let encoder = Encoder::new(path, config, stream)?;
         let start = Instant::now();
         // No B frames. Verify exact ordering at the network boundary so a

@@ -22,7 +22,7 @@ use inbox::{Inbox, Thread};
 use moxim::{
     core::{
         Chat, Client, DirectAction, DirectUpdate, Guild, Id as Uid, Kind, MAX_CHAT, MAX_NAME,
-        MAX_TEXT, Person, Profile, Quality, Room, Server, clean_name, now, storage,
+        MAX_TEXT, Person, Profile, Quality, Room, Screen, Server, clean_name, now, storage,
     },
     media::{
         audio::{self, Volume},
@@ -114,6 +114,7 @@ impl Settings {
 
 pub struct App {
     dir: PathBuf,
+    folder: dialogs::Folder,
     prefs: Settings,
     media_defaults: Option<Settings>,
     overrides: platform::peers::MediaOptions,
@@ -162,6 +163,7 @@ pub struct App {
     was_maximized: bool,
     picker_label: String,
     preview_on: bool,
+    strip: voice::Strip,
     capture: Option<Capture>,
     stats: Stats,
     quick_audio: Option<Box<dialogs::QuickAudio>>,
@@ -203,7 +205,7 @@ impl App {
         )
         .map_err(anyhow::Error::msg)?;
         let art = texture(ctx, include_bytes!("../../assets/vale.png"), "Vale");
-        let logo = texture(ctx, include_bytes!("../../assets/moxim.png"), "Moxim");
+        let logo = texture(ctx, include_bytes!("../../assets/manga.png"), "Manga");
 
         Ok(Self::blank(dir, prefs, qa, art, logo, renderer))
     }
@@ -228,7 +230,7 @@ impl App {
         page.overrides = overrides;
         if unreadable {
             page.notify(
-                "Não foi possível ler as preferências deste servidor. Usando os padrões do Moxim.",
+                "Não foi possível ler as preferências deste servidor. Usando os padrões do Manga.",
             );
         }
         let wake = ctx.clone();
@@ -308,7 +310,7 @@ impl App {
                 self.search = None;
             }
         }
-        if let Some(live) = self.live().filter(|s| s.user == self.me)
+        if let Some(live) = self.own_screen()
             && (old.quality != next.quality || old.cursor != next.cursor || old.codec != next.codec)
         {
             self.act(Action::VideoPreferences {
@@ -380,6 +382,8 @@ impl App {
             picker_label: String::new(),
             capture: None,
             preview_on: true,
+            strip: voice::Strip::default(),
+            folder: dialogs::Folder::default(),
             stats: Stats::default(),
             quick_audio: None,
             dialog: None,
@@ -462,10 +466,15 @@ impl App {
         self.person(self.me).is_some_and(|p| p.deaf)
     }
     fn live(&self) -> Option<&moxim::core::Broadcast> {
-        self.channel(self.voice)?.live.as_ref()
+        self.channel(self.voice)?
+            .selected()
+            .or_else(|| self.own_screen())
+    }
+    fn own_screen(&self) -> Option<&moxim::core::Broadcast> {
+        self.channel(self.voice)?.broadcast(self.me)
     }
     fn on_air(&self) -> bool {
-        self.live().is_some_and(|s| s.user == self.me)
+        self.own_screen().is_some()
     }
     fn speaker(&self, id: Uid) -> bool {
         self.speaking

@@ -233,7 +233,7 @@ pub(super) fn rail() -> Vec<(f32, Step)> {
         (3.23, Shot("barra-voz")),
         (3.52, Click(262., 575.)),
         (3.88, Shot("barra-engrenagem")),
-        (4.22, Click(125., 255.)),
+        (4.22, Click(125., 244.)),
         (4.57, Shot("barra-microfone")),
         (4.88, Hit(Key::Escape)),
         (5.24, Shot("barra-de-volta")),

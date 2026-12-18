@@ -79,6 +79,24 @@ pub struct Broadcast {
     pub stream: u64,
 }
 
+/// A stream number belongs to a single publisher. Two participants can
+/// legitimately choose the same number at the same time.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Screen {
+    pub user: Id,
+    pub stream: u64,
+}
+
+impl Broadcast {
+    pub fn screen(&self) -> Screen {
+        Screen {
+            user: self.user,
+            stream: self.stream,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Guild {
     pub id: Id,
@@ -100,8 +118,21 @@ pub struct Room {
     pub kind: Kind,
     pub name: String,
     pub icon: u8,
-    pub live: Option<Broadcast>,
+    pub broadcasts: Vec<Broadcast>,
+    /// The screen this device explicitly chose in this channel.
+    pub watching: Option<Screen>,
     pub members: Vec<Person>,
+}
+
+impl Room {
+    pub fn broadcast(&self, user: Id) -> Option<&Broadcast> {
+        self.broadcasts.iter().find(|b| b.user == user)
+    }
+    pub fn selected(&self) -> Option<&Broadcast> {
+        let screen = self.watching?;
+        self.broadcast(screen.user)
+            .filter(|b| b.stream == screen.stream)
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -156,6 +187,10 @@ pub enum Client {
     Watch {
         enabled: bool,
     },
+    SelectScreen {
+        room: Id,
+        screen: Option<Screen>,
+    },
     SaveGuild {
         guild: Option<Id>,
         name: String,
@@ -206,6 +241,9 @@ pub enum Client {
     },
     Stop {
         stream: u64,
+    },
+    StopScreen {
+        screen: Screen,
     },
     NoAudio {
         stream: u64,

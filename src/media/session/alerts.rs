@@ -2,7 +2,7 @@
 //! packet counts, the selected text channel or the current UI frame.
 use super::*;
 use audio::Sound;
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 // A voluntary move or exit arrives as an explicit room change. A disappearing
 // peer may just be changing routes. Allow a full reconnect attempt first.
@@ -14,7 +14,7 @@ pub(super) struct Alerts {
     mic: bool,
     deaf: bool,
     members: HashMap<Id, Option<Instant>>,
-    broadcaster: Option<Id>,
+    broadcasters: HashSet<Id>,
     messages: VecDeque<(Id, u64)>,
 }
 
@@ -45,20 +45,20 @@ impl Alerts {
         let Some(room) = channel else {
             self.room = 0;
             self.members.clear();
-            self.broadcaster = None;
+            self.broadcasters.clear();
             return events;
         };
         let Some(local) = room.members.iter().find(|p| p.id == me) else {
             return events;
         };
-        let incoming = room.live.as_ref().map(|s| s.user);
+        let mut incoming: HashSet<_> = room.broadcasts.iter().map(|s| s.user).collect();
         let entered = self.room != room.id;
         if entered {
             // Seed the roster, mic and stream atomically. Joining a busy room
             // must never announce its existing members or ongoing stream.
             self.room = room.id;
             self.members.clear();
-            self.broadcaster = incoming;
+            self.broadcasters.clone_from(&incoming);
             events.push(Sound::Join);
         } else if self.mic != local.mic && !self.deaf {
             events.push(if local.mic {
@@ -89,18 +89,19 @@ impl Alerts {
         }
         // A source or quality change can replace a stream ID without ending
         // the broadcast. Track the presenter instead.
-        let reconnecting = self
-            .broadcaster
-            .is_some_and(|id| self.members.get(&id).is_some_and(Option::is_some));
-        if incoming != self.broadcaster && (incoming.is_some() || !reconnecting) {
-            if self.broadcaster.is_some() {
-                events.push(Sound::StreamEnded);
-            }
-            if incoming.is_some() {
-                events.push(Sound::StreamStarted);
-            }
-            self.broadcaster = incoming;
+        incoming.extend(
+            self.broadcasters
+                .iter()
+                .copied()
+                .filter(|id| self.members.get(id).is_some_and(Option::is_some)),
+        );
+        if !self.broadcasters.is_subset(&incoming) {
+            events.push(Sound::StreamEnded);
         }
+        if !incoming.is_subset(&self.broadcasters) {
+            events.push(Sound::StreamStarted);
+        }
+        self.broadcasters = incoming;
         if self.deaf {
             events.clear();
         }
@@ -112,14 +113,13 @@ impl Alerts {
         let mut ended = false;
         self.members.retain(|id, missing| {
             let expired = missing.is_some_and(|at| now.duration_since(at) >= RECONNECT_GRACE);
-            ended |= expired && Some(*id) == self.broadcaster;
+            ended |= expired && self.broadcasters.remove(id);
             !expired
         });
         let mut events = vec![];
         if count != self.members.len() {
             events.push(Sound::PeerLeft);
             if ended {
-                self.broadcaster = None;
                 events.push(Sound::StreamEnded);
             }
         }
@@ -158,7 +158,8 @@ mod tests {
             kind: Kind::Voice,
             name: "Audio".into(),
             icon: 0,
-            live: None,
+            broadcasts: vec![],
+            watching: None,
             members: vec![person(1)],
         }
     }
@@ -181,20 +182,37 @@ mod tests {
     }
 
     #[test]
+    fn watching_and_reconfiguring_a_second_screen_do_not_replay_alerts() {
+        let mut listener = Alerts::default();
+        let mut channel = room();
+        channel.members.push(person(2));
+        channel.broadcasts = vec![live(1)];
+        assert_eq!(listener.observe(1, &channel), [Join]);
+        channel.broadcasts.push(live(2));
+        assert_eq!(listener.observe(1, &channel), [StreamStarted]);
+        channel.broadcasts[1].stream += 1;
+        channel.watching = Some(channel.broadcasts[1].screen());
+        assert!(listener.observe(1, &channel).is_empty());
+        channel.broadcasts.remove(0);
+        assert_eq!(listener.observe(1, &channel), [StreamEnded]);
+        assert!(listener.observe(1, &channel).is_empty());
+    }
+
+    #[test]
     fn each_listener_gets_only_their_side_of_a_join_or_exit() {
         let (mut first, mut second) = (Alerts::default(), Alerts::default());
         let mut channel = room();
         assert_eq!(first.observe(1, &channel), [Join]);
-        channel.live = Some(live(1));
+        channel.broadcasts = vec![live(1)];
         assert_eq!(first.observe(1, &channel), [StreamStarted]);
         channel.members.push(person(2));
         assert_eq!(first.observe(1, &channel), [PeerJoined]);
         assert_eq!(second.observe(2, &channel), [Join]);
-        channel.live.as_mut().unwrap().stream += 1;
+        channel.broadcasts[0].stream += 1;
         channel.members[0].watching = true;
         assert!(first.observe(1, &channel).is_empty());
         assert!(second.observe(2, &channel).is_empty());
-        channel.live = None;
+        channel.broadcasts.clear();
         assert_eq!(first.observe(1, &channel), [StreamEnded]);
         assert_eq!(second.observe(2, &channel), [StreamEnded]);
         let mut elsewhere = channel.members.pop().unwrap();
@@ -220,7 +238,7 @@ mod tests {
         assert_eq!(a.observe(1, &channel), [MicOff]);
         channel.members[0].deaf = true;
         channel.members.push(person(2));
-        channel.live = Some(live(2));
+        channel.broadcasts = vec![live(2)];
         assert!(a.observe(1, &channel).is_empty());
         channel.members[0].deaf = false;
         channel.members[0].mic = true;
@@ -240,7 +258,7 @@ mod tests {
         let mut a = Alerts::default();
         let mut channel = room();
         channel.members.push(person(2));
-        channel.live = Some(live(2));
+        channel.broadcasts = vec![live(2)];
         a.observe(1, &channel);
         let solo = room();
         let t = Instant::now();
@@ -255,7 +273,7 @@ mod tests {
         );
         assert_eq!(a.expire(t + RECONNECT_GRACE), [PeerLeft, StreamEnded]);
         assert!(a.expire(t + RECONNECT_GRACE * 2).is_empty());
-        channel.live = Some(live(1));
+        channel.broadcasts = vec![live(1)];
         a.observe(1, &channel);
         channel.members.pop();
         a.state(1, Some(&channel), &channel.members, t);

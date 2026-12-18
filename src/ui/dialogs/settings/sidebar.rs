@@ -153,7 +153,7 @@ impl Preferences {
                 ui,
                 pos2(x + 43., item.center().y),
                 page.title(),
-                14.,
+                if page == Page::Storage { 12.6 } else { 14. },
                 if current { FG } else { color },
             );
             if current {
@@ -169,11 +169,11 @@ impl Preferences {
         if !found {
             label(ui, pos2(x + 9., top + 14.), "Nenhum resultado", 13., MUTED);
         }
-        let foot = r.bottom() - 40.;
-        line(ui, pos2(x, foot - 37.), pos2(x + w, foot - 37.), LINE);
+        let foot = r.bottom() - 36.;
+        line(ui, pos2(x, foot - 31.), pos2(x + w, foot - 31.), LINE);
         let global = self.page.global() || app.mesh.is_none();
         let name = if global {
-            "Moxim"
+            "Manga"
         } else {
             app.guild().map_or("Servidor", |g| g.name.as_str())
         };

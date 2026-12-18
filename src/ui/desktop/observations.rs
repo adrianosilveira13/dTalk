@@ -44,6 +44,12 @@ impl Desktop {
             "modal":page.dialog.is_some(),"messages":page.messages.len(),
             "drafts":page.drafts.values().filter(|s|!s.is_empty()).count(),
         });
+        if let Some(room) = page.channel(page.voice) {
+            state["people"] = room.members.len().into();
+            state["screens"] = room.broadcasts.len().into();
+            state["watching"] = room.selected().map(|s| s.quality.height).into();
+            state["strip"] = page.strip.position().into();
+        }
         let (menu, level) = page
             .quick_audio
             .as_ref()

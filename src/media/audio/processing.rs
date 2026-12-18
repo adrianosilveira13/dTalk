@@ -1,4 +1,4 @@
-//! Capture-only effects. The echo reference is the mix that Moxim renders,
+//! Capture-only effects. The echo reference is the mix that Manga renders,
 //! after all per-track gains. No Windows loopback or other apps are involved.
 use super::{FRAMES, RATE, voice};
 use parking_lot::Mutex;

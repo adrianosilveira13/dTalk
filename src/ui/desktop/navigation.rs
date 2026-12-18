@@ -200,7 +200,7 @@ impl Desktop {
         glyph(ui, gear, ic::GEAR_SIX, 18., FG);
         if tip(
             hit,
-            &format!("{} · Configurações do Moxim", self.home.prefs.profile.name),
+            &format!("{} · Configurações do Manga", self.home.prefs.profile.name),
         )
         .clicked()
         {

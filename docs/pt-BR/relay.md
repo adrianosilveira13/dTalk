@@ -1,6 +1,6 @@
 # Relay próprio para o grupo
 
-**Opcional.** Para uma chamada comum entre amigos, criem o servidor no Moxim em **Híbrido**. Vocês podem usar os relays públicos disponíveis. O modo Isolado funciona em uma rede privada com conectividade entre os PCs e dispensa esse serviço.
+**Opcional.** Para uma chamada comum entre amigos, criem o servidor no Manga em **Híbrido**. Vocês podem usar os relays públicos disponíveis. O modo Isolado funciona em uma rede privada com conectividade entre os PCs e dispensa esse serviço.
 
 Um relay próprio ajuda quando o grupo quer escolher quem opera a retransmissão. O programa recebe conexões autenticadas e encaminha pacotes cifrados. Ele pode observar IPs, identificadores de conexão, horários e volume. Mantenha-o ligado enquanto houver participantes que dependam dele. A lista de servidores, as chaves de administração e o histórico das conversas ficam com os clientes.
 
@@ -8,7 +8,7 @@ Se você já opera um relay, mantenha a pasta de dados original e use apenas o c
 
 ## Teste no mesmo PC com Windows
 
-Extraia `dTalk-Relay-Draft-1-v1.9.0-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
+Extraia `dTalk-Relay-Draft-1-v1.10.0-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
 
 ```powershell
 $Pasta = Join-Path $env:LOCALAPPDATA 'dTalk-Relay-Teste'
@@ -51,12 +51,12 @@ $Pasta = Join-Path $env:LOCALAPPDATA 'dTalk-Relay'
 ## Autorize o relay em cada computador
 
 1. O operador envia o conteúdo de `network.txt`, que começa por `P2PN1-`, por um canal privado a cada participante de confiança. Passe o **Network ID** completo por um segundo canal autenticado. Qualquer pessoa com o código pode consumir os recursos do relay.
-2. No Moxim, abra **Início → Relay próprio → Colar → Conferir rede**. Confira o endereço e compare o identificador inteiro antes de clicar em **Salvar rede**. Se houver divergência, cancele. O Moxim protege a cópia local com a conta do Windows. O histórico da área de transferência pode reter outra cópia.
+2. No Manga, abra **Início → Relay próprio → Colar → Conferir rede**. Confira o endereço e compare o identificador inteiro antes de clicar em **Salvar rede**. Se houver divergência, cancele. O Manga protege a cópia local com a conta do Windows. O histórico da área de transferência pode reter outra cópia.
 3. O proprietário abre **Criar servidor → Opções avançadas**, escolhe **Híbrido** ou **Comunitário** e usa as setas abaixo da política para escolher o relay salvo. Ative **Só relay** para testar uma chamada que depende dele. Cada convidado pode selecionar essa opção ao entrar.
 4. O proprietário gera um convite individual `P2P1-` para cada amigo. Envie o convite em particular. As autorizações da rede e do servidor são separadas. Quem só tem o código da rede ainda precisa do convite.
 5. Confiram **Painel P2P → Conexão → Ver rotas**. Em **Só relay**, cada rota desse PC deve indicar **Relay**. A cada minuto o terminal mostra conexões ativas, aceitações e recusas acumuladas. Os contadores ajudam a detectar problemas sem imprimir mensagens ou endereços dos participantes.
 
-Se o relay ficar indisponível, conexões diretas já estabelecidas podem continuar. Quem depende da retransmissão ou precisa descobrir os demais pode ficar desconectado. O Moxim mantém a rede escolhida para o servidor e não recorre automaticamente aos relays públicos.
+Se o relay ficar indisponível, conexões diretas já estabelecidas podem continuar. Quem depende da retransmissão ou precisa descobrir os demais pode ficar desconectado. O Manga mantém a rede escolhida para o servidor e não recorre automaticamente aos relays públicos.
 
 ## Substitua um código comprometido
 

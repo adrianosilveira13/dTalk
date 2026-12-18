@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile
@@ -14,9 +15,9 @@ from package_client import PORTABLE, ROOT, VERSION, check_embedded_channel, sour
 from sdk import sdk_zip
 import voice_model
 
-SETUP = f"Moxim-Setup-{VERSION}-x64.exe"
-TEST_SETUP = "Moxim-Teste-Instalador.exe"
-BINARIES = ["Moxim.exe", "GuiaMoxim.exe", "ffmpeg.exe"]
+SETUP = f"Manga-Setup-{VERSION}-x64.exe"
+TEST_SETUP = "Manga-Teste-Instalador.exe"
+BINARIES = ["Manga.exe", "GuiaManga.exe", "ffmpeg.exe"]
 UNINSTALL = "Desinstalar.exe"
 # Accept only the distribution layout. Never copy from a local installation.
 DOCS = ["LEIA-ME.txt", "licencas/Rust/COPYRIGHT-library.html"]
@@ -34,24 +35,24 @@ PAYLOAD = BINARIES + [voice_model.NAME] + DOCS + [voice_model.NOTICE]
 
 def unpack(archive: Path, stage: Path):
     with ZipFile(archive) as src:
-        if sorted(src.namelist()) != sorted("Moxim/" + f for f in PAYLOAD):
+        if sorted(src.namelist()) != sorted("Manga/" + f for f in PAYLOAD):
             raise ValueError("Unexpected file list in the portable archive.")
         for name in PAYLOAD:
             out = stage / name
             out.parent.mkdir(parents=True, exist_ok=True)
-            with src.open("Moxim/" + name) as body, out.open("xb") as fh:
+            with src.open("Manga/" + name) as body, out.open("xb") as fh:
                 shutil.copyfileobj(body, fh, length=1024 * 1024)
             if name in BINARIES:
                 with out.open("rb") as fh:
                     if fh.read(2) != b"MZ":
                         raise ValueError("The archive contains an invalid executable.")
     voice_model.check_weights((stage / voice_model.NAME).read_bytes())
-    check_embedded_channel(stage / "Moxim.exe")
+    check_embedded_channel(stage / "Manga.exe")
     guide = stage / "LEIA-ME.txt"
     txt = guide.read_text(encoding="utf8")
-    txt = txt.replace("Extraia a pasta inteira e abra Moxim.exe. Mantenha ffmpeg.exe e o arquivo\n"
+    txt = txt.replace("Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo\n"
                       "dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.",
-                      "Abra o Moxim pelo menu Iniciar. O instalador inclui o FFmpeg e o filtro de voz.")
+                      "Abra o Manga pelo menu Iniciar. O instalador inclui o FFmpeg e o filtro de voz.")
     guide.write_text(txt, encoding="utf8", newline="\r\n")
 
 
@@ -99,7 +100,10 @@ def main():
         subprocess.run([*cmd, ROOT / "installer/moxim.nsi"], check=True)
         (stage / name).replace(dest / name)
     if not args.test:
-        write_hashes(dest, dest / name, package, source_zip(dest), sdk_zip(dest))
+        # Earlier clients derive this exact filename from the signed version.
+        legacy = dest / f"Moxim-Setup-{VERSION}-x64.exe"
+        shutil.copyfile(dest / name, legacy)
+        write_hashes(dest, dest / name, legacy, package, source_zip(dest), sdk_zip(dest))
 
 
 if __name__ == "__main__":

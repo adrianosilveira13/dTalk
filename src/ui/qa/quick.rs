@@ -87,7 +87,7 @@ pub(super) fn saved() -> Vec<(f32, Step)> {
         (2.34, Click(189., 517.)),
         (2.73, Click(605., 550.)),
         (3.08, Shot("rapido-restaurou-entrada")),
-        (3.37, Click(132., 334.)),
+        (3.37, Click(132., 308.)),
         (3.74, Click(600., 550.)),
         (4.07, Shot("rapido-restaurou-saida")),
         (4.42, Hit(Key::Escape)),

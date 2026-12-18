@@ -138,6 +138,7 @@ impl Engine<'_> {
             pipe: pending.pipe,
             permit,
             presence: None,
+            selective: false,
             last: now,
             ping: None,
             rtt: None,
@@ -162,6 +163,12 @@ impl Engine<'_> {
             }
         }
         self.retry.remove(&key);
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::SCREEN_OFFER,
+            },
+        );
         self.sync(key);
         self.send(
             key,

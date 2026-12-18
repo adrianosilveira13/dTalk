@@ -1,12 +1,11 @@
 use super::*;
+mod strip;
+pub(super) use strip::Strip;
 
 impl App {
     pub(super) fn stream_action(&mut self) {
         if self.on_air() {
             self.act(Action::StopOwnStream);
-        } else if self.live().is_some() {
-            self.send(Client::Watch { enabled: true });
-            self.choose(self.voice);
         } else if self.voice == 0 {
             self.notify("Entre no canal de voz para transmitir.");
         } else {
@@ -19,11 +18,11 @@ impl App {
             return;
         };
         let current = self.voice == self.focus;
-        let live = current && channel.live.is_some();
+        let live = current && self.live().is_some();
         let pad = if r.width() < 485. { 14. } else { 22. };
         let bottom = if r.height() < 570. { 69. } else { 88. };
-        let tile_h = (r.height() * 0.155).clamp(70., 126.);
-        let section_h = if live { 0. } else { tile_h + 55. };
+        let tile_h = (r.height() * 0.145).clamp(82., 118.);
+        let section_h = tile_h + 52.;
         let top = r.top() + pad;
         let area = rect(
             r.left() + pad,
@@ -34,13 +33,13 @@ impl App {
         if live {
             self.video_panel(ui, area, false);
         } else {
-            self.idle_stage(ui, area, current);
-            self.participants(
-                ui,
-                rect(area.left(), area.bottom() + 11., area.width(), tile_h + 38.),
-                &channel,
-            );
+            self.idle_stage(ui, area, current, !channel.broadcasts.is_empty());
         }
+        self.participants(
+            ui,
+            rect(area.left(), area.bottom() + 9., area.width(), tile_h + 40.),
+            &channel,
+        );
         let controls = rect(r.left(), r.bottom() - bottom, r.width(), bottom);
         if current {
             self.call_controls(ui, controls);
@@ -55,7 +54,7 @@ impl App {
             self.choose(self.focus);
         }
     }
-    fn idle_stage(&mut self, ui: &Ui, r: Rect, current: bool) {
+    fn idle_stage(&mut self, ui: &Ui, r: Rect, current: bool, streams: bool) {
         let uv = cover_uv(&self.art, r);
         art(ui, &self.art, r, 16, uv);
         let overlay = Color32::from_black_alpha(21);
@@ -91,12 +90,20 @@ impl App {
         let y = r.center().y;
         let q = self.prefs.quality;
         let fs = (35. * scale).round();
-        let tx = if current {
+        let tx = if current && streams {
+            "Escolha uma"
+        } else if current {
             "Transmita sua"
         } else {
             "Entre no canal"
         };
-        let ty = if current { "partida" } else { "de voz" };
+        let ty = if current && streams {
+            "tela abaixo"
+        } else if current {
+            "partida"
+        } else {
+            "de voz"
+        };
         let y0 = y - 46. * scale;
         text(ui, pos2(x, y0), Align2::LEFT_CENTER, tx, HEAVY, fs, FG);
         text(
@@ -120,7 +127,11 @@ impl App {
             strong(
                 ui,
                 pos2(x + 24., sub_y),
-                &format!("{}p  ·  {} FPS", q.height, q.fps),
+                &if streams {
+                    "Clique em Assistir".into()
+                } else {
+                    format!("{}p  ·  {} FPS", q.height, q.fps)
+                },
                 13.5 * scale.max(0.9),
                 rgb(0xd6cffa),
             );
@@ -149,117 +160,6 @@ impl App {
                 self.choose(self.focus);
             }
         }
-    }
-    fn participants(&mut self, ui: &mut Ui, r: Rect, room: &Room) {
-        let label_x = r.left() + 1.;
-        let y = r.top() + 18.;
-        let head = strong(ui, pos2(label_x, y), "Participantes", 14., SUB);
-        let c = pos2(head.right() + 17., y);
-        bg(ui, Rect::from_center_size(c, vec2(22., 19.)), 6, FIELD);
-        middle(ui, c, &room.members.len().to_string(), BOLD, 11., SUB);
-        let h = r.height() - 39.;
-        let w = (h * 1.67).clamp(119., 211.).min((r.width() - 12.) / 2.);
-        let region = rect(r.left(), r.top() + 39., r.width(), h);
-        let mut child = ui.new_child(UiBuilder::new().id_salt("members").max_rect(region));
-        child.set_clip_rect(region);
-        ScrollArea::horizontal()
-            .auto_shrink([false, false])
-            .show(&mut child, |ui| {
-                let mut x = ui.max_rect().left();
-                let start = x;
-                for member in &room.members {
-                    let a = rect(x, region.top(), w, h);
-                    let hit = action(ui, a, ("tile", member.id));
-                    let (light, dark) = avatar_colors(member.profile.avatar);
-                    let accented = Color32::from_rgb(
-                        (dark.r() as f32 * 0.39 + 20.) as u8,
-                        (dark.g() as f32 * 0.4 + 20.) as u8,
-                        (dark.b() as f32 * 0.39 + 22.) as u8,
-                    );
-                    bg(
-                        ui,
-                        a,
-                        12,
-                        if hit.hovered() {
-                            accented.gamma_multiply(1.18)
-                        } else {
-                            accented
-                        },
-                    );
-                    let c = a.center() - vec2(0., 5.);
-                    let s = (h * 0.46).min(55.);
-                    avatar(ui, c, s, member.profile.avatar);
-                    if self.speaker(member.id) {
-                        ui.painter()
-                            .circle_stroke(c, s / 2. + 3., Stroke::new(2., GREEN));
-                        border(ui, a, 12, GREEN);
-                    } else {
-                        border(ui, a, 12, Color32::from_white_alpha(15));
-                    }
-                    let left = a.left() + 11.;
-                    let bottom = a.bottom() - 15.;
-                    let name = fit(ui, &member.profile.name, a.width() - 48., BOLD, 12.);
-                    let t = strong(ui, pos2(left, bottom), &name, 12., FG);
-                    if member.host {
-                        solid(
-                            ui,
-                            pos2(t.right() + 12., bottom),
-                            ic::CROWN_SIMPLE,
-                            13.,
-                            GOLD,
-                        );
-                    }
-                    let ico = if member.deaf {
-                        ic::SPEAKER_SLASH
-                    } else if member.mic {
-                        ic::MICROPHONE
-                    } else {
-                        ic::MICROPHONE_SLASH
-                    };
-                    glyph(
-                        ui,
-                        pos2(a.right() - 16., bottom),
-                        ico,
-                        15.,
-                        if member.mic { light } else { SUB },
-                    );
-                    if hit.clicked() || hit.secondary_clicked() {
-                        self.dialog = Some(Dialog::Person(member.id));
-                    }
-                    x += w + 12.;
-                }
-                if self.admin() {
-                    let a = rect(x, region.top(), w, h);
-                    let hit = action(ui, a, "invite-tile");
-                    bg(ui, a, 12, if hit.hovered() { FIELD } else { SIDE });
-                    let color = if hit.hovered() { LILAC } else { MUTED };
-                    border(
-                        ui,
-                        a,
-                        12,
-                        if hit.hovered() { VIOLET } else { rgb(0x343540) },
-                    );
-                    let c = a.center();
-                    ui.painter().circle_filled(
-                        c - vec2(0., 10.),
-                        h.min(108.) * 0.174,
-                        if hit.hovered() { SELECT } else { FIELD },
-                    );
-                    glyph(
-                        ui,
-                        c - vec2(0., 10.),
-                        ic::USER_PLUS,
-                        (h * 0.22).clamp(16., 21.),
-                        color,
-                    );
-                    middle(ui, c + vec2(0., h * 0.18), "Convidar", BOLD, 12.5, color);
-                    if hit.clicked() {
-                        self.invite_dialog();
-                    }
-                    x += w + 12.;
-                }
-                ui.set_min_width((x - start - 12.).max(1.));
-            });
     }
     fn call_controls(&mut self, ui: &Ui, r: Rect) {
         let c = r.center();
@@ -316,8 +216,6 @@ impl App {
                 },
                 if live {
                     "Encerrar transmissão"
-                } else if self.live().is_some() {
-                    "Ver transmissão"
                 } else {
                     "Transmitir tela   Ctrl+Shift+S"
                 },
@@ -381,8 +279,7 @@ impl App {
             return;
         };
         let mine = self.me == live.user;
-        let watching = mine || self.person(self.me).is_some_and(|p| p.watching);
-        let available = if mine { self.preview_on } else { watching };
+        let available = !mine || self.preview_on;
         let size = vec2(
             r.width().min(r.height() * 16. / 9.),
             r.height().min(r.width() * 9. / 16.),
@@ -404,8 +301,6 @@ impl App {
         } else {
             let title = if mine && !available {
                 "Prévia oculta"
-            } else if !watching {
-                "Transmissão disponível"
             } else {
                 "Aguardando vídeo…"
             };
@@ -418,16 +313,12 @@ impl App {
                     rect(c.x - 85., c.y + 33., 170., 38.),
                     "show-player",
                     ic::PLAY,
-                    if mine { "Mostrar prévia" } else { "Assistir" },
+                    "Mostrar prévia",
                     Btn::Main,
                 )
             {
-                if mine {
-                    self.preview_on = true;
-                    self.act(Action::Preview(true));
-                } else {
-                    self.send(Client::Watch { enabled: true });
-                }
+                self.preview_on = true;
+                self.act(Action::Preview(true));
             }
         }
         let visible = !full || self.last_motion.elapsed() < Duration::from_secs(3) || !played;
@@ -538,28 +429,50 @@ impl App {
             self.dialog = Some(Dialog::Volume);
         }
         x -= 41.;
-        if icon_btn(
-            ui,
-            square(pos2(x, y), 33.),
-            "preview",
-            if available { ic::EYE_SLASH } else { ic::EYE },
-            if mine {
-                "Alternar prévia"
-            } else if watching {
-                "Parar de assistir"
-            } else {
-                "Assistir"
-            },
-            FG,
-        ) {
-            if mine {
+        if mine {
+            if icon_btn(
+                ui,
+                square(pos2(x, y), 33.),
+                "preview",
+                if available { ic::EYE_SLASH } else { ic::EYE },
+                "Alternar prévia",
+                FG,
+            ) {
                 self.preview_on = !self.preview_on;
                 self.act(Action::Preview(self.preview_on));
+            }
+            x -= 41.;
+        } else {
+            let stop = if r.width() >= 560. {
+                let stop = button(
+                    ui,
+                    rect(x - 142., y - 16., 158., 32.),
+                    "stop-watching",
+                    ic::EYE_SLASH,
+                    "Parar de assistir",
+                    Btn::Sub,
+                );
+                x -= 167.;
+                stop
             } else {
-                self.send(Client::Watch { enabled: !watching });
+                let stop = icon_btn(
+                    ui,
+                    square(pos2(x, y), 33.),
+                    "stop-watching",
+                    ic::EYE_SLASH,
+                    "Parar de assistir",
+                    FG,
+                );
+                x -= 41.;
+                stop
+            };
+            if stop {
+                self.send(Client::SelectScreen {
+                    room: self.voice,
+                    screen: None,
+                });
             }
         }
-        x -= 41.;
         if mine {
             if icon_btn(
                 ui,
@@ -586,7 +499,7 @@ impl App {
             if mine {
                 self.act(Action::StopOwnStream);
             } else {
-                self.dialog = Some(Dialog::Confirm(dialogs::Confirm::StopGuest(live.stream)));
+                self.dialog = Some(Dialog::Confirm(dialogs::Confirm::StopGuest(live.screen())));
             }
         }
     }

@@ -1,8 +1,8 @@
 # dTalk
 
-**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, [Moxim for Windows](docs/windows.md) and a second implementation of the isolated profile in Python.
+**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, [Manga for Windows](docs/windows.md) and a second implementation of the isolated profile in Python.
 
-[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Moxim for Windows](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
+[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
 **Draft 1 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
@@ -44,18 +44,18 @@ A transport relay can forward encrypted traffic. A volunteer in a channel can he
 | Implement dTalk in a new language | [Wire specification](docs/protocol/README.md), [JSON Schema](docs/protocol/schema.json) and [public test vectors](mesh/tests/vectors.json) |
 | Embed dTalk in Rust | [Library guide](mesh/README.md), [network engine](mesh/src) and [local data model](protocol/src/lib.rs) |
 | Study a second implementation | [Python text, voice, video and reconnection fixtures](examples/python) |
-| Fork the desktop application | [Moxim for Windows](docs/windows.md), [fork checklist](docs/implementing-a-client.md#distribute-a-fork), [UI](src/ui), [media](src/media) and [Windows integration](src/platform) |
+| Fork the desktop application | [Manga for Windows](docs/windows.md), [fork checklist](docs/implementing-a-client.md#distribute-a-fork), [UI](src/ui), [media](src/media) and [Windows integration](src/platform) |
 | Operate a relay or test connectivity | [Self-hosted relay](mesh/relay/README.md) and [network lab](tests/network-lab/README.md) |
 
 The wire specification defines interoperability. A client can have its own branding, user interface, storage and distribution channel. The Python examples cover outgoing isolated sessions. Support for a device depends on the networking, cryptography and codecs available on that platform.
 
 ## Build the Windows client
 
-<img src="assets/moxim.png" alt="" width="68" align="right">
+<img src="assets/manga.png" alt="" width="68" align="right">
 
-**[Moxim](docs/windows.md)** is the dTalk reference client for Windows 11 x64. It brings voice, text chat and screen sharing together in one native window. The application and bundled guide are in Brazilian Portuguese. The [English walkthrough](docs/windows.md#run-two-devices) explains the controls.
+**[Manga](docs/windows.md)** is the dTalk reference client for Windows 11 x64. It brings voice, text chat and screen sharing together in one native window. The application and bundled guide are in Brazilian Portuguese. The [English walkthrough](docs/windows.md#run-two-devices) explains the controls.
 
-[![Moxim home screen with controls for creating a server or joining by invitation](docs/moxim.png)](docs/windows.md)
+[![Manga home screen with controls for creating a server or joining by invitation](docs/manga.png)](docs/windows.md)
 
 With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer PowerShell at the repository root.
 
@@ -63,17 +63,19 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Moxim 1.9.0 adds eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
+Manga 1.10.0 is the new name for Moxim. [Several people can share their screens](docs/windows.md#choose-a-screen) in one call. Each viewer selects one video and can switch without leaving voice. A scrollable strip keeps people and live screens visible. New profiles can help forward the selected screen while watching. Saved preferences remain in effect. The [storage settings](docs/windows.md#storage-and-privacy) let you move the server directory.
+
+Manga includes eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
 
 For [quick audio controls](docs/windows.md#quick-audio-controls), open the arrow beside the microphone to select a device and voice profile, adjust your level and see the outgoing signal. The headphones arrow controls where and how loudly you hear the call. Both levels start at 100% and range from 0% to 200%.
 
 Open [settings](docs/windows.md#settings) with the gear beside the headphones to customize [voice profiles](docs/windows.md#voice-profiles), echo cancellation, automatic gain and [push-to-talk](docs/windows.md#push-to-talk).
 
-Moxim reduces background noise on the sending device before Opus encoding. [Compare your microphone with and without isolation](docs/windows.md#microphone-noise-isolation) using a private eight-second sample. The [Windows build and usage guide](docs/windows.md) covers the voice model, FFmpeg requirements, cross-compilation, testing and packaging.
+Manga reduces background noise on the sending device before Opus encoding. [Compare your microphone with and without isolation](docs/windows.md#microphone-noise-isolation) using a private eight-second sample. The [Windows build and usage guide](docs/windows.md) covers the voice model, FFmpeg requirements, cross-compilation, testing and packaging.
 
 ## Windows updates
 
-The [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) enables [signed updates](docs/updates.md) by default. Moxim checks GitHub on startup and every six hours when idle, downloads a verified release in the background and installs it on normal exit. Change the setting under **Início → Atualizações** (Home → Updates). Moxim keeps existing manual preferences. Portable copies and builds without a verification key skip these checks. Fluxo and earlier builds without the key need a manual upgrade.
+The [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) enables [signed updates](docs/updates.md) by default. Manga checks GitHub on startup and every six hours when idle, downloads a verified release in the background and installs it on normal exit. Change the setting under **Início → Atualizações** (Home → Updates). Manga keeps existing manual preferences. Portable copies and builds without a verification key skip these checks. Fluxo and earlier builds without the key need a manual upgrade.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 
@@ -81,4 +83,4 @@ Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or l
 
 [Contribution guide](CONTRIBUTING.md) · [File an issue](https://github.com/adrianosilveira13/dTalk/issues) · [Report a vulnerability privately](SECURITY.md)
 
-The dTalk protocol, original source code, Moxim client and documentation are available under the [MIT License](LICENSE). See [third-party notices and artwork](NOTICE.md) for separate terms.
+The dTalk protocol, original source code, Manga client and documentation are available under the [MIT License](LICENSE). See [third-party notices and artwork](NOTICE.md) for separate terms.

@@ -390,7 +390,7 @@ impl App {
                 "O servidor isolado envia o vídeo diretamente. A contribuição de banda fica desativada."
             }
             1 => {
-                "Você pode enviar uma cópia do vídeo que assiste para até três espectadores no mesmo canal, poupando a banda de quem transmite."
+                "Você ajuda até três espectadores da tela escolhida. Ao trocar de tela, o repasse acompanha a escolha. Ao parar de assistir, ele termina."
             }
             2 => {
                 "Você pode repassar vídeo cifrado neste canal. Sem assistir, seu aparelho não recebe a chave para decodificá-lo."

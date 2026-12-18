@@ -26,7 +26,8 @@ After admission each side sends an authorized `directory`, its `presence`, one `
 
 Presence {
   profile:profile, room:id, mic:boolean, deaf:boolean, watching:boolean,
-  help:"never"|"viewing"|"blind", mbps:u32, live:Broadcast|null
+  help:"never"|"viewing"|"blind", mbps:u32, live:Broadcast|null,
+  screen?:{user:u32, stream:u64}
 }
 Broadcast {
   user:u32, quality:{height:u16,fps:u8}, audio:boolean,
@@ -34,9 +35,17 @@ Broadcast {
 }
 ```
 
-A device can be in one voice channel at a time. It may read a different channel's text while remaining there. Room zero means no voice membership. In room zero set `mic` and `watching` to false and `live` to null. Join with the mic muted. Advertise `mic=true` only while the microphone is enabled and the device is not deafened. A user can opt out of playback using `watching=false`. The reference client enters voice channels with playback enabled.
+A device can be in one voice channel at a time. It may read a different channel's text while remaining there. Room zero means no voice membership. In room zero set `mic` and `watching` to false and `live` to null. Join with the mic muted. Advertise `mic=true` only while the microphone is enabled and the device is not deafened. The reference client joins with `watching=false` and no selected screen. Publishing a screen and subscribing to another publisher are independent actions.
 
-A nonzero room must be a known voice channel allowed to both endpoints. If the recipient cannot see the room, substitute room zero and remove mic, watching, live, assistance and rate information. Only send the public profile and deafened flag in the otherwise idle presence. Do not disclose screen titles or capture devices.
+### Optional screen selection
+
+After authenticated admission, an endpoint that supports the extension sends a `ping` with the unsigned big-endian value of the eight ASCII bytes `dTview01`. Both sides answer pings normally. Only receipt of the offer **ping** enables sending the optional field to that peer. A pong cannot enable it. Send a fresh presence on negotiation. Forget the capability when the link closes. Older strict parsers continue to receive the original grammar.
+
+Between supporting endpoints, include `screen` exactly when `watching=true`. Both fields inside the object are positive. The pair names another current publisher and its stream in this voice room. Omit the object to unsubscribe. Match both identifiers before planning or sending video or program audio. A missing publisher, room change or explicit stop clears the local selection. A continuous encoder replacement follows the same presenter. A later broadcast requires a fresh choice.
+
+When sending to an older endpoint, omit `screen`, suppress forwarding offers and set the bare watching flag only for the selected publisher. A legacy viewer can receive the lowest numeric `(user, stream)` from the set it can see. Its boolean cannot authorize access to every stream. New senders do not assign forwarding to legacy viewers. Withhold a new live announcement until the older endpoint reports its presence. While it is publishing, keep the outgoing live field null for that endpoint to avoid triggering its single-publisher conflict resolution. Advertise the ongoing stream to it once it stops publishing.
+
+A nonzero room must be a known voice channel allowed to both endpoints. If the recipient cannot see the room, substitute room zero and remove mic, watching, screen, live, assistance and rate information. Only send the public profile and deafened flag in the otherwise idle presence. Do not disclose screen titles or capture devices.
 
 Help is the device's current maximum offer. A helper may refuse any assignment. Set `mbps` to zero when disabled. Otherwise it is at most 200 decimal megabits per second for **forwarding**. It does not cap normal voice, the device's own broadcast or transport overhead. Validate the stream against the [media rules](media.md). The sender's short ID must match `user`. An invalid or stale presence must never authorize media.
 

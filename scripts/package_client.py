@@ -13,7 +13,7 @@ from notices import ROOT, command, rust_notices
 import voice_model
 
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
-PORTABLE = f"Moxim-Windows-{VERSION}-x64.zip"
+PORTABLE = f"Manga-Windows-{VERSION}-x64.zip"
 CHECKSUMS = f"SHA256SUMS-{VERSION}.txt"
 
 
@@ -70,14 +70,14 @@ def check_zip(path: Path):
 
 
 def source_zip(destination: Path) -> Path:
-    source = destination / f"Moxim-fonte-{VERSION}.zip"
+    source = destination / f"Manga-fonte-{VERSION}.zip"
     with ZipFile(source, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
         manifest = []
         for item in rust_sources():
             relative = item.relative_to(ROOT).as_posix()
-            archive.write(item, "Moxim-fonte/" + relative)
+            archive.write(item, "Manga-fonte/" + relative)
             manifest.append(relative)
-        archive.writestr("Moxim-fonte/MANIFEST.txt", "".join(name + "\n" for name in manifest))
+        archive.writestr("Manga-fonte/MANIFEST.txt", "".join(name + "\n" for name in manifest))
     return source
 
 
@@ -108,26 +108,26 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     source = source_zip(args.output)
     portable = args.output / PORTABLE
-    guide = ROOT / "dist" / "GuiaMoxim.exe"
+    guide = ROOT / "dist" / "GuiaManga.exe"
     if not guide.is_file():
         raise FileNotFoundError("Build the local guide with scripts/build_guide.sh before packaging.")
     with ZipFile(portable, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
-        archive.write(app, "Moxim/Moxim.exe")
-        archive.write(guide, "Moxim/GuiaMoxim.exe")
-        archive.write(codec, "Moxim/ffmpeg.exe")
+        archive.write(app, "Manga/Manga.exe")
+        archive.write(guide, "Manga/GuiaManga.exe")
+        archive.write(codec, "Manga/ffmpeg.exe")
         for name, content in voice_files.items():
-            archive.writestr(f"Moxim/{name}", content)
-        archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Moxim/LEIA-ME.txt")
-        archive.write(ROOT / "LICENSE", "Moxim/licencas/dTalk-MIT.txt")
-        archive.write(ff_root / "README.txt", "Moxim/licencas/FFmpeg-README.txt")
-        archive.write(ff_root / "LICENSE", "Moxim/licencas/FFmpeg-GPL.txt")
+            archive.writestr(f"Manga/{name}", content)
+        archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Manga/LEIA-ME.txt")
+        archive.write(ROOT / "LICENSE", "Manga/licencas/dTalk-MIT.txt")
+        archive.write(ff_root / "README.txt", "Manga/licencas/FFmpeg-README.txt")
+        archive.write(ff_root / "LICENSE", "Manga/licencas/FFmpeg-GPL.txt")
         for p in sorted((ROOT / "licenses").glob("*.txt")):
-            archive.write(p, f"Moxim/licencas/{p.name}")
-        archive.writestr("Moxim/licencas/dependencias.txt", rust_notices(args.target))
+            archive.write(p, f"Manga/licencas/{p.name}")
+        archive.writestr("Manga/licencas/dependencias.txt", rust_notices(args.target))
         std = Path(command("rustc", "--print", "sysroot")) / "share/doc/rust"
-        archive.write(std / "COPYRIGHT-library.html", "Moxim/licencas/Rust/COPYRIGHT-library.html")
+        archive.write(std / "COPYRIGHT-library.html", "Manga/licencas/Rust/COPYRIGHT-library.html")
         for p in sorted((std / "licenses").glob("*.txt")):
-            archive.write(p, f"Moxim/licencas/Rust/licenses/{p.name}")
+            archive.write(p, f"Manga/licencas/Rust/licenses/{p.name}")
     from sdk import sdk_zip
     write_hashes(args.output, portable, source, sdk_zip(args.output))
 

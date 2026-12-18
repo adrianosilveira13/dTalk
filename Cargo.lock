@@ -2600,7 +2600,7 @@ dependencies = [
 
 [[package]]
 name = "moxim"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -2616,6 +2616,7 @@ dependencies = [
  "nanomp3",
  "parking_lot",
  "peer-rooms",
+ "raw-window-handle",
  "rcgen",
  "reqwest",
  "room-model",
@@ -2626,6 +2627,7 @@ dependencies = [
  "sha2 0.11.3",
  "sonora",
  "wasapi",
+ "windows",
  "windows-sys 0.61.2",
  "zeroize",
 ]

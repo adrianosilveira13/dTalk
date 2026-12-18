@@ -15,7 +15,7 @@ All multi-byte header fields below use network byte order. Each class 1 frame co
 | 21 | 8 | Send time in Unix milliseconds |
 | 29 | 1–400 | Raw Opus packet, no Ogg wrapper |
 
-Transmit only to directly linked members in the same voice room who have not deafened themselves. A microphone sender must be unmuted and not deafened. Program sound requires a matching active broadcast with `audio=true` and a watching recipient. Never send either class of audio through another application participant. A non-viewing video helper can still hear the regular group conversation if it participates in voice.
+Transmit only to directly linked members in the same voice room who have not deafened themselves. A microphone sender must be unmuted and not deafened. Program sound requires a matching active broadcast with `audio=true` and a recipient subscribed to that specific publisher and stream. Never send either class of audio through another application participant. A non-viewing video helper can still hear the regular group conversation if it participates in voice.
 
 Maintain separate monotonic sequence spaces for voice and program sound. The reference encoder starts each at one and increments only when there are recipients. On receive, use the authenticated sender, channel, stream and sequence to discard duplicates or late packets. Bound jitter buffers. Treat extended silence, a stream switch or a reconnect as a discontinuity. See [RFC 6716](https://www.rfc-editor.org/rfc/rfc6716) for Opus.
 
@@ -27,7 +27,7 @@ When consecutive arrival and send intervals are below 500 ms, the decoder may co
 
 ## Active broadcast
 
-Each voice channel has at most one selected broadcast. Start by publishing a new presence with `live` set to a Broadcast object. Choose a fresh nonzero random stream ID and set `user` to the sender's short ID. The flag `audio` announces program sound. `demo` distinguishes a generated test scene. `since` is the original start time in Unix milliseconds.
+Each participant can publish one screen and independently select one other screen in the same voice channel. Every authenticated publisher has a separate delivery tree and key schedule. See [screen selection](sessions.md). Start by publishing a new presence with `live` set to a Broadcast object. Choose a fresh nonzero random stream ID and set `user` to the sender's short ID. The flag `audio` announces program sound. `demo` distinguishes a generated test scene. `since` is the original start time in Unix milliseconds.
 
 The supported heights are 720, 1080 and 1440. Width is 16×height/9. Frame rate is 30 or 60. The reference planner reserves the following decimal Mbit/s per video copy. These are scheduling budgets, not packet size limits.
 
@@ -37,7 +37,7 @@ The supported heights are 720, 1080 and 1440. Width is 16×height/9. Frame rate 
 | 1080 | 12 | 18 |
 | 1440 | 21 | 32 |
 
-Do not begin a second broadcast while the channel has a different live origin. If concurrent starts or a repaired partition cause a conflict, select the minimum numeric `(user,stream)` and have the losing origin publish a presence without a broadcast. To change formats use a new stream ID. To stop, publish `live=null` and retire the plan. Only the authenticated server owner may send `{"t":"cut","stream":u64}` to stop that stream. A recipient must check the ID against its own current broadcast. A sender going offline ends its stream.
+Supporting endpoints keep concurrent broadcasts, including after partition repair. The authenticated origin disambiguates equal stream numbers. Withdraw the prior receive plan, buffered ciphertext, decoding state and forwarding assignments on a selection change before taking on the next stream. Only an explicit community blind volunteer can help with no selection. For that case the reference implementation chooses the minimum numeric `(user, stream)` among remote broadcasts. To change formats use a new stream ID. To stop, publish `live=null` and retire the plan. Only the authenticated server owner may send `{"t":"cut","stream":u64}` to stop that stream. A recipient must check the ID against its own current broadcast. A sender going offline ends its stream.
 
 ## Delivery plans
 

@@ -104,15 +104,22 @@ pub(super) struct Distribution {
 
 impl Engine<'_> {
     pub(super) fn video_edge(&self, peer: &PublicKey) -> Option<crate::VideoEdge> {
+        self.receiving_edge(peer)
+            .or_else(|| self.sending_edge(peer))
+    }
+
+    pub(super) fn sending_edge(&self, peer: &PublicKey) -> Option<crate::VideoEdge> {
         use crate::VideoEdge::*;
-        if let Some(source) = &self.distribution.sending {
-            let edge = source.tree.get(peer)?;
-            return (edge.via == self.key.public()).then_some(if edge.forward.is_empty() {
-                ToViewer
-            } else {
-                ToHelper
-            });
-        }
+        let edge = self.distribution.sending.as_ref()?.tree.get(peer)?;
+        (edge.via == self.key.public()).then_some(if edge.forward.is_empty() {
+            ToViewer
+        } else {
+            ToHelper
+        })
+    }
+
+    pub(super) fn receiving_edge(&self, peer: &PublicKey) -> Option<crate::VideoEdge> {
+        use crate::VideoEdge::*;
         let rx = self.distribution.receiving.as_ref()?;
         if peer == &rx.via {
             Some(if rx.origin == rx.via {
@@ -144,7 +151,7 @@ impl Engine<'_> {
     }
 
     pub(super) fn video_context(&self) -> Option<VideoContext> {
-        let live = self.visible_live(self.presence.room)?;
+        let live = self.presence.live.as_ref().or_else(|| self.incoming())?;
         let (role, viewers, helpers) = if live.user == self.me() {
             let plan = &self.distribution.sending.as_ref()?.tree;
             (
@@ -194,11 +201,23 @@ impl Engine<'_> {
         }
     }
 
+    /// The desktop has one incoming video pipeline and an independent
+    /// outgoing pipeline. Blind forwarding is only for explicit volunteers.
+    fn incoming(&self) -> Option<&Broadcast> {
+        if self.presence.watching {
+            self.selected()
+        } else if self.info.policy == Policy::Community && self.info.choices.help == Help::Blind {
+            self.default_screen(Some(self.me()))
+        } else {
+            None
+        }
+    }
+
     pub(super) fn replan(&mut self) {
         let room = self.presence.room;
         if let Some(rx) = &self.distribution.receiving
             && (!self
-                .visible_live(room)
+                .incoming()
                 .is_some_and(|l| l.stream == rx.stream && l.user == self.peer_id(rx.origin))
                 || rx.secret.is_some() != self.presence.watching)
         {
@@ -223,14 +242,24 @@ impl Engine<'_> {
             .iter()
             .filter_map(|(key, p)| {
                 let v = p.presence.as_ref()?;
-                let help = if self.distribution.excluded.contains(key) {
+                let watches = self.watches(p, live.screen());
+                let blind = v.help == Help::Blind
+                    && !v.watching
+                    && self.info.policy == Policy::Community
+                    && self
+                        .default_screen(Some(self.peer_id(*key)))
+                        .is_some_and(|b| b.screen() == live.screen());
+                let help = if !p.selective
+                    || self.distribution.excluded.contains(key)
+                    || (!watches && !blind)
+                {
                     Help::Never
                 } else {
                     v.help
                 };
                 (v.room == room && p.permit.allows(room)).then_some(Candidate {
                     key: *key,
-                    watches: v.watching,
+                    watches,
                     help,
                     mbps: v.mbps,
                 })
@@ -292,12 +321,12 @@ impl Engine<'_> {
         });
         self.meter.totals.rekeys += 1;
     }
-    fn active_neighbor(&self, k: &PublicKey, room: Id, watch: bool) -> bool {
+    fn active_neighbor(&self, k: &PublicKey, room: Id, watch: Option<Screen>) -> bool {
         self.peers.get(k).is_some_and(|p| {
             p.permit.allows(room)
-                && p.presence
-                    .as_ref()
-                    .is_some_and(|v| v.room == room && (!watch || v.watching))
+                && p.presence.as_ref().is_some_and(|v| {
+                    v.room == room && watch.is_none_or(|screen| self.watches(p, screen))
+                })
         })
     }
     fn can_forward(&self) -> bool {
@@ -312,7 +341,7 @@ impl Engine<'_> {
             || a.epoch == 0
             || a.first_seq == 0
             || !self
-                .visible_live(a.room)
+                .incoming()
                 .is_some_and(|l| l.stream == a.stream && l.user == self.peer_id(from))
         {
             return Ok(());
@@ -325,14 +354,23 @@ impl Engine<'_> {
         let valid = if via != from {
             self.info.policy != Policy::Isolated
                 && a.forward.is_empty()
-                && self.active_neighbor(&via, a.room, false)
+                && self.active_neighbor(&via, a.room, None)
         } else {
             a.forward.is_empty()
                 || (self.can_forward()
                     && Budget::accepting(self.info.choices, self.contributed)
                     && a.forward.len() <= 3
                     && a.forward.iter().all(|k| {
-                        *k != from && unique.insert(*k) && self.active_neighbor(k, a.room, true)
+                        *k != from
+                            && unique.insert(*k)
+                            && self.active_neighbor(
+                                k,
+                                a.room,
+                                Some(Screen {
+                                    user: self.peer_id(from),
+                                    stream: a.stream,
+                                }),
+                            )
                     }))
         };
         if !valid {
@@ -385,7 +423,7 @@ impl Engine<'_> {
         for raw in buffered {
             // Recheck the current assignment, consent and forwarding limits.
             // A bad media packet must not kill the control link.
-            if self.active_neighbor(&via, a.room, false)
+            if self.active_neighbor(&via, a.room, None)
                 && self.render_packet(via, &raw, true).is_err()
             {
                 self.meter.totals.video_dropped += 1;
@@ -505,7 +543,7 @@ impl Engine<'_> {
                     && packet.epoch != rx.epoch
                     && packet.seq >= rx.first_seq
                     && (from == rx.via || from == rx.origin)
-                    && self.active_neighbor(&from, packet.room, false)
+                    && self.active_neighbor(&from, packet.room, None)
                     && let Some(peer) = self.peers.get_mut(&from)
                     && peer.allow(1)
                 {
@@ -543,7 +581,14 @@ impl Engine<'_> {
             let bytes: Arc<[u8]> = raw.into();
             let mut stopped = false;
             for k in forward {
-                if !self.active_neighbor(&k, packet.room, true) {
+                if !self.active_neighbor(
+                    &k,
+                    packet.room,
+                    Some(Screen {
+                        user: self.peer_id(origin),
+                        stream: packet.stream,
+                    }),
+                ) {
                     let rx = self.distribution.receiving.as_mut().unwrap();
                     rx.forward.retain(|peer| *peer != k);
                     rx.missing_since.get_or_insert_with(Instant::now);

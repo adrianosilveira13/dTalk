@@ -31,7 +31,7 @@ Start in a private, non-synchronized directory. Choose a **new** directory name 
 
 The first argument after `serve` names the state directory. The second is the local IP to bind. In this example, all listeners use loopback. The other arguments set an 80 Mbit/s ingress limit per relay connection and 16 concurrent authenticated connections. The program stays in the foreground. Use Ctrl+C to stop it. On Linux it also handles SIGTERM.
 
-In Moxim open **Início → Relay próprio**, paste the contents of `trial-state/network.txt` and choose **Conferir rede**. Compare the entire network ID with the operator's output over a trusted channel. Save, select **Criar servidor → Opções avançadas**, keep **Híbrido**, select the private relay and enable **Só relay** to exercise it. Use separate disposable Windows profiles for multiple local clients. Share neither live credentials nor saved account directories in test reports.
+In Manga open **Início → Relay próprio**, paste the contents of `trial-state/network.txt` and choose **Conferir rede**. Compare the entire network ID with the operator's output over a trusted channel. Save, select **Criar servidor → Opções avançadas**, keep **Híbrido**, select the private relay and enable **Só relay** to exercise it. Use separate disposable Windows profiles for multiple local clients. Share neither live credentials nor saved account directories in test reports.
 
 ## Run for a group
 

@@ -9,11 +9,11 @@ param(
 $ErrorActionPreference = "Stop"
 if (([int]$AtualizarDe111.IsPresent + [int]$AtualizarDe120.IsPresent + [int]$FromFluxo131.IsPresent) -gt 1) { throw 'Escolha uma versao de origem.' }
 $Origem = if ($FromFluxo131) { '1.3.1' } elseif ($AtualizarDe120) { '1.2.0' } elseif ($AtualizarDe111) { '1.1.1' } else { $null }
-$IdTeste = "MoximValidacaoInstalador"
+$IdTeste = "MangaValidacaoInstalador"
 $BaseId = if ($Origem) { "FluxoValidacaoInstalador" } else { $IdTeste }
-$Standalone = if ($Origem) { "Fluxo.exe" } else { "Moxim.exe" }
+$Standalone = if ($Origem) { "Fluxo.exe" } else { "Manga.exe" }
 $Pasta = (Resolve-Path -LiteralPath $Pasta).Path
-$Exe = Join-Path $Pasta 'Moxim-Teste-Instalador.exe'
+$Exe = Join-Path $Pasta 'Manga-Teste-Instalador.exe'
 $Raiz = Join-Path $env:LOCALAPPDATA "Programs\$BaseId"
 $Aplicativo = if ($ComAvulso) { Join-Path $Raiz "App" } else { $Raiz }
 $Registro = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$IdTeste"
@@ -27,24 +27,24 @@ foreach ($Item in @($Registro, $Atalho, $AtalhoGuia, $Raiz, $BaseRegistry, "$Pro
                     "$Programs\Guia-$BaseId.lnk", "$env:LOCALAPPDATA\Programs\$IdTeste")) {
     if (Test-Path -LiteralPath $Item) { throw "Alvo de teste ocupado. Interrompendo." }
 }
-function Test-InstalacaoMoxim([int]$Esperado, [string]$Instalador = $Exe) {
+function Test-InstalacaoManga([int]$Esperado, [string]$Instalador = $Exe) {
     $p = Start-Process -FilePath $Instalador -WorkingDirectory $Pasta -ArgumentList '/S' -PassThru -Wait
     if ($p.ExitCode -ne $Esperado) { throw "Instalador retornou $($p.ExitCode), esperado $Esperado" }
 }
-function Test-ArquivosMoxim {
+function Test-ArquivosManga {
     $Dados = Get-ItemProperty -LiteralPath $Registro
     if ($Dados.InstallLocation -ne $Aplicativo -or $Dados.UninstallString -ne ('"' + $Desinstalador + '"')) {
         throw "Registro incorreto"
     }
     $Destino = (New-Object -ComObject WScript.Shell).CreateShortcut($Atalho).TargetPath
-    if ($Destino -ne "$Aplicativo\Moxim.exe") { throw "Atalho ausente ou errado" }
+    if ($Destino -ne "$Aplicativo\Manga.exe") { throw "Atalho ausente ou errado" }
     $DestinoGuia = (New-Object -ComObject WScript.Shell).CreateShortcut($AtalhoGuia).TargetPath
-    if ($DestinoGuia -ne "$Aplicativo\GuiaMoxim.exe") { throw "Atalho do guia ausente ou errado" }
-    $Zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $Pasta "Moxim-Windows-$($Dados.DisplayVersion)-x64.zip"))
+    if ($DestinoGuia -ne "$Aplicativo\GuiaManga.exe") { throw "Atalho do guia ausente ou errado" }
+    $Zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $Pasta "Manga-Windows-$($Dados.DisplayVersion)-x64.zip"))
     try {
         foreach ($Entrada in $Zip.Entries) {
-            $Relativo = $Entrada.FullName.Substring("Moxim/".Length)
-            if (!$Entrada.FullName.StartsWith("Moxim/") -or $Relativo.Contains('..')) { throw 'ZIP incorreto' }
+            $Relativo = $Entrada.FullName.Substring("Manga/".Length)
+            if (!$Entrada.FullName.StartsWith("Manga/") -or $Relativo.Contains('..')) { throw 'ZIP incorreto' }
             $Arquivo = Join-Path $Aplicativo $Relativo
             if (!(Test-Path -LiteralPath $Arquivo -PathType Leaf)) {throw "Falta $Relativo"}
             if ($Relativo -eq 'LEIA-ME.txt') {
@@ -69,7 +69,7 @@ if ($ComAvulso) {
 try {
     if ($Origem) {
         $Anterior = Join-Path $Pasta "$Origem\Fluxo-Teste-Instalador.exe"
-        Test-InstalacaoMoxim 0 $Anterior
+        Test-InstalacaoManga 0 $Anterior
         $Antes = Get-ItemProperty -LiteralPath $BaseRegistry
         if ($Antes.DisplayVersion -ne $Origem -or $Antes.InstallLocation -ne $Aplicativo) {
             throw "Instalacao de origem incorreta"
@@ -78,14 +78,14 @@ try {
         Set-Content -LiteralPath $Extra -Value $Token -Encoding Ascii
         $HashAnterior = (Get-FileHash -LiteralPath "$Aplicativo\Fluxo.exe").Hash
         $Ocupado = [IO.File]::Open("$Aplicativo\Fluxo.exe", 'Open', 'Read', 'Read')
-        try { Test-InstalacaoMoxim 32 } finally { $Ocupado.Dispose() }
+        try { Test-InstalacaoManga 32 } finally { $Ocupado.Dispose() }
         if ((Get-ItemProperty -LiteralPath $BaseRegistry).DisplayVersion -ne $Origem -or
             (Get-FileHash -LiteralPath "$Aplicativo\Fluxo.exe").Hash -ne $HashAnterior) {
             throw "Instalacao anterior alterada durante uma tentativa bloqueada"
         }
     }
-    Test-InstalacaoMoxim 0
-    Test-ArquivosMoxim
+    Test-InstalacaoManga 0
+    Test-ArquivosManga
     if ($Origem) {
         foreach ($Old in @($BaseRegistry, "$Programs\$BaseId.lnk", "$Programs\Guia-$BaseId.lnk",
                             "$Aplicativo\Fluxo.exe", "$Aplicativo\GuiaFluxo.exe")) {
@@ -98,13 +98,13 @@ try {
         Set-Content -LiteralPath $Extra -Value $Token -Encoding Ascii
     }
     Set-Content -LiteralPath "$Aplicativo\LEIA-ME.txt" -Value 'teste de reparo' -Encoding Ascii
-    foreach ($ArquivoBloqueado in @("ffmpeg.exe", "GuiaMoxim.exe", "Moxim.exe", "dfn3_ll.nnef.tar")) {
+    foreach ($ArquivoBloqueado in @("ffmpeg.exe", "GuiaManga.exe", "Manga.exe", "dfn3_ll.nnef.tar")) {
         $Ocupado = [IO.File]::Open("$Aplicativo\$ArquivoBloqueado", 'Open', 'Read', 'Read')
-        try { Test-InstalacaoMoxim 32 } finally { $Ocupado.Dispose() }
+        try { Test-InstalacaoManga 32 } finally { $Ocupado.Dispose() }
         if ((Get-Content -LiteralPath "$Aplicativo\LEIA-ME.txt") -ne 'teste de reparo') { throw "Bloqueio ignorado" }
     }
-    Test-InstalacaoMoxim 0
-    Test-ArquivosMoxim
+    Test-InstalacaoManga 0
+    Test-ArquivosManga
 } finally {
     $Active = if (Test-Path -LiteralPath $Registro) { $Registro } else { $BaseRegistry }
     if ((Test-Path -LiteralPath $Desinstalador) -and (Test-Path -LiteralPath $Active) -and
@@ -117,8 +117,8 @@ try {
         $Start.Arguments = '/S'
         $Start.UseShellExecute = $false
         $Held = $null
-        if ($Active -eq $Registro -and !$ComAvulso -and (Test-Path -LiteralPath "$Aplicativo\Moxim.exe")) {
-            $Held = [IO.File]::Open("$Aplicativo\Moxim.exe", 'Open', 'Read', 'Read')
+        if ($Active -eq $Registro -and !$ComAvulso -and (Test-Path -LiteralPath "$Aplicativo\Manga.exe")) {
+            $Held = [IO.File]::Open("$Aplicativo\Manga.exe", 'Open', 'Read', 'Read')
         }
         try {
             $p = [Diagnostics.Process]::Start($Start)
@@ -135,7 +135,7 @@ try {
         }
     }
 }
-foreach ($Item in @($Registro, $Atalho, $AtalhoGuia, $Desinstalador, "$Aplicativo\GuiaMoxim.exe", "$Aplicativo\Moxim.exe",
+foreach ($Item in @($Registro, $Atalho, $AtalhoGuia, $Desinstalador, "$Aplicativo\GuiaManga.exe", "$Aplicativo\Manga.exe",
                     "$Aplicativo\ffmpeg.exe", "$Aplicativo\dfn3_ll.nnef.tar", "$Aplicativo\licencas\DeepFilterNet3.txt")) {
     if (Test-Path -LiteralPath $Item) {throw "Residuos do instalador de teste"}
 }

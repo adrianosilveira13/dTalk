@@ -36,7 +36,7 @@ The words MUST, SHOULD and MAY express mandatory, recommended and optional behav
 | `hybrid` | Iroh QUIC, direct when possible, relay fallback | Watching members in the same voice channel |
 | `community` | Same Internet transport | Watching members and consenting non-viewers in the same voice channel |
 
-Hybrid is the default server policy. A device starts with help set to `never` and local diagnostic recording disabled. A server policy is a ceiling. An isolated endpoint MUST NOT construct a public endpoint or perform relay discovery. If a local user disallows Internet access to an Internet server, the client MUST stay disconnected. A client MUST NOT silently switch to a more permissive transport.
+Hybrid is the default server policy. The Rust library defaults to `never`. The Manga desktop client defaults to `viewing` for new choices, preserves saved settings and applies the server ceiling. A viewing volunteer can forward the [selected screen](sessions.md#optional-screen-selection) only. Local diagnostic recording starts disabled. A server policy is a ceiling. An isolated endpoint MUST NOT construct a public endpoint or perform relay discovery. If a local user disallows Internet access to an Internet server, the client MUST stay disconnected. A client MUST NOT silently switch to a more permissive transport.
 
 A community helper is still an authorized member of **this** server. The protocol has no cross-server forwarding, shared identity, public device index or global search. Participants may learn addresses, timing, approximate traffic volume and the existence of other permitted participants. Even on a private server they can copy information they legitimately receive.
 

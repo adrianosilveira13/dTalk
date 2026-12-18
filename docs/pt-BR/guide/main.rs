@@ -18,8 +18,8 @@ const CSS: &str = "text/css; charset=utf-8";
 const JS: &str = "text/javascript; charset=utf-8";
 const JSON: &str = "application/json";
 const VERSION: &str = include_str!("../../../dist/guia/version.txt");
-const MISSING: &[u8] = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>Arquivos do Moxim</title><link rel='stylesheet' href='/base.css'><main class='wrap'><h1>Arquivo indisponível</h1><p>Verifique se o pacote desta versão está na pasta Pacotes do Moxim. Se recebeu o aplicativo de alguém, peça o arquivo a essa pessoa ou consulte a pasta em que o salvou.</p><a href='/pacotes'>Voltar aos arquivos</a></main></html>".as_bytes();
-const END: &[u8] = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>Guia encerrado</title><main><h1>Guia encerrado</h1><p>O Moxim continua funcionando. Para rever estas instruções, abra <b>Guia do Moxim</b> no menu Iniciar.</p></main></html>".as_bytes();
+const MISSING: &[u8] = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>Arquivos do Manga</title><link rel='stylesheet' href='/base.css'><main class='wrap'><h1>Arquivo indisponível</h1><p>Verifique se o pacote desta versão está na pasta Pacotes do Manga. Se recebeu o aplicativo de alguém, peça o arquivo a essa pessoa ou consulte a pasta em que o salvou.</p><a href='/pacotes'>Voltar aos arquivos</a></main></html>".as_bytes();
+const END: &[u8] = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>Guia encerrado</title><main><h1>Guia encerrado</h1><p>O Manga continua funcionando. Para rever estas instruções, abra <b>Guia do Manga</b> no menu Iniciar.</p></main></html>".as_bytes();
 
 enum Package {
     App,
@@ -31,14 +31,14 @@ fn package(route: &str) -> Option<Package> {
     use Package::*;
     Some(match route {
         "/mostrar-executavel" => App,
-        "/mostrar-instalador" => File(format!("Moxim-Setup-{VERSION}-x64.exe")),
-        "/mostrar-portatil" => File(format!("Moxim-Windows-{VERSION}-x64.zip")),
-        "/mostrar-fonte" => File(format!("Moxim-fonte-{VERSION}.zip")),
+        "/mostrar-instalador" => File(format!("Manga-Setup-{VERSION}-x64.exe")),
+        "/mostrar-portatil" => File(format!("Manga-Windows-{VERSION}-x64.zip")),
+        "/mostrar-fonte" => File(format!("Manga-fonte-{VERSION}.zip")),
         "/mostrar-protocolo" => File(format!("dTalk-Draft-1-v{VERSION}.zip")),
         "/mostrar-relay" => File(format!("dTalk-Relay-Draft-1-v{VERSION}-x64.zip")),
         "/mostrar-somas" => File(format!("SHA256SUMS-{VERSION}.txt")),
-        "/mostrar-bundle" => File(format!("Moxim-{VERSION}.bundle")),
-        "/mostrar-repositorio" => Folder(format!("Moxim-{VERSION}-repositorio")),
+        "/mostrar-bundle" => File(format!("Manga-{VERSION}.bundle")),
+        "/mostrar-repositorio" => Folder(format!("Manga-{VERSION}-repositorio")),
         _ => return None,
     })
 }
@@ -57,7 +57,7 @@ fn show(package: Package) -> Option<()> {
     let base = profile_path::location(&local).join("Pacotes");
     let (path, folder) = match package {
         Package::App => (
-            std::env::current_exe().ok()?.with_file_name("Moxim.exe"),
+            std::env::current_exe().ok()?.with_file_name("Manga.exe"),
             false,
         ),
         Package::Folder(name) => (base.join(name), true),
@@ -97,6 +97,7 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/grafico.mjs" => (JS, include_bytes!("grafico.mjs")),
         "/analise.mjs" => (JS, include_bytes!("analise.mjs")),
         "/exemplo.mjs" => (JS, include_bytes!("exemplo.mjs")),
+        "/telas.png" => ("image/png", include_bytes!("telas.png")),
         "/janela.png" => ("image/png", include_bytes!("janela.png")),
         "/chamada.png" => ("image/png", include_bytes!("chamada.png")),
         "/criar.png" => ("image/png", include_bytes!("criar.png")),
@@ -110,7 +111,7 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/rede.png" => ("image/png", include_bytes!("rede.png")),
         "/qualidade.png" => ("image/png", include_bytes!("qualidade.png")),
         "/coleta.png" => ("image/png", include_bytes!("coleta.png")),
-        "/icone.png" | "/favicon.ico" => ("image/png", include_bytes!("../../../assets/moxim.png")),
+        "/icone.png" | "/favicon.ico" => ("image/png", include_bytes!("../../../assets/manga.png")),
         "/regular.ttf" => ("font/ttf", include_bytes!("../../../assets/manrope-500.ttf")),
         "/forte.ttf" => ("font/ttf", include_bytes!("../../../assets/manrope-800.ttf")),
         "/titulo.ttf" => ("font/ttf", include_bytes!("../../../assets/space-700.ttf")),
@@ -156,7 +157,7 @@ fn serve(mut stream: TcpStream) -> io::Result<bool> {
         Some((HTML, END))
     } else if local_form && let Some(package) = package(path) {
         if show(package).is_some() {
-            stream.write_all(b"HTTP/1.1 204 No Content\r\nX-Moxim-Guide: 1\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")?;
+            stream.write_all(b"HTTP/1.1 204 No Content\r\nX-Manga-Guide: 1\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")?;
             return Ok(false);
         }
         Some((HTML, MISSING))
@@ -173,7 +174,7 @@ fn serve(mut stream: TcpStream) -> io::Result<bool> {
     let (kind, body) = response.unwrap_or(("text/plain", b"404"));
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nX-Moxim-Guide: 1\r\nX-Moxim-Version: {VERSION}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\nCross-Origin-Resource-Policy: same-origin\r\nCross-Origin-Opener-Policy: same-origin\r\nContent-Security-Policy: default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nX-Manga-Guide: 1\r\nX-Manga-Version: {VERSION}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\nCross-Origin-Resource-Policy: same-origin\r\nCross-Origin-Opener-Policy: same-origin\r\nContent-Security-Policy: default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r\nConnection: close\r\n\r\n",
         body.len()
     )?;
     if method != "HEAD" {
@@ -215,7 +216,7 @@ fn main() -> io::Result<()> {
             check.take(4096).read_to_string(&mut data)?;
             if data
                 .lines()
-                .any(|s| s == format!("X-Moxim-Version: {VERSION}"))
+                .any(|s| s == format!("X-Manga-Version: {VERSION}"))
             {
                 open();
             }

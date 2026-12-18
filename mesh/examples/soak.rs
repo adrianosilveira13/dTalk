@@ -33,6 +33,20 @@ fn send(n: &Node, c: impl Into<Packet<Client>>) -> Result<()> {
     ensure!(n.tx.try_send(c.into()).is_ok(), "Application backpressure");
     Ok(())
 }
+fn wait_for_screen(n: &Node, room: Id, deadline: Instant) -> Result<Screen> {
+    while let Ok(event) = n.rx.recv_deadline(deadline) {
+        if let Packet::Control(Server::State { rooms, .. }) = event
+            && let Some(live) = rooms
+                .iter()
+                .find(|r| r.id == room)
+                .and_then(|r| r.broadcasts.iter().find(|b| b.stream == 17))
+        {
+            return Ok(live.screen());
+        }
+    }
+    bail!("Missing test screen announcement")
+}
+
 fn wait(nodes: &[Node], in_voice: bool, relay_only: bool) -> Result<()> {
     for _ in 0..1600 {
         for n in nodes {
@@ -182,10 +196,6 @@ fn main() -> Result<()> {
     wait(&nodes, true, relay_only)?;
     // The first entries now survive each forced owner loss.
     nodes.rotate_left(1);
-    if blind {
-        send(&nodes[1], Client::Watch { enabled: false })?;
-        thread::sleep(Duration::from_millis(350));
-    }
     println!(
         "links={} policy={policy:?} help={help:?} loopback_relay={local} relay_only={relay_only}",
         members * (members - 1) / 2
@@ -209,6 +219,20 @@ fn main() -> Result<()> {
             deaf: false,
         },
     )?;
+    // Subscribe only when each viewer knows the exact source. A delayed
+    // presence over a relay cannot be handled by a single timed click.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let source = wait_for_screen(&nodes[0], room, deadline)?;
+    let watch = |enabled: bool| Client::SelectScreen {
+        room,
+        screen: enabled.then_some(source),
+    };
+    for (index, node) in nodes.iter().enumerate().skip(1) {
+        ensure!(wait_for_screen(node, room, deadline)? == source);
+        if !blind || index != 1 {
+            send(node, watch(true))?;
+        }
+    }
     thread::sleep(Duration::from_millis(350));
     let start = Instant::now();
     let mut v = 0u64;
@@ -282,6 +306,7 @@ fn main() -> Result<()> {
             relay_checks += u64::from(relayed > 0);
             if connected && restarts > 0 && !restored {
                 send(&nodes[permanent], Client::Join { room })?;
+                send(&nodes[permanent], watch(true))?;
                 restored = true;
                 owner_watches = true;
             }
@@ -291,12 +316,7 @@ fn main() -> Result<()> {
         if cycle && elapsed >= next_toggle && (handovers == 0 || restored) {
             next_toggle = elapsed + Duration::from_millis(723);
             owner_watches = !owner_watches;
-            send(
-                &nodes[permanent],
-                Client::Watch {
-                    enabled: owner_watches,
-                },
-            )?;
+            send(&nodes[permanent], watch(owner_watches))?;
             toggles += 1;
         }
         let us = elapsed.as_micros() as u64;

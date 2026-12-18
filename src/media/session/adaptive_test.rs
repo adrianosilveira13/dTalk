@@ -76,7 +76,7 @@ fn stream(session: &Session, room: Id, height: u16) -> Result<u64> {
             && let Some(live) = rooms
                 .iter()
                 .find(|r| r.id == room)
-                .and_then(|r| r.live.as_ref())
+                .and_then(|r| r.broadcasts.first())
             && live.quality.height == height
         {
             return Ok(live.stream);
@@ -107,6 +107,8 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
         },
     });
     let first = stream(&source, room, 1080)?;
+    ensure!(stream(&viewer, room, 1080)? == first);
+    viewer.send(Client::Watch { enabled: true });
     stats(&viewer, |s| s.decoded_total >= 55)?;
     // Both endpoints stay muted. An audio edit must not turn on a microphone.
     source.act(Action::InputDevice("synthetic input".into()));
@@ -213,6 +215,8 @@ fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
             codec: Codec::Cpu,
         },
     });
+    stream(&viewer, room, 1080)?;
+    viewer.send(Client::Watch { enabled: true });
     let first = stats(&source, |s| {
         s.adaptive_kbps == Some(6000) && s.frames >= 100
     })?;

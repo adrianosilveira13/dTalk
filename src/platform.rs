@@ -19,6 +19,8 @@ mod protection;
 mod resources;
 pub use resources::Sampler;
 mod shortcuts;
+mod tray;
+pub use tray::install as install_tray;
 pub mod updates;
 pub use shortcuts::GameKeys;
 
@@ -36,10 +38,10 @@ pub enum Guide {
     Metrics,
 }
 pub fn open_guide(page: Guide) -> Result<()> {
-    let exe = env::current_exe()?.with_file_name("GuiaMoxim.exe");
+    let exe = env::current_exe()?.with_file_name("GuiaManga.exe");
     ensure!(
         exe.is_file(),
-        "GuiaMoxim.exe ausente. Extraia o pacote completo do Moxim."
+        "GuiaManga.exe ausente. Extraia o pacote completo do Manga."
     );
     Command::new(exe)
         .arg(match page {
@@ -67,7 +69,7 @@ pub fn packages(dir: &std::path::Path) -> Result<()> {
     let folder = dir.join("Pacotes");
     ensure!(folder.is_dir(), "A pasta de pacotes não está disponível.");
     let setup = folder.join(concat!(
-        "Moxim-Setup-",
+        "Manga-Setup-",
         env!("CARGO_PKG_VERSION"),
         "-x64.exe"
     ));
@@ -140,7 +142,7 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 pub fn report(detail: &str) {
-    eprintln!("Moxim · {detail}");
+    eprintln!("Manga · {detail}");
     if cfg!(debug_assertions) && env::args().any(|s| s == "--qa") {
         return;
     }
@@ -149,7 +151,7 @@ pub fn report(detail: &str) {
         MessageBoxW(
             std::ptr::null_mut(),
             wide(detail).as_ptr(),
-            wide("Moxim").as_ptr(),
+            wide("Manga").as_ptr(),
             MB_OK | MB_ICONERROR,
         );
     }
@@ -163,8 +165,10 @@ fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
         // Use the original mutex when both client generations share a vault.
         let product = if dir.ends_with("Fluxo") {
             "Fluxo"
-        } else {
+        } else if dir.ends_with("Moxim") {
             "Moxim"
+        } else {
+            "Manga"
         };
         let h = CreateMutexW(
             std::ptr::null(),
@@ -179,7 +183,10 @@ fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
         let already = GetLastError() == ERROR_ALREADY_EXISTS;
         let handle = Instance::from_raw_handle(h);
         if already {
-            let mut window = FindWindowW(std::ptr::null(), wide("Moxim").as_ptr());
+            let mut window = FindWindowW(std::ptr::null(), wide("Manga").as_ptr());
+            if window.is_null() {
+                window = FindWindowW(std::ptr::null(), wide("Moxim").as_ptr());
+            }
             if window.is_null() && product == "Fluxo" {
                 window = FindWindowW(std::ptr::null(), wide("Fluxo").as_ptr());
             }
@@ -231,11 +238,11 @@ pub fn run() -> Result<()> {
         None
     };
     let title = if peer.is_some() {
-        "Moxim · Servidor P2P"
+        "Manga · Servidor P2P"
     } else {
-        "Moxim"
+        "Manga"
     };
-    let img = image::load_from_memory(include_bytes!("../assets/moxim.png"))?.into_rgba8();
+    let img = image::load_from_memory(include_bytes!("../assets/manga.png"))?.into_rgba8();
     let icon = egui::IconData {
         width: img.width(),
         height: img.height(),

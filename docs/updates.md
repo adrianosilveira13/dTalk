@@ -1,8 +1,8 @@
-# Moxim updates for Windows
+# Manga updates for Windows
 
-Moxim, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
+Manga, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
 
-**Stable channel.** The [channel configuration](../installer/update-channel.json) contains the public verification key for [Moxim releases](https://github.com/adrianosilveira13/dTalk-releases/releases). Install the official Windows build once to get updates through this channel. Fluxo and early development builds without this key need a manual upgrade. Source commits alone do not trigger updates.
+**Stable channel.** The [channel configuration](../installer/update-channel.json) contains the public verification key for [Manga releases](https://github.com/adrianosilveira13/dTalk-releases/releases). Install the official Windows build once to get updates through this channel. Fluxo and early development builds without this key need a manual upgrade. Source commits alone do not trigger updates.
 
 ## What users see
 
@@ -10,11 +10,11 @@ Moxim, the dTalk reference client for Windows, has an optional updater. dTalk ro
 2. Starting with 1.4.2, new installations enable automatic updates without a first-run prompt. Change **Atualizações automáticas** under **Início → Atualizações** (Home → Updates). A saved manual preference stays manual. If the preference exists but cannot be read, checks stay manual until the setting is repaired.
 3. Automatic mode checks GitHub at startup and every six hours. A scheduled check waits for calls, connection setup and capture to finish. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
 4. When a download is ready, automatic mode schedules installation for normal exit. **Adiar instalação** postpones it for this session. In manual mode choose **Atualizar ao sair** to install on exit. Downloading and scheduling leave calls and streams running.
-5. Starting with the 1.6.0 client, **Reiniciar e atualizar** is available during a call or screen share. The normal exit path shuts down voice and capture before launching the installer with restart enabled. Wait for any pending server connection to finish and close the local help viewer first. Older clients retain their previous restart rules when installing 1.9.0.
+5. Starting with the 1.6.0 client, **Reiniciar e atualizar** is available during a call or screen share. The normal exit path shuts down voice and capture before launching the installer with restart enabled. Wait for any pending server connection to finish and close the local help viewer first. Older clients retain their previous restart rules when installing 1.10.0.
 
-**Upgrading from 1.4.0, 1.4.2, 1.5.0, 1.6.0, 1.7.0 or 1.8.0.** Each version can update directly to 1.9.0. In manual mode, open **Início → Atualizações → Verificar e baixar**. Choose **Atualizar ao sair** to keep talking until you close the app. For an immediate restart on clients through 1.5.0, leave the call first. Versions 1.6.0 and later handle this step automatically. The installer includes the microphone model and its notices.
+**Upgrading from 1.4.0, 1.4.2, 1.5.0, 1.6.0, 1.7.0, 1.8.0 or 1.9.0.** Each version can update directly to 1.10.0. In manual mode, open **Início → Atualizações → Verificar e baixar**. Choose **Atualizar ao sair** to keep talking until you close the app. For an immediate restart on clients through 1.5.0, leave the call first. Versions 1.6.0 and later handle this step automatically. The installer includes the microphone model and its notices.
 
-GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Moxim\Updates`. Saved identities and conversations stay outside that folder.
+GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Manga\Updates`. Saved identities and conversations stay outside that folder.
 
 If the download fails, the installed application stays in place. A failed installer handoff requires a deliberate retry. Close the guide, check your computer clock, open **Atualizações** and try again. If verification keeps failing, stop and [report the problem privately](../SECURITY.md). Never bypass signature verification to install a rejected update.
 
@@ -26,8 +26,10 @@ The manifest contains a `signed` JSON string and a lowercase hex `signature`. Th
 
 ```text
 /releases/latest/download/windows-x64.json
-/releases/download/vX.Y.Z/Moxim-Setup-X.Y.Z-x64.exe
+/releases/download/vX.Y.Z/Manga-Setup-X.Y.Z-x64.exe
 ```
+
+Moxim clients through 1.9.0 request the same URL with the filename prefix Moxim-Setup-. The publisher requires both filenames on every compatible release and verifies that both contain identical bytes. The single signed manifest covers both. The product ID, verification key, release repository and profile directory remain stable across the rename.
 
 [Verification](../src/updates/manifest.rs) rejects expired metadata, a publication time more than five minutes ahead, a downgrade and a changed file for a previously accepted version. Metadata is limited to 16 KiB and installers to 256 MiB. A verified local record preserves the highest accepted version even after the record expires. The [download worker](../src/updates/mod.rs) checks the bytes before staging and again immediately before launching the installer. The installer waits up to 60 seconds for the caller to exit. It never kills another process to replace a file.
 
@@ -43,13 +45,13 @@ python scripts/test_release.py
 cargo test --locked -p moxim --lib updates::
 ```
 
-For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For the 1.9.0 update, use [Moxim 1.8.0](https://github.com/adrianosilveira13/dTalk/tree/7fb62182ca35e7bae8bcaeef49e038a594bfc51d) as the baseline. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
+For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For the 1.10.0 update, use [Moxim 1.9.0](https://github.com/adrianosilveira13/dTalk/tree/d2d6a6f234e6381b3b22abd87635c79620bce342) as the baseline. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
 
 ```text
-1.8.0/Moxim-Teste-Instalador.exe
-1.8.0/Moxim-Windows-1.8.0-x64.zip
-Moxim-Teste-Instalador.exe
-Moxim-Windows-1.9.0-x64.zip
+1.9.0/Moxim-Teste-Instalador.exe
+1.9.0/Moxim-Windows-1.9.0-x64.zip
+Manga-Teste-Instalador.exe
+Manga-Windows-1.10.0-x64.zip
 lib-tests.exe
 ```
 
@@ -57,8 +59,8 @@ Build `lib-tests.exe` from the newer checkout. Copy the library test executable 
 
 ```powershell
 python scripts/test_release.py --fixture $folder
-./scripts/test-update.ps1 -Folder $folder -From 1.8.0
-./scripts/test-update.ps1 -Folder $folder -From 1.8.0 -Restart
+./scripts/test-update.ps1 -Folder $folder -From 1.9.0
+./scripts/test-update.ps1 -Folder $folder -From 1.9.0 -Restart
 ```
 
 The harness uses a temporary verification key, the newer updater with a simulated installed version and a real local NSIS installation. To test installation alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -ComAvulso`. To exercise the earlier rename, place the [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) test installer and ZIP under `1.3.1/` and add `-FromFluxo131` to the installer test.

@@ -77,12 +77,12 @@ impl App {
             ui,
             pos2(x + 16., y),
             Align2::LEFT_CENTER,
-            "Moxim",
+            "Manga",
             DISPLAY,
             16.,
             SUB,
         );
-        let details_x = x + 28. + width(ui, "Moxim", DISPLAY, 16.);
+        let details_x = x + 28. + width(ui, "Manga", DISPLAY, 16.);
         if let Some(mesh) = &self.mesh {
             let title = if mesh.view().info.owner {
                 "P2P   •   Proprietário"
@@ -361,7 +361,7 @@ impl App {
                             20.,
                             if current { LILAC } else { MUTED },
                         );
-                        let right = if unread > 0 || room.live.is_some() {
+                        let right = if unread > 0 || !room.broadcasts.is_empty() {
                             66.
                         } else {
                             39.
@@ -391,7 +391,7 @@ impl App {
                                 17.,
                                 if edit { FG } else { MUTED },
                             );
-                        } else if room.live.is_some() {
+                        } else if !room.broadcasts.is_empty() {
                             live_badge(ui, pos2(row.right() - 34., cy));
                         } else if unread > 0 {
                             bg(ui, rect(row.right() - 30., cy - 9., 22., 18.), 9, VIOLET);
@@ -539,8 +539,6 @@ impl App {
             },
             if on {
                 "Encerrar transmissão"
-            } else if self.live().is_some() {
-                "Ver transmissão"
             } else {
                 "Transmitir tela"
             },

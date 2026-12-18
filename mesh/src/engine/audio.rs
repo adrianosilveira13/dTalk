@@ -7,6 +7,7 @@ use order::{Arrival, Queue};
 #[derive(Default)]
 pub(super) struct AudioState {
     encoders: [Codec; 2],
+    game: Option<u64>,
     room: Id,
     next: [u64; 2],
     flush_at: Option<Instant>,
@@ -98,10 +99,17 @@ impl Engine<'_> {
         if !sends(&self.presence, 0) {
             self.audio.encoders[0] = Codec::default();
         }
-        if self.presence.live.as_ref().is_none_or(|l| !l.audio) {
+        let game = self
+            .presence
+            .live
+            .as_ref()
+            .filter(|s| s.audio)
+            .map(|s| s.stream);
+        if self.audio.game != game {
+            self.audio.game = game;
             self.audio.encoders[1] = Codec::default();
         }
-        let live = self.visible_live(room);
+        let live = self.presence.screen;
         for (key, peer) in &mut self.peers {
             for track in &mut peer.audio {
                 let Some(last) = track.queue.last else {
@@ -140,8 +148,17 @@ impl Engine<'_> {
             .iter()
             .filter_map(|(key, p)| {
                 let remote = p.presence.as_ref()?;
-                (remote.room == room && !remote.deaf && (stream == 0 || remote.watching))
-                    .then_some(*key)
+                (remote.room == room
+                    && !remote.deaf
+                    && (stream == 0
+                        || self.watches(
+                            p,
+                            Screen {
+                                user: self.me(),
+                                stream,
+                            },
+                        )))
+                .then_some(*key)
             })
             .collect();
         if recipients.is_empty() {
@@ -178,7 +195,7 @@ impl Engine<'_> {
         let user = self.peer_id(from);
         if stream != 0
             && !self
-                .visible_live(room)
+                .selected()
                 .is_some_and(|b| b.user == user && b.stream == stream)
         {
             return Ok(());

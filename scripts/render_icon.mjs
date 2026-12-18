@@ -2,9 +2,9 @@
 import {readFile, writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 const sharp = createRequire(import.meta.url)("sharp");
-const asset = extension => new URL("../assets/moxim." + extension, import.meta.url);
-const svg = await readFile(asset("svg"));
-const render = size => sharp(svg, {density: 288}).resize(size, size).ensureAlpha();
+const asset = extension => new URL("../assets/manga." + extension, import.meta.url);
+const original = await readFile(new URL("../assets/manga-source.png", import.meta.url));
+const render = size => sharp(original).resize(size, size).ensureAlpha();
 await writeFile(asset("png"), await render(256).png().toBuffer());
 
 // Uncompressed BGRA icons work for both the NSIS installer and Windows resources.

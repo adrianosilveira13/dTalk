@@ -26,8 +26,8 @@ impl Activity {
         match self {
             Self::Idle => None,
             Self::Connecting => Some("Aguarde a conexão terminar para reiniciar."),
-            Self::Calling => Some("Ao reiniciar, o Moxim encerrará a chamada."),
-            Self::Sharing => Some("Ao reiniciar, o Moxim encerrará a chamada e a transmissão."),
+            Self::Calling => Some("Ao reiniciar, o Manga encerrará a chamada."),
+            Self::Sharing => Some("Ao reiniciar, o Manga encerrará a chamada e a transmissão."),
         }
     }
 }
@@ -225,7 +225,7 @@ impl Updates {
         strong(
             ui,
             pos2(x + 37., y + 15.),
-            &format!("Moxim {CURRENT}"),
+            &format!("Manga {CURRENT}"),
             16.,
             FG,
         );
@@ -253,7 +253,7 @@ impl Updates {
             self.preference(automatic);
         }
         let description = if self.automatic {
-            "O Moxim busca atualizações ao abrir e a cada 6 horas. Baixa em segundo plano e instala ao sair. O GitHub recebe seu IP, sem dados das salas."
+            "O Manga busca atualizações ao abrir e a cada 6 horas. Baixa em segundo plano e instala ao sair. O GitHub recebe seu IP, sem dados das salas."
         } else {
             "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
         };

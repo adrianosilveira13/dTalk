@@ -80,7 +80,7 @@ mod check {
             p.text(
                 r.center(),
                 egui::Align2::CENTER_CENTER,
-                format!("Moxim    •    Teste de captura    {time:04.1} s"),
+                format!("Manga    •    Teste de captura    {time:04.1} s"),
                 egui::FontId::proportional(24.),
                 egui::Color32::WHITE,
             );
@@ -121,7 +121,7 @@ mod check {
                 ..Default::default()
             };
             return eframe::run_native(
-                "Moxim - Teste de captura",
+                "Manga - Teste de captura",
                 opt,
                 Box::new(|_| Ok(Box::new(Pattern(Instant::now())))),
             )
@@ -142,7 +142,7 @@ mod check {
                 let v = sources::list();
                 if let Some(s) = v.iter().find(|s| {
                     matches!(s.target,Target::Window{pid,..}if pid==target_pid)
-                        && s.label == "Moxim - Teste de captura"
+                        && s.label == "Manga - Teste de captura"
                 }) {
                     break s.target;
                 }

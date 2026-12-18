@@ -42,10 +42,10 @@ def read(path):
 def page(path, title, body, css, english=False):
     language, skip, sub, close, note = (
         ("en", "Skip to content", "Local guide", "Stop local guide",
-         "This guide runs on this PC. Reopen it from the Start menu under Guia do Moxim.")
+         "This guide runs on this PC. Reopen it from the Start menu under Guia do Manga.")
         if english else
         ("pt-BR", "Pular para o conteúdo", "Guia local", "Encerrar guia local",
-         "Este guia roda neste PC. Para reabrir, procure Guia do Moxim no menu Iniciar.")
+         "Este guia roda neste PC. Para reabrir, procure Guia do Manga no menu Iniciar.")
     )
     nav = []
     for route, labels in NAV.items():
@@ -57,7 +57,7 @@ def page(path, title, body, css, english=False):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{escape(title)} · Moxim {VERSION}</title>
+<title>{escape(title)} · Manga {VERSION}</title>
 <link rel="icon" href="/icone.png">
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/{css}.css">
@@ -66,7 +66,7 @@ def page(path, title, body, css, english=False):
 <a class="skip" href="#main">{skip}</a>
 <header class="top">
  <div class="wrap bar">
- <a class="brand" href="/"><img width="37" height="37" alt="" src="/icone.png">Moxim<small>{sub}</small></a>
+ <a class="brand" href="/"><img width="37" height="37" alt="" src="/icone.png">Manga<small>{sub}</small></a>
  <nav>{"".join(nav)}</nav>
  </div>
 </header>
@@ -98,9 +98,10 @@ def destination(url):
         return "/license.txt"
     if url.endswith("protocol/README.md"):
         return "#overview"
-    if name.removesuffix(".md") in CHAPTERS:
-        part = name.removesuffix(".md")
-        return "#" + ("overview" if part == "README" else part)
+    part = path.rsplit("/", 1)[-1].removesuffix(".md")
+    if part in CHAPTERS:
+        prefix = "overview" if part == "README" else part
+        return "#" + prefix + ("-" + slug(section) if marker else "")
     raise ValueError(f"Unknown link {url}")
 
 
@@ -154,11 +155,11 @@ def book(text, contents, english):
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "version.txt").write_text(VERSION, encoding="utf-8")
-    resources = read(ROOT / "assets/moxim.rc")
+    resources = read(ROOT / "assets/manga.rc")
     if f'VALUE "ProductVersion", "{VERSION}"' not in resources:
-        raise ValueError("The version in assets/moxim.rc must match Cargo.toml")
-    resources = resources.replace('"Moxim.exe"', '"GuiaMoxim.exe"')
-    resources = resources.replace('"Moxim - Salas e gameplay"', '"Guia do Moxim"')
+        raise ValueError("The version in assets/manga.rc must match Cargo.toml")
+    resources = resources.replace('"Manga.exe"', '"GuiaManga.exe"')
+    resources = resources.replace('"Manga - Salas e gameplay"', '"Guia do Manga"')
     (OUTPUT / "guia.rc").write_text(resources, encoding="ascii", newline="\n")
     page("/", "Guia para Windows", read(GUIDE / "index.html"), "inicio")
     page("/pacotes", "Arquivos desta versão", read(GUIDE / "pacotes.html"), "inicio")

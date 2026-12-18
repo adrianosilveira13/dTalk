@@ -20,7 +20,7 @@ use std::{
     collections::{HashMap, VecDeque},
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
 };
@@ -448,7 +448,8 @@ impl Volume {
 
 pub struct Output {
     pub generation: u64,
-    tx: Sender<(Audio, f32)>,
+    tx: Sender<(Audio, f32, u64)>,
+    game_epoch: Arc<AtomicU64>,
     // A full packet queue must never discard a volume change, especially 0%.
     volume: Arc<Mutex<Volume>>,
     alerts: Arc<Mutex<alerts::Mixer>>,
@@ -465,6 +466,8 @@ impl Output {
         let (tx, rx) = bounded(96);
         let volume = Arc::new(Mutex::new(vol));
         let playback = volume.clone();
+        let game_epoch = Arc::new(AtomicU64::new(0));
+        let epoch = game_epoch.clone();
         let alerts = Arc::new(Mutex::new(alerts::Mixer::default()));
         let local = alerts.clone();
         reference.connect(generation);
@@ -474,6 +477,7 @@ impl Output {
                 &id,
                 &playback,
                 &local,
+                &epoch,
                 rx,
                 |mix| tap.push(generation, mix),
                 || {
@@ -487,6 +491,7 @@ impl Output {
         });
         Self {
             tx,
+            game_epoch,
             volume,
             alerts,
             generation,
@@ -494,7 +499,13 @@ impl Output {
         }
     }
     pub fn push(&self, p: Audio, gain: f32) {
-        let _ = self.tx.try_send((p, gain));
+        let _ = self
+            .tx
+            .try_send((p, gain, self.game_epoch.load(Ordering::Acquire)));
+    }
+    // Works even with a saturated packet queue. Never flush voices or alerts.
+    pub(super) fn clear_game(&self) {
+        self.game_epoch.fetch_add(1, Ordering::AcqRel);
     }
     pub fn volume(&self, v: Volume) {
         *self.volume.lock() = v;
@@ -553,16 +564,24 @@ fn play(
     id: &str,
     volume: &Mutex<Volume>,
     alerts: &Mutex<alerts::Mixer>,
-    rx: Receiver<(Audio, f32)>,
+    game_epoch: &AtomicU64,
+    rx: Receiver<(Audio, f32, u64)>,
     mut played: impl FnMut(&mut [[f32; 2]]),
     ready: impl FnOnce(),
 ) -> Result<()> {
     let mut tracks = HashMap::<(Id, u64), Track>::new();
+    let mut playing_epoch = game_epoch.load(Ordering::Acquire);
     alerts::Mixer::prepare();
     render(id, ready, |mix| {
+        let current = game_epoch.load(Ordering::Acquire);
+        if current != playing_epoch {
+            tracks.retain(|&(_, stream), _| stream == 0);
+            playing_epoch = current;
+        }
         loop {
             match rx.try_recv() {
-                Ok((p, gain)) => {
+                Ok((p, _, epoch)) if p.stream != 0 && epoch != playing_epoch => continue,
+                Ok((p, gain, _)) => {
                     let track = tracks.entry((p.user, p.stream)).or_default();
                     track.gain = gain;
                     track.push(p);

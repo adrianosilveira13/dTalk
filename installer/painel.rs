@@ -6,12 +6,12 @@ const H: usize = 628;
 
 // Use the same 256px BGRA icon as the desktop. See scripts/render_icon.mjs.
 fn icon() -> &'static [u8] {
-    let data = include_bytes!("../assets/moxim.ico");
+    let data = include_bytes!("../assets/manga.ico");
     let entries = u16::from_le_bytes([data[4], data[5]]) as usize;
     let frame = data[6..6 + 16 * entries]
         .chunks_exact(16)
         .find(|frame| frame[..2] == [0, 0] && frame[6..8] == [32, 0])
-        .expect("Missing full-size Moxim icon");
+        .expect("Missing full-size Manga icon");
     let start = u32::from_le_bytes(frame[12..16].try_into().unwrap()) as usize;
     assert_eq!(&data[start..start + 4], &40u32.to_le_bytes());
     &data[start + 40..start + 40 + 256 * 256 * 4]

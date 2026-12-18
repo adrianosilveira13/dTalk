@@ -232,7 +232,7 @@ impl App {
             ),
             Confirm::StopGuest(_) => (
                 "Encerrar a transmissão?",
-                "O vídeo e o áudio do jogo deixarão de ser enviados para os participantes do canal.",
+                "Só a tela selecionada e o áudio dela serão encerrados para todos no canal.",
                 "Encerrar",
             ),
         };
@@ -266,7 +266,7 @@ impl App {
                 Confirm::Clear => self.send(Client::Clear),
                 Confirm::DeleteRoom(room) => self.send(Client::DeleteRoom { room: *room }),
                 Confirm::Kick(id) => self.send(Client::Kick { id: *id }),
-                Confirm::StopGuest(stream) => self.send(Client::Stop { stream: *stream }),
+                Confirm::StopGuest(screen) => self.send(Client::StopScreen { screen: *screen }),
             }
             return true;
         }

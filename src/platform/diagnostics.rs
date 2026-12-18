@@ -176,7 +176,7 @@ impl LocalVault {
         let parent = self.0.join("Exportacoes");
         fs::create_dir_all(&parent)?;
         let dir = parent.join(format!(
-            "Moxim-{}-{:08x}",
+            "Manga-{}-{:08x}",
             moxim::core::now(),
             moxim::core::random_id() as u32
         ));

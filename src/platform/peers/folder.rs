@@ -1,0 +1,305 @@
+//! Move only protected server records. The preference switch is the commit
+//! point. A failed copy or preference write leaves the original authoritative.
+use super::*;
+use parking_lot::RwLock;
+use serde::{Deserialize, Serialize};
+use std::{
+    io::{ErrorKind, Write},
+    os::windows::fs::{MetadataExt, OpenOptionsExt},
+    path::Path,
+};
+use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ};
+
+pub(super) static DIRECTORY: RwLock<()> = RwLock::new(());
+const PURPOSE: &[u8] = b"Manga/servers/folder/1";
+const MARKER: &str = ".manga-folder";
+
+#[derive(Serialize, Deserialize)]
+struct Location {
+    folder: PathBuf,
+    token: u64,
+}
+
+fn ordinary(path: &Path, directory: bool) -> Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    ensure!(
+        meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0
+            && if directory {
+                meta.is_dir()
+            } else {
+                meta.is_file()
+            },
+        "Escolha uma pasta local sem atalhos ou links."
+    );
+    Ok(())
+}
+
+fn managed(path: &Path) -> bool {
+    if path.file_name().is_some_and(|s| s == "ultimo.fpr") {
+        return true;
+    }
+    matches!(
+        path.extension().and_then(|s| s.to_str()),
+        Some("fp2" | "fpc")
+    ) && path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+}
+
+fn records(root: &Path) -> Result<Vec<PathBuf>> {
+    if !root.try_exists()? {
+        return Ok(vec![]);
+    }
+    ordinary(root, true)?;
+    let mut files = vec![];
+    for entry in fs::read_dir(root)? {
+        let path = entry?.path();
+        if managed(&path) {
+            ordinary(&path, false)?;
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+// Never remove or replace files that preceded this attempt.
+#[derive(Default)]
+struct Pending {
+    files: Vec<PathBuf>,
+    directory: Option<PathBuf>,
+    committed: bool,
+}
+impl Pending {
+    fn create(&mut self, path: PathBuf) -> Result<fs::File> {
+        let file = fs::File::options()
+            .create_new(true)
+            .write(true)
+            .open(&path)?;
+        self.files.push(path);
+        Ok(file)
+    }
+}
+impl Drop for Pending {
+    fn drop(&mut self) {
+        if !self.committed {
+            for path in &self.files {
+                let _ = fs::remove_file(path);
+            }
+            if let Some(dir) = &self.directory {
+                let _ = fs::remove_dir(dir);
+            }
+        }
+    }
+}
+
+fn digest(mut file: fs::File) -> Result<blake3::Hash> {
+    let mut hasher = blake3::Hasher::new();
+    std::io::copy(&mut file, &mut hasher)?;
+    Ok(hasher.finalize())
+}
+
+impl LocalVault {
+    fn location_file(&self) -> PathBuf {
+        self.0.join("PastaServidores.fpl")
+    }
+
+    pub fn default_servers(&self) -> PathBuf {
+        self.0.join("Servidores")
+    }
+
+    fn configured(&self) -> Result<Option<Location>> {
+        let mut data = vec![];
+        match fs::File::open(self.location_file()) {
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+            other => other?,
+        }
+        .take(131073)
+        .read_to_end(&mut data)?;
+        ensure!(data.len() <= 131072, "Referência de pasta inválida.");
+        let loc: Location = serde_json::from_slice(&open(&data, PURPOSE)?)?;
+        ensure!(
+            loc.folder.is_absolute() && loc.folder.ends_with("Servidores"),
+            "Pasta inválida."
+        );
+        Ok(Some(loc))
+    }
+
+    pub fn servers(&self) -> Result<PathBuf> {
+        let Some(loc) = self.configured()? else {
+            return Ok(self.default_servers());
+        };
+        ordinary(&loc.folder, true).context(
+            "A pasta de servidores não está disponível. Reconecte a unidade e atualize a lista.",
+        )?;
+        let mark = loc.folder.join(MARKER);
+        ordinary(&mark, false).context("A identificação da pasta de servidores está ausente.")?;
+        let mut token = vec![];
+        fs::File::open(mark)?.take(9).read_to_end(&mut token)?;
+        ensure!(
+            token == loc.token.to_le_bytes(),
+            "Esta unidade não contém a pasta de servidores escolhida."
+        );
+        Ok(loc.folder)
+    }
+
+    /// Return the number of old files which could not be removed after commit.
+    pub fn relocate(&self, destination: &Path) -> Result<usize> {
+        self.move_with(destination, replace)
+    }
+
+    fn move_with(
+        &self,
+        destination: &Path,
+        commit: impl FnOnce(&Path, &[u8]) -> Result<()>,
+    ) -> Result<usize> {
+        // This also covers snapshot writers spawned before the move. They
+        // resolve the new folder on their next operation, under a read lock.
+        let _guard = DIRECTORY.write();
+        let src = self.servers()?;
+        let default = self.default_servers();
+        ensure!(
+            destination.is_absolute() && destination.ends_with("Servidores"),
+            "Pasta de destino inválida."
+        );
+        let parent = destination
+            .parent()
+            .context("Escolha a pasta de destino.")?;
+        ordinary(parent, true)?;
+        let files = records(&src)?;
+        ensure!(src != destination, "Esta já é a pasta em uso.");
+        if src.try_exists()? {
+            let here = src.canonicalize()?;
+            let there = parent.canonicalize()?.join("Servidores");
+            ensure!(
+                !there.starts_with(&here) && !here.starts_with(&there),
+                "Escolha uma pasta separada da atual."
+            );
+        }
+        let mut pending = Pending::default();
+        if !destination.try_exists()? {
+            fs::create_dir(destination)?;
+            pending.directory = Some(destination.to_owned());
+        }
+        ordinary(destination, true)?;
+        ensure!(
+            records(destination)?.is_empty() && !destination.join(MARKER).try_exists()?,
+            "O destino já contém servidores. Escolha outra pasta para não misturar os dados."
+        );
+
+        let mut validated = Vec::with_capacity(files.len());
+        for source in files {
+            let name = source.file_name().context("Arquivo de origem inválido.")?;
+            let path = destination.join(name);
+            let mut from = fs::File::options()
+                .read(true)
+                .share_mode(FILE_SHARE_READ)
+                .open(&source)?;
+            let size = from.metadata()?.len();
+            ensure!(
+                size <= MAX_SNAPSHOT as u64 + 65536,
+                "Arquivo local muito grande."
+            );
+            let mut to = pending.create(path.clone())?;
+            ensure!(
+                std::io::copy(&mut from, &mut to)? == size,
+                "Cópia incompleta."
+            );
+            to.sync_all()?;
+            drop(to);
+            use std::io::Seek;
+            from.rewind()?;
+            let hash = digest(from)?;
+            ensure!(
+                digest(fs::File::open(&path)?)? == hash,
+                "Falha ao conferir os dados copiados."
+            );
+            validated.push((source, hash));
+        }
+        if destination == default {
+            // Returning home restores the original no-preference layout.
+            fs::remove_file(self.location_file())?;
+        } else {
+            let location = Location {
+                folder: destination.to_owned(),
+                token: moxim::core::random_id(),
+            };
+            let mark = destination.join(MARKER);
+            let mut marker = pending.create(mark.clone())?;
+            marker.write_all(&location.token.to_le_bytes())?;
+            marker.sync_all()?;
+            drop(marker);
+            ensure!(
+                fs::read(mark)? == location.token.to_le_bytes(),
+                "Falha ao validar a pasta escolhida."
+            );
+            let encoded = protect(&serde_json::to_vec(&location)?, PURPOSE)?;
+            commit(&self.location_file(), &encoded)?;
+        }
+        pending.committed = true;
+        let mut left = 0;
+        for (file, hash) in validated {
+            if !fs::File::open(&file)
+                .map_err(anyhow::Error::from)
+                .and_then(digest)
+                .is_ok_and(|old| old == hash)
+                || fs::remove_file(file).is_err()
+            {
+                left += 1;
+            }
+        }
+        if src != default && fs::remove_file(src.join(MARKER)).is_err() {
+            left += 1;
+        }
+        // An unrelated file or a backup in this folder belongs to the user.
+        let _ = fs::remove_dir(&src);
+        Ok(left)
+    }
+}
+
+/// Run on a dedicated STA so calls, rendering and audio continue while
+/// Windows shows its native folder picker. No shell command is constructed.
+pub fn choose_parent() -> Result<Option<PathBuf>> {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    use windows::{
+        Win32::{Foundation::ERROR_CANCELLED, System::Com::*, UI::Shell::*},
+        core::{HRESULT, w},
+    };
+    struct Apartment;
+    impl Drop for Apartment {
+        fn drop(&mut self) {
+            // SAFETY: paired with the successful initialization below.
+            unsafe { CoUninitialize() }
+        }
+    }
+    // SAFETY: all COM objects stay within this thread and are released
+    // before Apartment drops. The shell allocates the NUL-terminated path.
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).ok()?;
+        let _apartment = Apartment;
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
+        dialog.SetOptions(
+            dialog.GetOptions()?
+                | FOS_PICKFOLDERS
+                | FOS_FORCEFILESYSTEM
+                | FOS_PATHMUSTEXIST
+                | FOS_DONTADDTORECENT
+                | FOS_NOCHANGEDIR,
+        )?;
+        if let Err(error) = dialog.Show(None) {
+            if error.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
+                return Ok(None);
+            }
+            return Err(error.into());
+        }
+        let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let parent = PathBuf::from(OsString::from_wide(name.as_wide()));
+        CoTaskMemFree(Some(name.as_ptr().cast()));
+        Ok(Some(parent))
+    }
+}
+
+#[cfg(test)]
+mod tests;

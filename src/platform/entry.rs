@@ -88,6 +88,7 @@ impl Request {
         mut vault: LocalVault,
         qa: bool,
     ) -> Result<(Device, Option<Instance>)> {
+        vault.servers()?;
         let profile = self.profile;
         let relays = match &self.network {
             Some(id) => vault.relay(id)?.into_relays(),

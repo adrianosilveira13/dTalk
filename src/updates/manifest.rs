@@ -164,6 +164,6 @@ impl Release {
     }
 
     pub(super) fn asset(&self) -> String {
-        format!("Moxim-Setup-{}-x64.exe", self.version)
+        format!("Manga-Setup-{}-x64.exe", self.version)
     }
 }

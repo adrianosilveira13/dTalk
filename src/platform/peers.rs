@@ -2,9 +2,11 @@
 //! Listing servers does not require decoding their chat histories.
 use super::protection::{open, protect, replace};
 use anyhow::{Context, Result, ensure};
-use peer_rooms::{Device, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
+use peer_rooms::{Choices, Device, Help, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
 use std::{fs, io::Read, path::PathBuf};
 
+mod folder;
+pub use folder::choose_parent;
 mod media;
 mod relays;
 pub use media::MediaOptions;
@@ -20,6 +22,36 @@ const MAGIC: &[u8; 4] = b"FP2\x01";
 #[derive(Clone)]
 pub struct LocalVault(pub PathBuf);
 
+pub(crate) fn desktop_choices() -> Choices {
+    Choices {
+        help: Help::Viewing,
+        ..Choices::default()
+    }
+}
+
+fn desktop_summary(bytes: &[u8]) -> Result<Summary> {
+    // The library defaults to Never. Only a missing desktop choice should
+    // inherit the new setting. A stored Never is indistinguishable from an
+    // explicit opt-out, including in profiles created before 1.10.
+    #[derive(serde::Deserialize)]
+    struct Header {
+        choices: Preference,
+    }
+    #[derive(serde::Deserialize)]
+    struct Preference {
+        help: Option<Help>,
+    }
+    let mut info: Summary = serde_json::from_slice(bytes)?;
+    if serde_json::from_slice::<Header>(bytes)?
+        .choices
+        .help
+        .is_none()
+    {
+        info.choices.help = desktop_choices().help;
+    }
+    Ok(info)
+}
+
 impl LocalVault {
     pub fn session(self, lock: Option<super::Instance>) -> impl Vault {
         SessionVault {
@@ -28,25 +60,28 @@ impl LocalVault {
             saving: None,
         }
     }
-    fn file(&self, key: PublicKey) -> PathBuf {
-        self.0
-            .join("Servidores")
-            .join(format!("{}.fp2", blake3::hash(key.as_bytes()).to_hex()))
+    fn filename(key: PublicKey) -> String {
+        format!("{}.fp2", blake3::hash(key.as_bytes()).to_hex())
     }
-    fn last_file(&self) -> PathBuf {
-        self.0.join("Servidores").join("ultimo.fpr")
+    fn file(&self, key: PublicKey) -> Result<PathBuf> {
+        Ok(self.servers()?.join(Self::filename(key)))
+    }
+    fn last_file(&self) -> Result<PathBuf> {
+        Ok(self.servers()?.join("ultimo.fpr"))
     }
 
     /// Only a local shortcut. Reopening still requires the original device
     /// and a fresh validation of its protected membership.
     pub fn remember(&self, key: PublicKey) -> Result<()> {
+        let _dir = folder::DIRECTORY.read_recursive();
         ensure!(self.exists(key), "Servidor ausente.");
-        replace(&self.last_file(), &protect(key.as_bytes(), RECENT)?)
+        replace(&self.last_file()?, &protect(key.as_bytes(), RECENT)?)
     }
 
     pub fn recent(&self) -> Option<PublicKey> {
+        let _dir = folder::DIRECTORY.read_recursive();
         let mut encrypted = Vec::new();
-        fs::File::open(self.last_file())
+        fs::File::open(self.last_file().ok()?)
             .ok()?
             .take(4097)
             .read_to_end(&mut encrypted)
@@ -73,16 +108,18 @@ impl LocalVault {
         );
         let mut bytes = vec![0; len];
         input.read_exact(&mut bytes)?;
-        Ok(serde_json::from_slice(&open(&bytes, INDEX)?)?)
+        desktop_summary(&open(&bytes, INDEX)?)
     }
     pub fn saved(&self) -> Result<(Vec<Summary>, usize)> {
-        let dir = self.0.join("Servidores");
-        if !dir.is_dir() {
+        let _dir = folder::DIRECTORY.read_recursive();
+        let dir = self.servers()?;
+        if !dir.try_exists()? {
             return Ok((vec![], 0));
         }
         let mut list = vec![];
         let mut failed = 0;
-        for entry in fs::read_dir(dir)?.flatten() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
             let path = entry.path();
             if path.extension().is_none_or(|e| e != "fp2") || !entry.file_type()?.is_file() {
                 continue;
@@ -91,7 +128,7 @@ impl LocalVault {
                 .map_err(anyhow::Error::from)
                 .and_then(|mut f| Self::read_header(&mut f));
             match info {
-                Ok(info) if path == self.file(info.server) => list.push(info),
+                Ok(info) if path == dir.join(Self::filename(info.server)) => list.push(info),
                 _ => failed += 1,
             }
         }
@@ -99,10 +136,12 @@ impl LocalVault {
         Ok((list, failed))
     }
     pub fn exists(&self, server: PublicKey) -> bool {
-        self.file(server).exists()
+        let _dir = folder::DIRECTORY.read_recursive();
+        self.file(server).is_ok_and(|path| path.is_file())
     }
     pub fn load(&self, server: PublicKey, relays: &peer_rooms::RelaySet) -> Result<Device> {
-        let mut f = fs::File::open(self.file(server)).context("Servidor salvo não encontrado.")?;
+        let _dir = folder::DIRECTORY.read_recursive();
+        let mut f = fs::File::open(self.file(server)?).context("Servidor salvo não encontrado.")?;
         let header = Self::read_header(&mut f)?;
         ensure!(header.server == server, "Índice local inconsistente.");
         let mut body = vec![];
@@ -115,8 +154,9 @@ impl LocalVault {
         Ok(d)
     }
     pub fn forget(&self, server: PublicKey) -> Result<()> {
+        let _dir = folder::DIRECTORY.read_recursive();
         let _lock = super::entry::exclusive(server)?;
-        let path = self.file(server);
+        let path = self.file(server)?;
         let mut f = fs::File::open(&path)?;
         ensure!(
             Self::read_header(&mut f)?.server == server,
@@ -124,7 +164,7 @@ impl LocalVault {
         );
         drop(f);
         if self.recent() == Some(server) {
-            fs::remove_file(self.last_file())?;
+            fs::remove_file(self.last_file()?)?;
         }
         self.remove_media_options(server)?;
         fs::remove_file(path)?;
@@ -140,13 +180,14 @@ impl Vault for LocalVault {
         self.discard(run)
     }
     fn store(&mut self, info: &Summary, private: &[u8]) -> Result<()> {
+        let _dir = folder::DIRECTORY.read_recursive();
         let index = protect(&serde_json::to_vec(info)?, INDEX)?;
         let mut out = Vec::with_capacity(private.len() + index.len() + 4096);
         out.extend(MAGIC);
         out.extend((index.len() as u32).to_le_bytes());
         out.extend(index);
         out.extend(protect(private, PRIVATE)?);
-        replace(&self.file(info.server), &out)
+        replace(&self.file(info.server)?, &out)
     }
 }
 
@@ -216,6 +257,35 @@ mod tests {
         model::{Kind, Profile},
     };
     #[test]
+    fn only_an_absent_desktop_choice_inherits_viewing() -> Result<()> {
+        let d = Device::create(
+            "Test".into(),
+            1,
+            Policy::Isolated,
+            vec![Channel::new("voz", Kind::Voice, 1)],
+            Profile {
+                name: "Tester".into(),
+                avatar: 0,
+            },
+        )?;
+        let mut header = serde_json::to_value(d.summary())?;
+        let read = |h: &serde_json::Value| -> Result<Choices> {
+            Ok(desktop_summary(&serde_json::to_vec(h)?)?.choices)
+        };
+        header["choices"]["limit_mib"] = 45.into();
+        for choice in [Help::Blind, Help::Viewing, Help::Never] {
+            header["choices"]["help"] = serde_json::to_value(choice)?;
+            assert_eq!(read(&header)?.help, choice);
+        }
+        header["choices"].as_object_mut().unwrap().remove("help");
+        let choices = read(&header)?;
+        assert_eq!(choices.help, Help::Viewing);
+        assert_eq!(choices.limit_mib, 45);
+        assert_eq!(choices.effective(Policy::Isolated).help, Help::Never);
+        Ok(())
+    }
+
+    #[test]
     fn encrypted_directory_is_scoped_and_reloadable() -> Result<()> {
         let tmp = std::env::temp_dir().join(format!("moxim-vault-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
@@ -236,20 +306,20 @@ mod tests {
         assert!(vault.recent().is_none());
         vault.remember(server)?;
         assert_eq!(vault.recent(), Some(server));
-        let shortcut = fs::read(vault.last_file())?;
+        let shortcut = fs::read(vault.last_file()?)?;
         assert!(!shortcut.windows(32).any(|w| w == server.as_bytes()));
         assert!(open(&shortcut, INDEX).is_err());
-        fs::write(vault.last_file(), b"broken")?;
+        fs::write(vault.last_file()?, b"broken")?;
         assert!(vault.recent().is_none());
         vault.remember(server)?;
-        let first = fs::read(vault.file(server))?;
+        let first = fs::read(vault.file(server)?)?;
         assert!(!first.windows(14).any(|w| w == b"Nonpublic Demo"));
         let session = vault.clone().session(None);
         session
             .background_writer()
             .unwrap()
             .store(d.summary(), &data)?;
-        assert_ne!(first, fs::read(vault.file(server))?);
+        assert_ne!(first, fs::read(vault.file(server)?)?);
         assert_eq!(vault.saved()?.0.len(), 1);
         assert_eq!(
             vault.load(server, &Default::default())?.public_key(),
@@ -257,7 +327,7 @@ mod tests {
         );
         vault.forget(server)?;
         assert!(!vault.exists(server));
-        assert!(!vault.last_file().exists());
+        assert!(!vault.last_file()?.exists());
         assert!(vault.remember(server).is_err());
         fs::remove_dir_all(tmp)?;
         Ok(())

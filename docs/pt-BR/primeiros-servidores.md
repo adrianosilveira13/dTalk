@@ -1,24 +1,24 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Moxim e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
+**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
 
-![Ao reabrir o Moxim, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
+![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Moxim 1.9.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.10.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-**Já usava o Fluxo?** O aplicativo agora se chama Moxim. Feche o Fluxo e o guia antes de instalar. Abra **Moxim** pelo menu Iniciar. O Moxim reutiliza o perfil anterior na mesma conta do Windows. Mantenha a pasta de dados original.
+**Já usava o Moxim ou o Fluxo?** O aplicativo agora se chama **Manga**. Use **Atualizações** para instalar a nova versão. Se instalar manualmente, feche o aplicativo e o guia primeiro. Abra **Manga** pelo menu Iniciar. A atualização aproveita a instalação e o perfil da mesma conta do Windows. Mantenha a pasta do perfil no lugar.
 
-1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Moxim** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
+1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
 2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
-3. No modo automático, o Moxim procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Moxim baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
-4. No modo manual, clique em **Verificar e baixar**. Você pode continuar na chamada durante o download. Se escolher **Atualizar ao sair**, a instalação espera até você fechar o Moxim.
-5. Para instalar agora, feche o guia e clique em **Reiniciar e atualizar**. A partir da versão 1.6.0, o Moxim encerra a chamada e a transmissão automaticamente, instala a atualização e abre de novo. Se ainda usa a 1.5.0 ou uma versão anterior, saia da chamada para ver o botão.
+3. No modo automático, o Manga procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Manga baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
+4. No modo manual, clique em **Verificar e baixar**. Você pode continuar na chamada durante o download. Se escolher **Atualizar ao sair**, a instalação espera até você fechar o Manga.
+5. Para instalar agora, feche o guia e clique em **Reiniciar e atualizar**. A partir da versão 1.6.0, o Manga encerra a chamada e a transmissão automaticamente, instala a atualização e abre de novo. Se ainda usa a 1.5.0 ou uma versão anterior, saia da chamada para ver o botão.
 
-Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Moxim.exe`, `GuiaMoxim.exe`, `ffmpeg.exe` e `dfn3_ll.nnef.tar` juntos. Deixe o arquivo `.tar` fechado. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
+Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Manga.exe`, `GuiaManga.exe`, `ffmpeg.exe` e `dfn3_ll.nnef.tar` juntos. Deixe o arquivo `.tar` fechado. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
-**O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Moxim** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
+**O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Manga** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
 
 ## 2. Crie um servidor
 
@@ -29,21 +29,21 @@ Versões antigas sem o atualizador precisam de uma instalação manual inicial. 
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
 
-Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Moxim pede confirmação antes de encerrar a chamada e a transmissão atuais.
+Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
 ### Encontre um ajuste e escolha onde ele vale
 
 Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos** ou **Atualizações**.
 
-![O painel de configurações mostra as oito seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
+![O painel de configurações mostra as nove seções, o campo Buscar ajustes e a prévia do perfil de Alex Lima.](/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
-O Moxim salva as alterações automaticamente. Em **Meu perfil**, pressione **Enter** ou saia do campo para confirmar um nome válido. O rodapé da barra lateral indica onde o ajuste vale.
+O Manga salva as alterações automaticamente. Em **Meu perfil**, pressione **Enter** ou saia do campo para confirmar um nome válido. O rodapé da barra lateral indica onde o ajuste vale.
 
 - No **Início**, você define o perfil para novos servidores e o padrão de áudio e vídeo. Alterar esse padrão também afeta uma chamada que usa a opção geral.
-- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão** e **Sons e avisos**, use **Usar padrão do Moxim** para voltar a seguir as escolhas gerais da seção aberta.
-- **Atalhos** e **Atualizações** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
+- Dentro de um **servidor**, você escolhe seu nome e avatar naquele grupo. Em **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão** e **Sons e avisos**, use **Usar padrão do Manga** para voltar a seguir as escolhas gerais da seção aberta.
+- **Atalhos**, **Atualizações** e **Armazenamento e dados** valem para o aplicativo neste computador. Os atalhos do jogo controlam a chamada ativa.
 
 ### Escolha quais avisos ouvir
 
@@ -56,7 +56,7 @@ Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **
 - **Transmissão.** Quem está na chamada ouve o início e o fim. Mudar a qualidade do vídeo mantém a transmissão e não repete os avisos.
 - **Mensagem privada.** Só o destinatário ouve a chegada de uma mensagem nova, mesmo fora de uma chamada. Abrir a conversa, editar a mensagem ou escrever em um canal de texto não dispara esse som.
 
-O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem privada recebida**. O Moxim já inclui os arquivos e reproduz cada som localmente.
+O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem privada recebida**. O Manga já inclui os arquivos e reproduz cada som localmente.
 
 ### Use as setas do microfone e do fone
 
@@ -80,15 +80,15 @@ Em **Microfone**, selecione uma entrada. Em **Saída de áudio**, escolha onde o
 
 A troca de dispositivo mantém a chamada e respeita o microfone silenciado. Se estiver segurando a tecla de fala ao trocar a entrada, solte e pressione de novo. O som pode pausar enquanto o Windows abre o novo dispositivo. Se ele não aparecer, reconecte-o e clique em **Atualizar**.
 
-Em **Transmissão**, ajuste a resolução, a taxa de quadros, o codificador e a exibição do cursor. Ao aplicar uma mudança, o vídeo pode pausar por um instante. A voz continua e o Moxim mantém a janela ou tela que você escolheu.
+Em **Transmissão**, ajuste a resolução, a taxa de quadros, o codificador e a exibição do cursor. Ao aplicar uma mudança, o vídeo pode pausar por um instante. A voz continua e o Manga mantém a janela ou tela que você escolheu.
 
 ### Escolha seu perfil de voz
 
 Abra **Configurações → Perfil de voz** na engrenagem ao lado do fone. Escute o resultado em **Testar microfone**. Os filtros funcionam neste computador.
 
-- **Voz focada** é o padrão. O isolamento reduz o som do ambiente. O **Cancelamento de eco** reduz o retorno das vozes e do áudio que você ouve pelo Moxim nos alto-falantes. O **Ganho automático** equilibra o volume da sua voz sem mudar o nível do Windows.
+- **Voz focada** é o padrão. O isolamento reduz o som do ambiente. O **Cancelamento de eco** reduz o retorno das vozes e do áudio que você ouve pelo Manga nos alto-falantes. O **Ganho automático** equilibra o volume da sua voz sem mudar o nível do Windows.
 - **Entrada direta** transmite o sinal do microfone sem esses três filtros.
-- **Personalizado** permite mudar cada filtro. Quando você altera um controle, o Moxim seleciona esse perfil e guarda sua combinação. Você pode voltar a ela depois de testar os outros dois.
+- **Personalizado** permite mudar cada filtro. Quando você altera um controle, o Manga seleciona esse perfil e guarda sua combinação. Você pode voltar a ela depois de testar os outros dois.
 
 ![Perfil Personalizado com isolamento ligado e os controles de eco e ganho desligados.](/voz.png)
 
@@ -96,13 +96,13 @@ Abra **Configurações → Perfil de voz** na engrenagem ao lado do fone. Escute
 
 Em **Configurações → Atalhos**, escolha a tecla nas setas e ative **Apertar para falar**. A opção começa desligada. Você pode usar F2, F3, F5, F6, F7, F12 ou os botões laterais Mouse 4 e Mouse 5. Prefira uma tecla livre no jogo.
 
-Por padrão, segure **F6** para falar e solte para silenciar. A tecla funciona com o jogo em foco ou com o Moxim minimizado, mesmo com os demais atalhos de jogo desligados. O botão do microfone e **Ctrl + Shift + M** passam a pausar ou retomar a tecla. Ao trocar de canal, encerrar um teste de voz ou reativar o som, solte a tecla antes de usá-la de novo. Desligar o recurso mantém o microfone silenciado até você ligá-lo.
+Por padrão, segure **F6** para falar e solte para silenciar. A tecla funciona com o jogo em foco ou com o Manga minimizado, mesmo com os demais atalhos de jogo desligados. O botão do microfone e **Ctrl + Shift + M** passam a pausar ou retomar a tecla. Ao trocar de canal, encerrar um teste de voz ou reativar o som, solte a tecla antes de usá-la de novo. Desligar o recurso mantém o microfone silenciado até você ligá-lo.
 
 ![Atalhos com a tecla F7 selecionada para falar durante o jogo.](/atalhos.png)
 
 ### Isolamento de ruídos
 
-Em Voz focada, o isolamento vem ativado. O Moxim processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
+Em Voz focada, o isolamento vem ativado. O Manga processa o microfone neste PC para reduzir vento, ventilador, teclas e cliques do mouse. O filtro deixa o áudio do jogo e as vozes recebidas intactos. Uma segunda voz, inclusive a da TV, ainda pode passar. Use fones para evitar eco.
 
 **Durante a chamada**, abra o botão de ajustes ao lado do botão vermelho e alterne **Isolamento de ruídos** em **Áudio da chamada**. A mudança vale na hora para esse servidor e mantém o estado do microfone.
 
@@ -111,15 +111,15 @@ Para ouvir a diferença com a sua voz, siga estes passos.
 1. Silencie o microfone da chamada e deixe o som ativo. Na seta junto ao microfone, escolha **Configurações de voz** ou abra **Configurações → Microfone** pela engrenagem.
 2. Clique em **Testar**, fale e observe a barra de nível. Faça uma pausa e digite algumas palavras para testar o teclado. Clique em **Concluir** ou aguarde oito segundos.
 3. Clique em **Ouvir** e alterne **Isolamento de ruídos** durante a reprodução. Você pode ouvir a mesma frase quantas vezes quiser. Só você ouve a amostra. Ela fica na memória do PC e não é enviada à sala.
-4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da seção também a apaga. O Moxim mantém a última opção de isolamento que você escolher.
+4. Use **Descartar** para apagar a amostra. Trocar de entrada ou sair da seção também a apaga. O Manga mantém a última opção de isolamento que você escolher.
 
-Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Moxim** em **Microfone** restaura o dispositivo, o volume de entrada e o perfil de voz gerais. Para restaurar só os filtros, use o mesmo botão em **Perfil de voz**.
+Para mudar o padrão geral, faça o ajuste pelo **Início**. Dentro do servidor, **Usar padrão do Manga** em **Microfone** restaura o dispositivo, o volume de entrada e o perfil de voz gerais. Para restaurar só os filtros, use o mesmo botão em **Perfil de voz**.
 
 ### Conexão
 
-Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Moxim usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
+Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os amigos em uma plataforma. Para acessar pela internet, o Manga usa a infraestrutura de conexão do Iroh. Por padrão os pares passam a usar caminhos diretos sempre que possível. Um retransmissor externo pode carregar o tráfego cifrado se a rede bloquear a conexão direta.
 
-**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Moxim lembra a escolha para esse servidor. Para mudar depois, clique em **Desconectar servidor**, clique com o botão direito nas iniciais e abra **Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
+**Só relay** fica desligado por padrão. Em **Opções avançadas**, ative essa opção para evitar conexões diretas do seu PC com os demais participantes. O Manga lembra a escolha para esse servidor. Para mudar depois, clique em **Desconectar servidor**, clique com o botão direito nas iniciais e abra **Ajustar conexão e apelido**, altere a opção e clique em **Abrir servidor**. Quando a restrição está ativa, **Painel P2P → Conexão** mostra **Só relay**.
 
 O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
 
@@ -141,25 +141,39 @@ O convite é uma credencial. Ele pode permanecer no histórico da área de trans
 
 ## 4. Teste a continuidade
 
-Com três pessoas em **Gameplay**, peça a um convidado para iniciar **Transmitir → Vídeo de teste → Iniciar teste**. A cena de teste não mostra o monitor e não inclui áudio. Peça ao outro convidado para confirmar que vê a imagem.
+Com três pessoas em **Gameplay**, peça a um convidado para iniciar **Transmitir → Vídeo de teste → Iniciar teste**. A cena de teste não mostra o monitor e não inclui áudio. Peça ao outro convidado para clicar em **Assistir** no cartão da transmissão e confirmar que vê a imagem.
 
 Antes de sair, abra **Painel P2P → Conexão → Ver rotas**. A lista mostra como o seu PC chega a cada pessoa e o tempo de ida e volta. **Direta** indica um caminho sem relay de transporte e **Relay** indica retransmissão. Um voluntário pode repassar vídeo em qualquer um desses caminhos.
 
 Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando os dois informam contato entre si. Com três pessoas no canal, há uma dupla a conferir. Com cinco, há seis duplas. Aguarde a confirmação e pergunte se todos se ouvem. Se faltar um contato, confira os canais e tente de novo. O resultado é um indício recente e expira em 15 segundos. Ele não prevê uma mudança de rede.
 
-![Consulta com dois convidados em rotas diretas no mesmo computador. O Moxim recebeu os dois relatos de contato.](/rotas.png)
+![Consulta com dois convidados em rotas diretas no mesmo computador. O Manga recebeu os dois relatos de contato.](/rotas.png)
 
-Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou fechar o Moxim. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
+Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou fechar o Manga. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
 
-Se a pessoa que transmite sair, o vídeo dela acaba. Outra pessoa pode começar a transmitir. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
+Se uma pessoa que transmite sair, só o vídeo dela termina. As outras transmissões continuam. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
 
 ## 5. Transmita a partida
 
+### Escolha qual tela assistir
+
+Você entra só na voz. Cada pessoa tem um cartão com nome, avatar e estado do microfone. Quem transmite aparece com um cartão adicional **Ao vivo** ao lado do seu. A contagem da chamada continua mostrando o número de pessoas.
+
+1. Clique em **Assistir** para receber a imagem e o som daquela tela. O destaque indica qual transmissão você está vendo.
+2. Na faixa abaixo do vídeo, use as setas laterais ou a roda do mouse para ver os outros cartões. Com o teclado, use **←** e **→**, **Home** e **End**. Pressione **Enter** no cartão da tela para ativá-lo. Navegar pela faixa mantém o vídeo atual.
+3. Para trocar, escolha **Assistir** em outra tela. Para voltar só à voz, clique no cartão em destaque ou em **Parar de assistir**. Se a transmissão terminar, você continua na conversa e pode escolher outra.
+
+![Cinco pessoas e duas transmissões na mesma chamada. A faixa fica abaixo do vídeo e acima dos controles de voz.](/telas.png)
+
+Você também pode transmitir enquanto assiste a outra pessoa. **Sua tela** volta à sua prévia. Encerrar a sua transmissão mantém as outras no ar. Para que todos possam escolher entre várias telas, usem o Manga 1.10.0 ou mais recente.
+
+### Compartilhe sua tela
+
 Abra o jogo antes de escolher **Transmitir → Janelas**. Selecione apenas a janela desejada. **Telas** inclui o monitor e pode mostrar notificações. Para enviar som, confira **Incluir som do aplicativo**. O controle do microfone é independente.
 
-Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Moxim aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
+Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Manga aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
 
-![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Moxim.](/qualidade.png)
+![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Manga.](/qualidade.png)
 
 Se as filas de envio continuarem cheias para a maioria dos destinatários imediatos, a taxa adaptativa reduz a qualidade por etapas. O vídeo pode pausar por um instante a cada troca. A resolução e a frequência podem cair até **720p a 30 FPS** e a meta até 750 kbps. A voz permanece conectada. Para recuperar a qualidade depois que o upload melhorar, abra **Ajustar transmissão**, confira a seleção e clique em **Aplicar**. A qualidade não volta a subir sozinha.
 
@@ -187,9 +201,11 @@ Nos dois modos de internet, participantes com conexão direta podem descobrir se
 
 ## Compartilhe upload com limites
 
-Cada participante escolhe **Painel P2P → Contribuição** no servidor aberto. **Nunca** é o padrão. No Híbrido, quem desejar pode escolher **Enquanto assisto**. No Comunitário existe ainda **Mesmo sem assistir**. Um voluntário que estiver sem assistir repassa os quadros cifrados sem receber a chave de vídeo ou o áudio do jogo. Ele continua participando da conversa de voz.
+Abra **Painel P2P → Contribuição** no servidor. No Híbrido e no Comunitário, o padrão para quem ainda não escolheu é **Enquanto assisto**. Você pode repassar o vídeo selecionado a outros espectadores. Ao trocar, o repasse anterior termina. Ao parar de assistir, o repasse também para. O modo Isolado sempre envia diretamente.
 
-Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Moxim avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
+Selecione **Nunca** para desativar o repasse. Uma escolha salva, inclusive **Nunca** em versões anteriores, continua valendo. Só no Comunitário você também pode escolher **Mesmo sem assistir**. Neste caso, um voluntário pode repassar os quadros cifrados sem receber a chave de vídeo nem o áudio do jogo.
+
+Defina **Limite de upload** e **Cota por sessão** e clique em **Aplicar limites**. Eles se aplicam ao repasse voluntário de vídeo. A voz, o tráfego de controle, o vídeo que você mesmo transmite e os cabeçalhos de rede ficam fora da cota. A taxa admite picos curtos. O consumo acumulado fica visível nessa mesma tela. Perto da cota, o Manga avisa quem transmite para substituir o repasse. O painel pode indicar uma pausa um pouco antes de chegar ao limite para reservar espaço para os pacotes em trânsito. Para retomar nesta sessão, aumente a cota e aplique.
 
 Para o primeiro teste, reúna um transmissor e pelo menos dois espectadores. Um espectador com margem de upload pode experimentar **20 Mbps** e **1 GiB** para ajudar em 1080p60. Para um voluntário sem assistir, o sistema precisa conseguir atender pelo menos dois espectadores. Experimente **40 Mbps** apenas se tiver folga. O repasse usa no máximo um intermediário e até três destinos por voluntário. Se precisar parar, selecione **Nunca** e aplique.
 
@@ -199,7 +215,7 @@ Entre com o mesmo usuário do Windows e clique nas iniciais do servidor na barra
 
 - **Início** mantém as conexões abertas, inclusive a chamada.
 - **Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
-- **Fechar o Moxim** encerra todas as suas conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
+- **Fechar o Manga** encerra todas as suas conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
 - **Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
 
 Se o grupo não aparecer, clique na seta circular na parte inferior da barra esquerda e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
@@ -215,17 +231,29 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 
 ## Gerencie acessos e dados
 
+### Mude a pasta dos servidores
+
+Na primeira abertura, o Manga usa a pasta padrão ou a pasta do seu perfil anterior. Você pode mudar o local depois em **Configurações → Armazenamento e dados**.
+
+1. Clique em **Escolher pasta** e indique onde criar a subpasta **Servidores**. Prefira uma pasta local que esteja sempre disponível.
+2. Confira o destino e clique em **Mover agora**. O Manga verifica os dados copiados antes de mudar para a nova pasta. Se a cópia falhar, a origem continua em uso.
+3. Para desfazer a mudança, use **Voltar ao padrão** e confirme. Se desconectar a unidade, reconecte-a antes de abrir os servidores.
+
+O perfil geral, as atualizações e as métricas continuam neste PC. A proteção das identidades está ligada à conta do Windows. Mover a pasta não transfere o acesso para outra pessoa.
+
+### Cuide dos acessos
+
 - **Revogar** impede o uso futuro de um convite. A pessoa que já entrou mantém a autorização.
 - **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Conexão → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
-- Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Moxim não tem uma central de recuperação.
-- O Moxim guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
+- Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Manga não tem uma central de recuperação.
+- O Manga guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
 
 ## Resolva problemas frequentes
 
 | Sintoma | O que verificar |
 | --- | --- |
-| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Moxim atual e envie um convite `P2P1-`. |
+| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Manga atual e envie um convite `P2P1-`. |
 | Convite vencido ou já utilizado | Se já entrou neste PC, abra o servidor salvo. Para outro dispositivo, peça um novo convite. Confira o relógio do Windows. |
 | Só aparece uma pessoa | Verifique se todos abriram a mesma identidade de servidor e se têm um canal em comum. Tente um código de reconexão recente. |
 | A chamada usa relay | A rota direta pode estar bloqueada pelo roteador, CGNAT ou pela rede. Teste uma qualidade menor. A velocidade do retransmissor público varia. |

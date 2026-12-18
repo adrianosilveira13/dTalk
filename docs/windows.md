@@ -1,14 +1,14 @@
-# Moxim for Windows
+# Manga for Windows
 
-**Moxim** is the Windows 11 x64 reference client for dTalk Draft 1. It supports channels, voice, text chat, invitations and screen sharing. The name is a Brazilian Portuguese adaptation of the Japanese telephone greeting *moshi moshi*. This walkthrough explains the controls in English.
+**Manga** is the Windows 11 x64 reference client for dTalk Draft 1. It supports channels, voice, text chat, invitations and simultaneous screen sharing. Manga is Portuguese for mango, the fruit on the application icon. This walkthrough explains the controls in English.
 
-![Two saved servers on the Moxim home screen](pt-BR/guide/janela.png)
+![Two saved servers on the Manga home screen](pt-BR/guide/janela.png)
 
-## Upgrading from Fluxo
+## Upgrading from Moxim or Fluxo
 
-Moxim 1.4.0 introduces the new name. Close the previous application and guide before installing. The installer recognizes a registered per-user Fluxo installation, replaces its program files in place and updates the Start menu entries to **Moxim** and **Guia do Moxim**. A separate portable copy stays untouched. An installation without the updater or its verification key needs a manual first upgrade.
+Manga 1.10.0 replaces Moxim. Use **Início → Atualizações** in an installed Moxim client. For manual installation, close the previous application and its guide before running the installer. The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Moxim opens existing profiles in place. Keep the original profile folder. The new name has no effect on the wire protocol, invitation format or device identity.
+Manga opens existing profiles in place. Keep the original profile folder. Device identity, invitations and the update channel are unchanged. Update everyone to 1.10.0 or later for full multi-screen support.
 
 ## Run two devices
 
@@ -16,24 +16,34 @@ Moxim opens existing profiles in place. Keep the original profile folder. The ne
 2. For a private routed IPv4 network, select **Opções avançadas → Isolado** before creation. For Internet connectivity, review the [transport choices](protocol/transports.md). Hybrid is the default.
 3. Use **Convidar** (Invite) to create a single-use code for the other device. Send it privately. Keep the owner connected for the first admission.
 4. On the other device choose **Entrar com convite** (Join with invitation), paste the code, review the server and select **Entrar** (Join). A saved server can be opened from the sidebar later.
-5. Open the same voice channel on both devices. The microphone starts muted. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen.
+5. Open the same voice channel on both devices. The microphone starts muted. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen. Select **Assistir** on the second device.
 6. Inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
 
-One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Moxim.exe --audio`.
+One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
+
+## Choose a screen
+
+Joining voice leaves all remote screens unselected. Each publisher keeps a participant card and gets a second card labeled **Ao vivo**. Click **Assistir** to receive that screen and its application audio. Click another screen to switch, or click the selected card again to stop watching. A stream ending leaves the viewer in voice. It never starts another stream for them.
+
+With chat open or a narrow window, use the strip arrows or the mouse wheel. When no input has focus, the arrow keys, Home and End move through cards. Enter activates a screen. You can publish while watching another person. **Sua tela** returns to the local preview. Stopping your own stream leaves other publishers online.
+
+![Two live screens, a participant strip and a chat panel in a five-person call](pt-BR/guide/telas.png)
+
+Under **Painel P2P → Contribuição**, the desktop defaults to **Enquanto assisto** on hybrid and community servers for users without a saved choice. Forwarding applies only to the selected screen and stops when you leave it. The initial limits are 20 Mbps and 1 GiB per session. A saved **Nunca** stays disabled, including the old default. Only community servers allow the separate **Mesmo sem assistir** option. Isolated servers never use volunteers.
 
 ## Settings
 
-Moxim displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
+Manga displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
 
 Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut and update controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
 
-![The Moxim settings panel showing a sample profile, search and eight sections](pt-BR/guide/configuracoes.png)
+![The Manga settings panel showing a sample profile, search and nine sections](pt-BR/guide/configuracoes.png)
 
 Settings save automatically. Finish editing your name with **Enter** or by leaving the field. The text below the sidebar tells you which settings you are changing.
 
 - At **Início**, set the default profile for new servers and the audio and video defaults for servers that follow them. An active call follows changes to the defaults it uses.
-- Inside a server, edit the profile other members see and choose local devices, volumes and stream settings for that server. **Usar padrão do Moxim** resets the open media section to the application defaults. **Padrão do Windows** follows the system device.
-- **Atalhos** and **Atualizações** apply across servers on this computer.
+- Inside a server, edit the profile other members see and choose local devices, volumes and stream settings for that server. **Usar padrão do Manga** resets the open media section to the application defaults. **Padrão do Windows** follows the system device.
+- **Atalhos**, **Atualizações** and **Armazenamento e dados** apply across servers on this computer.
 
 Switching microphone or output can briefly pause sound while Windows opens the device. The call stays connected and changing the input preserves mute. In **Transmissão**, changing the resolution, frame rate, encoder or cursor can briefly interrupt video while the encoder restarts. The source and voice session stay the same.
 
@@ -41,7 +51,7 @@ Switching microphone or output can briefly pause sound while Windows opens the d
 
 Open **Configurações → Sons e avisos**. The eight switches start on. Use the play button to audition an enabled sound on the selected output. **Volume dos avisos** starts at 50% and ranges from 0% to 100% independently of call, voice and game levels. Set defaults at Home or override this section in a server.
 
-![Notification volume and eight sound switches in Moxim](pt-BR/guide/sons.png)
+![Notification volume and eight sound switches in Manga](pt-BR/guide/sons.png)
 
 On entry, the joining participant hears a different sound from everyone already in the voice channel. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
 
@@ -61,7 +71,7 @@ Use the arrows beside the microphone and headphones in the call controls or the 
 
 Each level starts at **100%**, including on upgrade. Drag from **0% to 200%**, or click the slider and use the left and right arrows for one-point steps. Double-click the slider to reset it to 100%. At 0% the corresponding signal is silent, but the device stays active. Use the microphone button to stop capture. Start low and raise the level gradually to avoid distortion.
 
-Select **Configurações de voz** to open the matching settings section. From **Início**, set the defaults. In a server, **Usar padrão do Moxim** restores the current section.
+Select **Configurações de voz** to open the matching settings section. From **Início**, set the defaults. In a server, **Usar padrão do Manga** restores the current section.
 
 ## Voice profiles
 
@@ -73,7 +83,7 @@ Under **Configurações → Perfil de voz**, choose the processing for your micr
 
 ![Individual controls for noise isolation, echo cancellation and gain](pt-BR/guide/voz.png)
 
-Each session uses [Sonora](../NOTICE.md) AEC3 with a short, bounded mono reference from the local Moxim output mix, after volume adjustments. Switching the output resets the reference. Other applications are outside the reference. AGC2 runs after noise isolation, with a digital gain ceiling of 18 dB and a peak limiter. Windows device gain stays unchanged. These settings apply to the outgoing microphone only.
+Each session uses [Sonora](../NOTICE.md) AEC3 with a short, bounded mono reference from the local Manga output mix, after volume adjustments. Switching the output resets the reference. Other applications are outside the reference. AGC2 runs after noise isolation, with a digital gain ceiling of 18 dB and a peak limiter. Windows device gain stays unchanged. These settings apply to the outgoing microphone only.
 
 ## Push-to-talk
 
@@ -83,7 +93,7 @@ During an active call, the media worker checks just the selected button independ
 
 ## Microphone noise isolation
 
-Use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Moxim** in the server's **Microfone** panel to restore the input device, input level and voice profile. Use that command under **Perfil de voz** to reset processing alone.
+Use the sliders button next to hang up and toggle **Isolamento de ruídos** in **Áudio da chamada**. To set the default for other servers, use **Início → Configurações → Microfone**. Choose **Usar padrão do Manga** in the server's **Microfone** panel to restore the input device, input level and voice profile. Use that command under **Perfil de voz** to reset processing alone.
 
 Mute the microphone and keep sound on. Click the arrow next to the microphone, select **Configurações de voz → Testar** and talk for up to eight seconds. Watch the input meter. Click **Concluir** to finish early, then **Ouvir** to listen. Toggle isolation as the same recording plays. The last choice takes effect immediately. The sample stays in memory on the local computer. **Descartar**, switching inputs or leaving the section clears it. Neither recording nor playback feeds the room.
 
@@ -102,7 +112,7 @@ rustup target add x86_64-pc-windows-msvc
 ./scripts/build.ps1
 ```
 
-The expected binary is `target/x86_64-pc-windows-msvc/release/moxim.exe`. The GNU toolchain is the cross-build path tested for the initial public source tree. The MSVC path requires independent verification. For a local debug build on Windows, use `cargo build --locked`. Distributions use `Moxim.exe` and `GuiaMoxim.exe`.
+The expected binary is `target/x86_64-pc-windows-msvc/release/moxim.exe`. The GNU toolchain is the cross-build path tested for the initial public source tree. The MSVC path requires independent verification. For a local debug build on Windows, use `cargo build --locked`. Distributions use `Manga.exe` and `GuiaManga.exe`.
 
 ### Linux or WSL
 
@@ -113,7 +123,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory. Place a compatible `ffmpeg.exe` alongside it. Moxim 1.9.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.9.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.10.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.9.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -123,19 +133,19 @@ The development executable can run with the built-in RNNoise model alone. For th
 python3 scripts/voice_model.py --beside target/x86_64-pc-windows-gnu/debug/moxim.exe
 ```
 
-The helper downloads a [pinned archive](../NOTICE.md) on the first run. To work offline, supply a copy with `--archive /path/to/sew-dfn3-0.11.11.tar.gz`. It verifies the archive and the model using SHA-256, caches the archive under `target/voice` and places `dfn3_ll.nnef.tar` next to the executable. Keep this file intact when moving the client. Moxim never downloads models at runtime.
+The helper downloads a [pinned archive](../NOTICE.md) on the first run. To work offline, supply a copy with `--archive /path/to/sew-dfn3-0.11.11.tar.gz`. It verifies the archive and the model using SHA-256, caches the archive under `target/voice` and places `dfn3_ll.nnef.tar` next to the executable. Keep this file intact when moving the client. Manga never downloads models at runtime.
 
 ## Test
 
 Run `cargo test --workspace --locked` for the default suite. On Windows, run the desktop checks in a test session with an interactive desktop. The profile test creates a disposable local profile. The navigation and call scripts need debug builds. Keep the test binary separate from your regular installation.
 
 ```powershell
-./scripts/test-p2p-profile.ps1 -Executavel ./target/release/moxim.exe
+./scripts/test-p2p-profile.ps1 -Executavel ./Manga/Manga.exe
 ./scripts/test-navigation.ps1 -Executavel ./target/debug/moxim.exe
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
-Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. It also checks a five-person call with two concurrent broadcasts, viewing while publishing, keyboard and mouse navigation, and moving the protected room directory. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
 
 The Windows library suite includes a two-peer push-to-talk test with synthetic microphone input. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
 
@@ -163,12 +173,16 @@ Review [third-party notices](../NOTICE.md) before distributing any binaries. The
 
 Open **Início → Atualizações** (Home → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
 
-After downloading, choose **Atualizar ao sair** to keep talking until normal exit. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Moxim. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
+After downloading, choose **Atualizar ao sair** to keep talking until normal exit. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Manga. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
 
 Read [Windows updates](updates.md) for the update settings, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
 
 ## Storage and privacy
 
-Moxim stores a new profile in `%LOCALAPPDATA%\Moxim`. A recognized profile in `%LOCALAPPDATA%\Fluxo` remains in that location. If both contain profile data, Moxim uses the Moxim profile without merging them. Device secrets and protected history remain tied to the Windows user account. The uninstaller preserves profile data. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
+Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing profiles under Manga, Moxim and Fluxo, in that order, and opens the first recognized profile without merging directories.
+
+**Configurações → Armazenamento e dados → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
+
+Device secrets and protected history remain tied to the Windows user account. The uninstaller preserves profile data. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
 
 Diagnostics are optional and local. The app can export JSON and CSV when requested. Review exports before sharing them. Refer to the [protocol security boundaries](protocol/conformance.md#security-boundaries) for transport and membership limits.

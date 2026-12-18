@@ -3,7 +3,7 @@ members = ["protocol","mesh"]
 resolver = "3"
 
 [workspace.package]
-version = "1.9.0"
+version = "1.10.0"
 edition = "2024"
 
 [workspace.dependencies]
@@ -15,7 +15,7 @@ serde_json = "1"
 name = "moxim"
 version.workspace = true
 edition.workspace = true
-description = "Moxim, the Windows reference client for dTalk voice, chat and screen sharing"
+description = "Manga, the Windows reference client for dTalk voice, chat and screen sharing"
 license = "MIT"
 repository = "https://github.com/adrianosilveira13/dTalk"
 publish = false
@@ -47,8 +47,12 @@ wasapi = "0.28"
 nanomp3 = { version = "=0.2.0", default-features = false, features = ["alloc"] }
 sonora = "=0.3.0"
 sew-noise = { version = "=0.11.11", features = ["dfn3"] }
+raw-window-handle = "0.6"
+windows = { version = "0.62", features = [
+    "Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"
+] }
 windows-sys = { version = "0.61", features = [
-    "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm",
+    "Win32_System_LibraryLoader", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm",
     "Win32_Foundation",
     "Win32_System_Threading", "Win32_System_Registry", "Win32_Storage_FileSystem", "Win32_System_Time", "Win32_System_JobObjects", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_ProcessStatus", "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse"

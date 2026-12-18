@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 args=()
-output=dist/GuiaMoxim.exe
+output=dist/GuiaManga.exe
 case "${1:-}" in
   --test|--teste) args=(--cfg guia_teste); output=dist/Guia-Teste.exe ;;
   "") ;;
