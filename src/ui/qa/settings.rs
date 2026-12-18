@@ -135,6 +135,7 @@ pub(super) fn filters() -> Vec<(f32, Step)> {
         (0.64, Click(36., 129.)),
         (1.20, Await(Await::Ready)),
         (1.52, Click(160., 216.)),
+        (1.76, Modified(Key::M, Modifiers::CTRL | Modifiers::SHIFT)),
         (1.95, Click(262., 575.)),
         (2.34, Modified(Key::F, Modifiers::CTRL)),
         (2.62, Type("ganho automatico")),

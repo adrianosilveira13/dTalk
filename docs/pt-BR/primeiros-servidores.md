@@ -1,10 +1,10 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. O microfone começa desligado.
+**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.16.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.17.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -44,9 +44,15 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 1. Clique no **+** na barra esquerda ou em **Criar servidor** no Início.
 2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
 3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
-4. Abra **Gameplay**. Clique com o botão direito no microfone para escolher a entrada. Quando estiver pronto para falar, clique no microfone ou use **Ctrl + Shift + M**.
+4. Abra **Gameplay**. Quando aparecer **Microfone ligado** em verde, sua voz já pode ser ouvida. Para silenciar, clique nesse aviso, no ícone do microfone ou pressione **Ctrl + Shift + M**.
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
+
+![Em Gameplay, o aviso verde Microfone ligado fica ao lado da contagem de participantes.](/microfone-ligado.png)
+
+Se aparecer **Microfone silenciado** em vermelho, clique no aviso para voltar a falar. Se aparecer **Entrada em 0%**, clique para ajustar o volume. Para escolher outro dispositivo, clique com o botão direito no microfone.
+
+Ler o chat ou abrir um servidor não liga o microfone. Se você silenciar e voltar à mesma chamada, ele continua silenciado. Ao sair e entrar de novo ou trocar de canal de voz, o microfone volta a ligar por padrão. O Manga respeita **Apertar para falar**, o som da chamada desligado e o teste privado do microfone.
 
 Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
@@ -86,9 +92,9 @@ Clique em **Adicionar foto**. Escolha um PNG ou JPEG de até 16 MiB, com no máx
 
 A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Se mudar **Compartilhar foto** dentro de um servidor, esse grupo passa a ter sua própria escolha.
 
-Com a opção ligada, quem tem acesso a um canal em comum e usa a 1.16.0 ou posterior recebe uma miniatura de 128 × 128 pixels diretamente de você. O Manga confere a assinatura do autor e a integridade da imagem. A foto aparece ao lado do nome nos canais e nas conversas privadas. O chat ainda não aceita anexos de imagem.
+Com a opção ligada, membros com acesso a um canal em comum podem receber de você uma miniatura de 128 × 128 pixels desde a versão 1.16.0. A partir da 1.17.0, outro participante autorizado do mesmo servidor também pode fornecer uma cópia quando você estiver offline. O Manga confere a assinatura do autor, a versão e a integridade da imagem. A foto aparece ao lado do nome nos canais e nas conversas privadas. O chat ainda não aceita anexos de imagem.
 
-Ao desligar a opção ou remover a foto, quem estiver conectado volta a ver o avatar padrão. Quem estiver offline recebe a mudança no próximo encontro com você. Uma pessoa pode ter guardado uma cópia da foto recebida.
+Ao desligar a opção ou remover a foto, quem estiver conectado volta a ver o avatar padrão. Quem estiver offline recebe a mudança quando reencontrar você ou outro membro autorizado que já tenha a atualização e compartilhe o cache. Uma pessoa pode ter guardado uma cópia da foto recebida.
 
 ### Escolha quais avisos ouvir
 
@@ -96,7 +102,7 @@ Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **
 
 ![Os oito interruptores de Sons e avisos e a barra de volume em 50%.](/sons.png)
 
-- **Entrada e saída.** Você ouve um som ao entrar, mesmo no canal vazio. Quem já estava lá ouve outro. Quando alguém sai, só quem continua na chamada ouve o aviso de saída.
+- **Entrada e saída.** O aviso de quem entra e o de quem já estava no canal usam a mesma gravação. Você pode ajustar cada um separadamente. Quando alguém sai, só quem continua na chamada ouve o aviso de saída.
 - **Microfone.** Só você ouve quando ativa ou silencia seu microfone.
 - **Transmissão.** Quem está na chamada ouve o início e o fim. Mudar a qualidade do vídeo mantém a transmissão e não repete os avisos.
 - **Mensagem privada.** Só o destinatário ouve a chegada de uma mensagem nova, mesmo fora de uma chamada. Abrir a conversa, editar a mensagem ou escrever em um canal de texto não dispara esse som.
@@ -318,11 +324,14 @@ Um código de reconexão contém a rota e uma prova pública de acesso. Ele serv
 
 ### Controle o espaço dos arquivos
 
-Em **Configurações → Armazenamento e dados**, desligue **Baixar fotos de perfil automaticamente** para evitar novos downloads em todos os servidores deste PC. As miniaturas já recebidas continuam disponíveis. Ao religar a opção, o Manga busca as fotos que faltam quando os autores estão conectados. Até lá, aparece o avatar padrão.
+Em **Configurações → Armazenamento e dados**, há duas opções independentes para todos os servidores deste PC. Ambas começam ligadas.
+
+- **Baixar fotos de perfil** busca automaticamente as miniaturas que faltam. Se ninguém tiver uma cópia disponível, aparece o avatar padrão. O Manga tenta de novo assim que o autor ou outra fonte autorizada se conectar. Desligar a opção preserva as cópias já recebidas.
+- **Compartilhar fotos em cache** permite enviar cópias verificadas a membros autorizados do mesmo servidor com acesso a um canal em comum. Desligue a opção para parar de fornecer essas cópias. Para mudar quem recebe a sua própria imagem, use **Meu perfil → Compartilhar foto**.
 
 Em **Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
 
-![Em Cache, os controles de limite de espaço e prazo ficam acima do botão Limpar cache.](/cache.png)
+![Em Cache, os controles para baixar e compartilhar fotos ficam no rodapé.](/cache.png)
 
 Use **Limpar cache → Confirmar limpeza** para apagar as cópias temporárias. As fotos escolhidas, as identidades, os convites e os históricos permanecem guardados. Ao reabrir o perfil, o Manga pode recriar a miniatura.
 

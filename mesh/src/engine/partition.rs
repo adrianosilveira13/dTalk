@@ -37,7 +37,7 @@ fn drive(
     Ok(())
 }
 
-fn exchange(pair: &mut [Engine<'_>; 2], receivers: &[Node; 2]) -> Result<()> {
+pub(super) fn exchange(pair: &mut [Engine<'_>; 2], receivers: &[Node; 2]) -> Result<()> {
     let before = pair.each_ref().map(|p| p.meter.totals.voice_in);
     let tone: Vec<u8> = (0..480)
         .flat_map(|i| (((i as f32 * 0.05).sin() * 12000.) as i16).to_le_bytes())
@@ -72,6 +72,12 @@ fn exchange(pair: &mut [Engine<'_>; 2], receivers: &[Node; 2]) -> Result<()> {
 }
 
 fn guests(check: impl FnOnce([Engine<'_>; 2], [Node; 2], Id) -> Result<()>) -> Result<()> {
+    with_owner(|pair, nodes, room, _| check(pair, nodes, room))
+}
+
+pub(super) fn with_owner(
+    check: impl FnOnce([Engine<'_>; 2], [Node; 2], Id, SecretKey) -> Result<()>,
+) -> Result<()> {
     let channel = Channel::new("Arcade", Kind::Voice, 1);
     let room = channel.id;
     let profile = |name: &str| Profile {
@@ -84,8 +90,9 @@ fn guests(check: impl FnOnce([Engine<'_>; 2], [Node; 2], Id) -> Result<()>) -> R
         Policy::Isolated,
         vec![channel],
         profile("Owner"),
-    )?
-    .start(Ephemeral)?;
+    )?;
+    let signing = owner.key.clone();
+    let owner = owner.start(Ephemeral)?;
     let start = Instant::now();
     while !owner.control.view().ready {
         ensure!(start.elapsed() < Duration::from_secs(12), "Owner not ready");
@@ -134,7 +141,7 @@ fn guests(check: impl FnOnce([Engine<'_>; 2], [Node; 2], Id) -> Result<()>) -> R
         p.iter()
             .all(|e| e.peers.len() == 1 && e.meter.gauges.voice == 2)
     })?;
-    check(pair, nodes, room)
+    check(pair, nodes, room, signing)
 }
 
 #[test]

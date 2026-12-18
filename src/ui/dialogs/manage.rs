@@ -201,15 +201,18 @@ impl App {
         cancel
     }
     pub(super) fn confirm(&mut self, ui: &Ui, r: Rect, kind: &Confirm) -> bool {
+        let switch;
         let (title, description, button_title) = match kind {
             Confirm::Transfer { message, .. } => {
                 ("Mudar de chamada?", message.as_str(), "Mudar de chamada")
             }
-            Confirm::Switch(_) => (
-                "Mudar de canal de voz?",
-                "Sua transmissão atual será encerrada. O novo canal abrirá com seu microfone desligado.",
-                "Mudar de canal",
-            ),
+            Confirm::Switch(_) => {
+                switch = format!(
+                    "Sua transmissão atual será encerrada. {}",
+                    self.voice_entry_hint()
+                );
+                ("Mudar de canal de voz?", switch.as_str(), "Mudar de canal")
+            }
             Confirm::Leave => (
                 "Sair da chamada?",
                 "Você está transmitindo. Sair da voz vai encerrar a transmissão e desligar o microfone.",

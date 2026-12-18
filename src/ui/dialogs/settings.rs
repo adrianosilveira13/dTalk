@@ -172,7 +172,8 @@ impl App {
         let global_changed = self.prefs.game_keys != next.game_keys
             || self.prefs.talk != next.talk
             || self.prefs.forward_percent != next.forward_percent
-            || self.prefs.download_photos != next.download_photos;
+            || self.prefs.download_photos != next.download_photos
+            || self.prefs.share_cached_photos != next.share_cached_photos;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -413,35 +414,41 @@ impl App {
             }
         }
         if form.page == Page::Storage {
-            let w = (body.width() - 150.).min(410.);
-            let setting = rect(body.left(), footer_y - 26., w, 51.);
-            let mut on = next.download_photos;
-            let label_area = rect(setting.left(), setting.top(), w - 56., setting.height());
-            let hit = action(ui, label_area, "toggle-photo-preference");
-            if hit.clicked() {
-                on = !on;
+            let w = body.width() - 140.;
+            let split = w * 0.42;
+            for (x, width, id, title, detail, hint, value) in [
+                (
+                    body.left(),
+                    split,
+                    "photo-downloads",
+                    "Baixar fotos de perfil",
+                    "Automaticamente",
+                    "Busca fotos de perfil em todos os seus servidores neste PC.",
+                    &mut next.download_photos,
+                ),
+                (
+                    body.left() + split + 18.,
+                    w - split - 18.,
+                    "photo-redistribution",
+                    "Compartilhar fotos em cache",
+                    "Só com membros autorizados",
+                    "Envia cópias das fotos de perfil a membros do mesmo servidor que têm acesso a elas, mesmo com o autor offline. Vale para todos os seus servidores neste PC.",
+                    &mut next.share_cached_photos,
+                ),
+            ] {
+                let area = rect(x, footer_y - 26., width - 50., 51.);
+                if tip(action(ui, area, (id, "label")), hint).clicked() {
+                    *value = !*value;
+                }
+                strong(ui, area.left_top() + vec2(0., 14.), title, 13.5, FG);
+                label(ui, area.left_top() + vec2(0., 35.), detail, 12.5, SUB);
+                switch(
+                    ui,
+                    rect(area.right(), area.top(), 50., area.height()),
+                    id,
+                    value,
+                );
             }
-            strong(
-                ui,
-                setting.left_top() + vec2(0., 14.),
-                "Baixar fotos de perfil automaticamente",
-                14.,
-                FG,
-            );
-            label(
-                ui,
-                setting.left_top() + vec2(0., 35.),
-                "Vale para todos os servidores deste PC.",
-                12.5,
-                SUB,
-            );
-            switch(
-                ui,
-                rect(setting.right() - 50., setting.top(), 50., setting.height()),
-                "photo-downloads",
-                &mut on,
-            );
-            next.download_photos = on;
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
             && ui.input(|i| i.pointer.primary_down());

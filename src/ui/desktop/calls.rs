@@ -32,7 +32,8 @@ impl Desktop {
                 .map(|g| g.name.as_str())
                 .unwrap_or("outro servidor");
             let message = format!(
-                "Você vai sair da chamada em {name} e encerrar qualquer transmissão. O microfone começará desligado."
+                "Você vai sair da chamada em {name} e encerrar sua transmissão. {}",
+                self.current().voice_entry_hint()
             );
             self.current_mut().dialog = Some(Dialog::Confirm(dialogs::Confirm::Transfer {
                 from,
@@ -46,15 +47,10 @@ impl Desktop {
             page.notify("Este canal de voz está indisponível.");
             return;
         }
-        if page.voice == 0 {
-            page.joining = true;
-        }
-        page.send(Client::Join { room });
-        // A zero timestamp produces a zero reply after the ordered command,
-        // including when the channel was removed during the click.
-        if page.joining {
-            page.send(Client::Ping { time: 0 });
-        }
+        // Serialize switches too. A late reply from a prior click must not
+        // cancel the microphone request for the next room.
+        page.joining = true;
+        page.act(Action::JoinVoice(room));
     }
 
     pub(super) fn transfer(&mut self, from: KeyId, room: Uid) {
@@ -99,6 +95,7 @@ impl Desktop {
                         self.home.prefs.talk,
                         self.home.prefs.forward_percent,
                         self.home.prefs.download_photos,
+                        self.home.prefs.share_cached_photos,
                     );
                 }
             }

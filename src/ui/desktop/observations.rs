@@ -66,6 +66,7 @@ impl Desktop {
         state["sharePhoto"] = sharing.into();
         state["memberPhotos"] = received.into();
         state["downloadPhotos"] = page.prefs.download_photos.into();
+        state["shareCachedPhotos"] = page.prefs.share_cached_photos.into();
         state["wind"] = page.wind.len().into();
         state["memberCount"] = members.len().into();
         state["offline"] = members
@@ -130,6 +131,7 @@ impl Desktop {
         state["inputVolume"] = ((page.prefs.input_volume * 100.).round() as i32).into();
         state["outputVolume"] = ((page.prefs.output_volume * 100.).round() as i32).into();
         state["deaf"] = page.deaf().into();
+        state["micStatus"] = (page.voice != 0).then(|| page.mic_status().0).into();
         state["soundVolume"] = ((page.prefs.sounds.volume * 100.).round() as i32).into();
         state["sounds"] = audio::Sound::ALL
             .iter()

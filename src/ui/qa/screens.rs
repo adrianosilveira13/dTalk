@@ -195,9 +195,11 @@ pub(super) fn photos() -> Vec<(f32, Step)> {
         (7.85, Shot("file-clear")),
         (8.21, Resize(930., 610.)),
         (8.89, Shot("file-compact")),
-        (9.11, Click(671., 546.)),
-        (9.43, Shot("photos-disabled")),
-        (9.75, Close),
+        (9.11, Click(721., 546.)),
+        (9.43, Shot("sharing-disabled")),
+        (9.68, Click(454., 546.)),
+        (10.02, Shot("photos-disabled")),
+        (10.35, Close),
     ]
 }
 

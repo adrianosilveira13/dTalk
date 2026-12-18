@@ -1,4 +1,4 @@
-Manga 1.16.0  •  Windows 11 x64
+Manga 1.17.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -25,10 +25,15 @@ você ativar a opção. Membros autorizados com a versão 1.16.0 ou mais
 recente podem receber uma miniatura de 128 × 128 pixels.
 Use uma foto geral no Início ou escolha outra dentro de um servidor.
 
-Em Armazenamento e dados, você pode desligar Baixar fotos de perfil
-automaticamente para todos os servidores deste PC. Quem já recebeu a
-foto pode vê-la mesmo com o autor offline. Para receber uma foto nova,
-os dois precisam estar conectados. O chat continua sem anexos de imagem.
+Na 1.17.0, uma cópia verificada pode chegar com o autor offline.
+Em Armazenamento e dados, há dois controles para todos os servidores
+deste PC. Ambos começam ligados.
+• Baixar fotos de perfil busca automaticamente o que falta. Até o autor
+  ou outra fonte autorizada se conectar, aparece o avatar padrão.
+• Compartilhar fotos em cache permite fornecer cópias a outros membros
+  autorizados do mesmo servidor com acesso a um canal em comum.
+  Desligue para parar de enviar essas cópias. Para a sua própria foto,
+  use Compartilhar foto em Meu perfil. O chat continua sem anexos.
 
 Em Armazenamento e dados → Cache, ajuste o limite de espaço e o prazo
 desde o último uso. O Manga começa com 256 MiB e 30 dias.
@@ -62,7 +67,13 @@ COMO VOLTAR AO SEU SERVIDOR
 Na barra esquerda, passe o mouse sobre as iniciais para conferir o nome do
 servidor. Clique para entrar ou use o botão direito para ver as opções.
 O Início também mostra o último servidor usado.
-Entre em Gameplay quando quiser falar. O microfone começa desligado.
+Ao entrar em Gameplay, o microfone liga por padrão. Confira o aviso
+Microfone ligado ao lado dos participantes. Clique nele ou pressione
+Ctrl+Shift+M para silenciar. Para falar de novo, clique em Microfone
+silenciado. Se aparecer Entrada em 0%, clique para ajustar o volume.
+Abrir um servidor ou ler o chat não liga o microfone. Se você silenciar,
+ele continua assim quando voltar à mesma chamada. O Manga respeita
+Apertar para falar, o som da chamada desligado e o teste privado.
 
 PRIMEIRO SERVIDOR
 1. Quem ainda não tem o aplicativo precisa instalá-lo de uma fonte
@@ -84,7 +95,7 @@ UMA JANELA PARA TODOS OS GRUPOS
 • Clique em outro grupo ou em Início. A chamada continua. Na barra, use
   o telefone para voltar e os botões abaixo para controlar a chamada.
 • Entrar em voz em outro servidor pede confirmação. A troca encerra a
-  transmissão anterior e o microfone começa desligado.
+  transmissão anterior. O microfone liga por padrão na nova chamada.
 • Clique com o botão direito no ícone do grupo e escolha Desconectar
   servidor para manter o acesso. Para mudar a rota, desconecte e escolha
   Ajustar conexão e apelido.
@@ -213,7 +224,7 @@ SONS E AVISOS
 Em Configurações → Sons e avisos, use o botão de reprodução para ouvir
 cada som e o interruptor para ligá-lo ou desligá-lo. Os oito avisos começam
 ligados. O volume começa em 50% e vai de 0% a 100%, separado da voz e do jogo.
-• Você ouve um som ao entrar. Quem já estava no canal ouve outro.
+• Os dois avisos de entrada usam a mesma gravação, com controles separados.
   Só quem fica na chamada ouve quando alguém sai.
 • Só você ouve quando ativa ou silencia seu microfone.
 • Todos na chamada ouvem o início e o fim de uma transmissão.

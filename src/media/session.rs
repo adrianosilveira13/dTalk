@@ -36,11 +36,14 @@ pub use talk::TalkKey;
 pub enum Action {
     #[cfg(test)]
     DemoCapacity(u32),
-    #[cfg(test)]
+    #[cfg(any(test, debug_assertions))]
     TestButton(bool),
     #[cfg(test)]
     TestSounds(Sender<audio::Sound>),
     Send(Client),
+    /// An explicit request to enter voice. Browsing text, returning to a call
+    /// and unattended sessions use Client::Join without arming the microphone.
+    JoinVoice(Id),
     ToggleMic,
     ToggleSound,
     StopOwnStream,
@@ -125,10 +128,11 @@ impl Session {
                     audio_rx,
                     me: 0,
                     voice: 0,
+                    requested_voice: None,
                     deaf: false,
                     mic: Microphone::muted(),
                     talk: talk::Talk::default(),
-                    #[cfg(test)]
+                    #[cfg(any(test, debug_assertions))]
                     test_button: None,
                     out: output::Speakers::new(filters.reference.clone()),
                     alerts: alerts::Alerts::default(),
@@ -287,10 +291,11 @@ struct Worker {
     audio_rx: Receiver<audio::Event>,
     me: Id,
     voice: Id,
+    requested_voice: Option<Id>,
     deaf: bool,
     mic: Microphone<Recorder>,
     talk: talk::Talk,
-    #[cfg(test)]
+    #[cfg(any(test, debug_assertions))]
     test_button: Option<bool>,
     filters: audio::VoiceControl,
     input_peak: Arc<AtomicU32>,
@@ -391,9 +396,9 @@ impl Worker {
     }
 
     fn poll_talk(&mut self) {
-        #[cfg(test)]
+        #[cfg(any(test, debug_assertions))]
         let pressed = |key: TalkKey| self.test_button.unwrap_or_else(|| key.pressed());
-        #[cfg(not(test))]
+        #[cfg(not(any(test, debug_assertions)))]
         let pressed = TalkKey::pressed;
         if let Some(open) = self.talk.poll(audio::testing(), pressed) {
             if open {
@@ -407,7 +412,7 @@ impl Worker {
 
     fn act(&mut self, action: Action) {
         match action {
-            #[cfg(test)]
+            #[cfg(any(test, debug_assertions))]
             Action::TestButton(down) => self.test_button = Some(down),
             #[cfg(test)]
             Action::TestSounds(tap) => self.out.test_sounds = Some(tap),
@@ -419,6 +424,17 @@ impl Worker {
                         admitted_kbps,
                     });
                 }
+            }
+            Action::JoinVoice(room) => {
+                self.requested_voice = (room != 0 && room != self.voice).then_some(room);
+                self.send(Client::Join { room });
+                // A zero timestamp produces an ordered acknowledgement even
+                // when a channel was deleted between the click and the join.
+                self.send(Client::Ping { time: 0 });
+            }
+            Action::Send(Client::LeaveVoice) => {
+                self.requested_voice = None;
+                self.send(Client::LeaveVoice);
             }
             Action::ToggleMic => {
                 if self.voice == 0 {
@@ -606,6 +622,7 @@ impl Worker {
                 }
                 self.send(Client::Ping { time: now() });
             }
+            Server::Pong { time: 0 } => self.requested_voice = None,
             Server::State {
                 room,
                 rooms,
@@ -627,6 +644,7 @@ impl Worker {
                 });
                 let previous = playback::source(self.voice, self.watching.as_ref());
                 let capture = playback::source(self.voice, self.live.as_ref());
+                let channel = rooms.iter().find(|r| r.id == *room);
                 if self.voice != *room {
                     self.pending = None;
                     self.voice = *room;
@@ -634,9 +652,31 @@ impl Worker {
                     self.mic.mute();
                     self.out.stop();
                     self.speaking.clear();
+                    self.input_peak.store(0, Ordering::Relaxed);
+                    // Consume the local request exactly once. Roster updates and
+                    // same-room navigation must never undo a manual mute.
+                    if self.requested_voice.take() == Some(*room)
+                        && channel.is_some_and(|r| {
+                            r.kind == Kind::Voice && r.members.iter().any(|p| p.id == self.me)
+                        })
+                        && self.talk.key.is_none()
+                        && !self.deaf
+                    {
+                        if audio::testing() {
+                            self.notice("Microfone silenciado. Encerre o teste e ative o microfone para falar.");
+                        } else {
+                            self.mic.enable(&self.filters, &self.audio_tx);
+                            self.set_status();
+                        }
+                    }
                 }
-                let channel = rooms.iter().find(|r| r.id == *room);
-                for sound in self.alerts.state(self.me, channel, online, Instant::now()) {
+                for sound in self.alerts.state(
+                    self.me,
+                    channel,
+                    online,
+                    self.mic.live.is_some(),
+                    Instant::now(),
+                ) {
                     if !self.deaf {
                         self.out.alert(sound, self.vol, &self.audio_tx);
                     }
@@ -1065,9 +1105,14 @@ impl Worker {
                 self.mic.mute();
                 self.talk.reset();
                 self.set_status();
-                self.notice(
-                    "Microfone indisponível. Verifique a entrada e a permissão do Windows.",
-                );
+                let retry = if let Some(key) = self.talk.key {
+                    format!("Solte e pressione {} de novo.", key.name())
+                } else {
+                    "Pressione Ctrl+Shift+M para tentar de novo.".into()
+                };
+                self.notice(format!(
+                    "Microfone silenciado. Confira a entrada e a permissão do Windows. {retry}"
+                ));
             }
             audio::Event::Error {
                 generation, stream, ..

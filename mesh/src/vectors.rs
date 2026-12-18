@@ -178,13 +178,17 @@ fn cross_language_opus_and_avc() -> Result<()> {
 
 #[test]
 fn cross_language_profile_photo_and_removal() -> Result<()> {
-    use crate::{Photo, photo::Record, wire::PHOTO_OFFER};
+    use crate::{
+        Photo,
+        photo::Record,
+        wire::{PHOTO_CACHE_OFFER, PHOTO_OFFER},
+    };
     let f = fixture();
     let mut ops = f
         .control
         .into_iter()
         .rev()
-        .take(5)
+        .take(10)
         .rev()
         .map(serde_json::from_value::<Op>);
     assert!(matches!(ops.next().unwrap()?, Op::Ping {nonce} if nonce == PHOTO_OFFER));
@@ -212,5 +216,28 @@ fn cross_language_profile_photo_and_removal() -> Result<()> {
     };
     let removed = Record::open(f.server, f.device, update)?;
     assert!(removed.version > first.version && removed.hash.is_none());
+    assert!(matches!(ops.next().unwrap()?, Op::Ping {nonce} if nonce == PHOTO_CACHE_OFFER));
+    let Op::PhotoCached {
+        author,
+        update,
+        available: true,
+    } = ops.next().unwrap()?
+    else {
+        unreachable!()
+    };
+    assert_eq!(author, f.device);
+    assert!(update == first.signed);
+    assert!(
+        matches!(ops.next().unwrap()?, Op::PhotoCacheGet {author, version}
+        if author == f.device && version == first.version)
+    );
+    assert!(
+        matches!(ops.next().unwrap()?, Op::PhotoCacheData {author, version, png: cached}
+        if author == f.device && version == first.version && cached == png)
+    );
+    assert!(
+        matches!(ops.next().unwrap()?, Op::PhotoCached {author, update, available: false}
+        if author == f.device && update == removed.signed)
+    );
     Ok(())
 }

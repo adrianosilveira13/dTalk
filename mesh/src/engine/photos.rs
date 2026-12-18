@@ -1,6 +1,5 @@
-//! Optional, direct-only profile photos. The link authenticates the sender,
-//! the signed record binds the content to one author and server, and only a
-//! request for our current revision can obtain bytes.
+//! Optional profile photos. The authenticated link identifies the source,
+//! while only the author can sign a revision for this membership.
 use super::*;
 use crate::{
     Photo,
@@ -8,15 +7,32 @@ use crate::{
     photo::{MAX_PNG, Record},
 };
 mod cache;
+mod exchange;
+#[cfg(test)]
+mod tests;
 use cache::Cache;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Request {
+    author: PublicKey,
+    version: u64,
+}
+
+struct Source {
+    version: u64,
+    last_attempt: Option<Instant>,
+}
 
 #[derive(Default)]
 pub(super) struct Link {
     offered: bool,
-    announced: Option<u64>,
-    requested: bool,
+    cached: bool,
+    // Entries are restricted to verified contacts under the current charter.
+    sent: BTreeMap<PublicKey, (u64, bool)>,
+    sources: BTreeMap<PublicKey, Source>,
+    requested: Option<Request>,
     last_request: Option<Instant>,
-    queued: bool,
+    queued: Option<Request>,
     last_response: Option<Instant>,
 }
 
@@ -29,6 +45,7 @@ enum Publication {
 
 pub(super) struct Session {
     pub(super) downloads: bool,
+    pub(super) sharing: bool,
     pub(super) local: Option<Photo>,
     publication: Publication,
     received: HashMap<[u8; 32], Photo>,
@@ -51,6 +68,7 @@ impl Session {
         }
         Self {
             downloads: vault.download_photos(),
+            sharing: vault.share_cached_photos(),
             local: None,
             publication: Publication::Unset,
             received: HashMap::new(),
@@ -81,6 +99,12 @@ impl Engine<'_> {
             && !p.photo.offered
         {
             p.photo.offered = true;
+            self.send(
+                key,
+                Op::Ping {
+                    nonce: crate::wire::PHOTO_CACHE_OFFER,
+                },
+            );
             self.announce_photo(key);
         }
     }
@@ -118,7 +142,7 @@ impl Engine<'_> {
             let record = Record::create(self.info.server, &self.key, version, image.as_ref())?;
             self.m.photos.insert(me, record);
             for p in self.peers.values_mut() {
-                p.photo.queued = false;
+                p.photo.queued = p.photo.queued.filter(|r| r.author != me);
             }
         }
         self.photos.local = image;
@@ -146,32 +170,53 @@ impl Engine<'_> {
     pub(super) fn receive_photo_update(&mut self, from: PublicKey, update: Signed) -> Result<()> {
         ensure!(self.photo_link(from), "Photo link not authorized");
         let record = Record::open(self.info.server, from, update)?;
+        let available = record.hash.is_some();
+        self.accept_record(from, from, record, available)
+    }
+
+    fn accept_record(
+        &mut self,
+        from: PublicKey,
+        author: PublicKey,
+        record: Record,
+        available: bool,
+    ) -> Result<()> {
         let version = record.version;
-        if let Some(old) = self.m.photos.get(&from) {
+        let old = self.m.photos.get(&author);
+        if let Some(old) = old {
             if version < old.version {
                 return Ok(());
             }
-            if version == old.version {
-                ensure!(record.hash == old.hash, "Conflicting photo revision");
-                // An equal record freshly received over a new link confirms
-                // the source is available. Replays never reset a request.
-                self.peers.get_mut(&from).unwrap().photo.announced = Some(version);
-                return Ok(());
+            ensure!(
+                version != old.version || record.hash == old.hash,
+                "Conflicting photo revision"
+            );
+        }
+        let changed = old.is_none_or(|r| r.version != version);
+        if changed {
+            if let Some(hash) = record.hash
+                && !self.photos.received.contains_key(&hash)
+                && let Some(cache) = &mut self.photos.cache
+            {
+                cache.read(hash);
             }
+            self.m.photos.insert(author, record);
+            self.dirty = true;
+            self.prune_photos();
+            self.refresh();
         }
+        // An equal revision on a different link adds an independent source.
+        // Repeated advertisements cannot bypass the download backoff.
         let link = &mut self.peers.get_mut(&from).unwrap().photo;
-        link.announced = Some(version);
-        link.requested = false;
-        if let Some(hash) = record.hash
-            && !self.photos.received.contains_key(&hash)
-            && let Some(cache) = &mut self.photos.cache
-        {
-            cache.read(hash);
+        if available {
+            link.sources.entry(author).or_insert(Source {
+                version,
+                last_attempt: None,
+            });
+        } else {
+            link.sources.remove(&author);
+            link.requested = link.requested.filter(|r| r.author != author);
         }
-        self.m.photos.insert(from, record);
-        self.dirty = true;
-        self.prune_photos();
-        self.refresh();
         Ok(())
     }
 
@@ -179,7 +224,10 @@ impl Engine<'_> {
         self.photos.downloads = on;
         if !on {
             for p in self.peers.values_mut() {
-                p.photo.requested = false;
+                p.photo.requested = None;
+                for source in p.photo.sources.values_mut() {
+                    source.last_attempt = None;
+                }
             }
         }
     }
@@ -190,6 +238,19 @@ impl Engine<'_> {
     }
 
     pub(super) fn prune_photos(&mut self) {
+        let current = |author: &PublicKey, version| {
+            self.m
+                .photos
+                .get(author)
+                .is_some_and(|r| r.version == version)
+        };
+        for peer in self.peers.values_mut() {
+            let link = &mut peer.photo;
+            link.sent.retain(|k, (v, _)| current(k, *v));
+            link.sources.retain(|k, s| current(k, s.version));
+            link.requested = link.requested.filter(|r| current(&r.author, r.version));
+            link.queued = link.queued.filter(|r| current(&r.author, r.version));
+        }
         self.photos.received.retain(|hash, _| {
             self.m
                 .photos
@@ -203,15 +264,16 @@ impl Engine<'_> {
             version > 0 && self.photo_link(from),
             "Unexpected photo request"
         );
+        let author = self.m.me.device;
         if self.photos.publication == Publication::Ready
             && self.photos.local.is_some()
             && self
                 .m
                 .photos
-                .get(&self.key.public())
+                .get(&author)
                 .is_some_and(|r| r.version == version)
         {
-            self.peers.get_mut(&from).unwrap().photo.queued = true;
+            self.peers.get_mut(&from).unwrap().photo.queued = Some(Request { author, version });
         }
         Ok(())
     }
@@ -221,16 +283,27 @@ impl Engine<'_> {
             version > 0 && self.photo_link(from),
             "Unexpected photo data"
         );
+        self.accept_data(
+            from,
+            Request {
+                author: from,
+                version,
+            },
+            png,
+        )
+    }
+
+    fn accept_data(&mut self, from: PublicKey, request: Request, png: &str) -> Result<()> {
         let link = &mut self.peers.get_mut(&from).unwrap().photo;
-        if !self.photos.downloads || !link.requested || link.announced != Some(version) {
-            // A previous response may cross a removal or a local opt-out.
+        if !self.photos.downloads || link.requested != Some(request) {
+            // An old response can cross a removal, a retry or a local opt-out.
             return Ok(());
         }
         let Some(hash) = self
             .m
             .photos
-            .get(&from)
-            .filter(|r| r.version == version)
+            .get(&request.author)
+            .filter(|r| r.version == request.version)
             .and_then(|r| r.hash)
         else {
             return Ok(());
@@ -239,7 +312,7 @@ impl Engine<'_> {
         let bytes = decode(png)?;
         ensure!(digest(&bytes) == hash, "Photo digest mismatch");
         let photo = Photo::from_png(bytes)?;
-        link.requested = false;
+        link.requested = None;
         if let Some(cache) = &self.photos.cache {
             cache.store(photo.clone());
         }
@@ -269,49 +342,6 @@ impl Engine<'_> {
         if changed {
             self.refresh();
         }
-        let due =
-            |last: Option<Instant>| last.is_none_or(|t| t.elapsed() >= Duration::from_millis(650));
-        for key in self.peers.keys().copied().collect::<Vec<_>>() {
-            if !self.photo_link(key) {
-                continue;
-            }
-            let link = &mut self.peers.get_mut(&key).unwrap().photo;
-            if self.photos.downloads
-                && !link.requested
-                && due(link.last_request)
-                && let Some(record) = self.m.photos.get(&key)
-                && link.announced == Some(record.version)
-                && let Some(hash) = record.hash
-                && !self.photos.received.contains_key(&hash)
-                && !self.photos.cache.as_ref().is_some_and(|c| c.busy(&hash))
-            {
-                link.requested = true;
-                link.last_request = Some(Instant::now());
-                self.send(
-                    key,
-                    Op::PhotoGet {
-                        version: record.version,
-                    },
-                );
-            }
-            let link = &mut self.peers.get_mut(&key).unwrap().photo;
-            if link.queued
-                && due(link.last_response)
-                && self.photos.publication == Publication::Ready
-                && let Some(local) = &self.photos.local
-                && let Some(record) = self.m.photos.get(&self.m.me.device)
-                && record.hash == Some(local.sha256())
-            {
-                link.queued = false;
-                link.last_response = Some(Instant::now());
-                self.send(
-                    key,
-                    Op::PhotoData {
-                        version: record.version,
-                        png: encode(local.png()),
-                    },
-                );
-            }
-        }
+        self.exchange_photos();
     }
 }

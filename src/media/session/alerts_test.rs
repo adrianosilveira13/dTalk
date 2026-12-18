@@ -61,14 +61,14 @@ fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Resul
     };
     message();
     expect(&y, Message);
-    a.send(Client::Join { room });
+    a.act(Action::JoinVoice(room));
     expect(&x, Join);
     roster(&b, 0, 1, false)?;
-    b.send(Client::Join { room });
+    b.act(Action::JoinVoice(room));
     expect(&y, Join);
     expect(&x, PeerJoined);
     // Re-focusing the call, normal chat and typing are all silent.
-    a.send(Client::Join { room });
+    a.act(Action::JoinVoice(room));
     a.send(Client::Say {
         text: "Channel".into(),
     });
@@ -78,20 +78,24 @@ fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Resul
     });
     message();
     expect(&y, Message);
-    a.act(Action::ToggleMic);
-    expect(&x, MicOn);
-    a.act(Action::ToggleMic);
-    expect(&x, MicOff);
+    // Both participants started live. Their first click mutes, and the
+    // status acknowledgement for the initial capture never plays MicOn.
+    for (session, cues) in [(&a, &x), (&b, &y)] {
+        session.act(Action::ToggleMic);
+        expect(cues, MicOff);
+        session.act(Action::ToggleMic);
+        expect(cues, MicOn);
+    }
     b.send(Client::LeaveVoice);
     expect(&x, PeerLeft);
     b.updates.try_iter().for_each(drop);
     a.send(Client::LeaveVoice);
     roster(&b, 0, 0, false)?;
     a.updates.try_iter().for_each(drop);
-    b.send(Client::Join { room });
+    b.act(Action::JoinVoice(room));
     expect(&y, Join);
     roster(&a, 0, 1, false)?;
-    a.send(Client::Join { room });
+    a.act(Action::JoinVoice(room));
     expect(&x, Join);
     expect(&y, PeerJoined);
     a.act(Action::Deafen(true));
@@ -106,7 +110,7 @@ fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Resul
     // The ordered action and state queues are both drained before rejoining.
     a.act(Action::PreviewSound(MicOff));
     expect(&x, MicOff);
-    b.send(Client::Join { room });
+    b.act(Action::JoinVoice(room));
     expect(&y, Join);
     roster(&a, room, 2, false)?;
     b.send(Client::LeaveVoice);

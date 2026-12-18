@@ -83,7 +83,10 @@ pub struct Checks {
 }
 impl Checks {
     pub(super) fn synthetic_mic(&self) -> bool {
-        self.test == "p2p-quick"
+        matches!(
+            self.test.as_str(),
+            "p2p-quick" | "p2p-voice" | "p2p-filters" | "p2p-nav"
+        )
     }
 
     pub fn new() -> Self {

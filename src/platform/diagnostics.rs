@@ -270,7 +270,7 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("moxim-writes-{}", moxim::core::random_id()));
         fs::create_dir(&tmp)?;
         let v = LocalVault(tmp.clone());
-        let mut writer = v.clone().session(None, true);
+        let mut writer = v.clone().session(None, true, true);
         let mut report = Report {
             run: "r0000000000000001".into(),
             schema: 1,

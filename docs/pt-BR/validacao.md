@@ -1,6 +1,21 @@
-# Testes do Manga 1.16.0
+# Testes do Manga 1.17.0
 
-## Fotos entre participantes
+## Microfone e avisos
+
+- Entramos na voz por um clique, enviamos um sinal de teste pelo microfone simulado e conferimos os pacotes Opus decodificados no outro participante. Verificamos o silêncio depois de silenciar e a volta do áudio ao sair e entrar novamente. A leitura do chat e a volta à mesma chamada preservaram a escolha.
+- Conferimos os avisos **Microfone ligado** e **Microfone silenciado**, o clique em cada um, o atalho de teclado e o ajuste de volume em **Entrada em 0%**. Também testamos a troca de canal, **Apertar para falar**, a chamada sem som, a entrada indisponível e o teste privado do microfone.
+- Decodificamos os oito avisos. Os dois eventos de entrada usam a mesma gravação e mantêm controles separados. A ativação automática do microfone tocou apenas o aviso de entrada.
+- Usamos perfis temporários e áudio gerado para os ensaios de voz. O resultado com o seu microfone depende do dispositivo selecionado e da permissão de captura do Windows.
+
+## Fotos com o autor offline
+
+- Em três participantes autorizados, uma pessoa recebeu a foto, o autor saiu e a terceira pessoa voltou sem a imagem. Com o compartilhamento desligado, vimos o avatar padrão. Ao religá-lo, conferimos a cópia e a recuperação automática ao reconectar. Repetimos o teste no Windows com o cache protegido após reiniciar os dois convidados.
+- Conferimos a assinatura do autor, a versão, a integridade, a separação entre servidores e as permissões de canal. Testamos a revogação, uma resposta sem pedido, a interrupção do envio e uma cópia antiga depois da remoção.
+- Alternamos o proprietário entre clientes das versões 1.16.0 e 1.17.0 em uma rede local de teste. A entrada, a chamada, as mensagens e a troca direta de fotos funcionaram sem reconexão.
+
+## Resultados da versão 1.16.0
+
+### Fotos entre participantes
 
 - Em três clientes de teste, trocamos a foto do proprietário e de um convidado. Desligamos o download em um cliente, mudamos a foto novamente e religamos o download. Conferimos a remoção, a reabertura e a rejeição de uma imagem anterior à remoção.
 - Testamos uma assinatura inválida, uma atualização de outro servidor, uma imagem adulterada, uma resposta sem pedido e um convite para um canal sem acesso em comum. Um terceiro membro não forneceu a foto do autor desconectado.
@@ -8,7 +23,7 @@
 - Durante uma gravação bloqueada, os 50 pacotes de voz de teste chegaram ao outro cliente. Em outro ensaio, uma falha de gravação entre duas trocas rápidas adiou o envio até a versão mais recente ficar salva.
 - Alternamos o proprietário entre clientes das versões 1.15.0 e 1.16.0. Os dois entraram por convite, permaneceram na voz e trocaram mensagens sem reconexão.
 
-## Vento na chamada
+### Vento na chamada
 
 - Geramos rajadas com graves predominantes e comparamos o áudio com e sem o novo filtro, mantendo o mesmo modelo de isolamento, ganho e codificação Opus. No trecho sem fala, a redução adicional do ruído foi de 14 dB com RNNoise e 60 dB com DeepFilterNet3. Esses valores valem para o sinal artificial usado no teste.
 - Misturamos voz sintetizada no Windows com rajadas. Testamos o isolamento no microfone, **Reduzir vento** na recepção e os dois juntos. Em cada caso, a diferença de nível durante a fala ficou abaixo de 1 dB em relação à referência limpa. A correlação entre as variações de volume superou 0,97. O ensaio não mede a compreensão das palavras nem prevê o efeito em um microfone saturado.

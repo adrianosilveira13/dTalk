@@ -16,10 +16,12 @@ Manga opens existing profiles in place. Keep the original profile folder. Device
 2. For a private routed IPv4 network, select **Opções avançadas → Isolado** before creation. For Internet connectivity, review the [transport choices](protocol/transports.md). Hybrid is the default.
 3. Use **Convidar** (Invite) to create a single-use code for the other device. Send it privately. Keep the owner connected for the first admission.
 4. On the other device choose **Entrar com convite** (Join with invitation), paste the code, review the server and select **Entrar** (Join). A saved server can be opened from the sidebar later.
-5. Open the same voice channel on both devices. The microphone starts muted. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen. Select **Assistir** on the second device.
+5. Open the same voice channel on both devices. Manga enables your microphone by default when you join. Click **Microfone ligado** beside the participant count to mute before testing silently. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen. Select **Assistir** on the second device.
 6. As the server owner, inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
 
-One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
+One voice call can be active at a time. Switching calls ends your outgoing stream and enables the microphone by default in the new call. Browsing a different server or returning to the current call preserves a manual mute. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
+
+**Microphone status.** The [call indicator](pt-BR/guide/microfone-ligado.png) shows **Microfone ligado** in green or **Microfone silenciado** in red. Click it or press **Ctrl + Shift + M** to toggle the mic. Click **Entrada em 0%** to adjust a silent input. With push-to-talk enabled, hold the displayed key. Deafening and a private microphone test block automatic capture. If Windows cannot open the device, the mic returns to mute. Check the input and Windows microphone permissions before retrying.
 
 The channel list, room chat and member list slide in and out. Settings pages and screen picker tabs share a 180 ms fade and slide. Turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
 
@@ -103,7 +105,9 @@ A server follows the Home photo unless you override it in that server. The curve
 
 When sharing is on, authorized members with overlapping access on 1.16.0 or later can request a 128 × 128 PNG directly from the author. The [signed update](protocol/sessions.md#optional-direct-profile-photos) covers the server, device, version and SHA-256 digest. The client verifies it before displaying the image in the member list, calls and chats. Chat messages still have no image attachments. Older clients see the standard avatar.
 
-Turning sharing off or removing a shared photo sends a newer signed withdrawal. Offline members can keep the previous image until they reconnect with the author. The author cannot recall copies someone has already saved. Verified thumbnails in the local cache remain usable offline. A member missing the photo must wait for the author to come online.
+Starting with 1.17.0, another authorized member can [supply a verified copy](protocol/sessions.md#optional-profile-photo-cache-exchange) while the author is offline. The helper and recipient must both support cache exchange and hold valid, overlapping grants for the same server, including a verified grant for the author. Until an eligible source is available, a missing thumbnail falls back to the standard avatar.
+
+Turning off **Compartilhar foto** or removing a shared photo sends a newer signed withdrawal. A member that was offline learns of the change from the author or an authorized member with the update. Earlier versions cannot replace that withdrawal. The author cannot recall copies someone has already saved.
 
 ## Notification sounds
 
@@ -111,7 +115,7 @@ Open **Configurações → Sons e avisos**. The eight switches start on. Use the
 
 ![Notification volume and eight sound switches in Manga](pt-BR/guide/sons.png)
 
-On entry, the joining participant hears a different sound from everyone already in the voice channel. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
+The two entry cues use the same recording in 1.17.0. The joining participant and existing members can still configure their respective cues separately. Joining with the mic enabled plays only the entry cue. Only the remaining participants hear a departure. Microphone changes play locally for the person speaking. Starting and ending a broadcast alert the entire call. Deafening suppresses call alerts. A new private message alerts only the recipient, including outside a call. Message history, edits, reactions and public chat are silent.
 
 The Windows client decodes the eight embedded stereo MP3s once at 48 kHz. The local mixer adds them to the selected WASAPI output and its acoustic echo reference. The clips never enter the voice or game packet encoder. The client tracks confirmed channel membership and the broadcaster across repeated snapshots and quality changes. Explicit exits are immediate. A missing peer has six seconds to reconnect before a departure is announced.
 
@@ -185,7 +189,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.16.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.17.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -209,9 +213,9 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
 
-Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. It also checks a five-person call with two concurrent broadcasts, viewing while publishing, keyboard and mouse navigation, and moving the protected room directory. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
+Place `ffmpeg.exe` next to the debug executable. The navigation test uses synthetic microphone samples, test video and a disposable profile. It checks the active microphone on entry, the clickable status, mute across navigation, a fresh join and the two independent photo preferences. It checks search and quick audio controls at 930 × 610, independent 0%, 100% and 200% levels, live media edits and persistence after reopening. It also checks a five-person call with two concurrent broadcasts, viewing while publishing, keyboard and mouse navigation, and moving the protected room directory. The two opt-in `media::session::adaptive_test` checks also need FFmpeg beside the Windows library test executable. The opt-in library tests under `media::audio::` exercise the packaged model, live fallback, isolated Opus calls, silent output and process loopback. Place the model next to the Windows library test executable and run it with `--ignored media::audio:: --test-threads=1`. No physical microphone is opened by these tests.
 
-The Windows library suite includes a two-peer push-to-talk test with synthetic microphone input. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
+The Windows library suite checks decoded speech after an explicit join, manual mute, channel switches, input failure and push-to-talk with synthetic input. Run `--ignored a_private_microphone_test_cannot_open --test-threads=1` separately to exercise the process-wide microphone test lock. For a separate foreground game check on a disposable desktop, run the library test executable with `--ignored --nocapture media::session::talk_test::game_in_foreground`. Focus the game and follow the press and release prompts for F6. Run the speech gain test on a Windows system with the offline speech synthesizer installed. For a listening check, compare the three profiles on each available microphone, first with headphones and then with speakers. Ask the remote participant to alternate speaking and listening while you change your distance from the microphone.
 
 To exercise a migration, pass `-VersaoAnterior` with a path to a previous build to the profile test. Additional opt-in tests can contact public infrastructure or exercise local audio devices. Read their requirements before running them.
 
@@ -247,7 +251,10 @@ Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing prof
 
 **Configurações → Armazenamento e dados → Pasta → Escolher pasta** creates a Servidores subdirectory in the selected location. Confirm with **Mover agora** to copy and verify data before switching over. An unavailable destination or a failed copy leaves the current directory in use. **Voltar ao padrão** moves the server files back. Application settings, metrics and updates stay under the original profile.
 
-Under **Armazenamento e dados**, turn off **Baixar fotos de perfil automaticamente** to stop requesting new thumbnails across all servers on this PC. Existing cached images stay available until removed or expired. Re-enabling downloads fetches missing current photos from connected authors.
+Under **Armazenamento e dados**, both photo controls start enabled and apply across all servers on this PC.
+
+- **Baixar fotos de perfil** requests missing thumbnails automatically. Turn it off to stop requests. Existing verified copies remain usable until removed or expired. Re-enabling downloads resumes pending requests to eligible sources.
+- **Compartilhar fotos em cache** lets other authorized members request verified thumbnails from this PC. Turning it off also cancels queued cache responses. The separate **Compartilhar foto** control in **Meu perfil** governs publication of your own image.
 
 Under **Cache**, choose 16–2,048 MiB and 1–90 days since last use. The defaults are 256 MiB and 30 days. Expired copies are removed on access, during periodic maintenance and when applying preferences. Storage pressure evicts the least recently used copies first. **Limpar cache → Confirmar limpeza** removes cached renditions while keeping the selected photos, settings, identities, invitations and chat histories. Opening a profile can regenerate its thumbnail.
 

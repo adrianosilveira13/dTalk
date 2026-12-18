@@ -65,6 +65,13 @@ class SchemaTests(unittest.TestCase):
             self.document("PhotoUpdate", change)
         self.assertLess(changes[0]["version"], changes[1]["version"])
         self.assertEqual(changes[1]["photo"], "removed")
+        cached = [op for op in self.fixtures["control"] if op["t"] == "photo_cached"]
+        self.assertEqual([decode(op["update"]["data"]) for op in cached], changes)
+        self.assertEqual([op["available"] for op in cached], [True, False])
+        for op in cached:
+            self.assertEqual(op["author"], changes[0]["device"])
+            self.assertFalse(self.validator.is_valid(dict(op, available=1)))
+            self.assertFalse(self.validator.is_valid(dict(op, author="unknown")))
         for value in ({"png": "A" * 42}, {"url": "private"}, None, "delete"):
             with self.assertRaises(ValidationError):
                 self.document("PhotoUpdate", dict(changes[0], photo=value))
@@ -78,6 +85,9 @@ class SchemaTests(unittest.TestCase):
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
             {"t": "photo_update", "update": {"data": "A" * 513, "sig": "A" * 86}},
+            {"t": "photo_cache_get", "version": 1},
+            {"t": "photo_cache_get", "version": 0, "author": "1" * 64},
+            {"t": "photo_cache_data", "version": 1, "author": "1" * 64, "png": "A" * 98305},
             {"t": "photo_get", "version": 0},
             {"t": "photo_get", "version": 2**64},
             {"t": "photo_data", "version": 1, "png": "A" * 98305},

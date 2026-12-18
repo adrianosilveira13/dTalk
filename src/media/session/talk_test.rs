@@ -21,7 +21,7 @@ fn call(mock: bool) -> Result<(Session, Node)> {
         session.act(Action::TestButton(true));
     }
     session.act(Action::PushToTalk(Some(TalkKey::F6)));
-    session.send(Client::Join { room });
+    session.act(Action::JoinVoice(room));
     command(&other, Client::Join { room })?;
     wait(10, || {
         control.view().gauges.voice == 2 && other.control.view().gauges.voice == 2
@@ -59,6 +59,148 @@ fn voice(node: &Node) -> Result<()> {
         count >= 12
     })?;
     eprintln!("Decoded {count} voice frames");
+    Ok(())
+}
+
+#[test]
+fn joining_starts_voice_once_and_only_for_a_new_call() -> Result<()> {
+    let first = Channel::new("First", Kind::Voice, 0);
+    let second = Channel::new("Second", Kind::Voice, 0);
+    let chat = Channel::new("Chat", Kind::Text, 0);
+    let (one, two, text) = (first.id, second.id, chat.id);
+    let host = create(Policy::Isolated, vec![first, second, chat])?.start(Ephemeral)?;
+    let guest = Device::join(invite(&host, 0, true)?, profile(1))?.start(Ephemeral)?;
+    let (session, control) = Session::peer(guest, Arc::new(|| {}), Volume::default());
+    session.act(Action::InputDevice("moxim-test-tone".into()));
+    session.act(Action::Processing(audio::Processing::DIRECT));
+    wait(10, || {
+        control.view().online == 2 && host.control.view().online == 2
+    })?;
+    command(&host, Client::Join { room: one })?;
+    session.send(Client::Join { room: text });
+    session.act(Action::JoinVoice(one));
+    voice(&host)?;
+    session.act(Action::ToggleMic);
+    silence(&host)?;
+    session.send(Client::Join { room: text });
+    session.send(Client::Join { room: one });
+    session.act(Action::JoinVoice(one));
+    silence(&host)?;
+    session.send(Client::LeaveVoice);
+    wait(5, || host.control.view().gauges.voice == 1)?;
+    session.act(Action::JoinVoice(one));
+    voice(&host)?;
+    command(&host, Client::Join { room: two })?;
+    session.act(Action::JoinVoice(two));
+    voice(&host)?;
+    session.act(Action::Deafen(true));
+    silence(&host)?;
+    session.send(Client::LeaveVoice);
+    wait(5, || host.control.view().gauges.voice == 1)?;
+    session.act(Action::JoinVoice(two));
+    wait(5, || host.control.view().gauges.voice == 2)?;
+    silence(&host)?;
+    session.act(Action::Deafen(false));
+    silence(&host)?;
+    session.act(Action::ToggleMic);
+    voice(&host)?;
+    session.send(Client::LeaveVoice);
+    wait(5, || host.control.view().gauges.voice == 1)?;
+    // Unattended navigation doesn't opt into capture.
+    session.send(Client::Join { room: two });
+    wait(5, || host.control.view().gauges.voice == 2)?;
+    silence(&host)?;
+    control.shutdown();
+    host.control.shutdown();
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[ignore = "Run alone because a private mic comparison blocks all calls in this process."]
+fn a_private_microphone_test_cannot_open_the_call_after_it_finishes() -> Result<()> {
+    let voice = Channel::new("Voice", Kind::Voice, 0);
+    let room = voice.id;
+    let node = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;
+    let (session, control) = Session::peer(node, Arc::new(|| {}), Volume::default());
+    wait(5, || control.view().ready)?;
+    session.act(Action::InputDevice("moxim-test-tone".into()));
+    session.act(Action::Processing(audio::Processing::DIRECT));
+    let preview = audio::MicTest::synthetic(audio::Processing::DIRECT);
+    session.act(Action::JoinVoice(room));
+    let until = Instant::now() + Duration::from_secs(5);
+    let mut warned = false;
+    loop {
+        match session.updates.recv_deadline(until)? {
+            Update::Notice(message) if message.contains("Encerre o teste") => warned = true,
+            Update::Server(Server::Pong { time: 0 }) => break,
+            _ => {}
+        }
+    }
+    ensure!(warned);
+    drop(preview);
+    session.act(Action::JoinVoice(room));
+    thread::sleep(Duration::from_millis(200));
+    ensure!(session.take_input_peak() == 0.);
+    session.act(Action::ToggleMic);
+    wait(4, || session.take_input_peak() > 0.)?;
+    control.shutdown();
+    Ok(())
+}
+
+#[test]
+fn a_failed_input_returns_to_mute_until_the_user_retries() -> Result<()> {
+    let voice = Channel::new("Voice", Kind::Voice, 0);
+    let room = voice.id;
+    let node = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;
+    let (session, control) = Session::peer(node, Arc::new(|| {}), Volume::default());
+    wait(5, || control.view().ready)?;
+    session.act(Action::InputDevice("nonexistent audio endpoint".into()));
+    session.act(Action::JoinVoice(room));
+    let until = Instant::now() + Duration::from_secs(5);
+    let mut warned = false;
+    let mut started = false;
+    loop {
+        match session.updates.recv_deadline(until)? {
+            Update::Notice(message) if message.contains("Microfone silenciado") => {
+                ensure!(message.contains("Ctrl+Shift+M"));
+                warned = true;
+            }
+            Update::Server(Server::State {
+                room: id, online, ..
+            }) if id == room => {
+                if online[0].mic {
+                    started = true;
+                } else if started && warned {
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    session.act(Action::TestButton(false));
+    session.act(Action::PushToTalk(Some(TalkKey::F6)));
+    thread::sleep(Duration::from_millis(100));
+    session.act(Action::TestButton(true));
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Update::Notice(message) = session.updates.recv_deadline(until)?
+            && message.contains("Microfone silenciado")
+        {
+            ensure!(message.contains("F6") && !message.contains("Ctrl+Shift+M"));
+            break;
+        }
+    }
+    session.act(Action::TestButton(false));
+    session.act(Action::PushToTalk(None));
+    session.act(Action::InputDevice("moxim-test-tone".into()));
+    session.act(Action::Processing(audio::Processing::DIRECT));
+    session.act(Action::JoinVoice(room));
+    thread::sleep(Duration::from_millis(160));
+    ensure!(session.take_input_peak() == 0.);
+    session.act(Action::ToggleMic);
+    wait(4, || session.take_input_peak() > 0.)?;
+    control.shutdown();
     Ok(())
 }
 

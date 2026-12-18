@@ -121,3 +121,77 @@ fn photos_follow_channel_scope_and_revocation_and_never_use_bystanders() -> Resu
     }
     Ok(())
 }
+
+#[test]
+fn authorized_member_recovers_an_offline_photo_and_its_signed_removal() -> Result<()> {
+    let server =
+        create(Policy::Isolated, vec![Channel::new("Room", Kind::Text, 0)])?.start(Ephemeral)?;
+    let ticket = invite(&server, 0, false)?;
+    let author_store = Memory::default();
+    let reader_store = Memory::default();
+    let author = Device::join(ticket.clone(), profile(1))?.start(author_store.clone())?;
+    let reader = Device::join(ticket, profile(2))?.start(reader_store.clone())?;
+    wait(8, || {
+        [&author, &reader, &server]
+            .iter()
+            .all(|n| n.control.view().online == 3)
+    })?;
+    assert!(server.control.view().share_cached_photos);
+    reader.control.shutdown();
+
+    let p = photo(4)?;
+    author.control.request(Command::SetPhoto(Some(p.clone())))?;
+    wait(5, || sees(&server, "Peer 1", Some(&p)))?;
+    author.control.shutdown();
+    server.control.request(Command::ShareCachedPhotos(false))?;
+    wait(5, || {
+        server.control.view().online == 1 && !server.control.view().share_cached_photos
+    })?;
+
+    // The reader has a verified contact for the author but has never even
+    // seen this revision. A helper with sharing off sends it no copy.
+    let reader = reader_store.resume()?;
+    wait(8, || {
+        reader.control.view().online == 2 && sees(&reader, "Peer 1", None)
+    })?;
+    sleep(Duration::from_millis(1100));
+    assert!(sees(&reader, "Peer 1", None));
+    reader.control.request(Command::DownloadPhotos(false))?;
+    wait(3, || !reader.control.view().download_photos)?;
+    server.control.request(Command::ShareCachedPhotos(true))?;
+    wait(3, || server.control.view().share_cached_photos)?;
+    sleep(Duration::from_millis(900));
+    assert!(sees(&reader, "Peer 1", None));
+    reader.control.request(Command::DownloadPhotos(true))?;
+    wait(6, || sees(&reader, "Peer 1", Some(&p)))?;
+    assert_eq!(reader.control.view().online, 2);
+    reader.control.shutdown();
+
+    // Memory persists records only. Reconnecting with no bytes must retry
+    // the equal signed revision, even without a new publication.
+    let reader = reader_store.resume()?;
+    wait(8, || sees(&reader, "Peer 1", Some(&p)))?;
+    let stale = reader_store.0.lock().unwrap().clone();
+    reader.control.shutdown();
+    let author = author_store.resume()?;
+    ready(&author)?;
+    author.control.request(Command::SetPhoto(None))?;
+    wait(6, || sees(&server, "Peer 1", None))?;
+    author.control.shutdown();
+    wait(5, || server.control.view().online == 1)?;
+    let reader = reader_store.resume()?;
+    wait(8, || reader.control.view().online == 2)?;
+    // Check the revision itself, not just the fallback avatar.
+    let removed = |snapshot: &[u8]| -> Result<bool> {
+        let snapshot: serde_json::Value = serde_json::from_slice(snapshot)?;
+        let before: serde_json::Value = serde_json::from_slice(&stale)?;
+        Ok(snapshot["photos"].is_object() && snapshot["photos"] != before["photos"])
+    };
+    wait(8, || {
+        removed(&reader_store.0.lock().unwrap()).unwrap_or(false)
+    })?;
+    assert!(sees(&reader, "Peer 1", None));
+    reader.control.shutdown();
+    server.control.shutdown();
+    Ok(())
+}

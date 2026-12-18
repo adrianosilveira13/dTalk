@@ -176,14 +176,19 @@ mod tests {
     fn the_eight_embedded_recordings_decode_in_order_and_play_once() {
         Mixer::prepare();
         // Stereo frame counts after trimming encoder delay and padding.
-        let lengths = [23352, 144000, 23352, 80640, 96000, 96000, 23352, 48000];
+        let lengths = [71040, 71040, 96000, 23352, 23352, 96000, 23352, 48000];
         for (index, sound) in Sound::ALL.into_iter().enumerate() {
             assert_eq!(sound as usize, index);
             let clip = &CLIPS[index];
             assert_eq!(clip.len(), lengths[index], "{sound:?}");
             assert!(clip.iter().flatten().all(|x| x.is_finite()));
             assert!(clip.iter().flatten().any(|x| x.abs() > 0.1));
-            assert!(!CLIPS[..index].contains(clip));
+            // Both sides of a join use the same chime, with independent controls.
+            if sound == Sound::PeerJoined {
+                assert_eq!(clip, &CLIPS[Sound::Join as usize]);
+            } else {
+                assert!(!CLIPS[..index].contains(clip), "{sound:?}");
+            }
             let mut mixer = Mixer::default();
             mixer.start(sound, 0.25);
             let mut output = vec![[0.; 2]; clip.len() + 777];

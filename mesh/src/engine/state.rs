@@ -191,6 +191,7 @@ impl Engine<'_> {
         let mut view = self.app.view.lock().unwrap_or_else(|e| e.into_inner());
         view.ready = true;
         view.download_photos = self.photos.downloads;
+        view.share_cached_photos = self.photos.sharing;
         view.check = check;
         view.info = self.info.clone();
         if view.card.as_deref() != Some(&self.card) {
@@ -268,6 +269,9 @@ impl Engine<'_> {
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
                 }
+                if nonce == crate::wire::PHOTO_CACHE_OFFER {
+                    self.negotiate_photo_cache(from);
+                }
                 if nonce == crate::wire::ROSTER_OFFER && self.peers[&from].roster.is_none() {
                     self.peers.get_mut(&from).unwrap().roster = Some(Vec::new());
                     self.send(from, Op::Away { away: self.away });
@@ -304,6 +308,19 @@ impl Engine<'_> {
             Op::PhotoUpdate { update } => self.receive_photo_update(from, update)?,
             Op::PhotoGet { version } => self.serve_photo(from, version)?,
             Op::PhotoData { version, png } => self.receive_photo(from, version, &png)?,
+            Op::PhotoCached {
+                author,
+                update,
+                available,
+            } => self.receive_cached_update(from, author, update, available)?,
+            Op::PhotoCacheGet { author, version } => {
+                self.serve_cached_photo(from, author, version)?
+            }
+            Op::PhotoCacheData {
+                author,
+                version,
+                png,
+            } => self.receive_cached_photo(from, author, version, &png)?,
             Op::Roster { members } => self.receive_roster(from, members)?,
             Op::Plan { assignment } => self.assignment(from, assignment)?,
             Op::Fallback { stream, epoch } => self.fallback(from, stream, epoch),

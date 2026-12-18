@@ -151,6 +151,13 @@ def vectors():
         dict(t="photo_get", version=clock),
         dict(t="photo_data", version=clock, png=PHOTO),
         photo_update(clock + 1, "removed"),
+        dict(t="ping", nonce=int.from_bytes(b"dTpic002", "big")),
+        dict(t="photo_cached", author=device, available=True,
+             update=photo_update(clock, dict(png=encode(digest(decode(PHOTO)))))["update"]),
+        dict(t="photo_cache_get", author=device, version=clock),
+        dict(t="photo_cache_data", author=device, version=clock, png=PHOTO),
+        dict(t="photo_cached", author=device, available=False,
+             update=photo_update(clock + 1, "removed")["update"]),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

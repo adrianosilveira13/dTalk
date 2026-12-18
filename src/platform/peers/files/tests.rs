@@ -261,14 +261,14 @@ fn thumbnail_cache_requires_its_own_server_reference_and_survives_corrupt_bytes(
 }
 
 #[test]
-fn network_photo_reopens_from_private_cache_without_author_and_clear_keeps_membership() -> Result<()>
-{
+fn offline_author_photo_reopens_and_shares_only_when_allowed_then_clear_keeps_membership()
+-> Result<()> {
     use peer_rooms::{Command, Ephemeral, Invitation, Node, Notice, PhotoCache};
     use std::time::{Duration, Instant};
-    fn until(mut ready: impl FnMut() -> bool) -> Result<()> {
+    fn until(step: &str, mut ready: impl FnMut() -> bool) -> Result<()> {
         let end = Instant::now() + Duration::from_secs(10);
         while !ready() {
-            ensure!(Instant::now() < end, "Loopback photo timed out");
+            ensure!(Instant::now() < end, "Loopback photo timed out at {step}");
             std::thread::sleep(Duration::from_millis(20));
         }
         Ok(())
@@ -295,12 +295,10 @@ fn network_photo_reopens_from_private_cache_without_author_and_clear_keeps_membe
     )?;
     let server = owner.summary().server;
     let host = owner.start(Ephemeral)?;
-    until(|| host.control.view().ready)?;
-    host.control
-        .request(Command::SetPhoto(Some(image.clone())))?;
+    until("owner startup", || host.control.view().ready)?;
     host.control.request(Command::Invite {
         scope: 0,
-        single: true,
+        single: false,
         lifetime_secs: 120,
     })?;
     let Notice::Invitation(text) = host.control.notices.recv_timeout(Duration::from_secs(5))?
@@ -317,13 +315,24 @@ fn network_photo_reopens_from_private_cache_without_author_and_clear_keeps_membe
             .any(|m| m.profile.name == "Host" && m.photo.as_ref() == Some(&image))
     };
     let guest = Device::join(Invitation::parse(&text)?, profile("Guest"))?
-        .start(vault.clone().session(None, false))?;
-    until(|| guest.control.view().online == 2)?;
+        .start(vault.clone().session(None, false, false))?;
+    let third = Sandbox::new()?;
+    let mut reader = third.vault();
+    let peer = Device::join(Invitation::parse(&text)?, profile("Reader"))?
+        .start(reader.clone().session(None, true, false))?;
+    until("three participants", || {
+        guest.control.view().online == 3 && peer.control.view().online == 3
+    })?;
+    peer.control.shutdown();
+    until("reader left", || guest.control.view().online == 2)?;
+    host.control
+        .request(Command::SetPhoto(Some(image.clone())))?;
     assert!(!guest.control.view().download_photos);
+    assert!(!guest.control.view().share_cached_photos);
     std::thread::sleep(Duration::from_millis(950));
     assert!(!sees(&guest) && vault.files(Change::Inspect)?.cached == 0);
     guest.control.request(Command::DownloadPhotos(true))?;
-    until(|| sees(&guest))?;
+    until("direct download", || sees(&guest))?;
     guest.control.shutdown();
     host.control.shutdown();
     assert_eq!(
@@ -332,15 +341,35 @@ fn network_photo_reopens_from_private_cache_without_author_and_clear_keeps_membe
     );
     let offline = vault
         .load(server, &Default::default())?
-        .start(vault.clone().session(None, false))?;
-    until(|| offline.control.view().ready && sees(&offline))?;
+        .start(vault.clone().session(None, false, false))?;
+    until("disk restore", || {
+        offline.control.view().ready && sees(&offline)
+    })?;
     assert_eq!(offline.control.view().online, 1);
+    // The only reachable source is the guest's restored Windows cache.
+    // Its stored opt-out must apply before the first handshake.
+    let peer = reader
+        .load(server, &Default::default())?
+        .start(reader.clone().session(None, true, false))?;
+    until("reader reconnected", || peer.control.view().online == 2)?;
+    std::thread::sleep(Duration::from_millis(950));
+    assert!(!sees(&peer) && reader.files(Change::Inspect)?.cached == 0);
+    offline.control.request(Command::ShareCachedPhotos(true))?;
+    until("cached download", || sees(&peer))?;
+    assert!(!offline.control.view().download_photos);
+    peer.control.shutdown();
+    assert_eq!(
+        PhotoCache::load(&mut reader, server, image.sha256())?.as_ref(),
+        Some(&image)
+    );
     offline.control.shutdown();
     assert_eq!(vault.files(Change::Clear)?.cached, 0);
     let clean = vault
         .load(server, &Default::default())?
-        .start(vault.clone().session(None, true))?;
-    until(|| clean.control.view().ready && clean.control.view().roster.len() == 2)?;
+        .start(vault.clone().session(None, true, true))?;
+    until("cache cleared", || {
+        clean.control.view().ready && clean.control.view().roster.len() == 3
+    })?;
     assert!(!sees(&clean));
     clean.control.shutdown();
     Ok(())

@@ -63,14 +63,19 @@ mod tests {
     };
 
     #[test]
-    fn downloads_follow_the_desktop_preference_across_servers() {
+    fn photo_preferences_are_independent_and_follow_the_desktop_across_servers() {
         let mut home: Settings = serde_json::from_str("{}").unwrap();
-        assert!(home.download_photos);
+        assert!(home.download_photos && home.share_cached_photos);
         let mut room = home.clone();
         home.download_photos = false;
         let saved: Settings = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
         room.inherit_media(&saved, &MediaOptions::default());
-        assert!(!room.download_photos);
+        assert!(!room.download_photos && room.share_cached_photos);
+        home.share_cached_photos = false;
+        home.download_photos = true;
+        let saved: Settings = serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+        room.inherit_media(&saved, &MediaOptions::default());
+        assert!(room.download_photos && !room.share_cached_photos);
         assert!(
             room.local_media(&saved, &MediaOptions::default())
                 .voice

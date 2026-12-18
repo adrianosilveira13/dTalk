@@ -39,6 +39,7 @@ impl Alerts {
         me: Id,
         channel: Option<&Room>,
         online: &[Person],
+        mic: bool,
         now: Instant,
     ) -> Vec<Sound> {
         let mut events = vec![];
@@ -60,14 +61,12 @@ impl Alerts {
             self.members.clear();
             self.broadcasters.clone_from(&incoming);
             events.push(Sound::Join);
-        } else if self.mic != local.mic && !self.deaf {
-            events.push(if local.mic {
-                Sound::MicOn
-            } else {
-                Sound::MicOff
-            });
+        } else if self.mic != mic && !self.deaf {
+            events.push(if mic { Sound::MicOn } else { Sound::MicOff });
         }
-        self.mic = local.mic;
+        // The recorder can already be active when the first roster still
+        // reports mic=false. Its status acknowledgement is not a second cue.
+        self.mic = mic;
         self.deaf = local.deaf;
         for missing in self.members.values_mut() {
             missing.get_or_insert(now);
@@ -177,7 +176,8 @@ mod tests {
 
     impl Alerts {
         fn observe(&mut self, me: Id, room: &Room) -> Vec<Sound> {
-            self.state(me, Some(room), &room.members, Instant::now())
+            let mic = room.members.iter().any(|p| p.id == me && p.mic);
+            self.state(me, Some(room), &room.members, mic, Instant::now())
         }
     }
 
@@ -219,9 +219,16 @@ mod tests {
         elsewhere.room = 0;
         let online = [person(1), elsewhere];
         let at = Instant::now();
-        assert_eq!(first.state(1, Some(&channel), &online, at), [PeerLeft]);
-        assert!(first.state(1, Some(&channel), &online, at).is_empty());
-        assert!(second.state(2, None, &online, at).is_empty());
+        assert_eq!(
+            first.state(1, Some(&channel), &online, false, at),
+            [PeerLeft]
+        );
+        assert!(
+            first
+                .state(1, Some(&channel), &online, false, at)
+                .is_empty()
+        );
+        assert!(second.state(2, None, &online, false, at).is_empty());
         channel.members.push(person(2));
         assert_eq!(first.observe(1, &channel), [PeerJoined]);
         assert_eq!(second.observe(2, &channel), [Join]);
@@ -262,21 +269,27 @@ mod tests {
         a.observe(1, &channel);
         let solo = room();
         let t = Instant::now();
-        assert!(a.state(1, Some(&solo), &solo.members, t).is_empty());
+        assert!(a.state(1, Some(&solo), &solo.members, false, t).is_empty());
         assert!(a.expire(t + RECONNECT_GRACE / 2).is_empty());
         assert!(a.observe(1, &channel).is_empty());
         assert!(a.expire(t + RECONNECT_GRACE).is_empty());
-        assert!(a.state(1, Some(&solo), &solo.members, t).is_empty());
+        assert!(a.state(1, Some(&solo), &solo.members, false, t).is_empty());
         assert!(
-            a.state(1, Some(&solo), &solo.members, t + RECONNECT_GRACE / 2)
-                .is_empty()
+            a.state(
+                1,
+                Some(&solo),
+                &solo.members,
+                false,
+                t + RECONNECT_GRACE / 2
+            )
+            .is_empty()
         );
         assert_eq!(a.expire(t + RECONNECT_GRACE), [PeerLeft, StreamEnded]);
         assert!(a.expire(t + RECONNECT_GRACE * 2).is_empty());
         channel.broadcasts = vec![live(1)];
         a.observe(1, &channel);
         channel.members.pop();
-        a.state(1, Some(&channel), &channel.members, t);
+        a.state(1, Some(&channel), &channel.members, false, t);
         assert_eq!(a.expire(t + RECONNECT_GRACE), [PeerLeft]);
         assert!(a.observe(1, &channel).is_empty());
     }

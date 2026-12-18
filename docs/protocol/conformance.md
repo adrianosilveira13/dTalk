@@ -15,6 +15,10 @@ A client should publish the profiles and features it implements. For example, th
 | Another server, wrong author or altered image | Reject before display or caching. |
 | Newer photo followed by removal and replay | Retain the removal, including across restart. |
 | Automatic downloads disabled | Accept valid version changes without requesting image bytes. |
+| Direct photo offer only, or a cache pong without a cache ping | Continue direct exchange. Send no cached records or data. |
+| Author offline, helper and recipient hold overlapping grants | Accept the original signed version and verify requested bytes from the helper. |
+| Unknown author grant, revoked member or disjoint channel | Neither serve nor accept a cached copy. A roster entry alone grants no access. |
+| Helper stops sharing | Cancel queued cache responses. Try a different eligible source when available. |
 | Unauthorized roster or duplicate identity | Reject the update before applying any entries. |
 | Peer leaves or owner becomes unreachable | Keep authorized labels, discard stale live status and close unavailable direct chats. |
 | Scoped grant | Include only authorized descriptors and traffic. Filter peer exchange before selection. |

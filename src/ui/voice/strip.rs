@@ -202,13 +202,56 @@ impl App {
             }
             title
         };
+        // Keep our own mic state visible even when the local card scrolls
+        // away. Reserve space for the arrows before laying out the heading.
+        let status = (self.voice == room.id).then(|| self.mic_status());
+        let badge = status
+            .as_ref()
+            .map_or(0., |(s, _)| 36. + width(ui, s, BOLD, 12.));
+        let space = r.width() - if count > capacity { 76. } else { 0. };
+        let mut heading_width = 25. + width(ui, &title, BOLD, 13.);
+        let title = if heading_width + badge + GAP > space {
+            let short = people.to_string();
+            heading_width = 25. + width(ui, &short, BOLD, 13.);
+            short
+        } else {
+            title
+        };
+        let total = heading_width + if status.is_some() { GAP + badge } else { 0. };
         let heading = if count > capacity {
             r.left()
         } else {
-            r.center().x - (25. + width(ui, &title, BOLD, 13.)) / 2.
+            r.center().x - total / 2.
         };
         glyph(ui, pos2(heading + 9., y), ic::USERS, 16., SUB);
         strong(ui, pos2(heading + 25., y), &title, 13., FG);
+        if let Some((label, color)) = status {
+            let tag = rect(heading + heading_width + GAP, y - 12., badge, 24.);
+            let button = action(ui, tag, "my-mic-status");
+            let hover = interactive && button.hovered();
+            bg(
+                ui,
+                tag,
+                12,
+                color.gamma_multiply(if hover { 0.23 } else { 0.13 }),
+            );
+            let icon = if self.mic() {
+                ic::MICROPHONE
+            } else {
+                ic::MICROPHONE_SLASH
+            };
+            glyph(ui, pos2(tag.left() + 15., y), icon, 15., color);
+            strong(ui, pos2(tag.left() + 26., y), &label, 12., color);
+            if interactive {
+                if self.mic_volume_warning() {
+                    if tip(button, "Ajustar volume de entrada").clicked() {
+                        self.microphone_dialog();
+                    }
+                } else if tip(button, &self.mic_tip()).clicked() {
+                    self.toggle_mic();
+                }
+            }
+        }
         if count > capacity {
             for (back, dx, name, icon, hint) in [
                 (
@@ -242,15 +285,18 @@ impl App {
                 }
             }
             let first = self.strip.first;
-            text(
-                ui,
-                pos2(r.right() - 78., y),
-                Align2::RIGHT_CENTER,
-                &format!("{}–{} de {count}", first + 1, (first + capacity).min(count)),
-                BOLD,
-                12.,
-                MUTED,
-            );
+            let range = format!("{}–{} de {count}", first + 1, (first + capacity).min(count));
+            if total + GAP + width(ui, &range, BOLD, 12.) < space {
+                text(
+                    ui,
+                    pos2(r.right() - 78., y),
+                    Align2::RIGHT_CENTER,
+                    &range,
+                    BOLD,
+                    12.,
+                    MUTED,
+                );
+            }
         }
         let h = r.height() - 40.;
         for (i, &card) in items

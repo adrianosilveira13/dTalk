@@ -88,7 +88,7 @@ try {
         if (!$Client.WaitForExit(10000) -or $Client.ExitCode -ne 0) { throw "Debug trial did not end" }
         $Lab = Join-Path $Root "MoximStudio-QA"
         $Snapshots = @(Get-Content -LiteralPath "$Lab\navigation.jsonl" | ForEach-Object { $_ | ConvertFrom-Json } |
-            Where-Object { $_.tag -in @("tray-live","tray-return") -and $_.calling -gt 0 -and $_.broadcasts -eq 1 -and $_.connected -eq 1 })
+            Where-Object { $_.tag -in @("tray-live","tray-return") -and $_.calling -gt 0 -and $_.mics -eq 1 -and $_.broadcasts -eq 1 -and $_.connected -eq 1 })
         if ($Snapshots.Count -ne 2 -or !(Select-String -LiteralPath "$Lab\ui-events.log" -Pattern "hidden voice=[1-9].*connected=true live=Some" -Quiet)) {
             throw "Call and test video were not present throughout the trial"
         }

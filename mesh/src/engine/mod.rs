@@ -465,6 +465,7 @@ impl<'a> Engine<'a> {
             Command::Away(away) => self.set_away(away),
             Command::SetPhoto(photo) => self.set_photo(photo)?,
             Command::DownloadPhotos(on) => self.download_photos(on),
+            Command::ShareCachedPhotos(on) => self.share_cached_photos(on),
             Command::Shutdown => self.ended = true,
         }
         self.refresh();

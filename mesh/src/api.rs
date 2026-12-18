@@ -27,6 +27,11 @@ pub trait Vault: Send + 'static {
     fn download_photos(&self) -> bool {
         true
     }
+    /// Allow other authorized members of this server to fetch verified
+    /// thumbnails. Applied before negotiation, independently of downloads.
+    fn share_cached_photos(&self) -> bool {
+        true
+    }
     /// Disk access runs on an independent worker, never on the media path.
     fn photo_cache(&self) -> Option<Box<dyn crate::PhotoCache>> {
         None
@@ -87,8 +92,10 @@ pub enum Command {
     /// Authorize this thumbnail for the active membership. None revokes a
     /// previously published photo. Reapply the selection on each open.
     SetPhoto(Option<crate::Photo>),
-    /// Whether to request missing photos. This never shares the local cache.
+    /// Whether to request missing photos, independently of serving them.
     DownloadPhotos(bool),
+    /// Serve other members’ verified thumbnails within their original scope.
+    ShareCachedPhotos(bool),
     Observe(ProcessSample),
     Mark(crate::metrics::Issue),
     Shutdown,
@@ -172,6 +179,7 @@ pub struct View {
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
     pub download_photos: bool,
+    pub share_cached_photos: bool,
     pub links: Arc<[LinkInfo]>,
     pub check: Option<LinkCheck>,
     pub info: Summary,
@@ -299,6 +307,7 @@ impl App {
             members: Arc::from([]),
             roster: Arc::from([]),
             download_photos: false,
+            share_cached_photos: false,
             links: Arc::from([]),
             check: None,
             coordinator: 0,

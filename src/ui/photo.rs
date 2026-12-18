@@ -13,6 +13,7 @@ pub(super) struct Photo {
     shared: bool,
     pending: Option<Option<peer_rooms::Photo>>,
     downloads: Option<bool>,
+    sharing_cache: Option<bool>,
     members: HashMap<Uid, ([u8; 32], TextureHandle)>,
     roster: Arc<[peer_rooms::RosterMember]>,
     job: Option<JoinHandle<Result<Option<Portrait>>>>,
@@ -117,6 +118,18 @@ impl App {
             self.photo.members.clear();
             self.photo.roster = Arc::default();
             return;
+        }
+        let sharing = self.prefs.share_cached_photos;
+        if self.photo.sharing_cache != Some(sharing) {
+            if self.photo.sharing_cache.is_none() && view.share_cached_photos == sharing
+                || mesh
+                    .request(peer_rooms::Command::ShareCachedPhotos(sharing))
+                    .is_ok()
+            {
+                self.photo.sharing_cache = Some(sharing);
+            } else {
+                ctx.request_repaint_after(Duration::from_millis(100));
+            }
         }
         let enabled = self.prefs.download_photos;
         if self.photo.downloads != Some(enabled) {
@@ -246,9 +259,9 @@ impl App {
                 on = !on;
             }
             label.on_hover_text(if self.mesh.is_some() {
-                "Escolha se os membros deste servidor podem receber sua foto."
+                "Membros autorizados deste servidor podem receber a foto e fornecer cópias mesmo quando você estiver offline."
             } else {
-                "Vale para os servidores que usam a foto do perfil geral."
+                "Vale para os servidores que usam a foto geral. Membros autorizados podem fornecer cópias mesmo quando você estiver offline."
             });
             switch(
                 ui,

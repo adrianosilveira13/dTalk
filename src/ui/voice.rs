@@ -134,6 +134,9 @@ impl App {
                 13.5 * scale.max(0.9),
                 rgb(0xd6cffa),
             );
+        } else {
+            let hint = fit(ui, self.voice_entry_hint(), r.right() - x - 12., BOLD, 13.);
+            strong(ui, pos2(x, sub_y), &hint, 13., FG);
         }
         let btn = rect(
             x,
@@ -166,21 +169,6 @@ impl App {
         let delta = size + 10.;
         let mic = self.mic();
         let mic_tip = self.mic_tip();
-        if self.prefs.talk.enabled {
-            let (text, color) = if self.talk_paused || self.deaf() {
-                ("Tecla pausada".to_owned(), CORAL)
-            } else if mic {
-                ("Falando".to_owned(), GREEN)
-            } else {
-                (format!("Segure {}", self.prefs.talk.key.name()), LILAC)
-            };
-            let width = c.x - 2. * delta - size / 2. - 36. - r.left();
-            if width >= 116. {
-                let tag = rect(r.left() + (width - 110.) * 0.5, c.y - 15., 110., 30.);
-                bg(ui, tag, 8, FIELD);
-                middle(ui, tag.center(), &text, BOLD, 12., color);
-            }
-        }
         let deaf = self.deaf();
         let live = self.on_air();
         for (i, ico, title) in [
@@ -248,7 +236,18 @@ impl App {
             if i == 4 {
                 solid(ui, center, ico, 23., FG);
             } else {
-                glyph(ui, center, ico, 22., if active { CORAL } else { FG });
+                let color = if active {
+                    CORAL
+                } else if i == 0 {
+                    if self.prefs.input_volume == 0. {
+                        GOLD
+                    } else {
+                        GREEN
+                    }
+                } else {
+                    FG
+                };
+                glyph(ui, center, ico, 22., color);
             }
             if i < 2 {
                 self.audio_arrow(

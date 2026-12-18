@@ -82,6 +82,7 @@ struct Settings {
     // Only an explicit null removes the personal percentage limit.
     forward_percent: Option<u8>,
     download_photos: bool,
+    share_cached_photos: bool,
     // Defaults for new memberships only. A saved server owns its local
     // Choices, including explicit opt-outs and recording consent.
     help_while_viewing: bool,
@@ -112,6 +113,7 @@ impl Default for Settings {
             talk: PushToTalk::default(),
             forward_percent: Some(peer_rooms::upload::DEFAULT_PERCENT),
             download_photos: true,
+            share_cached_photos: true,
             help_while_viewing: network.help == peer_rooms::Help::Viewing,
             forward_mbps: network.mbps,
             forward_mib: network.limit_mib,
@@ -275,7 +277,11 @@ impl App {
         }
         let wake = ctx.clone();
         let node = device.start_desktop(
-            vault.session(lock, page.prefs.download_photos),
+            vault.session(
+                lock,
+                page.prefs.download_photos,
+                page.prefs.share_cached_photos,
+            ),
             &self.upload,
             platform::away,
         )?;
@@ -304,10 +310,13 @@ impl App {
     }
 
     fn apply_talk(&self) {
-        if !self.qa {
-            let talk = self.prefs.talk;
-            self.act(Action::PushToTalk(talk.enabled.then_some(talk.key)));
+        #[cfg(debug_assertions)]
+        if self.qa {
+            // UI tests never poll a user's actual keyboard or mouse.
+            self.act(Action::TestButton(false));
         }
+        let talk = self.prefs.talk;
+        self.act(Action::PushToTalk(talk.enabled.then_some(talk.key)));
     }
 
     fn apply_media_changes(&mut self, previous: Option<&Settings>) {
@@ -529,6 +538,42 @@ impl App {
             .get(&id)
             .is_some_and(|t| t.elapsed() < Duration::from_millis(370))
     }
+    fn voice_entry_hint(&self) -> &'static str {
+        if self.deaf() {
+            "O som e o microfone continuarão desligados."
+        } else if self.prefs.talk.enabled && self.talk_paused {
+            "A tecla de fala continuará pausada."
+        } else if self.prefs.talk.enabled {
+            "A opção Apertar para falar continuará ativa."
+        } else if self.prefs.input_volume == 0. {
+            "Seu volume de entrada está em 0%."
+        } else {
+            "Você entrará com o microfone ligado."
+        }
+    }
+    fn mic_volume_warning(&self) -> bool {
+        !self.deaf()
+            && self.prefs.input_volume == 0.
+            && (self.mic() || self.prefs.talk.enabled && !self.talk_paused)
+    }
+    fn mic_status(&self) -> (String, Color32) {
+        if self.deaf() {
+            ("Som e microfone desligados".into(), CORAL)
+        } else if self.prefs.talk.enabled && self.talk_paused {
+            ("Tecla de fala pausada".into(), CORAL)
+        } else if self.mic_volume_warning() {
+            ("Entrada em 0%".into(), GOLD)
+        } else if self.mic() {
+            ("Microfone ligado".into(), GREEN)
+        } else if self.prefs.talk.enabled {
+            (
+                format!("Segure {} para falar", self.prefs.talk.key.name()),
+                LILAC,
+            )
+        } else {
+            ("Microfone silenciado".into(), CORAL)
+        }
+    }
     fn mic_tip(&self) -> String {
         if self.prefs.talk.enabled {
             let key = self.prefs.talk.key.name();
@@ -636,9 +681,6 @@ impl App {
                 self.online
                     .sort_by_cached_key(|p| (p.id == self.me, p.profile.name.to_lowercase()));
                 self.voice = room;
-                if room != 0 {
-                    self.joining = false;
-                }
                 self.focus = focus;
                 self.voice_gains
                     .retain(|id, _| contacts.iter().any(|(k, _)| k == id));

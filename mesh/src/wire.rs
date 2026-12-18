@@ -16,6 +16,9 @@ use std::sync::Arc;
 /// An incoming offer is mandatory on every authenticated connection.
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
+/// Only on a link which has already negotiated direct profile photos.
+pub(crate) const PHOTO_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTpic002");
+
 /// As with screen selection, support requires an incoming offer ping.
 pub(crate) const ROSTER_OFFER: u64 = u64::from_be_bytes(*b"dTlist01");
 
@@ -191,6 +194,20 @@ pub(crate) enum Op {
         version: u64,
     },
     PhotoData {
+        version: u64,
+        png: String,
+    },
+    PhotoCached {
+        author: PublicKey,
+        update: Signed,
+        available: bool,
+    },
+    PhotoCacheGet {
+        author: PublicKey,
+        version: u64,
+    },
+    PhotoCacheData {
+        author: PublicKey,
         version: u64,
         png: String,
     },

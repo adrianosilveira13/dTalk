@@ -440,6 +440,9 @@ impl App {
                                 FG,
                             );
                         }
+                        if kind == Kind::Voice && room.id != self.voice && a.hovered() && !edit {
+                            tip(a.clone(), self.voice_entry_hint());
+                        }
                         if (a.secondary_clicked() || a.clicked() && edit) && self.admin() {
                             self.edit_channel(Some(room.clone()), kind);
                         } else if a.clicked() {
@@ -614,9 +617,11 @@ impl App {
             (availability, MUTED)
         } else if self.deaf() {
             ("Sem som", CORAL)
+        } else if self.mic_volume_warning() {
+            ("Mic em 0%", GOLD)
         } else if !talk.enabled {
             if self.mic() {
-                (availability, MUTED)
+                ("Mic ligado", GREEN)
             } else {
                 ("Silenciado", CORAL)
             }

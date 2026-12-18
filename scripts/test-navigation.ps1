@@ -47,8 +47,9 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
             Where-Object { $_.pid -eq $Processo.Id })
         if (!$Linhas.Count) { throw "Use o executavel de desenvolvimento em $Teste" }
         foreach ($Fase in $Linhas) {
-            # Only the quick-menu trial enables its synthetic tone.
-            if (($Fase.mics -and $Teste -ne 'quick') -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
+            # Clicks use a synthetic microphone. A second voice session or an
+            # open input outside a call is always a failure.
+            if ($Fase.mics -gt $Fase.voices -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
             if ($Teste -in @('quick','screens','centered','sidebar') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
@@ -73,16 +74,21 @@ function Assert-MangaState([string]$Fase, [hashtable]$Valores) {
 Invoke-MangaNavigation 'nav'
 Assert-MangaState inicio @{saved=0;open=0;active=0}
 Assert-MangaState primeiro @{saved=1;active=1;connected=1;calling=0}
-Assert-MangaState chamada @{active=1;calling=1}
+Assert-MangaState chamada @{active=1;calling=1;mics=1;micStatus='Microfone ligado'}
 Assert-MangaState outra-equipe @{saved=2;active=2;connected=2;calling=1;messages=0}
 Assert-MangaState confirmar-troca @{active=2;calling=1;modal=$true}
 Assert-MangaState voltar-norte @{active=1;calling=1;modal=$false}
 Assert-MangaState chat-norte @{active=1;calling=1;drafts=0;messages=1}
 Assert-MangaState rascunho-sul @{active=2;calling=1;drafts=1;messages=0}
-Assert-MangaState mudou-chamada @{active=2;calling=2;voices=1}
+Assert-MangaState mudou-chamada @{active=2;calling=2;voices=1;mics=1;micStatus='Microfone ligado'}
 Assert-MangaState inicio-em-chamada @{active=0;calling=2}
-Assert-MangaState retomou-chamada @{active=2;calling=2}
-Assert-MangaState saiu-da-voz @{active=2;voices=0}
+Assert-MangaState retomou-chamada @{active=2;calling=2;mics=1}
+foreach ($Tag in @('mic-silenciado','retomou-silenciado','silenciou-pelo-aviso')) {
+    Assert-MangaState $Tag @{active=2;calling=2;mics=0;micStatus='Microfone silenciado'}
+}
+Assert-MangaState reativou-pelo-aviso @{active=2;calling=2;mics=1;micStatus='Microfone ligado'}
+Assert-MangaState saiu-da-voz @{active=2;voices=0;mics=0}
+Assert-MangaState entrou-de-novo @{active=2;calling=2;mics=1;micStatus='Microfone ligado'}
 $Servidores = Join-Path $Lab 'Servidores'
 $Antes = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if ($Antes.Count -ne 2) { throw 'Perfis ausentes' }
@@ -146,21 +152,23 @@ Invoke-MangaNavigation 'filters-saved' '--qa-save-media --size=930x610'
 Assert-MangaState voz-salva @{settings='voice';voiceMode='Custom';isolation=$true;echo=$false;gain=$false}
 Assert-MangaState voz-restaurada @{voiceMode='Focused';isolation=$true;echo=$true;gain=$true}
 Invoke-MangaNavigation 'talk' '--qa-save-media --size=930x610'
-Assert-MangaState tecla-inicio @{settings='keys';calling=1;pushToTalk=$false;talkChanged=$false;gameKeys=$false}
+Assert-MangaState tecla-inicio @{mics=1;settings='keys';calling=1;pushToTalk=$false;talkChanged=$false;gameKeys=$false}
 Assert-MangaState tecla-ativa @{settings='keys';calling=1;pushToTalk=$true;talkChanged=$true;gameKeys=$false}
-Assert-MangaState tecla-chamada @{calling=1;pushToTalk=$true;talkChanged=$true;modal=$false;reconnects=0}
+Assert-MangaState tecla-chamada @{calling=1;mics=0;pushToTalk=$true;talkChanged=$true;modal=$false;reconnects=0}
 Assert-MangaState tecla-outro @{active=2;calling=1;pushToTalk=$true;talkChanged=$true;reconnects=0}
 Invoke-MangaNavigation 'talk-saved' '--qa-save-media'
 Assert-MangaState tecla-salva @{settings='keys';pushToTalk=$true;talkChanged=$true}
 Assert-MangaState tecla-desligada @{settings='keys';pushToTalk=$false;talkChanged=$false}
 Invoke-MangaNavigation 'quick' '--qa-save-media --size=930x610'
-Assert-MangaState rapido-barra @{mics=0;deaf=$false;quickAudio='closed'}
+Assert-MangaState rapido-ao-entrar @{mics=1;micStatus='Microfone ligado';deaf=$false}
+Assert-MangaState rapido-barra @{mics=0;micStatus='Microfone silenciado';deaf=$false;quickAudio='closed'}
 Assert-MangaState rapido-entrada @{quickAudio='input';inputVolume=100;outputVolume=100;inputLevel=$false;mics=0;modal=$false}
 Assert-MangaState rapido-dispositivos @{quickAudio='inputs';mics=0}
 Assert-MangaState rapido-perfis @{quickAudio='profiles';mics=0;inputSelected=$true}
 Assert-MangaState rapido-direto @{quickAudio='input';voiceMode='Direct';mics=0}
 Assert-MangaState rapido-nivel @{quickAudio='input';inputLevel=$true;mics=1}
-Assert-MangaState rapido-entrada-zero @{inputVolume=0;outputVolume=100;mics=1;inputLevel=$false}
+Assert-MangaState rapido-entrada-zero @{inputVolume=0;micStatus='Entrada em 0%';outputVolume=100;mics=1;inputLevel=$false}
+Assert-MangaState rapido-ajustar-zero @{settings='mic';inputVolume=0;quickAudio='closed';mics=1}
 Assert-MangaState rapido-entrada-dupla @{inputVolume=200;outputVolume=100;mics=1;inputLevel=$true}
 Assert-MangaState rapido-entrada-meio @{inputVolume=100;outputVolume=100;mics=1}
 Assert-MangaState rapido-trocou-ativo @{quickAudio='input';inputSelected=$false;mics=1;inputLevel=$true}
@@ -205,10 +213,10 @@ Assert-MangaState audio-outro-servidor @{active=2;isolation=$true}
 Invoke-MangaNavigation 'live-edit' '--qa-save-media'
 foreach ($Tag in @('ajustes-ao-vivo','entrada-ao-vivo','saida-ao-vivo','video-ao-vivo','perfil-ao-vivo',
                    'chamada-mantida','padrao-durante-chamada','volume-herdado')) {
-    Assert-MangaState $Tag @{calling=1;voices=1;broadcasts=1;reconnects=0;mics=0}
+    Assert-MangaState $Tag @{calling=1;voices=1;broadcasts=1;reconnects=0;mics=1}
 }
 Assert-MangaState ajustes-ao-vivo @{liveHeight=1080;liveFps=60}
-Assert-MangaState rapido-transmitindo @{quickAudio='input';calling=1;broadcasts=1;reconnects=0;mics=0}
+Assert-MangaState rapido-transmitindo @{quickAudio='input';calling=1;broadcasts=1;reconnects=0;mics=1}
 Assert-MangaState entrada-ao-vivo @{settings="mic";isolation=$false;inputSelected=$true}
 Assert-MangaState saida-ao-vivo @{settings="output";outputSelected=$true;voiceVolume=50}
 Assert-MangaState video-ao-vivo @{settings="video";liveHeight=720;liveFps=30}
@@ -255,7 +263,7 @@ Assert-MangaState sons-sem-volume @{sounds=2;soundVolume=0;voiceVolume=40;gameVo
 Invoke-MangaNavigation 'rail' '--size=930x610'
 Assert-MangaState barra-nome @{active=0;saved=2}
 foreach ($Tag in @('barra-voz','barra-engrenagem','barra-microfone','barra-de-volta','barra-trocou','barra-opcoes','barra-retomou','barra-criar','barra-convite')) {
-    Assert-MangaState $Tag @{calling=1;voices=1;reconnects=0;mics=0}
+    Assert-MangaState $Tag @{calling=1;voices=1;reconnects=0;mics=1}
 }
 Assert-MangaState barra-engrenagem @{active=1;settings="profile"}
 Assert-MangaState barra-microfone @{active=1;settings="mic"}
@@ -404,7 +412,7 @@ function Test-MangaScreens {
     $Fixture = Join-Path $Lab 'qa-photo.png'
     Copy-Item -LiteralPath (Join-Path $Lab 'voice-only.png') -Destination $Fixture
     Invoke-MangaNavigation 'photos' '--qa-save-media'
-    Assert-MangaState 'photo-default' @{settings='profile';photo=$false;sharePhoto=$true;downloadPhotos=$true}
+    Assert-MangaState 'photo-default' @{settings='profile';photo=$false;sharePhoto=$true;downloadPhotos=$true;shareCachedPhotos=$true}
     Assert-MangaState 'photo-private' @{settings='profile';photo=$true;sharePhoto=$false}
     Assert-MangaState 'photo-added' @{settings='profile';photo=$true;sharePhoto=$true}
     Assert-MangaState 'file-cache' @{settings='storage';cacheMiB=256;cacheDays=30;photo=$true}
@@ -413,10 +421,11 @@ function Test-MangaScreens {
     if ($Cenarios['clear-confirm'].cacheBytes -le 0) { throw 'Miniatura ausente antes da limpeza' }
     Assert-MangaState 'file-clear' @{cacheBytes=0;photo=$true}
     Assert-MangaState 'file-compact' @{cacheMiB=512;cacheDays=14;cacheBytes=0;photo=$true}
-    Assert-MangaState 'photos-disabled' @{downloadPhotos=$false}
+    Assert-MangaState 'sharing-disabled' @{downloadPhotos=$true;shareCachedPhotos=$false;sharePhoto=$true}
+    Assert-MangaState 'photos-disabled' @{downloadPhotos=$false;shareCachedPhotos=$false}
     Copy-Item -LiteralPath (Join-Path $Lab 'file-compact.png') -Destination $Fixture -Force
     Invoke-MangaNavigation 'photos-saved' '--qa-save-media'
-    Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true;sharePhoto=$true;downloadPhotos=$false}
+    Assert-MangaState 'photo-reopened' @{settings='profile';photo=$true;sharePhoto=$true;downloadPhotos=$false;shareCachedPhotos=$false}
     Assert-MangaState 'photo-replaced' @{settings='profile';photo=$true}
     Assert-MangaState 'photo-removed' @{settings='profile';photo=$false}
     Assert-MangaState 'photo-small' @{settings='profile';photo=$false}

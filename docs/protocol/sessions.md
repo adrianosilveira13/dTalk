@@ -35,7 +35,7 @@ Broadcast {
 }
 ```
 
-A device can be in one voice channel at a time. It may read a different channel's text while remaining there. Room zero means no voice membership. In room zero set `mic` and `watching` to false and `live` to null. Join with the mic muted. Advertise `mic=true` only while the microphone is enabled and the device is not deafened. The reference client joins with `watching=false` and no selected screen. Publishing a screen and subscribing to another publisher are independent actions.
+A device can be in one voice channel at a time. It may read a different channel's text while remaining there. Room zero means no voice membership. In room zero set `mic` and `watching` to false and `live` to null. Start a room transition with `mic=false`. Advertise `mic=true` only when local capture is enabled and the device is not deafened. Manga 1.17.0 enables capture by default once the local engine confirms the requested voice join. Text navigation, refocusing a call and remote presence changes never enable it. The reference client joins with `watching=false` and no selected screen. Publishing a screen and subscribing to another publisher are independent actions.
 
 ### Optional screen selection
 
@@ -80,7 +80,24 @@ PhotoUpdate = {"server":key,"device":key,"version":u64,"photo":{"png":hash}|"rem
 * **Verify.** Require the authenticated sender's signature, matching server and device keys and current membership. Retain only the latest verified record for that pair, including a removal. Ignore older versions. An equal version must have the same choice and digest. Hide the previous image when the digest changes or the author removes it. Never derive authority from a display name, short ID or a cached file.
 * **Download.** Look for verified bytes in the same server's cache first. If automatic downloads are enabled, request a missing current version directly from its author after an announcement. The author may answer only for its current shared version on that link. Ignore unsolicited or obsolete responses, including responses received after disabling downloads. Match the version and SHA-256 before decoding. Keep one request outstanding per author and coalesce replies. Manga spaces requests and replies by at least 650 ms per direction per link.
 * **Decode.** Limit the encoded string to 98,304 characters and the PNG to 73,728 bytes. Require a non-interlaced 128 × 128 RGBA8 image, standard compression and filter methods, valid checksums, one IHDR, consecutive IDAT chunks and a final IEND. Reject ancillary chunks, animations and trailing data. Bound memory while decoding. Never execute a file or follow a URL.
-* **Display.** Use the standard avatar while bytes are missing or invalid. A verified local copy can remain visible while the author is offline. Do not forward another member's image or update. A fresh recipient must wait for the author. Drop references when authorization ends. Withdrawing a photo updates reachable peers and cannot erase copies already made.
+* **Display.** Use the standard avatar while bytes are missing or invalid. A verified local copy can remain visible while the author is offline. On a direct-only link never forward another member’s image or update. Drop references when authorization ends. Withdrawing a photo updates reachable peers and cannot erase copies already made.
+
+### Optional profile photo cache exchange
+
+After receiving the direct photo offer, an implementation supporting cache exchange sends a second `ping` with nonce `7229526899774468146` (`dTpic002`). Receive both pings in order on the same authenticated connection before using the following operations. A pong alone grants no capability. Continue using the direct operations unchanged for the author's own photo.
+
+```text
+{"t":"photo_cached","author":key,"update":Envelope,"available":bool}
+{"t":"photo_cache_get","author":key,"version":u64}
+{"t":"photo_cache_data","author":key,"version":u64,"png":b64}
+```
+
+1. **Authorize each transfer.** Author, helper and recipient are distinct devices. Each endpoint must hold a verified server grant for the author. All three grants must be valid under the current charter for this server and overlap pairwise. A display list or a cached digest alone is insufficient. Ignore offers for unknown or revoked authors. Recheck scope before sending a queued reply and before accepting bytes.
+2. **Announce.** A willing helper sends the author's original signed `profile-photo` envelope unchanged. Set `available=true` only when the helper has verified bytes matching this revision. Announce a newer signed removal or a replacement still awaiting bytes with `available=false`. Advertise availability again when bytes arrive. Never include a route, invitation or path.
+3. **Validate.** Verify the envelope against `author` and the local server. Use a single latest revision across direct and cached sources. Reject conflicting equal versions and ignore stale versions. An equal matching offer can add a new source. Signed removals invalidate outstanding requests and superseded images even when downloads are disabled.
+4. **Fetch.** Check the local scoped cache first. If downloads are enabled, prefer the direct author, then an available authorized helper. Request the positive version advertised on this link. Bind a response to the outstanding source, author and version, and apply the same SHA-256, size and PNG checks as direct downloads. Reject unsolicited bytes. A helper may reply only for its current advertised, verified version.
+5. **Bound work.** Manga advertises at most one changed cache entry per 100 ms tick per link. Direct and cache operations share one outstanding download and one pending response per link, each direction paced at 650 ms. Coalesce downloads of the same hash. After five seconds without a response another source can take over. Retry the same source no sooner than 20 seconds after its attempt. Discard connection-local offers on disconnection. An eligible returning source can supply the pending image without a new author revision.
+6. **Respect preferences.** Cache sharing and automatic downloading are independent. Turning off sharing cancels queued cache responses and suppresses further cache advertisements from that helper. Turning it back on advertises eligible revisions again. Neither action changes publication of the device's own image.
 
 ## Private peer discovery
 
