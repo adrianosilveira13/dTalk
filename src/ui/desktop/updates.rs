@@ -165,6 +165,10 @@ impl Updates {
         };
     }
 
+    pub(super) fn busy(&self) -> bool {
+        matches!(self.state, State::Checking(_))
+    }
+
     fn cancel(&self) {
         if let State::Checking(w) = &self.state {
             w.cancel.store(true, Ordering::Relaxed);
@@ -253,7 +257,7 @@ impl Updates {
             self.preference(automatic);
         }
         let description = if self.automatic {
-            "O Manga busca atualizações ao abrir e a cada 6 horas. Baixa em segundo plano e instala ao sair. O GitHub recebe seu IP, sem dados das salas."
+            "O Manga busca atualizações ao abrir e a cada 6 horas. Para instalar, escolha Sair do Manga na bandeja. O GitHub recebe seu IP, sem dados das salas."
         } else {
             "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
         };
@@ -291,7 +295,7 @@ impl Updates {
             }
             State::Ready(staged) => {
                 let status = if self.on_exit {
-                    "Instalação agendada para quando você sair."
+                    "Na bandeja, escolha Sair do Manga para instalar."
                 } else if self.attempted {
                     "A instalação anterior não foi concluída. Feche o guia e tente de novo."
                 } else {

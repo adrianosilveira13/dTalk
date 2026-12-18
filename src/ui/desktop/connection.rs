@@ -17,9 +17,11 @@ impl Desktop {
                 self.saved = list;
                 self.unreadable = failed;
             }
-            Err(_) => self
-                .current_mut()
-                .notify("Não foi possível atualizar a lista de servidores."),
+            Err(_) => {
+                self.unreadable = self.unreadable.max(1);
+                self.current_mut()
+                    .notify("Não foi possível atualizar a lista de servidores.");
+            }
         }
     }
 
@@ -69,6 +71,7 @@ impl Desktop {
             return;
         }
         // DPAPI, signature checks and a large chat history must not block a call.
+        self.quality.cancel();
         let vault = self.vault();
         let qa = self.home.qa;
         let wake = ctx.clone();

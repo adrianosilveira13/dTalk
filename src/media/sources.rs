@@ -1,4 +1,4 @@
-//! Enumerate windows only when the local picker opens or refreshes.
+//! Enumerate windows only while the local picker is open.
 //! Check each HWND against its PID before capture. Never send it over the network.
 use std::{mem::size_of, ptr::null_mut};
 use windows_sys::Win32::{
@@ -10,7 +10,7 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Target {
     Window { handle: u64, pid: u32 },
     Monitor { handle: u64 },
@@ -26,6 +26,20 @@ pub struct Source {
 }
 
 impl Target {
+    /// Recheck a selection immediately before preview or sharing. Unlike an
+    /// ongoing capture, a new selection must be visible and not minimized.
+    pub fn selectable(self) -> bool {
+        if !self.available() {
+            return false;
+        }
+        let Self::Window { handle, .. } = self else {
+            return true;
+        };
+        let h = handle as HWND;
+        // SAFETY: all APIs validate the handle, which may already be stale.
+        unsafe { IsWindowVisible(h) != 0 && IsIconic(h) == 0 && !protected(h) }
+    }
+
     pub fn available(self) -> bool {
         match self {
             Target::Demo => true,
@@ -46,6 +60,13 @@ impl Target {
             }
         }
     }
+}
+
+fn protected(h: HWND) -> bool {
+    let mut flag = 0;
+    // SAFETY: a top-level window may opt out of capture. DWM enforces
+    // this too on windows where the affinity query is unavailable.
+    unsafe { GetWindowDisplayAffinity(h, &mut flag) != 0 && flag != WDA_NONE }
 }
 
 pub fn list() -> Vec<Source> {
@@ -98,6 +119,7 @@ unsafe extern "system" fn window(h: HWND, ctx: LPARAM) -> i32 {
         );
         let mut rect = RECT::default();
         if cloaked != 0
+            || protected(h)
             || GetWindowRect(h, &mut rect) == 0
             || rect.right - rect.left < 96
             || rect.bottom - rect.top < 64

@@ -4,6 +4,7 @@
 use super::*;
 use std::io::Write;
 mod background;
+pub(super) mod gallery;
 mod invitation;
 mod navigation;
 mod network;
@@ -44,6 +45,7 @@ enum Step {
     OpenGroup(usize, usize),
     ShareGuest,
     Wheel(f32),
+    Scroll(f32),
     Resize(f32, f32),
     PickVideo,
     Close,
@@ -103,6 +105,27 @@ impl Checks {
                 (1.2, Click(565., 69.)),
                 (1.68, Shot("offline-build")),
                 (2.05, Close),
+            ],
+            "p2p-tray" => {
+                let mut steps = navigation::create_and_switch();
+                steps.truncate(15);
+                steps.extend([
+                    (6.0, StartDemo),
+                    (8.2, Shot("tray-live")),
+                    (8.7, Click(1358., 16.)),
+                    (10.1, Log("hidden")),
+                    (12.0, Shot("tray-return")),
+                    (13.1, Close),
+                ]);
+                steps
+            }
+            "p2p-motion" => navigation::motion(),
+            "p2p-gallery" => gallery::plan(),
+            "p2p-quality" => network::quality(),
+            "p2p-quality-saved" => vec![
+                (0.7, Click(628., 708.)),
+                (1.2, Shot("quality-saved")),
+                (1.55, Close),
             ],
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-rail" => navigation::rail(),
@@ -200,10 +223,12 @@ impl Checks {
             "p2p-rate" => vec![
                 (0.65, JoinVoice),
                 (1.45, PickVideo),
-                (1.85, Click(870., 265.)),
-                (2.2, Click(635., 664.)),
+                (1.85, Click(495., 174.)),
+                (2., Click(1040., 373.)),
+                (2.28, Click(1015., 420.)),
                 (2.6, Shot("adaptive")),
-                (3.0, Click(465., 664.)),
+                (2.94, Click(1040., 373.)),
+                (3.13, Click(1015., 574.)),
                 (3.4, Shot("fixed")),
                 (3.7, Hit(Key::Escape)),
                 (4.0, Close),
@@ -330,9 +355,13 @@ impl Checks {
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         match step {
-            Wheel(step) => raw.events.push(Event::MouseWheel {
+            Wheel(delta) | Scroll(delta) => raw.events.push(Event::MouseWheel {
                 unit: MouseWheelUnit::Line,
-                delta: vec2(step, 0.),
+                delta: if matches!(step, Scroll(_)) {
+                    vec2(0., delta)
+                } else {
+                    vec2(delta, 0.)
+                },
                 phase: TouchPhase::Move,
                 source: MouseWheelSource::Unknown,
                 modifiers: Modifiers::NONE,

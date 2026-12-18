@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.11.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.12.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -13,12 +13,31 @@ Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para co
 1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
 2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
 3. No modo automático, o Manga procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Manga baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
-4. No modo manual, clique em **Verificar e baixar**. Você pode continuar na chamada durante o download. Se escolher **Atualizar ao sair**, a instalação espera até você fechar o Manga.
+4. No modo manual, clique em **Verificar e baixar**. Você pode continuar na chamada durante o download. Se escolher **Atualizar ao sair**, a instalação aguarda **Sair do Manga** no menu da bandeja.
 5. Para instalar agora, feche o guia e clique em **Reiniciar e atualizar**. A partir da versão 1.6.0, o Manga encerra a chamada e a transmissão automaticamente, instala a atualização e abre de novo. Se ainda usa a 1.5.0 ou uma versão anterior, saia da chamada para ver o botão.
 
 Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Manga.exe`, `GuiaManga.exe`, `ffmpeg.exe` e `dfn3_ll.nnef.tar` juntos. Deixe o arquivo `.tar` fechado. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
 **O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Manga** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
+
+### Feche a janela sem sair da chamada
+
+O **X** da janela e **Alt + F4** recolhem o Manga para a bandeja do Windows. **A voz e a transmissão continuam ativas**, inclusive o microfone se ele estiver ligado. Para voltar, clique no ícone do Manga perto do relógio ou abra o atalho de novo. Se o ícone estiver oculto, clique na seta ao lado do relógio.
+
+Para encerrar todas as conexões e aplicar uma atualização programada, clique com o botão direito no ícone e escolha **Sair do Manga**. Com a janela aberta, você também pode segurar **Shift** ao clicar no **X**. Se a bandeja estiver indisponível, o Manga minimiza a janela.
+
+As listas de canais e de membros e o chat da sala deslizam ao abrir e fechar. Para deixar essas mudanças imediatas, desative **Efeitos de animação** em **Acessibilidade → Efeitos visuais** nas configurações do Windows.
+
+### Confira a conexão
+
+Abra **Início → Testar conexão** ou **Configurações → Rede e contribuição → Testar conexão**. Ao abrir, o Manga consulta o Windows em segundo plano. **Download local** e **Upload local** podem incluir tráfego dentro da rede de casa. Para medir o acesso à internet, clique em **Testar agora**.
+
+O teste externo automático exige servidores salvos com acesso à internet e uma rede sem limite de dados. Desligue **Testar a internet ao abrir o Manga** se preferir testar manualmente. Com uma conexão limitada ou de custo desconhecido, o teste externo depende de um clique. Uma chamada, transmissão, conexão com um servidor ou atualização tem prioridade.
+
+- **Modo isolado, Só relay ou relay próprio** impedem a medição externa, inclusive em um servidor aberto em segundo plano. Se houver servidores salvos com modos diferentes, abra apenas os que permitem o teste e use a opção manual.
+- **Download e upload** estimam quanto você consegue receber e enviar. **Latência** mede a ida e volta. **Variação** mostra quanto esse tempo oscila. **Perda de pacotes** indica a parcela dos pings sem resposta. **Congestionamento** compara a latência antes e durante as transferências.
+- Se a rede bloquear os pings, o Manga usa tempos de resposta HTTPS. Um traço indica que faltaram amostras. Uma medição curta pode variar com o horário, a rota e o uso da rede. Ela não altera os limites de contribuição.
+- O teste usa a Cloudflare, com transferências em **speed.cloudflare.com** e pings para **1.1.1.1**. O serviço recebe seu endereço IP. São até **4 MiB de dados de teste** por rodada, além do tráfego de conexão. Nenhuma conversa, identidade, imagem ou gravação faz parte do teste. Os resultados ficam na memória durante a sessão. O histórico de **Métricas locais** tem um controle separado.
 
 ## 2. Crie um servidor
 
@@ -151,7 +170,7 @@ Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando 
 
 ![Consulta com dois convidados em rotas diretas no mesmo computador. O Manga recebeu os dois relatos de contato.](/rotas.png)
 
-Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou fechar o Manga. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
+Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou usar **Sair do Manga** na bandeja. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
 
 Se uma pessoa que transmite sair, só o vídeo dela termina. As outras transmissões continuam. Se restar alguém sozinho, essa pessoa pode continuar no canal. Quando todos saírem, a chamada termina e os servidores salvos continuam no computador de cada membro.
 
@@ -173,11 +192,19 @@ Você também pode transmitir enquanto assiste a outra pessoa. **Sua tela** volt
 
 ### Compartilhe sua tela
 
-Abra o jogo antes de escolher **Transmitir → Janelas**. Selecione apenas a janela desejada. **Telas** inclui o monitor e pode mostrar notificações. Para enviar som, confira **Incluir som do aplicativo**. O controle do microfone é independente.
+Abra o jogo e mantenha a janela restaurada. Entre no canal de voz e clique em **Transmitir**. As prévias da Galeria ficam no PC e são liberadas ao sair do menu. A miniatura pode cortar as bordas para preencher o cartão. A transmissão mostra a fonte inteira. Selecione a fonte e confira o resumo no rodapé antes de clicar em **Transmitir**.
 
-Comece em **1080p a 60 FPS**. No Híbrido e no Comunitário a taxa **Adaptativa** começa com uma meta de 8 Mbps por cópia nessa resolução. No Isolado você pode escolhê-la pelas setas no rodapé. Para controlar a taxa manualmente, escolha **Econômica**, **Equilibrada** ou **Alta**. O Manga aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
+- Em **Janelas**, pesquise pelo título ou pelo aplicativo. Confira a miniatura ao vivo, o nome e o ícone. Conteúdo protegido pode aparecer sem prévia. O **Som do app** começa ligado e pode incluir outras janelas do mesmo aplicativo.
+- Em **Telas**, escolha um monitor pela prévia. **Tudo o que aparecer nele ficará visível, inclusive notificações.** O **Som do PC** começa ligado e inclui os sons do sistema e dos outros aplicativos. O áudio do próprio Manga fica de fora.
+- Para transmitir em silêncio, desligue o som antes de confirmar. A Galeria mantém sua escolha separadamente para janelas e telas enquanto estiver aberta. O microfone da chamada tem controle próprio. **Vídeo de teste** usa um padrão em movimento sem enviar áudio ou capturar sua área de trabalho.
 
-![Escolha de 1080p a 60 FPS com taxa Adaptativa no vídeo de teste do Manga.](/qualidade.png)
+![Galeria do Manga com quatro janelas de exemplo, busca por aplicativo e controles de qualidade e som.](/qualidade.png)
+
+Comece com **1080p a 60 FPS**. Em **Uso de internet**, escolha **Automático** para reduzir a qualidade se faltar upload. **Economizar dados** usa menos internet. **Equilibrado** combina nitidez e consumo moderado. **Mais detalhes** prioriza a nitidez. Para ver a meta em Mbps por cópia, passe o mouse sobre uma opção.
+
+No Híbrido e no Comunitário, o modo **Automático** começa com uma meta de 8 Mbps por cópia em 1080p a 60 FPS. No Isolado, a opção inicial é **Mais detalhes**. O Manga aceita até **1440p a 60 FPS**, conforme o equipamento e a conexão.
+
+Para trocar a fonte ou o som, clique na engrenagem do vídeo. Se já estiver transmitindo o monitor, as prévias começam ocultas. **Ver prévias** pode revelar as outras janelas para quem estiver assistindo à tela.
 
 Se as filas de envio continuarem cheias para a maioria dos destinatários imediatos, a taxa adaptativa reduz a qualidade por etapas. O vídeo pode pausar por um instante a cada troca. A resolução e a frequência podem cair até **720p a 30 FPS** e a meta até 750 kbps. A voz permanece conectada. Para recuperar a qualidade depois que o upload melhorar, abra **Ajustar transmissão**, confira a seleção e clique em **Aplicar**. A qualidade não volta a subir sozinha.
 
@@ -223,7 +250,7 @@ Entre com o mesmo usuário do Windows e clique nas iniciais do servidor na barra
 
 - **Início** mantém as conexões abertas, inclusive a chamada.
 - **Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
-- **Fechar o Manga** encerra todas as suas conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
+- **X** mantém a sessão na bandeja. **Sair do Manga** encerra todas as conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
 - **Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
 
 Se o grupo não aparecer, clique na seta circular na parte inferior da barra esquerda e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.

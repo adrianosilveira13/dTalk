@@ -58,7 +58,7 @@ impl Preferences {
             self.query.clear();
             response.request_focus();
         }
-        let query = sections::normalize(&self.query);
+        let query = search_key(&self.query);
         if query.is_empty() {
             return true;
         }
@@ -113,7 +113,7 @@ impl Preferences {
             FG,
         );
         let found = self.search(ui, rect(x, y + 68., w, 39.));
-        let query = sections::normalize(&self.query);
+        let query = search_key(&self.query);
         let mut top = y + 118.;
         let step = ((r.height() - 285.) / Page::ALL.len() as f32).clamp(28., 39.);
         if !query.is_empty() {

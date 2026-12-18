@@ -1,4 +1,4 @@
-Manga 1.11.0  •  Windows 11 x64
+Manga 1.12.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -15,6 +15,15 @@ Em Configurações → Armazenamento e dados, use Escolher pasta para indicar
 o local da subpasta Servidores. Confira o destino e clique em Mover agora.
 O Manga verifica a cópia antes de remover os arquivos da origem.
 Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
+
+JANELA E BANDEJA
+O X da janela e Alt + F4 deixam o Manga ativo na bandeja do Windows.
+A chamada, o microfone e a transmissão continuam como estavam.
+Clique no ícone ou abra o atalho para voltar. Para encerrar, clique com
+o botão direito no ícone e escolha Sair do Manga. Você também pode segurar
+Shift ao clicar no X. A instalação programada aguarda a saída do aplicativo.
+Para reduzir o movimento dos painéis, desative os efeitos de animação
+nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
 Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
@@ -92,6 +101,16 @@ Reconectar para trocar um código P2PR1- com alguém já autorizado. Revogar
 um convite impede entradas futuras por ele. Para remover quem já entrou,
 use Acessos → Bloquear. A informação pode demorar a alcançar pares offline.
 
+TESTAR CONEXÃO
+Abra Início → Testar conexão ou use Configurações → Rede e contribuição.
+Ao abrir, o Manga consulta as estimativas locais do Windows. Na internet,
+o teste usa até 4 MiB de dados de teste mais o tráfego da conexão.
+A Cloudflare recebe seu IP. A medição usa dados artificiais e pings.
+O teste externo automático exige servidores com internet e rede sem limite
+de dados. Para desativá-lo, desligue Testar a internet ao abrir o Manga.
+Em modo isolado, a verificação usa só dados locais. Os resultados ficam
+na memória durante esta sessão. Os limites de contribuição não mudam.
+
 MÉTRICAS OPCIONAIS
 Em Rede e contribuição, a opção Salvar métricas deste servidor começa
 desligada. Os dados ficam neste PC. O Manga não envia o histórico ao
@@ -99,7 +118,7 @@ proprietário. Abra Métricas locais para consultar ou exportar os registros.
 Com a coleta ativa, marque falhas de voz, vídeo ou conexão durante o uso.
 As amostras locais ficam protegidas por até 30 dias, em até 30 sessões.
 Anote o código em Esta sessão. É possível exportar durante a chamada.
-Para concluir a sessão, desconecte esse servidor ou feche o Manga.
+Para concluir a sessão, desconecte o servidor ou use Sair do Manga.
 Em Início → Métricas locais, escolha o registro e clique em Exportar JSON
 e CSV. Todas deste PC inclui as sessões dos demais servidores.
 Use Abrir painel para analisar o JSON. Confira os arquivos legíveis antes
@@ -120,16 +139,23 @@ ou mais recente para usar a seleção de telas.
 TRANSMITIR
 1. Abra o jogo e deixe a janela restaurada.
 2. Entre em Gameplay ou em outro canal de voz. Clique em Transmitir.
-3. Em Janelas, escolha o jogo e a qualidade. Para incluir o áudio, ligue
-   Incluir som do aplicativo. Essa opção abrange o processo e seus filhos.
-4. Clique em Transmitir. A engrenagem do vídeo permite trocar a fonte,
-   o áudio e a qualidade. Clique nas métricas para ver os dados da transmissão.
+3. Em Janelas, procure o título ou o aplicativo. Confira a prévia e o
+   ícone antes de selecionar a janela. Telas mostra o monitor inteiro.
+4. Escolha a resolução, os quadros por segundo e o uso de internet.
+   Automático reduz a qualidade se faltar upload. Economizar dados
+   diminui o consumo. Mais detalhes prioriza a nitidez.
+5. Confira o som e o cursor. O som começa ligado. Som do app pode incluir
+   outras janelas do mesmo aplicativo. Som do PC inclui os sons do sistema
+   e dos demais aplicativos. Seu microfone continua independente.
+6. Revise a fonte no rodapé e clique em Transmitir. Use a engrenagem do
+   vídeo para trocar de fonte, áudio ou qualidade.
 
-A aba Telas mostra tudo o que aparecer no monitor, inclusive notificações.
-Nessa opção o áudio abrange o computador, exceto a árvore do processo do Manga.
-O microfone é separado e começa desligado. A prévia do monitor começa oculta
-para evitar o efeito de espelho. Para testar sem mostrar a tela, use
-Vídeo de teste → Iniciar teste e peça a um amigo que clique em Assistir.
+Ao compartilhar o monitor, notificações e outras janelas ficam visíveis.
+A prévia da sua transmissão começa oculta para evitar o efeito de espelho.
+Se abrir os ajustes durante o compartilhamento da tela inteira, só use
+Ver prévias quando puder mostrá-las a quem estiver assistindo.
+Para testar sem mostrar a tela, use Vídeo de teste → Iniciar teste.
+O teste não envia som. Peça a um amigo que clique em Assistir.
 
 CONFIGURAÇÕES
 Clique na engrenagem ao lado do fone. Escolha uma seção na barra
@@ -236,7 +262,7 @@ SE PRECISAR
 • Para imagem congelada, restaure a janela e use o modo janela sem bordas.
   Alguns jogos ou conteúdos protegidos podem impedir a captura.
 • O proprietário pode conferir o caminho em Painel P2P → Conexão → Ver rotas.
-  Se houver travamentos, escolha a taxa Econômica e 720p a 30 FPS.
+  Se houver travamentos, use Economizar dados e 720p a 30 FPS.
   Cada transmissão consome upload de quem envia ou repassa. As taxas
   no seletor são metas e o tráfego real pode ser maior.
 • Se o áudio da janela faltar, veja se o jogo reproduz pelo mesmo processo.

@@ -54,7 +54,7 @@ VIAddVersionKey /LANG=1046 "OriginalFilename" "Manga-Setup-${VERSION}-x64.exe"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${INPUT}/painel.bmp"
 !define MUI_TEXTCOLOR "271F44"
 !define MUI_WELCOMEPAGE_TITLE "Instalar o Manga"
-!define MUI_WELCOMEPAGE_TEXT "O Manga inclui o FFmpeg e o guia. A instalação vale só para seu usuário do Windows.$\r$\n$\r$\nPor padrão, o Manga busca atualizações no GitHub e instala ao sair. Você pode mudar isso em Início → Atualizações.$\r$\n$\r$\nSe você usa o Moxim, a atualização mantém seus servidores e preferências. Feche o aplicativo e o guia antes de instalar manualmente."
+!define MUI_WELCOMEPAGE_TEXT "O Manga inclui o FFmpeg e o guia. A instalação vale só para seu usuário do Windows.$\r$\n$\r$\nPor padrão, o Manga busca atualizações no GitHub e instala ao sair. Você pode mudar isso em Início → Atualizações.$\r$\n$\r$\nSe você usa o Moxim, a atualização mantém seus servidores e preferências. Antes de instalar manualmente, escolha Sair do Manga na bandeja do Windows e feche o guia."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "Tudo pronto!"
@@ -62,7 +62,7 @@ VIAddVersionKey /LANG=1046 "OriginalFilename" "Manga-Setup-${VERSION}-x64.exe"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Manga.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir o Manga agora"
 !insertmacro MUI_PAGE_FINISH
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "O Manga será removido deste usuário do Windows. O perfil, os acessos P2P, o histórico e as métricas serão preservados.$\r$\n$\r$\nFeche o Manga e encerre o guia pelo botão no rodapé para continuar."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "O Manga será removido deste usuário do Windows. O perfil, os acessos P2P, o histórico e as métricas serão preservados.$\r$\n$\r$\nNa bandeja do Windows, escolha Sair do Manga e encerre o guia pelo botão no rodapé para continuar."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
@@ -234,7 +234,7 @@ FunctionEnd
       ; Retry only ERROR_SHARING_VIOLATION. Never bypass a denied permission.
       ${If} $1 != 32
       ${OrIf} $LockRetries == 0
-        MessageBox MB_ICONEXCLAMATION|MB_OK "Feche o Manga e encerre o Guia do Manga pelo botão no rodapé da página. Um arquivo ainda está em uso ou sem permissão para alteração." /SD IDOK
+        MessageBox MB_ICONEXCLAMATION|MB_OK "Na bandeja do Windows, escolha Sair do Manga e encerre o Guia do Manga pelo botão no rodapé da página. Um arquivo ainda está em uso ou sem permissão para alteração." /SD IDOK
         SetErrorLevel 32
         Abort
       ${EndIf}
@@ -412,7 +412,7 @@ Section "Uninstall"
   SetErrorLevel 0
   Goto done
 uninstall_failed:
-  MessageBox MB_ICONSTOP|MB_OK "O Windows não conseguiu remover o Manga por completo. Feche o aplicativo e tente novamente." /SD IDOK
+  MessageBox MB_ICONSTOP|MB_OK "O Windows não conseguiu remover o Manga por completo. Escolha Sair do Manga na bandeja e tente novamente." /SD IDOK
   SetErrorLevel 1603
   Abort
 done:

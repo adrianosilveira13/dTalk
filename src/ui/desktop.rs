@@ -14,12 +14,14 @@ mod connection;
 mod navigation;
 #[cfg(debug_assertions)]
 mod observations;
+mod quality;
 mod reports;
 mod updates;
 use calls::Calls;
 use connection::Opening;
 
 pub(super) enum Nav {
+    Hide,
     Home,
     Select(KeyId),
     Open(Box<Request>),
@@ -36,7 +38,9 @@ pub(super) enum Nav {
 
 pub struct Desktop {
     home: App,
+    tray: Option<platform::Tray>,
     updates: updates::Updates,
+    quality: quality::Check,
     saved: Vec<Summary>,
     unreadable: usize,
     open: BTreeMap<KeyId, App>,
@@ -48,6 +52,7 @@ pub struct Desktop {
     calls: Calls,
     purge: Option<reports::Purge>,
     last_update: Instant,
+    last_motion_check: Option<Instant>,
 }
 
 impl Desktop {
@@ -60,8 +65,10 @@ impl Desktop {
             zoom,
         } = launch;
         let mut app = Self {
+            quality: quality::Check::new(&cc.egui_ctx, &dir, qa || peer.is_some()),
             updates: updates::Updates::new(&dir, qa || peer.is_some()),
             home: App::home(cc, dir, qa, zoom)?,
+            tray: None,
             saved: Vec::new(),
             unreadable: 0,
             open: Default::default(),
@@ -73,13 +80,18 @@ impl Desktop {
             calls: Calls::default(),
             purge: None,
             last_update: Instant::now(),
+            last_motion_check: None,
         };
         #[cfg(debug_assertions)]
         if qa && std::env::args().any(|a| a == "--test=update-default") {
             app.updates = updates::Updates::preview(&app.home.dir);
         }
-        if !qa {
-            platform::install_tray(cc);
+        #[cfg(debug_assertions)]
+        let tray_trial = qa && std::env::args().any(|a| a == "--test=p2p-tray");
+        #[cfg(not(debug_assertions))]
+        let tray_trial = false;
+        if !qa || tray_trial {
+            app.tray = platform::install_tray(cc, &app.home.dir, peer.is_some());
         }
         app.refresh();
         app.recent = LocalVault(app.home.dir.clone()).recent();
@@ -157,6 +169,11 @@ impl Desktop {
 
     fn navigate(&mut self, ctx: &Context, nav: Nav) {
         match nav {
+            Nav::Hide => {
+                if !self.tray.as_ref().is_some_and(platform::Tray::hide) {
+                    ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                }
+            }
             Nav::Home => self.focus(ctx, None),
             Nav::Select(id) => self.select(ctx, id),
             Nav::Open(request) => self.begin(ctx, *request),
@@ -210,7 +227,9 @@ impl Desktop {
             root.width(),
             root.height() - 34.,
         );
-        let body = self.navigation(ui, body);
+        let rail = !page.compact || !page.connected || page.guilds.is_empty();
+        let progress = transition(&ctx, page.scope.with("channels"), rail, 0.22);
+        let body = self.navigation(ui, body, progress, rail);
         if self.active.is_none() {
             self.welcome(ui, body);
         } else {
@@ -223,7 +242,7 @@ impl Desktop {
                 page.connecting(&mut child, body);
                 ctx.request_repaint_after(Duration::from_millis(60));
             } else {
-                page.shell(&mut child, body);
+                page.shell(&mut child, body, progress, navigation::WIDTH);
             }
         }
         self.current().resize(ui, root);
@@ -255,6 +274,20 @@ impl eframe::App for Desktop {
         }
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        if self
+            .last_motion_check
+            .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
+        {
+            self.last_motion_check = Some(Instant::now());
+            let duration = if platform::animations_enabled() {
+                0.15
+            } else {
+                0.0
+            };
+            if ctx.global_style().animation_time != duration {
+                ctx.global_style_mut(|s| s.animation_time = duration);
+            }
+        }
         self.home.pump(ctx);
         self.home.poll_report_export(ctx);
         for page in self.open.values_mut() {
@@ -270,12 +303,14 @@ impl eframe::App for Desktop {
             self.current_mut()
                 .notify("Atualização pronta. Veja Início → Atualizações.");
         }
+        self.quality
+            .poll(ctx, self.probe_scope(), self.probe_pause());
         #[cfg(debug_assertions)]
         if self.home.qa {
             self.current_mut().qa_logic(ctx);
         }
     }
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let root = ui.max_rect();
         let ctx = ui.ctx().clone();
         ctx.request_repaint_after(Duration::from_secs(1));
@@ -296,11 +331,18 @@ impl eframe::App for Desktop {
             });
         } else {
             let activity = self.update_activity();
+            let scope = self.probe_scope();
+            let pause = self.probe_pause();
             let page = self
                 .active
                 .and_then(|id| self.open.get_mut(&id))
                 .unwrap_or(&mut self.home);
-            page.dialogs(&ctx, |ui, r| self.updates.panel(ui, r, activity));
+            page.dialogs(
+                &ctx,
+                platform::previews::Host::new(frame),
+                |ui, r| self.updates.panel(ui, r, activity),
+                |ui, r| self.quality.panel(ui, r, scope, pause),
+            );
         }
         self.current().overlay(&ctx, root);
         #[cfg(debug_assertions)]
@@ -316,6 +358,7 @@ impl eframe::App for Desktop {
     }
 
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        self.quality.cancel();
         if let Some(pending) = self.opening.take() {
             let _ = pending.job.join();
         }

@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "1.11.0");
+    assert.equal(version, "1.12.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -69,6 +69,9 @@ try {
       assert.doesNotMatch(help, /Ativar atualizações|Verificar manualmente/);
       assert.match(help, /Verificar e baixar/);
       assert.match(help, /Reiniciar e atualizar/);
+      for (const term of ["Sair do Manga", "Alt + F4", "Testar conexão", "Cloudflare", "4 MiB", "Uso de internet", "Som do app", "Som do PC", "Ver prévias", "Economizar dados", "Efeitos de animação"]) {
+        assert.ok(help.includes(term), term);
+      }
       assert.match(help, /encerra a chamada e a transmissão automaticamente/);
       assert.doesNotMatch(help, /para instalar imediatamente, encerre a chamada/i);
       assert.match(help, /Ctrl \+ F/);

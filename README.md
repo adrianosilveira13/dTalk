@@ -63,7 +63,11 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.11.0 centers participant and screen cards under the video as the chat opens or closes. [Several people can share their screens](docs/windows.md#choose-a-screen) in one call. Each viewer selects one video and can switch without leaving voice. Scroll through larger calls with the arrows, keyboard or mouse wheel.
+Manga 1.12.0 adds a [gallery of live window and display previews](docs/windows.md#choose-a-screen) with app icons, search and independent sound controls. Sound starts on for new window and screen shares. The channel list, chat and members slide into view using the Windows motion preference. Several people can share at once. Select one screen from the centered strip and switch without leaving the call.
+
+Closing Manga with **X** or **Alt + F4** keeps voice and sharing active in the Windows notification area. Click the tray icon to restore the window. Right-click it and choose **Sair do Manga** to quit and apply a scheduled update.
+
+**Início → Testar conexão** shows [connection estimates](docs/windows.md#connection-check). Internet-enabled profiles on unrestricted networks can run a short Cloudflare test at startup. Isolated servers use local Windows estimates only. You can turn automatic testing off in the same panel.
 
 Only the server owner can open the advanced P2P panel. Each person can set forwarding limits and manage local recording of connection metrics under [Rede e contribuição](docs/windows.md#personal-network-settings). Existing server preferences stay in effect. The [storage settings](docs/windows.md#storage-and-privacy) let you move the server directory.
 

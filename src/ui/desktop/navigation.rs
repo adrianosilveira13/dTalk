@@ -17,7 +17,7 @@ fn initials(name: &str) -> String {
         .collect()
 }
 
-const WIDTH: f32 = 72.;
+pub(super) const WIDTH: f32 = 72.;
 
 fn marker(ui: &Ui, c: Pos2, on: bool, hover: bool, unread: bool) {
     let height = if on {
@@ -68,12 +68,23 @@ enum Hit {
 }
 
 impl Desktop {
-    pub(super) fn navigation(&mut self, ui: &mut Ui, body: Rect) -> Rect {
-        let page = self.current();
-        if page.compact && page.connected && !page.guilds.is_empty() {
+    pub(super) fn navigation(
+        &mut self,
+        parent: &mut Ui,
+        body: Rect,
+        progress: f32,
+        open: bool,
+    ) -> Rect {
+        if progress == 0. {
             return body;
         }
-        let r = rect(body.left(), body.top(), WIDTH, body.height());
+        let r = rect(
+            body.left() - WIDTH * (1. - progress),
+            body.top(),
+            WIDTH,
+            body.height(),
+        );
+        let ui = &mut shell::sliding_panel(parent, "rail", r, progress, open);
         let (x, top, mid) = (r.left(), r.top(), r.center().x);
         bg(ui, r, 0, BASE);
 
@@ -184,7 +195,7 @@ impl Desktop {
                 FG,
             );
         }
-        rect(r.right(), top, body.width() - WIDTH, body.height())
+        rect(r.right(), top, body.right() - r.right(), body.height())
     }
 
     fn home_profile(&mut self, ui: &Ui, c: Pos2) {
@@ -223,7 +234,7 @@ impl Desktop {
             return None;
         }
         let mut column = ui.new_child(UiBuilder::new().id_salt("server-column").max_rect(area));
-        column.set_clip_rect(area);
+        column.shrink_clip_rect(area);
         column.spacing_mut().item_spacing.y = 0.;
         let mut click = None;
         let reveal = self.reveal.take();

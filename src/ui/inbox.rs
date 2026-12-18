@@ -226,7 +226,7 @@ impl App {
             r.bottom() - top - 84.,
         );
         let mut child = ui.new_child(UiBuilder::new().max_rect(list).id_salt("contact-list"));
-        child.set_clip_rect(list);
+        child.shrink_clip_rect(list);
         let mut clicked = None;
         ScrollArea::vertical()
             .auto_shrink([false, false])

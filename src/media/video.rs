@@ -118,13 +118,16 @@ impl Rate {
         };
         mbps * 1000
     }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Economy => "Economizar dados",
+            Self::Balanced => "Equilibrado",
+            Self::High => "Mais detalhes",
+            Self::Adaptive(_) => "Automático",
+        }
+    }
     pub fn title(self, quality: Quality) -> String {
-        let label = match self {
-            Self::Economy => "Econômica",
-            Self::Balanced => "Equilibrada",
-            Self::High => "Alta",
-            Self::Adaptive(_) => "Adaptativa",
-        };
+        let label = self.label();
         let kbps = self.kbps(quality);
         if kbps.is_multiple_of(1000) {
             format!("{label}  ·  {} Mbps", kbps / 1000)

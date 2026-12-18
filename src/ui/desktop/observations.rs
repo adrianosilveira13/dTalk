@@ -48,6 +48,13 @@ impl Desktop {
             || page.prefs.network_choices(),
             |mesh| mesh.view().info.choices,
         );
+        state["compact"] = page.compact.into();
+        state["membersOpen"] = page.members_open.into();
+        if let Some(Dialog::Share(picker)) = &page.dialog {
+            state["gallery"] = picker.observation();
+        }
+        state["quality"] = self.quality.observation();
+        state["diagnostic"] = matches!(page.dialog, Some(Dialog::Quality)).into();
         state["owner"] = page.admin().into();
         state["adminPanel"] = matches!(page.dialog, Some(Dialog::PeerLive(_))).into();
         state["recovery"] = matches!(page.dialog, Some(Dialog::PeerRecovery(_))).into();

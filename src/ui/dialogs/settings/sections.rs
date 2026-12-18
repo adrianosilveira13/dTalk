@@ -121,7 +121,7 @@ impl Page {
                 "atalhos teclado teclas jogo foco apertar segurar pressionar falar voz ptt push to talk f2 f3 f5 f6 f7 f12 mouse 4 5 microfone silenciar som f8 f9 f10 ctrl shift comandos encerrar chamada transmitir ajuda"
             }
             Self::Network => {
-                "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites mbps cota dados video repasse repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao"
+                "rede contribuicao contribuir minha internet p2p banda upload velocidade limite limites mbps cota dados video repasse repassar assistir nunca ajuda trafego coleta metricas locais historico relatorios privacidade reconectar reconexao testar teste conexao diagnostico latencia ping jitter variacao perda congestionamento"
             }
             Self::Storage => {
                 "armazenamento e dados pasta dos servidores local mudar mover diretorio disco unidade servidores historico arquivos localizacao"
@@ -157,28 +157,8 @@ impl Page {
         Self::ALL
             .into_iter()
             .filter(|page| page.matches(query))
-            .min_by_key(|page| !normalize(page.title()).contains(query))
+            .min_by_key(|page| !search_key(page.title()).contains(query))
     }
-}
-
-pub(super) fn normalize(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .filter_map(|c| match c {
-            'á' | 'à' | 'ã' | 'â' | 'ä' => Some('a'),
-            'é' | 'ê' | 'è' | 'ë' => Some('e'),
-            'í' | 'ì' | 'î' | 'ï' => Some('i'),
-            'õ' | 'ó' | 'ô' | 'ò' | 'ö' => Some('o'),
-            'ú' | 'ü' | 'ù' | 'û' => Some('u'),
-            'ç' => Some('c'),
-            '\u{300}'..='\u{36f}' => None,
-            c if c.is_alphanumeric() => Some(c),
-            _ => Some(' '),
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 #[cfg(test)]
@@ -188,7 +168,7 @@ mod tests {
     #[test]
     fn titles_and_common_terms_find_their_settings() {
         for page in Page::ALL {
-            assert_eq!(Page::first(&normalize(page.title())), Some(page));
+            assert_eq!(Page::first(&search_key(page.title())), Some(page));
         }
         for (query, page) in [
             ("  FONE  de ouvido", Page::Output),
@@ -229,7 +209,7 @@ mod tests {
             ("P2P", Page::Network),
             ("reconexão", Page::Network),
         ] {
-            assert_eq!(Page::first(&normalize(query)), Some(page), "{query}");
+            assert_eq!(Page::first(&search_key(query)), Some(page), "{query}");
         }
         assert_eq!(Page::first("laranja"), None);
     }

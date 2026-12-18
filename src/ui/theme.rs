@@ -249,17 +249,30 @@ pub fn tip(resp: Response, line: &str) -> Response {
         resp.on_hover_text(RichText::new(line).font(font(BOLD, 12.)).color(FG))
     }
 }
+/// Easing after linear interpolation keeps the panel in place when the user
+/// reverses direction. The first frame uses the saved state immediately.
+pub(super) fn transition(ctx: &Context, id: Id, on: bool, seconds: f32) -> f32 {
+    let duration = if ctx.global_style().animation_time == 0. {
+        0.
+    } else {
+        seconds
+    };
+    let t = ctx.animate_value_with_time(id, u8::from(on) as f32, duration);
+    t * t * (3. - 2. * t)
+}
+
 pub fn icon_btn(ui: &Ui, r: Rect, id: &str, ico: &str, title: &str, color: Color32) -> bool {
     let a = action(ui, r, id);
-    if a.hovered() {
-        bg(ui, r, 7, OVER);
+    let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
+    if hover > 0. {
+        bg(ui, r, 7, OVER.gamma_multiply(hover));
     }
     glyph(
         ui,
         r.center(),
         ico,
         (r.height() * 0.62).clamp(15., 23.),
-        if a.hovered() { FG } else { color },
+        color.lerp_to_gamma(FG, hover),
     );
     tip(a, title).clicked()
 }
@@ -273,47 +286,18 @@ pub enum Btn {
 }
 pub fn button(ui: &Ui, r: Rect, id: &str, ico: &str, title: &str, kind: Btn) -> bool {
     let a = action(ui, r, id);
-    let hover = a.hovered();
-    let fill = match kind {
-        Btn::Main => {
-            if hover {
-                VIOLET_OVER
-            } else {
-                VIOLET
-            }
-        }
-        Btn::Danger => {
-            if hover {
-                rgb(0xf05c6c)
-            } else {
-                RED
-            }
-        }
-        Btn::Sub => {
-            if hover {
-                rgb(0x40414e)
-            } else {
-                FIELD
-            }
-        }
-        Btn::Soft => {
-            if hover {
-                rgb(0x483962)
-            } else {
-                SELECT
-            }
-        }
-        Btn::Ghost => {
-            if hover {
-                OVER
-            } else {
-                CLEAR
-            }
-        }
+    let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
+    let (idle, active) = match kind {
+        Btn::Main => (VIOLET, VIOLET_OVER),
+        Btn::Danger => (RED, rgb(0xf05c6c)),
+        Btn::Sub => (FIELD, rgb(0x40414e)),
+        Btn::Soft => (SELECT, rgb(0x483962)),
+        Btn::Ghost => (CLEAR, OVER),
     };
+    let fill = idle.lerp_to_gamma(active, hover);
     let color = match kind {
         Btn::Soft => LILAC,
-        Btn::Ghost if !hover => SUB,
+        Btn::Ghost => SUB.lerp_to_gamma(FG, hover),
         _ => FG,
     };
     let sz = if r.height() >= 40. { 14. } else { 13. };
@@ -348,20 +332,11 @@ pub fn switch(ui: &Ui, r: Rect, id: &str, on: &mut bool) -> bool {
         *on = !*on;
     }
     let rr = Rect::from_center_size(r.center(), vec2(38., 22.));
-    bg(
-        ui,
-        rr,
-        11,
-        if *on {
-            VIOLET
-        } else if a.hovered() {
-            DIM
-        } else {
-            rgb(0x50515f)
-        },
-    );
+    let position = transition(ui.ctx(), a.id.with("switch"), *on, 0.15);
+    let off = if a.hovered() { DIM } else { rgb(0x50515f) };
+    bg(ui, rr, 11, off.lerp_to_gamma(VIOLET, position));
     ui.painter()
-        .circle_filled(rr.center() + vec2(if *on { 8. } else { -8. }, 0.), 8., FG);
+        .circle_filled(rr.center() + vec2(16. * position - 8., 0.), 8., FG);
     a.clicked()
 }
 pub fn masked_code(
@@ -553,9 +528,59 @@ pub fn reaction_color(i: u8) -> Color32 {
     [CORAL, LILAC, GOLD, rgb(0xff9658), GOLD, GREEN][i as usize % 6]
 }
 
+pub(super) fn search_key(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| match c {
+            'á' | 'à' | 'ã' | 'â' | 'ä' => Some('a'),
+            'é' | 'ê' | 'è' | 'ë' => Some('e'),
+            'í' | 'ì' | 'î' | 'ï' => Some('i'),
+            'õ' | 'ó' | 'ô' | 'ò' | 'ö' => Some('o'),
+            'ú' | 'ü' | 'ù' | 'û' => Some('u'),
+            'ç' => Some('c'),
+            '\u{300}'..='\u{36f}' => None,
+            c if c.is_alphanumeric() => Some(c),
+            _ => Some(' '),
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reduced_motion_and_reversal_preserve_panel_position() {
+        let ctx = Context::default();
+        let id = Id::unique("rail");
+        let sample = |time: f64, open: bool| {
+            let mut result = 0.;
+            let mut frame = ctx.run_ui(
+                RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |ui| {
+                    result = transition(ui.ctx(), id, open, 0.22);
+                },
+            );
+            frame.textures_delta.clear();
+            result
+        };
+        assert_eq!(sample(0., true), 1.);
+        sample(0.1, false);
+        let halfway = sample(0.2, false);
+        assert!((0.3..0.7).contains(&halfway));
+        let reversed = sample(0.21, true);
+        assert!((reversed - halfway).abs() < 0.12);
+        assert_eq!(sample(0.5, true), 1.);
+        ctx.global_style_mut(|s| s.animation_time = 0.);
+        assert_eq!(sample(0.51, false), 0.);
+        assert_eq!(sample(0.52, true), 1.);
+    }
 
     #[test]
     fn landscape_keeps_the_fruit_and_the_hill_in_view_without_distortion() {

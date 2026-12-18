@@ -1,40 +1,59 @@
 use super::*;
+
+pub(super) fn sliding_panel(ui: &mut Ui, id: &str, panel: Rect, progress: f32, open: bool) -> Ui {
+    let mut side = ui.new_child(UiBuilder::new().id_salt(id).max_rect(panel));
+    side.shrink_clip_rect(panel);
+    if !open {
+        side.disable();
+    }
+    // Keep the background and text at the same opacity when reversing.
+    side.set_opacity(0.55 + 0.45 * progress);
+    side
+}
+
 impl App {
-    pub(super) fn shell(&mut self, ui: &mut Ui, root: Rect) {
+    pub(super) fn shell(&mut self, ui: &mut Ui, root: Rect, left_progress: f32, rail: f32) {
         let (x, y, w, h) = (root.left(), root.top(), root.width(), root.height());
         let t = y;
         let ht = h;
-        let sidebar = if self.compact {
-            0.
-        } else if w < 1100. {
-            212.
-        } else {
-            238.
-        };
-        let left = sidebar;
+        let expanded_width = w - rail * (1. - left_progress);
+        let channels = if expanded_width < 1100. { 212. } else { 238. };
+        let left = channels * left_progress;
         let is_text = self
             .channel(self.focus)
             .is_some_and(|r| r.kind == Kind::Text);
-        let right = if self.inbox.open.is_some() {
-            0.
-        } else if is_text {
-            if self.members_open && w - left > 725. {
-                226.
-            } else {
-                0.
-            }
-        } else if self.chat_open {
-            (w * 0.233).clamp(265., 355.)
+        let right_width = if is_text {
+            226.
         } else {
-            0.
+            (w * 0.233).clamp(265., 355.)
         };
-        if !self.compact {
-            self.sidebar(ui, rect(x, t, sidebar, ht));
+        let show_right = if is_text {
+            self.members_open && (self.compact || expanded_width - channels > 725.)
+        } else {
+            self.chat_open
+        };
+        let right_progress = if self.inbox.open.is_some() {
+            0.
+        } else {
+            transition(
+                ui.ctx(),
+                self.scope.with(("right-panel", is_text)),
+                show_right,
+                0.22,
+            )
+        };
+        let right = right_width * right_progress;
+        // Slide at full width and clip at the rail/window edge. Text and
+        // controls never rewrap as the video takes up the freed space.
+        if left > 0. {
+            let panel = rect(x + left - channels, t, channels, ht);
+            let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
+            self.sidebar(&mut side, panel);
         }
         let main = rect(x + left, t, w - left - right, ht);
         let head = rect(main.left(), t, main.width(), 58.);
         let body = rect(main.left(), t + 58., main.width(), ht - 58.);
-        let last = rect(root.right() - right, t, right, ht);
+        let last = rect(root.right() - right, t, right_width, ht);
         if self.inbox.open.is_none() {
             self.channel_header(ui, head, is_text);
         }
@@ -42,13 +61,15 @@ impl App {
             self.inbox_main(ui, head, body);
         } else if is_text {
             self.chat(ui, body, false);
-            if right > 0. {
-                self.members(ui, last);
-            }
         } else {
             self.voice_view(ui, body);
-            if right > 0. {
-                self.chat(ui, last, true);
+        }
+        if right > 0. {
+            let mut side = sliding_panel(ui, "right-panel", last, right_progress, show_right);
+            if is_text {
+                self.members(&mut side, last);
+            } else {
+                self.chat(&mut side, last, true);
             }
         }
         if left > 0. {
@@ -159,11 +180,19 @@ impl App {
                 if i == 1 { 13. } else { 16. },
                 if a.hovered() { FG } else { SUB },
             );
-            if a.clicked() {
-                ui.ctx().send_viewport_cmd(match i {
-                    0 => ViewportCommand::Close,
-                    1 => ViewportCommand::Maximized(!max),
-                    _ => ViewportCommand::Minimized(true),
+            if i == 0 {
+                if tip(a, "Minimizar para a bandeja · Shift + clique para sair").clicked() {
+                    if ui.input(|i| i.modifiers.shift) {
+                        ui.ctx().send_viewport_cmd(ViewportCommand::Close);
+                    } else {
+                        self.nav = Some(Nav::Hide);
+                    }
+                }
+            } else if a.clicked() {
+                ui.ctx().send_viewport_cmd(if i == 1 {
+                    ViewportCommand::Maximized(!max)
+                } else {
+                    ViewportCommand::Minimized(true)
                 });
             }
         }
@@ -264,7 +293,7 @@ impl App {
             bottom - panel - peer_button - title.bottom() - inset - 4.,
         );
         let mut child = ui.new_child(UiBuilder::new().id_salt("sidebar-list").max_rect(list));
-        child.set_clip_rect(list);
+        child.shrink_clip_rect(list);
         ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt(server.id)
@@ -689,6 +718,7 @@ impl App {
             MUTED,
         ) {
             self.compact = !self.compact;
+            ui.ctx().request_repaint();
         }
         let mut right = r.right() - 18.;
         if is_text {
@@ -701,6 +731,7 @@ impl App {
                 if self.members_open { FG } else { MUTED },
             ) {
                 self.members_open = !self.members_open;
+                ui.ctx().request_repaint();
             }
             right -= 38.;
         } else if !self.chat_open {
@@ -713,6 +744,7 @@ impl App {
                 SUB,
             ) {
                 self.toggle_chat();
+                ui.ctx().request_repaint();
             }
             if self.unread.contains_key(&self.focus) {
                 ui.painter()

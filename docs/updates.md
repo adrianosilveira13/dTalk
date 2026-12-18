@@ -10,9 +10,11 @@ Manga, the dTalk reference client for Windows, has an optional updater. dTalk ro
 2. Starting with 1.4.2, new installations enable automatic updates without a first-run prompt. Change **Atualizações automáticas** under **Início → Atualizações** (Home → Updates). A saved manual preference stays manual. If the preference exists but cannot be read, checks stay manual until the setting is repaired.
 3. Automatic mode checks GitHub at startup and every six hours. A scheduled check waits for calls, connection setup and capture to finish. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
 4. When a download is ready, automatic mode schedules installation for normal exit. **Adiar instalação** postpones it for this session. In manual mode choose **Atualizar ao sair** to install on exit. Downloading and scheduling leave calls and streams running.
-5. Starting with the 1.6.0 client, **Reiniciar e atualizar** is available during a call or screen share. The normal exit path shuts down voice and capture before launching the installer with restart enabled. Wait for any pending server connection to finish and close the local help viewer first. Older clients retain their previous restart rules when installing 1.11.0.
+5. Starting with the 1.6.0 client, **Reiniciar e atualizar** is available during a call or screen share. The normal exit path shuts down voice and capture before launching the installer with restart enabled. Wait for any pending server connection to finish and close the local help viewer first. Older clients retain their previous restart rules when installing 1.12.0.
 
-**Upgrading from 1.4.0, 1.4.2, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0 or 1.10.0.** Each version can update directly to 1.11.0. In manual mode, open **Início → Atualizações → Verificar e baixar**. Choose **Atualizar ao sair** to keep talking until you close the app. For an immediate restart on clients through 1.5.0, leave the call first. Versions 1.6.0 and later handle this step automatically. The installer includes the microphone model and its notices.
+Starting with 1.12.0, closing the main window with **X** or **Alt + F4** leaves the application in the notification area. The update waits for **Sair do Manga** in the tray menu. **Reiniciar e atualizar** quits and restarts immediately. The connection check has its own setting and waits for update downloads.
+
+**Upgrading from 1.4.0, 1.4.2, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0 or 1.11.0.** Each version can update directly to 1.12.0. In manual mode, open **Início → Atualizações → Verificar e baixar**. Choose **Atualizar ao sair** to keep talking until you quit the app. For an immediate restart on clients through 1.5.0, leave the call first. Versions 1.6.0 and later handle this step automatically. The installer includes the microphone model and its notices.
 
 GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Manga\Updates`. Saved identities and conversations stay outside that folder.
 
@@ -45,13 +47,13 @@ python scripts/test_release.py
 cargo test --locked -p moxim --lib updates::
 ```
 
-For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For the 1.11.0 update, use [Manga 1.10.0](https://github.com/adrianosilveira13/dTalk/tree/8fccfe4e75b2821c6587ef9b8803ccdb817a1237) as the baseline. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
+For a real Windows handoff, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. For the 1.12.0 update, use [Manga 1.11.0](https://github.com/adrianosilveira13/dTalk/tree/74b8129b2ed9045cf0bacf734d9c57c713c81803) as the baseline. Use a separate build directory for each checkout. Set up a temporary directory with this layout.
 
 ```text
-1.10.0/Manga-Teste-Instalador.exe
-1.10.0/Manga-Windows-1.10.0-x64.zip
+1.11.0/Manga-Teste-Instalador.exe
+1.11.0/Manga-Windows-1.11.0-x64.zip
 Manga-Teste-Instalador.exe
-Manga-Windows-1.11.0-x64.zip
+Manga-Windows-1.12.0-x64.zip
 lib-tests.exe
 ```
 
@@ -59,8 +61,8 @@ Build `lib-tests.exe` from the newer checkout. Copy the library test executable 
 
 ```powershell
 python scripts/test_release.py --fixture $folder
-./scripts/test-update.ps1 -Folder $folder -From 1.10.0
-./scripts/test-update.ps1 -Folder $folder -From 1.10.0 -Restart
+./scripts/test-update.ps1 -Folder $folder -From 1.11.0
+./scripts/test-update.ps1 -Folder $folder -From 1.11.0 -Restart
 ```
 
 The harness uses a temporary verification key, the newer updater with a simulated installed version and a real local NSIS installation. To test installation alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -ComAvulso`. To exercise the earlier rename, place the [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) test installer and ZIP under `1.3.1/` and add `-FromFluxo131` to the installer test.

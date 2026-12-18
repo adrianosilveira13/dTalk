@@ -112,7 +112,7 @@ impl App {
         let Some(Dialog::Preferences(form)) = &self.dialog else {
             return None;
         };
-        let query = sections::normalize(&form.query);
+        let query = search_key(&form.query);
         Some(if form.page.matches(&query) {
             match form.page {
                 Page::Profile => "profile",
@@ -357,7 +357,19 @@ impl App {
             Page::Keys => pages::shortcuts(ui, body, &mut next),
             Page::Updates => updates(ui, body),
             Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
-            Page::Network => self.network_preferences(ui, body, &mut next),
+            Page::Network => {
+                if button(
+                    ui,
+                    rect(body.right() - 211., y + 20., 165., 35.),
+                    "network-check",
+                    ic::GAUGE,
+                    "Testar conexão",
+                    Btn::Soft,
+                ) {
+                    self.dialog = Some(Dialog::Quality);
+                }
+                self.network_preferences(ui, body, &mut next);
+            }
         }
         let dragging = matches!(form.page, Page::Mic | Page::Output | Page::Sounds)
             && ui.input(|i| i.pointer.primary_down());

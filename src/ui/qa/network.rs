@@ -71,3 +71,25 @@ pub(super) fn restored() -> Vec<(f32, Step)> {
         (8.13, Close),
     ]
 }
+
+pub(super) fn quality() -> Vec<(f32, Step)> {
+    vec![
+        (0.6, Shot("quality-home")),
+        (0.9, Click(628., 708.)),
+        (1.25, Shot("quality-local")),
+        (1.62, Click(980., 539.)),
+        (1.9, Click(912., 628.)),
+        (2.3, Shot("quality-off")),
+        (2.6, Hit(Key::Escape)),
+        (2.93, Click(36., 826.)),
+        (3.25, Click(320., 644.)),
+        (3.74, Shot("quality-network")),
+        (4.11, Click(995., 162.)),
+        (4.59, Shot("quality-settings")),
+        (4.97, Resize(930., 610.)),
+        (5.65, Shot("quality-small")),
+        (6., Hit(Key::Escape)),
+        (6.48, Shot("quality-small-home")),
+        (6.8, Close),
+    ]
+}

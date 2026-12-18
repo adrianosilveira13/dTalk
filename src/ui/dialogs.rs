@@ -22,18 +22,6 @@ pub(super) enum Confirm {
     Kick(Uid),
     StopGuest(Screen),
 }
-pub(super) struct Picker {
-    room: Uid,
-    rate: usize,
-    replace: Option<u64>,
-    sources: Vec<sources::Source>,
-    tab: usize,
-    target: Option<Target>,
-    quality: Quality,
-    cursor: bool,
-    audio: bool,
-    filter: String,
-}
 pub(super) struct Edit {
     id: Option<Uid>,
     name: String,
@@ -54,11 +42,12 @@ pub(super) enum Dialog {
     Person(Uid),
     Help,
     Stats,
+    Quality,
     Emoji,
     Message(u64),
     Create(Edit),
     Preferences(Box<settings::Preferences>),
-    Share(Picker),
+    Share(Box<share::Picker>),
     Join { code: String, focus: bool },
 }
 
@@ -88,8 +77,8 @@ impl Dialog {
                 } else {
                     "Transmitir tela"
                 },
-                534.,
-                510.,
+                950.,
+                690.,
             ),
             Self::Join { .. } => ("join", "Entrar com convite", 458., 268.),
             Self::Create(e) if e.kind.is_some() => (
@@ -117,6 +106,7 @@ impl Dialog {
             Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
             Self::Person(_) => ("person", "Participante", 345., 305.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
+            Self::Quality => ("quality", "Qualidade da conexão", 620., 436.),
             Self::Stats => ("stats", "Estatísticas de vídeo", 424., 393.),
             Self::Emoji => ("emoji", "Inserir emoji", 382., 228.),
             Self::Message(_) => ("message", "Mensagem", 343., 294.),
@@ -124,7 +114,13 @@ impl Dialog {
     }
 }
 impl App {
-    pub(super) fn dialogs(&mut self, ctx: &Context, updates: impl FnOnce(&mut Ui, Rect)) {
+    pub(super) fn dialogs(
+        &mut self,
+        ctx: &Context,
+        host: Option<platform::previews::Host>,
+        updates: impl FnOnce(&mut Ui, Rect),
+        quality: impl FnOnce(&mut Ui, Rect),
+    ) {
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
@@ -151,7 +147,12 @@ impl App {
                 close = self.preferences(ui, r, form, updates);
                 return;
             }
-            let (r, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+            let size = if matches!(dialog, Dialog::Share(_)) {
+                vec2(w, h).min(ctx.content_rect().size() - vec2(78., 76.))
+            } else {
+                vec2(w, h)
+            };
+            let (r, _) = ui.allocate_exact_size(size, Sense::hover());
             let (x, y) = (r.left(), r.top());
             text(
                 ui,
@@ -172,7 +173,7 @@ impl App {
             ) {
                 close = true;
             }
-            if close || ui.input(|i| i.key_pressed(Key::Escape)) {
+            if close || (!Popup::is_any_open(ctx) && ui.input(|i| i.key_pressed(Key::Escape))) {
                 close = true;
                 return;
             }
@@ -183,7 +184,7 @@ impl App {
                 Dialog::PeerPanel(form) => self.server_details(ui, r, form),
                 Dialog::PeerRelays(form) => self.relay_form(ui, r, form),
                 Dialog::PeerSetup(form) => self.setup_peer(ui, r, form),
-                Dialog::Share(form) => self.share_form(ui, r, form),
+                Dialog::Share(form) => self.share_form(ui, r, form, host),
                 Dialog::Join { code, focus } => self.join_form(ui, r, code, focus),
                 Dialog::Create(edit) => self.create_form(ui, r, edit),
                 Dialog::Confirm(kind) => self.confirm(ui, r, kind),
@@ -191,6 +192,10 @@ impl App {
                 Dialog::Person(id) => self.member_info(ui, r, *id),
                 Dialog::Preferences(_) => unreachable!(),
                 Dialog::Volume => self.volumes(ui, r),
+                Dialog::Quality => {
+                    quality(ui, r);
+                    false
+                }
                 Dialog::Stats => self.video_stats(ui, r),
                 Dialog::Help => self.help(ui, r),
                 Dialog::Emoji => self.emojis(ui, r),
@@ -338,33 +343,44 @@ fn caption(ui: &Ui, x: f32, y: f32, s: &str) {
     text(ui, pos2(x, y), Align2::LEFT_CENTER, s, HEAVY, 11.5, MUTED);
 }
 fn tabs(ui: &Ui, r: Rect, key: &str, labels: &[&str], active: &mut usize) {
+    segments(ui, r, key, labels, &[], active);
+}
+
+fn segments(ui: &Ui, r: Rect, key: &str, labels: &[&str], icons: &[&str], active: &mut usize) {
+    const GAP: f32 = 5.;
     bg(ui, r, 10, BASE);
-    let each = (r.width() - 6.) / labels.len() as f32;
+    let inner = r.shrink(4.);
+    let mut x = inner.left();
+    let extra = if icons.is_empty() { 0. } else { 34. };
+    let each = (inner.width() - GAP * (labels.len() - 1) as f32 - extra) / labels.len() as f32;
     for (i, s) in labels.iter().enumerate() {
-        let b = rect(
-            r.left() + 3. + each * i as f32,
-            r.top() + 3.,
-            each,
-            r.height() - 6.,
-        );
+        let w = each + if i + 1 == labels.len() { extra } else { 0. };
+        let b = rect(x, inner.top(), w, inner.height());
+        x += w + GAP;
         let a = action(ui, b, (key, i));
         if a.clicked() {
             *active = i;
         }
-        if *active == i {
-            bg(ui, b, 8, SELECT);
-            border(ui, b, 8, rgb(0x59457e));
-        } else if a.hovered() {
-            bg(ui, b, 8, FIELD);
+        let amount = transition(ui.ctx(), a.id.with("selected"), *active == i, 0.16);
+        let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
+        let base = BASE.lerp_to_gamma(FIELD, hover);
+        bg(ui, b, 7, base.lerp_to_gamma(SELECT, amount));
+        if amount > 0. {
+            border(ui, b, 7, rgb(0x634e8b).gamma_multiply(amount));
         }
-        middle(
-            ui,
-            b.center(),
-            s,
-            BOLD,
-            13.,
-            if *active == i { LILAC } else { SUB },
-        );
+        let color = SUB.lerp_to_gamma(FG, hover).lerp_to_gamma(LILAC, amount);
+        let mut center = b.center();
+        if let Some(icon) = icons.get(i) {
+            glyph(
+                ui,
+                center - vec2(width(ui, s, BOLD, 13.) * 0.5 + 4., 0.),
+                icon,
+                17.,
+                color,
+            );
+            center.x += 11.5;
+        }
+        middle(ui, center, s, BOLD, 13., color);
     }
 }
 fn row_switch(ui: &Ui, r: Rect, title: &str, v: &mut bool) {

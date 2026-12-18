@@ -169,6 +169,16 @@ impl Desktop {
         ) {
             self.home.open_relays();
         }
+        if button(
+            ui,
+            rect(x + 328., y, 181., 37.),
+            "connection-check",
+            ic::GAUGE,
+            "Testar conexão",
+            Btn::Ghost,
+        ) {
+            self.home.dialog = Some(Dialog::Quality);
+        }
         if self.home.dir.join("Pacotes").is_dir()
             && button(
                 ui,

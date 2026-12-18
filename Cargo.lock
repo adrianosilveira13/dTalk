@@ -2600,7 +2600,7 @@ dependencies = [
 
 [[package]]
 name = "moxim"
-version = "1.11.0"
+version = "1.12.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -2626,6 +2626,7 @@ dependencies = [
  "sew-noise",
  "sha2 0.11.3",
  "sonora",
+ "tokio",
  "wasapi",
  "windows",
  "windows-sys 0.61.2",

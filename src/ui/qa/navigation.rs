@@ -257,3 +257,45 @@ pub(super) fn rail() -> Vec<(f32, Step)> {
         (11.16, Close),
     ]
 }
+
+/// Exercise the two moving edges and the composer without touching other windows.
+pub(super) fn motion() -> Vec<(f32, Step)> {
+    let mut steps = create_and_switch();
+    steps.truncate(15);
+    steps.extend([
+        (5.96, Click(1200., 812.)),
+        (6.16, Type("Rascunho")),
+        (6.49, Shot("expanded")),
+        (6.85, Click(336., 63.)),
+        (6.94, Shot("channels-moving")),
+        (7.28, Shot("channels-closed")),
+        (7.6, Click(1354., 63.)),
+        (7.69, Shot("chat-moving")),
+        (8.05, Shot("both-closed")),
+        (8.40, Click(28., 63.)),
+        (8.76, Click(1346., 63.)),
+        (9.12, Shot("restored")),
+        (9.52, Click(1354., 63.)),
+        (9.62, Modified(Key::F, Modifiers::CTRL)),
+        (10.02, Shot("reversed")),
+        (10.31, Hit(Key::Escape)),
+        (10.6, Resize(930., 610.)),
+        (11.20, Click(904., 63.)),
+        (11.61, Click(310., 63.)),
+        (11.99, Shot("small-closed")),
+        (12.31, Click(28., 63.)),
+        (12.74, Click(896., 63.)),
+        (13.12, Shot("small-restored")),
+        (13.5, Click(145., 158.)),
+        (13.88, Click(310., 63.)),
+        (14.3, Shot("small-members")),
+        (14.59, Click(670., 63.)),
+        (14.97, Shot("small-members-closed")),
+        (15.33, Resize(1380., 860.)),
+        (15.9, Click(1346., 63.)),
+        (16.02, Shot("members-moving")),
+        (16.4, Shot("members-open")),
+        (16.68, Close),
+    ]);
+    steps
+}

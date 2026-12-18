@@ -1,4 +1,15 @@
-# Testes do Manga 1.11.0
+# Testes do Manga 1.12.0
+
+Os testes usaram perfis temporários no Windows e fontes de exemplo.
+
+- Abrimos a Galeria com uma, duas, cinco e seis janelas. Conferimos o movimento das prévias, os ícones, a busca por aplicativo, a seleção e a rolagem. Fechar a fonte removeu a seleção. Conferimos o preenchimento dos cantos com janelas verticais, pequenas, quadradas e ultralargas. Os testes de recorte cobriram escalas de 100% a 200%. O teste dos monitores verificou o tamanho e a proporção dos quadros em memória.
+- O som do aplicativo e o som do PC começaram ligados. Ao trocar de janela, o som desligado manualmente continuou desligado. O vídeo de teste manteve o áudio desativado.
+- Recolhemos e reabrimos canais, chat e membros com a janela em **1380 × 860** e **930 × 610**. O rascunho do chat foi preservado. Conferimos a inversão do movimento e a resposta imediata sem animações.
+- O **X** manteve uma chamada com vídeo de teste em andamento. Conferimos a restauração pela bandeja e pelo atalho, a saída pelo menu e o comportamento de **Alt + F4**.
+- Um teste com dados artificiais na internet retornou as seis métricas. Simulamos conexões rápidas, lentas, instáveis, sem internet e com pings bloqueados. A interface ficou disponível com medição pendente. Conferimos a preferência salva e o bloqueio do teste externo em modo isolado.
+- Passamos por 195 etapas de navegação. Em chamadas com três participantes, tanto na rede direta quanto na híbrida com relay local, a voz e o vídeo continuaram depois que o dono saiu. O receptor decodificou o vídeo de teste a cerca de 60 FPS.
+
+## Resultados da versão 1.11.0
 
 ## Cartões, acesso e preferências
 

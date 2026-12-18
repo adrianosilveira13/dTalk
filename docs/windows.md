@@ -6,7 +6,7 @@
 
 ## Upgrading from Moxim or Fluxo
 
-Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, close the previous application and its guide before running the installer. The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
+Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
 Manga opens existing profiles in place. Keep the original profile folder. Device identity, invitations and the update channel are unchanged. Update everyone to 1.10.0 or later for full multi-screen support.
 
@@ -21,13 +21,34 @@ Manga opens existing profiles in place. Keep the original profile folder. Device
 
 One voice call can be active at a time. Switching calls ends your outgoing stream and starts the new call muted. The local guide opens with **F1**. You can inspect audio devices using `Manga.exe --audio`.
 
+The channel list, room chat and member list slide in and out. Turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
+
 ## Choose a screen
+
+In a voice channel, open **Transmitir tela**. Search **Janelas** by window title or application name. Live thumbnails use the Windows desktop compositor. **Telas** shows small, periodically refreshed views of connected monitors. Thumbnails use a centered crop to fill their rounded cards. The stream retains the full frame. The gallery updates while open and releases previews on close. Restore minimized windows before selecting them. Windows may withhold previews for protected content. Confirm the selected source and audio in the footer before clicking **Transmitir**.
+
+- **Som do app** starts on for new window shares and includes audio from the chosen process and its children. It can include another window of the same app.
+- **Som do PC** starts on for new monitor shares. It excludes Manga's process tree. People can see notifications and other windows on the display. When adjusting a running monitor share, **Ver prévias** reveals the gallery to anyone viewing that display.
+- The two switches keep separate choices while the picker is open. Adjusting a live stream keeps its audio choice. The test pattern sends video only. Microphone control remains separate.
+- Choose resolution, frame rate and **Uso de internet**. **Automático** starts at the balanced target and steps down with persistent pressure on the outgoing queues. Choose **Economizar dados**, **Equilibrado** or **Mais detalhes** to use a fixed target. Hover over a preset for the per-copy bitrate.
+
+![Four demonstration windows in the native Manga gallery](pt-BR/guide/qualidade.png)
 
 Joining voice leaves all remote screens unselected. Each publisher keeps a participant card and gets a second card labeled **Ao vivo**. Click **Assistir** to receive that screen and its application audio. Click another screen to switch, or click the selected card again to stop watching. A stream ending leaves the viewer in voice. It never starts another stream for them.
 
 The participant strip stays centered under the video as chat opens or closes. When the cards exceed the available width, use the strip arrows or the mouse wheel. When no input has focus, the arrow keys, Home and End move through cards. Enter activates a screen. You can publish while watching another person. **Sua tela** returns to the local preview. Stopping your own stream leaves other publishers online.
 
 ![Two live screens, a participant strip and a chat panel in a five-person call](pt-BR/guide/telas.png)
+
+## Connection check
+
+Open **Início → Testar conexão** or **Configurações → Rede e contribuição → Testar conexão**. At launch the desktop reads local Windows connectivity hints and bandwidth estimates on a worker. Local values can include LAN traffic. They do not predict Internet speeds. The separate Internet test estimates download, upload, latency, jitter, packet loss and congestion.
+
+- Automatic Internet testing requires an unrestricted online route and saved, Internet-enabled memberships. Turn off **Testar a internet ao abrir o Manga** to opt out. A new profile with no servers can run a manual test. On a metered or unknown-cost route, only an explicit request can start an Internet measurement.
+- Isolated, offline, relay-only and custom relay sessions prevent external diagnostics, even in a background tab. A mixed set of saved servers prevents automatic Internet tests. Open only eligible servers to run a manual test. Unattended and QA clients skip Internet measurements.
+- Calls, connection setup, sharing and update transfers take priority. A new connection cancels an active probe. The test button also cancels a running test. A short sample cannot establish a sustained upload capacity, and these estimates never alter forwarding permissions, quotas or media quality.
+- The [Cloudflare speed test](https://github.com/cloudflare/speedtest) requests use HTTPS GET and POST with synthetic bodies at `speed.cloudflare.com`. The app also sends ICMP echo requests to `1.1.1.1`. The provider sees your public network address. A run uses up to 4 MiB of test payload plus protocol overhead. No room identifiers, conversation data, screen content or audio are part of the test.
+- The app compares round-trip times before and during transfers. Filtered ICMP falls back to warm HTTPS timings. Missing readings appear as dashes. Only the automatic-test preference is stored. Results stay in memory for this session. The [optional per-server recording](#personal-network-settings) and update checks have their own settings.
 
 ## Personal network settings
 
@@ -129,7 +150,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.11.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.11.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.12.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.12.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -147,6 +168,8 @@ Run `cargo test --workspace --locked` for the default suite. On Windows, run the
 
 ```powershell
 ./scripts/test-p2p-profile.ps1 -Executavel ./Manga/Manga.exe
+./scripts/test-tray.ps1 -Executable ./target/debug/moxim.exe -WithCall
+./scripts/test-gallery.ps1 -Executable ./target/debug/moxim.exe
 ./scripts/test-navigation.ps1 -Executavel ./target/debug/moxim.exe
 ./scripts/test-p2p.ps1 -Executavel ./target/debug/moxim.exe
 ```
@@ -179,7 +202,7 @@ Review [third-party notices](../NOTICE.md) before distributing any binaries. The
 
 Open **Início → Atualizações** (Home → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
 
-After downloading, choose **Atualizar ao sair** to keep talking until normal exit. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Manga. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
+After downloading, choose **Atualizar ao sair** to keep talking until you choose **Sair do Manga**. Hiding the window in the tray leaves the update pending. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Manga. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
 
 Read [Windows updates](updates.md) for the update settings, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
 
@@ -191,4 +214,4 @@ Manga creates new profiles in `%LOCALAPPDATA%\Manga`. It looks for existing prof
 
 Device secrets and protected history remain tied to the Windows user account. The uninstaller preserves profile data. Never attach it to an issue. Forgetting a server on the owner's only device can permanently remove administrative access.
 
-Diagnostics are optional and local. The app can export JSON and CSV when requested. Review exports before sharing them. Refer to the [protocol security boundaries](protocol/conformance.md#security-boundaries) for transport and membership limits.
+Per-server recording is optional and local. See [Connection check](#connection-check) for the separate startup measurements. The app can export JSON and CSV when requested. Review exports before sharing them. Refer to the [protocol security boundaries](protocol/conformance.md#security-boundaries) for transport and membership limits.

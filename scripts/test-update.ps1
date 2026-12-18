@@ -2,7 +2,7 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.10.0",
+    [string]$From = "1.11.0",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"
@@ -44,11 +44,20 @@ function Get-TestClient {
         Where-Object { $_.Path -eq (Join-Path $Install "Manga.exe") } |
         Select-Object -First 1
 }
+# WM_CLOSE now keeps the desktop running. Invoke its explicit tray Quit command.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class MangaExit {
+    [DllImport("user32.dll")]
+    public static extern bool PostMessageW(IntPtr window, uint message, IntPtr command, IntPtr data);
+}
+'@
 function Close-TestClient($Client) {
     if ($Client -and !$Client.HasExited) {
         [void]$Client.WaitForInputIdle(10000)
         $Client.Refresh()
-        if (!$Client.Responding -or !$Client.CloseMainWindow() -or !$Client.WaitForExit(20000)) {
+        if (!$Client.Responding -or ![MangaExit]::PostMessageW($Client.MainWindowHandle,0x111,[IntPtr]0x4D02,[IntPtr]::Zero) -or !$Client.WaitForExit(20000)) {
             throw "The restarted test client did not exit normally"
         }
     }

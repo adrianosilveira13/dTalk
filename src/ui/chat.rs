@@ -47,6 +47,7 @@ impl App {
                 MUTED,
             ) {
                 self.toggle_chat();
+                ui.ctx().request_repaint();
             }
             line(
                 ui,
@@ -162,7 +163,7 @@ impl App {
             }
         } else {
             let mut child = ui.new_child(UiBuilder::new().id_salt("chat-thread").max_rect(area));
-            child.set_clip_rect(area);
+            child.shrink_clip_rect(area);
             ScrollArea::vertical()
                 .id_salt(("msgs", thread))
                 .auto_shrink([false, false])
@@ -329,11 +330,11 @@ impl App {
                 fit(ui, name, t.width() - 110., NORMAL, 14.)
             )
         };
-        let pressed = self.dialog.is_none() && ui.memory(|m|m.has_focus(focus)) && ui.input(|i|i.events.iter().any(|e|
+        let pressed = ui.is_enabled() && self.dialog.is_none() && ui.memory(|m|m.has_focus(focus)) && ui.input(|i|i.events.iter().any(|e|
             matches!(e, Event::Key{key:Key::Enter,pressed:true,repeat:false,modifiers,..} if modifiers.matches_exact(Modifiers::NONE))));
         let draft = self.drafts.entry(thread).or_default();
         let mut field = ui.new_child(UiBuilder::new().id_salt(("write", thread)).max_rect(t));
-        field.set_clip_rect(t);
+        field.shrink_clip_rect(t);
         let response = ScrollArea::vertical()
             .auto_shrink([false, false])
             .id_salt(("input-scroll", thread))
@@ -465,7 +466,7 @@ impl App {
             r.height() - t + r.top() - 96.,
         );
         let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("list-online"));
-        area.set_clip_rect(list);
+        area.shrink_clip_rect(list);
         ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(&mut area, |ui| {

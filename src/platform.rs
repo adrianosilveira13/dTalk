@@ -15,16 +15,28 @@ mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
 pub mod entry;
 pub mod peers;
+pub mod previews;
 mod protection;
+pub mod quality;
 mod resources;
 pub use resources::Sampler;
 mod shortcuts;
 mod tray;
-pub use tray::install as install_tray;
+pub use tray::{Tray, install as install_tray};
 pub mod updates;
 pub use shortcuts::GameKeys;
 
 pub type Prepared = (peer_rooms::Device, Option<OwnedHandle>);
+
+/// Follow the Windows animation effects setting, including changes made while running.
+pub fn animations_enabled() -> bool {
+    let mut enabled = 1i32;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes a single Win32 BOOL.
+    unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut enabled).cast(), 0);
+    }
+    enabled != 0
+}
 
 pub struct Launch {
     pub dir: PathBuf,
@@ -183,6 +195,9 @@ fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
         let already = GetLastError() == ERROR_ALREADY_EXISTS;
         let handle = Instance::from_raw_handle(h);
         if already {
+            if tray::reopen(dir) {
+                return Ok(None);
+            }
             let mut window = FindWindowW(std::ptr::null(), wide("Manga").as_ptr());
             if window.is_null() {
                 window = FindWindowW(std::ptr::null(), wide("Moxim").as_ptr());
