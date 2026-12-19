@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare signed Windows updates locally. Only the separate publish command contacts GitHub."""
+"""Prepare Windows updates locally and optionally publish the matching Linux bundle."""
 from __future__ import annotations
 
 import argparse
@@ -7,10 +7,11 @@ import getpass
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import tomllib
@@ -161,7 +162,35 @@ def prepare(config, key_path, ffmpeg, *, read_password=getpass.getpass):
     print(f"Prepared Windows {VERSION} at {head}. No upload was made.")
 
 
-def publish(config, cli, notes, ffmpeg_source=None):
+def linux_assets(folder):
+    """Check the package emitted by build_linux.sh before and after upload."""
+    root = f"Manga-Linux-{VERSION}-x86_64"
+    archive = folder / f"{root}.tar.gz"
+    checksum = folder / f"{archive.name}.sha256"
+    for path in (archive, checksum):
+        require(path.is_file() and not path.is_symlink(), f"Missing Linux release file {path.name}")
+    sha = digest(archive)
+    require(checksum.read_bytes() == f"{sha}  {archive.name}\n".encode("ascii"),
+            "Linux checksum does not match the archive")
+    names = set()
+    with tarfile.open(archive, "r:gz") as bundle:
+        for item in bundle:
+            parts = PurePosixPath(item.name).parts
+            require(item.isfile() and len(parts) >= 2 and parts[0] == root and ".." not in parts
+                    and item.name not in names, "Unexpected Linux archive entry")
+            names.add(item.name)
+            if item.name == f"{root}/Manga":
+                header = bundle.extractfile(item).read(20)
+                require(item.mode & 0o111 and header.startswith(b"\x7fELF\x02\x01")
+                        and header[18:] == b"\x3e\x00", "Expected an executable for Linux x86-64")
+    require(all(f"{root}/{item}" in names for item in
+                ("Manga", "Manga.png", "instalar.sh", "LEIA-ME.txt", "dfn3_ll.nnef.tar",
+                 "licencas/dependencias.txt")),
+            "Incomplete Linux package")
+    return archive, checksum, sha
+
+
+def publish(config, cli, notes, ffmpeg_source=None, *, linux=False):
     """Publish only after checking the exact local assets and the server's draft copies."""
     check_channel(config)
     head = revision()
@@ -191,13 +220,19 @@ def publish(config, cli, notes, ffmpeg_source=None):
         if not r["draft"] and not r["prerelease"]:
             require(version_tuple(r["tag_name"].removeprefix("v")) < version_tuple(VERSION),
                     "Refusing to publish an older release")
-    body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · Windows 11 x64\n\n"
+    platforms = "Windows 11 x64 and Linux x86-64" if linux else "Windows 11 x64"
+    title = "Windows and Linux" if linux else "Windows"
+    body = (f"{notes.strip()}\n\n[Source code]({source}/tree/{head}) · {platforms}\n\n"
             f"SHA-256 of `{installer.name}`\n\n`{release['sha256']}`\n")
     # Both URLs must remain available for clients that skip the rename release.
     legacy = DIST / f"Moxim-Setup-{VERSION}-x64.exe"
     require(legacy.is_file() and not legacy.is_symlink() and digest(legacy) == release["sha256"],
             "The Moxim compatibility installer must be identical to the Manga installer")
     assets = [installer, legacy, signed]
+    if linux:
+        archive, checksum, linux_digest = linux_assets(DIST)
+        assets.extend((archive, checksum))
+        body += f"\nSHA-256 of `{archive.name}`\n\n`{linux_digest}`\n"
     if ffmpeg_source is not None:
         require(ffmpeg_source.is_file() and not ffmpeg_source.is_symlink()
                 and re.fullmatch(r"FFmpeg-[0-9]+(?:\.[0-9]+){1,2}-source\.zip", ffmpeg_source.name),
@@ -206,7 +241,7 @@ def publish(config, cli, notes, ffmpeg_source=None):
         body += f"\nSHA-256 of `{ffmpeg_source.name}`\n\n`{source_digest}`\n"
         assets.append(ffmpeg_source.resolve())
     gh("release", "create", version_tag, *map(str, assets), "--repo", repo, "--draft",
-       "--title", f"Manga {VERSION} for Windows", "--notes", body)
+       "--title", f"Manga {VERSION} for {title}", "--notes", body)
     with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
         gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
            *(arg for asset in assets for arg in ("--pattern", asset.name)))
@@ -214,6 +249,8 @@ def publish(config, cli, notes, ffmpeg_source=None):
         require(downloaded == signed.read_bytes(), "The draft manifest changed")
         for asset in (installer, legacy):
             verify(config, VERSION, Path(folder) / asset.name, downloaded, int(time.time()))
+        if linux:
+            require(linux_assets(Path(folder))[2] == linux_digest, "The draft Linux archive changed")
         if ffmpeg_source is not None:
             require(digest(Path(folder) / ffmpeg_source.name) == source_digest,
                     "The draft FFmpeg source archive changed")
@@ -233,6 +270,7 @@ def main():
     upload.add_argument("--gh", default="gh", help="GitHub CLI or an account-specific wrapper")
     upload.add_argument("--notes", required=True, type=Path, help="English release notes in Markdown")
     upload.add_argument("--ffmpeg-source", type=Path, help="Also upload and verify the matching FFmpeg source ZIP")
+    upload.add_argument("--linux", action="store_true", help="Include the Linux archive and checksum from dist")
     args = parser.parse_args()
     config = json.loads(CHANNEL.read_bytes(), object_pairs_hook=unique_fields)
     if args.action == "keygen":
@@ -246,7 +284,7 @@ def main():
         verify(config, VERSION, DIST / setup_name(VERSION), (DIST / MANIFEST).read_bytes(), int(time.time()))
         print(f"Verified Windows {VERSION}")
     else:
-        publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source)
+        publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source, linux=args.linux)
 
 
 if __name__ == "__main__":

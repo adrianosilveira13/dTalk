@@ -437,7 +437,7 @@ impl App {
                     1,
                     "sound-downloads",
                     "Baixar sons ao conectar",
-                    "Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique em um som para baixar e ouvir.",
+                    "Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique no cartão para baixar e clique de novo para tocar.",
                     &mut next.files.download_sounds,
                 ),
                 (

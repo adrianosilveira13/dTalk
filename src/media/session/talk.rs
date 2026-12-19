@@ -1,6 +1,7 @@
 //! Push-to-talk is driven by the media loop, including while the renderer is
 //! asleep. Poll only the selected button and never hook or suppress input.
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_F2, VK_F3, VK_F5, VK_F6, VK_F7, VK_F12, VK_XBUTTON1, VK_XBUTTON2,
 };
@@ -44,6 +45,7 @@ impl TalkKey {
         }
     }
 
+    #[cfg(windows)]
     pub(super) fn pressed(self) -> bool {
         let vk = match self {
             Self::F2 => VK_F2,
@@ -58,6 +60,25 @@ impl TalkKey {
         // SAFETY: these are valid VK codes. Only the high bit denotes a
         // current press. Zero (including an inaccessible desktop) closes it.
         unsafe { GetAsyncKeyState(i32::from(vk)) < 0 }
+    }
+}
+
+// Wayland sends input only to the focused window. A lost focus event, a
+// stopped renderer or a minimized window must close the microphone.
+#[cfg(target_os = "linux")]
+static FOCUSED: parking_lot::Mutex<Option<(TalkKey, std::time::Instant)>> =
+    parking_lot::Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+impl TalkKey {
+    pub fn focus(key: Option<Self>) {
+        *FOCUSED.lock() = key.map(|key| (key, std::time::Instant::now()));
+    }
+
+    pub(super) fn pressed(self) -> bool {
+        FOCUSED.lock().is_some_and(|(key, at)| {
+            key == self && at.elapsed() < std::time::Duration::from_millis(250)
+        })
     }
 }
 

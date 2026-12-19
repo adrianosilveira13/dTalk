@@ -62,7 +62,11 @@ pub(super) struct Updates {
 impl Updates {
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
         let channel = Channel::embedded().ok().flatten();
-        let disabled = if unattended || !platform::updates::installed() {
+        let disabled = if cfg!(target_os = "linux") {
+            Some(
+                "Versão para Linux. Instale as próximas versões substituindo a pasta do aplicativo. Os dados do seu perfil ficam separados.",
+            )
+        } else if unattended || !platform::updates::installed() {
             Some(
                 "As atualizações automáticas estão disponíveis na instalação pelo assistente do Windows.",
             )
@@ -237,7 +241,11 @@ impl Updates {
             ui,
             pos2(r.right(), y + 15.),
             Align2::RIGHT_CENTER,
-            "Windows  ·  x64",
+            if cfg!(target_os = "linux") {
+                "Linux  ·  x64"
+            } else {
+                "Windows  ·  x64"
+            },
             BOLD,
             13.,
             MUTED,
@@ -354,6 +362,7 @@ impl Updates {
         // Collect a completed download even if the window closed between frames.
         self.poll(false);
         self.cancel();
+        #[cfg(windows)]
         if let State::Ready(staged) = &self.state
             && (self.on_exit || self.restart)
             && (!platform::updates::installed()

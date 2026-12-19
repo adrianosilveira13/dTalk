@@ -1,13 +1,35 @@
-# Testes do Manga 1.19.0
+# Testes do Manga 1.20.0
 
-## Fundos e controles da chamada
+## Ambiente de teste
+
+Usamos perfis e servidores isolados em um PC com Bazzite, KDE Plasma e PipeWire. Também executamos o cliente Windows x64 pelo Wine. Os resultados abaixo cobrem essa configuração. Ainda é importante conferir o instalador, a captura de janelas e os dispositivos de áudio em máquinas físicas com Windows 11.
+
+## Soundboard, prévia e compartilhamento
+
+- Em cada executável, percorremos 69 estados da interface. Conferimos clique direto, teclado, volume, edição e o botão de fones. Ao pausar as três repetições de uma pessoa, outras duas reproduções continuaram, inclusive o mesmo áudio disparado por outra pessoa. Um novo clique criou outra cópia. Ao sair da chamada, os sons ativos e pausados foram descartados.
+- Com dois participantes disparando efeitos numa chamada com vídeo sintético em 720p30, cada executável registrou 3.600 disparos em seis minutos e 2.400 em outra série de 150 segundos, sem reconexões. Os efeitos cessaram ao terminar e ao sair da voz. Na série mais rápida, o intervalo mediano de entrega dos blocos de voz durante os disparos foi de 10,17 ms no Linux e 10,77 ms no Windows via Wine. Esse intervalo mede a regularidade na recepção, não a latência de fala entre dois PCs.
+- No ensaio de atualização, abrimos o mesmo perfil de teste com a 1.19.0, a 1.20.0 e novamente a 1.19.0. As três leituras preservaram 11 sons locais, quatro categorias, o volume geral em 71%, o efeito Voo em 162% e um participante silenciado. Este teste cobre o acervo antigo. Novos recursos podem exigir a versão atual.
+- Em uma biblioteca com 512 sons e 512 categorias cadastrados por quatro participantes, verificamos a rolagem até o último cartão. Variamos a escala de 80% a 150% e testamos busca sem acentos e navegação pelo teclado.
+- No Linux, testamos arquivos MP3, WAV, OGG Vorbis e OGG Opus de 1,25 e 60 segundos. O limite rejeitou 60,001 segundos. Um arquivo vazio e outro de 128 MiB mais um byte conservaram o nome com acentos, a categoria e a foto já recortada no formulário.
+- Dois processos do Manga, em saídas virtuais separadas, compartilharam uma tela de teste. O outro cliente recebeu o som de um aplicativo e o microfone sintético. O tom da prévia privada ficou no PC emissor. Conferimos os dois canais de áudio, o ganho de 0% a 200%, o duplo clique para voltar a 100% e os ajustes separados por servidor.
+- Com o autor offline, um participante novo baixou uma cópia verificada de outro membro. Reabrimos o cliente Windows e usamos a cópia dele para atender o Linux. Os testes em rede local, conexão direta pela internet e relay também incluíram perda de fonte, permissão revogada, cache cheio, interrupção e nova tentativa.
+- No Bazzite, o KDE virtual exibiu os títulos de duas janelas. Um portal de teste com fontes PipeWire independentes confirmou que só a fonte autorizada e escolhida chegou ao outro cliente. Verificamos cancelamento, troca, revogação, cursor, janela em 720p60, tela em 1080p30 e vídeo sintético.
+- Com o executável Windows via Wine, testamos fluxos de janela e tela de um ambiente virtual. Os 45 quadros de cada vídeo chegaram ao receptor, junto com voz, áudio estéreo e comandos de reprodução, pausa e retomada.
+
+## Fundos do servidor
+
+Testamos envio, fila de aprovação, recusa, publicação, remoção, imagem fixa, ordem e intervalo dos slides. A proposta ficou visível só para o autor e o proprietário até a aprovação. As preferências particulares de cada canal continuaram disponíveis quando o proprietário liberou os fundos locais.
+
+## Resultados da versão 1.19.0
+
+### Fundos e controles da chamada
 
 - No Windows, usamos três participantes de teste. Verificamos o alinhamento do card com o chat aberto e fechado, na janela maximizada e em 930 × 610. Conferimos os controles enquanto uma transmissão de teste era exibida acima do card.
 - No Gameplay, escolhemos três slides em uma ordem específica, cinco segundos de intervalo e escurecimento de 25%. Testamos avanço automático, pausa, retorno do primeiro ao último, cancelamento e reabertura.
 - No seletor de arquivos do Windows, conferimos a escolha de uma imagem, a importação de três arquivos de uma vez, o cancelamento e a rejeição de um lote com 13 imagens. No editor, verificamos a ordem das miniaturas e a troca de página com cinco imagens importadas.
 - Na Resenha, importamos uma imagem, removemos o original de teste e reabrimos a sala. Restauramos o fundo padrão e verificamos que o Gameplay manteve os slides. Também conferimos a separação entre servidores, a limpeza do cache e o descarte da cópia após restaurar o último canal que a usava.
 
-## Efeitos e cópias de sons
+### Efeitos e cópias de sons
 
 Nos testes de interface usamos arquivos silenciosos e acompanhamos o avanço da reprodução. Nos testes do misturador usamos amostras de áudio conhecidas para verificar o ganho de cada efeito e a independência da voz.
 

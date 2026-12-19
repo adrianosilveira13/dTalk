@@ -51,7 +51,7 @@ function Invoke-MangaNavigation([string]$Teste, [string]$Extra = '', [string]$Co
             # Clicks use a synthetic microphone. A second voice session or an
             # open input outside a call is always a failure.
             if ($Fase.mics -gt $Fase.voices -or $Fase.voices -gt 1 -or $Fase.unreadable) { throw "Estado invalido em $($Fase.tag)" }
-            if ($Teste -in @('quick','screens','centered','sidebar','soundboard','soundboard-saved','soundboard-recovery','wall','wall-saved') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
+            if ($Fase.tag -ne 'board-left' -and $Teste -in @('quick','screens','centered','sidebar','soundboard','soundboard-saved','soundboard-recovery','wall','wall-saved','wall-gallery','wall-member') -and ($Fase.voices -ne 1 -or $Fase.calling -ne 1 -or $Fase.reconnects -ne 0)) {
                 throw "Chamada interrompida em $($Fase.tag)"
             }
             $Cenarios[$Fase.tag] = $Fase
@@ -496,14 +496,14 @@ function Test-MangaSoundboard {
     Assert-MangaState 'board-unchanged' @{crop=$false;soundUnchanged=$true}
     Assert-MangaState 'board-confirm' @{board='remove';soundOwner=$true}
     Assert-MangaState 'board-deleted' @{soundCount=11;soundPhoto=0;triggers=0}
-    Assert-MangaState 'board-call' @{soundName='Voo';soundLocal=11;effectPlaying=$true;triggers=1}
-    Assert-MangaState 'board-person' @{mutedEffects=0;wind=0;effectPlaying=$true;triggers=2}
-    Assert-MangaState 'board-muted' @{mutedEffects=1;wind=0;effectPlaying=$false;triggers=2}
-    Assert-MangaState 'board-blocked' @{mutedEffects=1;effectPlaying=$false;triggers=3}
-    Assert-MangaState 'board-other' @{mutedEffects=1;effectPlaying=$true;triggers=4}
-    Assert-MangaState 'board-unmuted' @{mutedEffects=0;effectPlaying=$true;triggers=5}
-    Assert-MangaState 'board-stopped' @{mutedEffects=1;wind=0;effectPlaying=$false;triggers=5}
-    Assert-MangaState 'board-private' @{mutedEffects=1;soundState='Reproduzindo';effectPlaying=$false;triggers=5}
+    Assert-MangaState 'board-call' @{soundAdjusting=$false;soundPosition=0;soundLocal=11;effectPlaying=$true;playingEffects=1;triggers=1}
+    Assert-MangaState 'board-person' @{mutedEffects=0;wind=0;effectPlaying=$true;playingEffects=2;triggers=2}
+    Assert-MangaState 'board-muted' @{mutedEffects=1;wind=0;effectPlaying=$true;playingEffects=1;triggers=2}
+    Assert-MangaState 'board-blocked' @{mutedEffects=1;effectPlaying=$true;playingEffects=1;triggers=3}
+    Assert-MangaState 'board-other' @{mutedEffects=1;effectPlaying=$true;playingEffects=2;triggers=4}
+    Assert-MangaState 'board-unmuted' @{mutedEffects=0;effectPlaying=$true;playingEffects=3;triggers=5}
+    Assert-MangaState 'board-stopped' @{mutedEffects=1;wind=0;effectPlaying=$true;triggers=5}
+    Assert-MangaState 'board-private' @{mutedEffects=1;soundState='Reproduzindo';effectPlaying=$true;triggers=5}
     Assert-MangaState 'board-expanded' @{mutedEffects=1;effectPlaying=$true;triggers=8}
     Assert-MangaState 'board-maximized' @{board='library';soundCount=11;categoryCount=4;chatOpen=$true}
     Assert-MangaState 'board-no-chat' @{board='library';soundCount=11;chatOpen=$false}
@@ -514,6 +514,20 @@ function Test-MangaSoundboard {
         }
     }
     Assert-MangaState 'board-small' @{board='library';soundCount=11;categoryCount=4}
+    Assert-MangaState 'board-overlap' @{playingEffects=4;triggers=12;soundPosition=0}
+    Assert-MangaState 'board-call-paused' @{soundAdjusting=$false;playingEffects=2;pausedEffects=3;triggers=13}
+    Assert-MangaState 'board-call-new' @{soundAdjusting=$false;playingEffects=3;pausedEffects=3;triggers=14}
+    Assert-MangaState 'board-call-held' @{playingEffects=2;pausedEffects=4;triggers=14}
+    Assert-MangaState 'board-call-resume' @{playingEffects=6;pausedEffects=0;triggers=14}
+    Assert-MangaState 'board-headphones' @{playingEffects=6;triggers=14;soundState='Reproduzindo'}
+    Assert-MangaState 'board-search' @{soundSearch=$true;soundResults=3;soundState='Prévia privada';soundPosition=0;triggers=14}
+    Assert-MangaState 'board-cleared' @{soundSearch=$false;soundResults=11;triggers=14}
+    Assert-MangaState 'board-key-call' @{soundResults=1;soundAdjusting=$false;triggers=15}
+    Assert-MangaState 'board-key-preview' @{soundName='Voo';soundState='Reproduzindo';triggers=15}
+    Assert-MangaState 'board-key-pause' @{soundName='Voo';soundState='Reproduzindo';triggers=15;playingEffects=0}
+    Assert-MangaState 'board-before-leave' @{soundAdjusting=$false;soundPosition=0;triggers=16;playingEffects=1;pausedEffects=2}
+    Assert-MangaState 'board-left' @{calling=0;voices=0;mics=0;modal=$false;playingEffects=0;pausedEffects=0}
+    Assert-MangaState 'board-rejoined' @{calling=1;voices=1;board='library';triggers=16;playingEffects=0;pausedEffects=0;soundPosition=0}
     Invoke-MangaNavigation 'soundboard-saved' '--qa-save-media'
     Assert-MangaState 'board-reopened' @{soundCount=11;mutedEffects=1;boardLevel=71;triggers=0}
     Assert-MangaState 'board-cached' @{soundName='Voo';soundLevel=162;boardLevel=71;soundLocal=11;soundState='Reproduzindo';mutedEffects=1}
@@ -525,7 +539,10 @@ function Test-MangaSoundboard {
     Assert-MangaState 'board-remote' @{people=3;soundRemote=1;soundLocal=11;downloadSounds=$false}
     Assert-MangaState 'board-offline' @{people=2;soundOffline=1;soundRemote=0}
     Assert-MangaState 'board-helper' @{people=2;soundRemote=1;downloadSounds=$false}
-    Assert-MangaState 'board-auto' @{downloadSounds=$true}
+    Assert-MangaState 'board-click-download' @{soundLocal=12;soundRemote=0;downloadSounds=$false;triggers=0;soundPosition=0}
+    Assert-MangaState 'board-neither' @{downloadSounds=$false;shareCachedSounds=$false}
+    Assert-MangaState 'board-download-only' @{downloadSounds=$true;shareCachedSounds=$false}
+    Assert-MangaState 'board-auto' @{downloadSounds=$true;shareCachedSounds=$true}
     Assert-MangaState 'board-recovered' @{people=2;soundLocal=12;soundRemote=0;triggers=0}
     Assert-MangaState 'board-hear-copy' @{people=2;soundName='Campainha';soundState='Reproduzindo';triggers=0}
 }
@@ -581,6 +598,37 @@ function Test-MangaWalls {
     foreach ($Tag in @('wall-saved','wall-unaffected')) {
         Assert-MangaState $Tag @{wallKind='Aurora';wallCount=3;wallLoaded=$true;wallSeconds=5;wallShade=25}
     }
+
+    # A separate owner profile tests the real membership, transfers and
+    # moderation. No fixture from the private editor may appear in the queue.
+    $Raiz = Join-Path $Raiz 'collective'
+    $Lab = Join-Path $Raiz 'MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
+    $null = New-Item -ItemType Directory -Path $Lab
+    Invoke-MangaNavigation 'wall-gallery' '--p2p --qa-save-media' $Config
+    Assert-MangaState 'wall-review' @{wallPending=2;wallApproved=0;wallShared=$false}
+    Assert-MangaState 'wall-reviewed' @{wallPending=1;wallApproved=1;wallShared=$false}
+    Assert-MangaState 'wall-rejected' @{wallPending=0;wallApproved=1;wallShared=$false}
+    foreach ($Tag in @('wall-server-image','wall-server-other','wall-server-still')) {
+        Assert-MangaState $Tag @{wallKind='Imagem';wallCount=1;wallShared=$true;wallLoaded=$true}
+    }
+    Assert-MangaState 'wall-server-first' @{wallKind='Imagem';wallShared=$true;wallCount=2;wallSeconds=5;wallIndex=0}
+    Assert-MangaState 'wall-server-next' @{wallKind='Aurora';wallShared=$true;wallCount=2;wallIndex=1}
+    Assert-MangaState 'wall-server-revoked' @{wallKind='Manga';wallApproved=0;wallShared=$true}
+    Assert-MangaState 'wall-server-local' @{wallKind='Manga';wallApproved=0;wallShared=$false}
+
+    $Raiz = Join-Path $Raiz 'member'
+    $Lab = Join-Path $Raiz 'MoximStudio-QA'
+    $Resultados = Join-Path $Lab 'navigation.jsonl'
+    $null = New-Item -ItemType Directory -Path $Lab
+    Copy-Item -LiteralPath $Foto -Destination (Join-Path $Lab 'qa-photo.png')
+    Invoke-MangaNavigation 'wall-member' '--qa-save-media'
+    Assert-MangaState 'wall-member' @{wallShared=$false;wallPending=0;wallApproved=0}
+    Assert-MangaState 'wall-member-pending' @{wallShared=$false;wallPending=1;wallApproved=0}
+    foreach ($Tag in @('wall-member-approved','wall-member-locked','wall-member-active')) {
+        Assert-MangaState $Tag @{wallShared=$true;wallPending=0;wallApproved=1;wallKind='Imagem';wallShade=25}
+    }
+    Assert-MangaState 'wall-member-active' @{wallEditor=$false;wallLoaded=$true}
 }
 Test-MangaScreens
 Test-MangaWalls

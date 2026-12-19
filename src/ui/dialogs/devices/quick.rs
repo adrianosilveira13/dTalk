@@ -316,9 +316,9 @@ impl QuickAudio {
             &prefs.microphone
         };
         let subtitle = match self.devices.list.get(id) {
-            Some(d) if id.is_empty() => format!("Padrão do Windows ({})", d.name),
+            Some(d) if id.is_empty() => format!("Padrão do sistema ({})", d.name),
             Some(d) => d.name.clone(),
-            None if self.devices.loading.is_some() => "Consultando o Windows…".into(),
+            None if self.devices.loading.is_some() => "Consultando o sistema…".into(),
             None => "Indisponível · Escolha outro dispositivo".into(),
         };
         let title = if output {

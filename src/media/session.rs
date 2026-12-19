@@ -34,6 +34,8 @@ use std::{
 pub use talk::TalkKey;
 
 pub enum Action {
+    #[cfg(target_os = "linux")]
+    ShortcutsUnavailable,
     #[cfg(test)]
     DemoCapacity(u32),
     #[cfg(any(test, debug_assertions))]
@@ -65,6 +67,8 @@ pub enum Action {
     SpeakerWind(Id, bool),
     Deafen(bool),
     Go {
+        #[cfg(target_os = "linux")]
+        grant: Option<super::sources::Grant>,
         room: Id,
         capture: Capture,
         replace: Option<u64>,
@@ -145,6 +149,8 @@ impl Session {
                     voice_gains: HashMap::new(),
                     wind: HashMap::new(),
                     ffmpeg: video::ffmpeg(),
+                    #[cfg(target_os = "linux")]
+                    grant: None,
                     capture: None,
                     pending: None,
                     video_edit: None,
@@ -277,6 +283,8 @@ impl Drop for Preparing {
 }
 
 struct PendingCapture {
+    #[cfg(target_os = "linux")]
+    grant: Option<super::sources::Grant>,
     stream: u64,
     config: Capture,
     keep_preview: bool,
@@ -308,6 +316,8 @@ struct Worker {
     voice_gains: HashMap<Id, f32>,
     wind: HashMap<Id, audio::Listening>,
     ffmpeg: Option<PathBuf>,
+    #[cfg(target_os = "linux")]
+    grant: Option<super::sources::Grant>,
     capture: Option<Capture>,
     pending: Option<PendingCapture>,
     video_edit: Option<(Instant, Capture)>,
@@ -352,6 +362,10 @@ impl Worker {
         let keys = tick(Duration::from_millis(8));
         let no_keys = never();
         loop {
+            #[cfg(target_os = "linux")]
+            if self.grant.as_ref().is_some_and(|g| g.closed()) {
+                self.fail("O compartilhamento foi encerrado pelo sistema.".into());
+            }
             let key_events = if self.talk.listening(self.voice != 0, self.deaf) {
                 &keys
             } else {
@@ -413,6 +427,10 @@ impl Worker {
 
     fn act(&mut self, action: Action) {
         match action {
+            #[cfg(target_os = "linux")]
+            Action::ShortcutsUnavailable => self.notice(
+                "O sistema não autorizou os atalhos globais. Confira as permissões do Manga.",
+            ),
             #[cfg(any(test, debug_assertions))]
             Action::TestButton(down) => self.test_button = Some(down),
             #[cfg(test)]
@@ -563,6 +581,8 @@ impl Worker {
                 self.set_status();
             }
             Action::Go {
+                #[cfg(target_os = "linux")]
+                grant,
                 room,
                 capture: c,
                 replace,
@@ -579,6 +599,15 @@ impl Worker {
                     self.notice("A janela selecionada foi fechada.");
                     return;
                 }
+                #[cfg(target_os = "linux")]
+                if c.source != Target::Demo
+                    && grant
+                        .as_ref()
+                        .is_none_or(|g| g.target != c.source || g.closed())
+                {
+                    self.notice("Escolha novamente a fonte no seletor do sistema.");
+                    return;
+                }
                 if self.pending.is_some() || self.live.as_ref().map(|l| l.stream) != replace {
                     self.notice("A transmissão do canal mudou. Selecione a fonte novamente.");
                     return;
@@ -586,6 +615,8 @@ impl Worker {
                 let stream = random_id();
                 self.video_edit = None;
                 self.pending = Some(PendingCapture {
+                    #[cfg(target_os = "linux")]
+                    grant,
                     stream,
                     config: c,
                     keep_preview: false,
@@ -706,6 +737,10 @@ impl Worker {
                             && pending.stream == l.stream
                         {
                             let cfg = pending.config;
+                            #[cfg(target_os = "linux")]
+                            {
+                                self.grant = pending.grant;
+                            }
                             self.capture = Some(cfg);
                             self.emit(Update::Capture(Some(cfg)));
                             if !pending.keep_preview {
@@ -753,11 +788,20 @@ impl Worker {
         let (tx, ready) = bounded(1);
         let cancelled = Arc::new(AtomicBool::new(false));
         let stop = cancelled.clone();
+        #[cfg(target_os = "linux")]
+        let grant = self.grant.clone();
         if thread::Builder::new()
             .name("moxim-captura".into())
             .spawn(move || {
                 if !stop.load(Ordering::Acquire) {
-                    let result = Encoder::prepare(&path, cfg, stream, &stop);
+                    let result = Encoder::prepare(
+                        &path,
+                        cfg,
+                        stream,
+                        &stop,
+                        #[cfg(target_os = "linux")]
+                        grant,
+                    );
                     let _ = tx.send(result);
                 }
             })
@@ -829,7 +873,10 @@ impl Worker {
             return;
         };
         self.encoder = None;
-        if self.sent_frames == 0 && config.codec != Codec::Cpu && config.source.available() {
+        if self.sent_frames == 0
+            && config.codec.resolve() != Codec::Cpu
+            && config.source.available()
+        {
             self.notice("O codificador de vídeo não iniciou. Tentando pela CPU.");
             let fallback = Capture {
                 codec: Codec::Cpu,
@@ -842,6 +889,11 @@ impl Worker {
         }
         let message = if !config.source.available() {
             "A janela compartilhada foi fechada."
+        } else if cfg!(target_os = "linux")
+            && self.sent_frames == 0
+            && config.source != Target::Demo
+        {
+            "Sem imagem. Confira o PipeWire, o GStreamer e o FFmpeg e selecione a fonte novamente."
         } else if self.sent_frames == 0 {
             match config.source {
                 Target::Window { .. } => {
@@ -864,6 +916,10 @@ impl Worker {
         *self.latest.lock() = None;
     }
     fn reset_capture(&mut self) {
+        #[cfg(target_os = "linux")]
+        {
+            self.grant = None;
+        }
         self.video_edit = None;
         self.preparing = None;
         self.game = None;
@@ -1117,7 +1173,7 @@ impl Worker {
                     "Pressione Ctrl+Shift+M para tentar de novo.".into()
                 };
                 self.notice(format!(
-                    "Microfone silenciado. Confira a entrada e a permissão do Windows. {retry}"
+                    "Microfone silenciado. Confira a entrada e as permissões do sistema. {retry}"
                 ));
             }
             audio::Event::Error {

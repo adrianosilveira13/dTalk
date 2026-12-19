@@ -192,10 +192,12 @@ impl Engine<'_> {
         view.ready = true;
         view.soundboard = self.m.board.view.clone();
         view.sound_status = self.board.status.clone();
+        view.sound_sources = self.board.sources.clone();
         view.download_sounds = self.board.downloads;
         view.share_cached_sounds = self.board.sharing;
         view.download_photos = self.photos.downloads;
         view.share_cached_photos = self.photos.sharing;
+        view.gallery = self.wall.view.clone();
         view.check = check;
         view.info = self.info.clone();
         if view.card.as_deref() != Some(&self.card) {
@@ -276,8 +278,14 @@ impl Engine<'_> {
                 if nonce == crate::wire::SOUND_CACHE_OFFER {
                     self.negotiate_sound_cache(from);
                 }
+                if nonce == crate::wire::SOUND_RELAY_OFFER {
+                    self.negotiate_sound_relay(from);
+                }
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
+                }
+                if nonce == crate::wire::WALL_OFFER {
+                    self.peers.get_mut(&from).unwrap().wall.offered = true;
                 }
                 if nonce == crate::wire::PHOTO_CACHE_OFFER {
                     self.negotiate_photo_cache(from);
@@ -321,6 +329,13 @@ impl Engine<'_> {
                 update,
                 available,
             } => self.sound_cached(from, author, update, available)?,
+            Op::SoundShared {
+                proof,
+                update,
+                available,
+            } => self.sound_shared(from, proof, update, available)?,
+            Op::SoundMiss { request } => self.sound_miss(from, request)?,
+            Op::SoundCancel { request } => self.sound_cancel(from, request)?,
             Op::SoundCacheGet {
                 author,
                 slot,
@@ -340,13 +355,34 @@ impl Engine<'_> {
                 author,
                 slot,
                 revision,
-            } => self.sound_play(
+            } => self.sound_action(
                 from,
                 room,
                 crate::soundboard::Id {
                     author,
                     slot,
                     revision,
+                },
+                crate::soundboard::EffectAction::Play,
+            )?,
+            Op::SoundPause {
+                room,
+                author,
+                slot,
+                revision,
+                paused,
+            } => self.sound_action(
+                from,
+                room,
+                crate::soundboard::Id {
+                    author,
+                    slot,
+                    revision,
+                },
+                if paused {
+                    crate::soundboard::EffectAction::Pause
+                } else {
+                    crate::soundboard::EffectAction::Resume
                 },
             )?,
             Op::SoundEdit {
@@ -365,6 +401,7 @@ impl Engine<'_> {
                 data,
             } => self.sound_chunk(from, request, offset, &data)?,
             Op::PhotoUpdate { update } => self.receive_photo_update(from, update)?,
+            Op::Wall { frame } => self.receive_wall(from, frame)?,
             Op::PhotoGet { version } => self.serve_photo(from, version)?,
             Op::PhotoData { version, png } => self.receive_photo(from, version, &png)?,
             Op::PhotoCached {

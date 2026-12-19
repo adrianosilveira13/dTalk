@@ -1,6 +1,10 @@
 //! Device selection happens locally, before the network worker starts.
 //! The debug-only test harness can spawn simulated friends via a private pipe.
-use super::{Instance, peers::LocalVault, wide};
+#[cfg(target_os = "linux")]
+pub(super) use super::linux::exclusive;
+#[cfg(windows)]
+use super::wide;
+use super::{Instance, peers::LocalVault};
 #[cfg(debug_assertions)]
 use anyhow::Context;
 use anyhow::{Result, ensure};
@@ -9,14 +13,15 @@ use peer_rooms::{
     model::Profile,
 };
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use std::os::windows::io::FromRawHandle;
 #[cfg(debug_assertions)]
 use std::{
     env,
     io::Write,
-    os::windows::process::CommandExt,
     process::{Command, Stdio},
 };
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{ERROR_ALREADY_EXISTS, GetLastError},
     System::Threading::CreateMutexW,
@@ -48,6 +53,7 @@ pub struct Request {
     pub network: Option<String>,
 }
 
+#[cfg(windows)]
 pub(super) fn exclusive(key: PublicKey) -> Result<Instance> {
     // Both desktop generations must lock the same device before writing it.
     let name = wide(&format!(
@@ -138,14 +144,16 @@ impl Request {
     }
     #[cfg(debug_assertions)]
     pub fn launch_test_client(self) -> Result<()> {
-        use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+        #[cfg(windows)]
+        use std::os::windows::process::CommandExt;
         ensure!(
             env::args().any(|s| s == "--qa"),
             "Modo de teste desativado."
         );
         let mut cmd = Command::new(env::current_exe()?);
+        #[cfg(windows)]
+        cmd.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
         cmd.arg("--p2p")
-            .creation_flags(CREATE_NO_WINDOW)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());

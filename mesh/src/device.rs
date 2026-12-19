@@ -56,6 +56,9 @@ pub(crate) struct Membership {
     pub profiles: BTreeMap<PublicKey, SavedProfile>,
     pub photos: BTreeMap<PublicKey, crate::photo::Record>,
     pub board: crate::soundboard::Catalog,
+    /// Owner-signed permissions for authors we learned about without their
+    /// endpoint. These never enter discovery, dialing, presence or chat.
+    pub board_grants: BTreeMap<PublicKey, (Permit, Signed)>,
     pub tickets: Tickets,
     pub feeds: BTreeMap<Id, Feed>,
     pub serial: u64,
@@ -84,6 +87,14 @@ impl Membership {
         visible(&self.me, &self.directory, device, scope)
     }
 
+    pub fn sound_author(&self, author: PublicKey) -> Option<(&Permit, &Signed)> {
+        self.contacts
+            .items
+            .get(&author)
+            .map(|c| (&c.permit, &c.card.proof))
+            .or_else(|| self.board_grants.get(&author).map(|(p, s)| (p, s)))
+    }
+
     /// Apply a signed catalog to a private snapshot before any public effects.
     pub fn install(&mut self, new: Directory) {
         self.feeds.retain(|id, feed| {
@@ -103,10 +114,13 @@ impl Membership {
             .retain(|&k, p| visible(&self.me, d, k, p.scope));
         self.photos
             .retain(|k, _| *k == self.me.device || self.contacts.items.contains_key(k));
+        self.board_grants.retain(|_, (p, _)| d.charter.permits(p));
         let n = self.board.records.len();
-        self.board
-            .records
-            .retain(|(k, _), _| *k == self.me.device || self.contacts.items.contains_key(k));
+        self.board.records.retain(|(k, _), _| {
+            *k == self.me.device
+                || self.contacts.items.contains_key(k)
+                || self.board_grants.contains_key(k)
+        });
         if n != self.board.records.len() {
             self.board.epoch += 1;
             self.board.refresh();
@@ -125,6 +139,7 @@ impl Membership {
             profiles: Default::default(),
             photos: Default::default(),
             board: Default::default(),
+            board_grants: Default::default(),
             tickets: Tickets::default(),
             feeds: BTreeMap::new(),
             serial: 0,
@@ -181,6 +196,8 @@ struct Snapshot {
     photos: BTreeMap<PublicKey, Signed>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     board: Vec<(PublicKey, Signed)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    board_grants: Vec<Signed>,
     tickets: Tickets,
     history: BTreeMap<Id, Vec<Event>>,
     // Write the seed last to limit copies during growth of the JSON buffer.
@@ -414,11 +431,28 @@ impl RelaySet {
                 );
             }
         }
+        ensure!(
+            stored.board_grants.len() <= MAX_DEVICES,
+            "Too many sound authors"
+        );
+        let mut board_grants = BTreeMap::new();
+        for proof in stored.board_grants {
+            let p = Permit::open(&proof, me.server)?;
+            if visible(&me, &directory, p.device, p.scope)
+                && !contacts.items.contains_key(&p.device)
+            {
+                contacts.check(&me, &p)?;
+                board_grants.insert(p.device, (p, proof));
+            }
+        }
         let board = crate::soundboard::Catalog::restore(me.server, stored.board, |device| {
-            device == me.device || contacts.items.contains_key(&device)
+            device == me.device
+                || contacts.items.contains_key(&device)
+                || board_grants.contains_key(&device)
         })?;
         let membership = Membership {
             board,
+            board_grants,
             profiles,
             photos,
             me,
@@ -475,6 +509,11 @@ fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> 
         aliases: m.aliases.clone(),
         profiles: m.profiles.clone(),
         board: m.board.snapshot(),
+        board_grants: m
+            .board_grants
+            .values()
+            .map(|(_, proof)| proof.clone())
+            .collect(),
         photos: m
             .photos
             .iter()

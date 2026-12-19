@@ -21,10 +21,12 @@ enum Await {
     Three,
     Wall(usize, usize),
     WallEditor,
+    WallGallery(usize, usize, bool),
     Sounds(usize),
     Playing,
     Effect,
     Triggered(usize),
+    PlayingEffects(usize),
     Copy(peer_rooms::soundboard::Availability),
     Helper,
     Import,
@@ -46,11 +48,14 @@ enum Step {
     Click(f32, f32),
     ClickSoundboard,
     EditWall,
+    ApproveWall,
     BatchImages,
     SwitchVoice,
     Slide(f32),
     FirstSound,
-    GuestSound(usize),
+    PauseFirstSound,
+    PreviewSound(usize),
+    GuestSound(usize, &'static str),
     HelpSounds(bool),
     RightClick(f32, f32),
     Press(f32, f32),
@@ -127,6 +132,8 @@ impl Checks {
             "p2p-soundboard-recovery" => soundboard::recovery(),
             "p2p-wall" => wall::customize(),
             "p2p-wall-saved" => wall::restored(),
+            "p2p-wall-gallery" => wall::shared(),
+            "p2p-wall-member" => wall::member(),
             "p2p-screens" => screens::call(),
             "p2p-centered" => screens::centered(),
             "p2p-personal" => network::personal(),
@@ -433,6 +440,11 @@ impl Checks {
             Slide(x) => Click(self.stage.left() + 16. + x, self.stage.top() + 33.),
             ClickSoundboard => Click(self.sound_button.x, self.sound_button.y),
             FirstSound => Click(self.sound_button.x - 149., self.sound_button.y - 358.),
+            PauseFirstSound => Click(self.sound_button.x - 182., self.sound_button.y - 378.),
+            PreviewSound(index) => Click(
+                self.sound_button.x - 117. + 99.75 * (index % 4) as f32,
+                self.sound_button.y - 378. + 75. * (index / 4) as f32,
+            ),
             other => other,
         };
         match step {
@@ -585,10 +597,14 @@ impl App {
                 Await::Three => people == 3,
                 Await::Wall(n, i) => self.dialog.is_none() && self.wall.visible(n, i),
                 Await::WallEditor => matches!(&self.dialog,Some(Dialog::Wallpaper(e)) if e.ready()),
+                Await::WallGallery(images, pending, active) => {
+                    wall::converged(self, images, pending, active)
+                }
                 Await::Playing => {
                     matches!(&self.dialog,Some(Dialog::Soundboard(b)) if b.rendering())
                 }
-                Await::Effect => self.effect.as_ref().is_some_and(|e| e.playing()),
+                Await::Effect => self.effects.playing() != 0,
+                Await::PlayingEffects(count) => self.effects.playing() == count,
                 Await::Triggered(n) => self.checks.triggers >= n,
                 Await::Copy(state) => self
                     .mesh
@@ -753,14 +769,14 @@ impl App {
                 }
             }
             BatchImages => self.checks.wall_batch = true,
-            GuestSound(index) => {
+            GuestSound(index, name) => {
                 let guest = &self.checks.sound_guests[index];
                 let id = guest
                     .view()
                     .soundboard
                     .sounds
                     .iter()
-                    .find(|s| s.labels.name == "Voo")
+                    .find(|s| s.labels.name == name)
                     .unwrap()
                     .id;
                 guest
@@ -770,6 +786,7 @@ impl App {
                     .unwrap()
                     .unwrap();
             }
+            ApproveWall => wall::approve(self).expect("Approve test wallpaper"),
             ShareGuest => screens::share(&self.checks.guests[0], self.voice, 720),
             OpenGroup(count, streams) => {
                 if let Some(code) = self.peer_code.take() {
@@ -792,6 +809,8 @@ impl App {
             StartDemo => {
                 if self.mesh.is_some() && self.voice != 0 {
                     self.act(Action::Go {
+                        #[cfg(target_os = "linux")]
+                        grant: None,
                         room: self.voice,
                         replace: None,
                         capture: Capture {

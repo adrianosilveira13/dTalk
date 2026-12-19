@@ -1,35 +1,50 @@
-use anyhow::{Context, Result, ensure};
+#[cfg(windows)]
+use anyhow::ensure;
+use anyhow::{Context, Result};
 use eframe::egui;
+use std::{env, io::Read, path::PathBuf};
+#[cfg(windows)]
 use std::{
-    env,
-    io::Read,
     os::windows::{
         io::{FromRawHandle, OwnedHandle},
         process::CommandExt,
     },
-    path::PathBuf,
     process::{Command, Stdio},
 };
+#[cfg(windows)]
 use windows_sys::Win32::{Foundation::*, System::Threading::*, UI::WindowsAndMessaging::*};
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::*;
+#[cfg(windows)]
 mod activity;
+#[cfg(windows)]
 pub use activity::away;
 mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
 pub mod entry;
 pub mod peers;
+#[cfg(windows)]
 pub mod previews;
 mod protection;
 pub mod quality;
 mod resources;
 pub use resources::Sampler;
+#[cfg(windows)]
 mod shortcuts;
+#[cfg(windows)]
 mod tray;
+#[cfg(windows)]
 pub use tray::{Tray, install as install_tray};
+#[cfg(windows)]
 pub mod updates;
+#[cfg(windows)]
 pub use shortcuts::GameKeys;
 
-pub type Prepared = (peer_rooms::Device, Option<OwnedHandle>);
+pub type Prepared = (peer_rooms::Device, Option<Instance>);
 
+#[cfg(windows)]
 /// Follow the Windows animation effects setting, including changes made while running.
 pub fn animations_enabled() -> bool {
     let mut enabled = 1i32;
@@ -51,6 +66,7 @@ pub enum Guide {
     Setup,
     Metrics,
 }
+#[cfg(windows)]
 pub fn open_guide(page: Guide) -> Result<()> {
     let exe = env::current_exe()?.with_file_name("GuiaManga.exe");
     ensure!(
@@ -70,6 +86,7 @@ pub fn open_guide(page: Guide) -> Result<()> {
         .context("Não foi possível abrir o guia local.")?;
     Ok(())
 }
+#[cfg(windows)]
 pub fn show_folder(path: &std::path::Path) -> Result<()> {
     let windows = PathBuf::from(env::var_os("WINDIR").context("Windows indisponível")?);
     ensure!(path.is_dir(), "Pasta local indisponível.");
@@ -78,6 +95,7 @@ pub fn show_folder(path: &std::path::Path) -> Result<()> {
         .spawn()?;
     Ok(())
 }
+#[cfg(windows)]
 pub fn packages(dir: &std::path::Path) -> Result<()> {
     let windows = PathBuf::from(env::var_os("WINDIR").context("Windows indisponível")?);
     let folder = dir.join("Pacotes");
@@ -97,6 +115,7 @@ pub fn packages(dir: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
 fn fit_screen(size: &mut [f32; 2]) -> f32 {
     let mut r = RECT::default();
     // SAFETY: the query writes only to our local RECT. Before the window opens,
@@ -152,9 +171,11 @@ pub fn interfaces() -> Vec<Network> {
     options
 }
 
+#[cfg(windows)]
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
+#[cfg(windows)]
 pub fn report(detail: &str) {
     eprintln!("Manga · {detail}");
     if cfg!(debug_assertions) && env::args().any(|s| s == "--qa") {
@@ -172,7 +193,9 @@ pub fn report(detail: &str) {
 }
 // Windows closes the non-owned mutex on the last handle. It is safe for
 // the network worker to hold and release it after the last vault write.
+#[cfg(windows)]
 type Instance = OwnedHandle;
+#[cfg(windows)]
 fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
     // SAFETY: the mutex is local to the session and user. Only our window is affected.
     unsafe {
@@ -223,12 +246,21 @@ pub fn run() -> Result<()> {
     let args: Vec<_> = env::args().collect();
     let qa = cfg!(debug_assertions) && args.iter().any(|s| s == "--qa");
     let is_peer = args.iter().any(|s| s == "--p2p");
+    if args.iter().any(|v| v == "--version") {
+        println!("Manga {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    #[cfg(target_os = "linux")]
+    let local = data_root()?;
+    #[cfg(windows)]
     let local = PathBuf::from(env::var_os("LOCALAPPDATA").context("Perfil local indisponível.")?);
     let mut dir = if qa {
         local.join("MoximStudio-QA")
     } else {
         moxim::profile_path::location(&local)
     };
+    #[cfg(target_os = "linux")]
+    private_dir(&dir)?;
     let _instance = if qa {
         None
     } else {
@@ -247,6 +279,8 @@ pub fn run() -> Result<()> {
         }
         std::fs::create_dir_all(&dir)?;
     }
+    #[cfg(target_os = "linux")]
+    protection::init(&dir, qa)?;
     let peer = if is_peer {
         let mut raw = Vec::new();
         std::io::stdin().take(16384).read_to_end(&mut raw)?;
@@ -275,15 +309,18 @@ pub fn run() -> Result<()> {
     {
         size = [w.parse()?, h.parse()?];
     }
+    let viewport = egui::ViewportBuilder::default()
+        .with_title(title)
+        .with_icon(icon)
+        .with_inner_size(size)
+        .with_min_inner_size([930. * zoom, 610. * zoom])
+        .with_decorations(false)
+        .with_resizable(true)
+        .with_active(!qa);
+    #[cfg(target_os = "linux")]
+    let viewport = viewport.with_app_id(linux::APP_ID);
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title(title)
-            .with_icon(icon)
-            .with_inner_size(size)
-            .with_min_inner_size([930. * zoom, 610. * zoom])
-            .with_decorations(false)
-            .with_resizable(true)
-            .with_active(!qa),
+        viewport,
         centered: true,
         persist_window: false,
         ..Default::default()
@@ -303,6 +340,7 @@ pub fn run() -> Result<()> {
     .map_err(|e| anyhow::anyhow!(e.to_string()))
 }
 
+#[cfg(windows)]
 pub fn formatted_time(ms: u64) -> String {
     local_time(ms).map_or_else(
         || "--:--".to_owned(),
@@ -310,6 +348,7 @@ pub fn formatted_time(ms: u64) -> String {
     )
 }
 
+#[cfg(windows)]
 pub fn report_time(modified: std::time::SystemTime) -> String {
     let ms = modified
         .duration_since(std::time::UNIX_EPOCH)
@@ -326,6 +365,7 @@ pub fn report_time(modified: std::time::SystemTime) -> String {
     )
 }
 
+#[cfg(windows)]
 fn local_time(ms: u64) -> Option<SYSTEMTIME> {
     use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
     let ticks = ms.saturating_add(11644473600000).saturating_mul(10000);

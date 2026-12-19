@@ -13,6 +13,8 @@ use symphonia::core::{
 };
 
 const MAX_FILE: u64 = 128 * 1024 * 1024;
+const TOO_LARGE: &str = "Escolha um arquivo de até 128 MiB.";
+const EMPTY: &str = "O arquivo de áudio está vazio. Escolha outro arquivo.";
 const FORMAT: &str = "Escolha um áudio MP3, WAV ou OGG (Vorbis ou Opus).";
 const DAMAGED: &str = "O áudio está incompleto ou danificado. Escolha outro arquivo.";
 const LONG: &str = "Escolha um trecho de até 1:00.";
@@ -41,15 +43,15 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
         "wav" => FORMAT_ID_WAVE,
         _ => anyhow::bail!(FORMAT),
     };
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .context("Não foi possível abrir esse áudio.")?
-        .take(MAX_FILE + 1)
-        .read_to_end(&mut bytes)?;
-    ensure!(
-        bytes.len() as u64 <= MAX_FILE,
-        "Escolha um arquivo de até 128 MiB."
-    );
+    let file = fs::File::open(path).context("Não foi possível abrir esse áudio.")?;
+    // Reject oversized files before allocating. Bound the read as well in
+    // case the file grows between the metadata query and the last frame.
+    let len = file.metadata()?.len();
+    ensure!(len <= MAX_FILE, TOO_LARGE);
+    let mut bytes = Vec::with_capacity(len as usize + 1);
+    file.take(MAX_FILE + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 <= MAX_FILE, TOO_LARGE);
+    ensure!(!bytes.is_empty(), EMPTY);
     if kind == FORMAT_ID_WAVE {
         ensure!(
             bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WAVE",
@@ -252,6 +254,11 @@ mod tests {
         let path = std::env::temp_dir().join(format!("manga-sound-{}", moxim::core::random_id()));
         fs::create_dir(&path)?;
         let wav = path.join("teste.wav");
+        let empty = fs::File::create(&wav)?;
+        assert_eq!(import_sound(&wav).err().unwrap().to_string(), EMPTY);
+        empty.set_len(MAX_FILE + 1)?;
+        assert_eq!(import_sound(&wav).err().unwrap().to_string(), TOO_LARGE);
+        drop(empty);
         let raw = |n: u32| {
             let mut bytes = Vec::from(*b"RIFF");
             bytes.extend((36 + 2 * n).to_le_bytes());

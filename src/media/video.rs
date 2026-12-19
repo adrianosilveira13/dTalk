@@ -10,11 +10,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     env,
     io::{Read, Write},
-    mem::size_of,
-    os::windows::{
-        io::{AsRawHandle, FromRawHandle, OwnedHandle},
-        process::CommandExt,
-    },
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
@@ -24,6 +19,15 @@ use std::{
     thread,
     time::Instant,
 };
+#[cfg(windows)]
+use std::{
+    mem::size_of,
+    os::windows::{
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+        process::CommandExt,
+    },
+};
+#[cfg(windows)]
 use windows_sys::Win32::System::{JobObjects::*, Threading::CREATE_NO_WINDOW};
 
 #[derive(PartialEq, Eq, Default, Clone, Copy, Debug, Serialize, Deserialize)]
@@ -46,6 +50,12 @@ impl Codec {
             Self::Cpu => "CPU · x264",
         }
     }
+    #[cfg(target_os = "linux")]
+    pub fn resolve(self) -> Self {
+        if self == Self::Auto { Self::Cpu } else { self }
+    }
+
+    #[cfg(windows)]
     pub fn resolve(self) -> Self {
         if self != Self::Auto {
             return self;
@@ -154,6 +164,7 @@ pub fn ffmpeg() -> Option<PathBuf> {
     {
         paths.push(parent.to_owned());
     }
+    #[cfg(windows)]
     if let Some(app) = env::var_os("LOCALAPPDATA") {
         paths.push(PathBuf::from(app).join("Microsoft/WinGet/Links"));
     }
@@ -162,7 +173,13 @@ pub fn ffmpeg() -> Option<PathBuf> {
     }
     paths
         .into_iter()
-        .map(|d| d.join("ffmpeg.exe"))
+        .map(|d| {
+            d.join(if cfg!(windows) {
+                "ffmpeg.exe"
+            } else {
+                "ffmpeg"
+            })
+        })
         .find(|p| p.is_file())
 }
 
@@ -170,18 +187,23 @@ pub fn ffmpeg() -> Option<PathBuf> {
 /// terminates the application unexpectedly.
 struct ChildGuard {
     process: Child,
+    #[cfg(windows)]
     _job: Option<OwnedHandle>,
     log: Arc<Mutex<String>>,
 }
 impl ChildGuard {
     fn spawn(mut command: Command, input: bool) -> Result<Self> {
+        #[cfg(windows)]
+        command.creation_flags(CREATE_NO_WINDOW);
+        if input {
+            command.stdin(Stdio::piped());
+        }
         let mut process = command
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdin(if input { Stdio::piped() } else { Stdio::null() })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .context("Não foi possível iniciar o FFmpeg.")?;
+        #[cfg(windows)]
         let _job = kill_job(&process);
         let log = Arc::new(Mutex::new(String::new()));
         let target = log.clone();
@@ -199,7 +221,12 @@ impl ChildGuard {
                 msg.push_str(&String::from_utf8_lossy(&buf[..n]));
             }
         });
-        Ok(Self { process, _job, log })
+        Ok(Self {
+            process,
+            #[cfg(windows)]
+            _job,
+            log,
+        })
     }
     fn details(&self) -> String {
         self.log.lock().trim().to_string()
@@ -211,6 +238,7 @@ impl Drop for ChildGuard {
         let _ = self.process.wait();
     }
 }
+#[cfg(windows)]
 fn kill_job(process: &Child) -> Option<OwnedHandle> {
     // SAFETY: OwnedHandle takes ownership of a fresh handle. The process handle
     // is borrowed and all structures outlive the calls.
@@ -238,12 +266,20 @@ fn kill_job(process: &Child) -> Option<OwnedHandle> {
 
 fn command(path: &Path) -> Command {
     let mut cmd = Command::new(path);
+    cmd.stdin(Stdio::null());
     cmd.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-nostats"]);
     cmd
 }
 
+#[cfg(target_os = "linux")]
+mod pipewire;
+#[cfg(target_os = "linux")]
+pub use pipewire::Preview;
+
 pub struct Encoder {
     child: ChildGuard,
+    #[cfg(target_os = "linux")]
+    _source: Option<ChildGuard>,
     pub frames: Receiver<Video>,
     pub codec: Codec,
     pub started: Instant,
@@ -251,13 +287,21 @@ pub struct Encoder {
 
 impl Encoder {
     pub fn new(path: &Path, c: Capture, stream: u64) -> Result<Self> {
-        Self::prepare(path, c, stream, &std::sync::atomic::AtomicBool::new(false))
+        Self::prepare(
+            path,
+            c,
+            stream,
+            &std::sync::atomic::AtomicBool::new(false),
+            #[cfg(target_os = "linux")]
+            None,
+        )
     }
     pub(super) fn prepare(
         path: &Path,
         c: Capture,
         stream: u64,
         cancelled: &std::sync::atomic::AtomicBool,
+        #[cfg(target_os = "linux")] grant: Option<super::sources::Grant>,
     ) -> Result<Self> {
         ensure!(c.source.available(), "A fonte selecionada foi fechada.");
         ensure!(c.quality.valid(), "Perfil de vídeo inválido.");
@@ -266,6 +310,8 @@ impl Encoder {
         let rate = format!("{kbps}k");
         let codec = c.codec.resolve();
         let mut cmd = command(path);
+        #[cfg(target_os = "linux")]
+        let mut source_process = None;
         match c.source {
             Target::Demo => {
                 cmd.args([
@@ -284,6 +330,13 @@ impl Encoder {
                     },
                 ]);
             }
+            #[cfg(target_os = "linux")]
+            source => {
+                let grant = grant.context("Escolha a fonte de vídeo no portal do sistema.")?;
+                ensure!(grant.target == source, "O tipo de captura mudou.");
+                source_process = Some(pipewire::connect(&grant, c.quality, &mut cmd)?);
+            }
+            #[cfg(windows)]
             source => {
                 let key = match source {
                     Target::Monitor { handle } => format!("hmonitor={handle}"),
@@ -412,6 +465,8 @@ impl Encoder {
         });
         Ok(Self {
             child,
+            #[cfg(target_os = "linux")]
+            _source: source_process,
             frames,
             codec,
             started: Instant::now(),

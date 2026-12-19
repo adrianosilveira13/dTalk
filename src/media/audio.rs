@@ -1,4 +1,4 @@
-//! WASAPI runs on dedicated threads. Opening an input device requires
+//! Audio I/O runs on dedicated threads. Opening an input device requires
 //! explicit user action. Each block holds 10 ms of samples.
 mod alerts;
 mod audition;
@@ -28,7 +28,12 @@ use std::{
     thread,
 };
 pub(super) use voice::Listening;
+#[cfg(windows)]
 use wasapi::{AudioClient, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat};
+#[cfg(target_os = "linux")]
+mod pulse;
+#[cfg(target_os = "linux")]
+use pulse::{Direction, record_device, render};
 
 const RATE: usize = 48_000;
 const FRAMES: usize = 480;
@@ -37,17 +42,25 @@ const FRAMES: usize = 480;
 // microphone audio, including when global shortcuts bypass the UI.
 static MIC_ACCESS: parking_lot::RwLock<()> = parking_lot::RwLock::new(());
 
+// Test binaries share the real, process-wide privacy interlock. Private
+// preview fixtures must not mute an unrelated synthetic call running alongside.
+#[cfg(test)]
+pub(super) static TEST_CALLS: parking_lot::RwLock<()> = parking_lot::RwLock::new(());
+
 pub(super) fn testing() -> bool {
     preview::open() || MIC_ACCESS.is_locked_exclusive()
 }
 
+#[cfg(windows)]
 struct Com;
+#[cfg(windows)]
 impl Com {
     fn start() -> Result<Self> {
         wasapi::initialize_mta().ok()?;
         Ok(Self)
     }
 }
+#[cfg(windows)]
 impl Drop for Com {
     fn drop(&mut self) {
         // SAFETY: each thread has one instance and initialization succeeded.
@@ -81,6 +94,7 @@ impl Devices {
 
     /// Read metadata only. A device removed during enumeration should not
     /// make the remaining entries disappear.
+    #[cfg(windows)]
     fn scan(direction: Direction) -> Result<Self> {
         let _com = Com::start()?;
         let api = DeviceEnumerator::new()?;
@@ -106,6 +120,10 @@ impl Devices {
                 .unwrap_or_else(|| format!("Dispositivo de áudio {}", idx + 1));
             items.push(Device { id, name });
         }
+        Ok(Self::from_list(items, default_id))
+    }
+
+    fn from_list(mut items: Vec<Device>, default_id: Option<String>) -> Self {
         // Distinguish multiple devices of the same model.
         items.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         for group in items.chunk_by_mut(|a, b| a.name == b.name) {
@@ -115,7 +133,7 @@ impl Devices {
                 }
             }
         }
-        Ok(Self { items, default_id })
+        Self { items, default_id }
     }
     pub fn request() -> Receiver<Result<Self>> {
         Self::enumerate(Direction::Capture)
@@ -138,7 +156,7 @@ impl Devices {
 pub enum Input {
     Mic(String, VoiceControl),
     Game(Target),
-    #[cfg(test)]
+    #[cfg(all(windows, test))]
     SelfTest,
 }
 
@@ -245,7 +263,13 @@ impl Packets {
     }
 }
 
-// Assemble fixed 10 ms frames across arbitrary WASAPI packet boundaries.
+#[derive(Default)]
+struct BufferFlags {
+    data_discontinuity: bool,
+    silent: bool,
+}
+
+// Assemble fixed 10 ms frames across arbitrary device packet boundaries.
 // Only the mono path creates the filter. Game audio remains unmodified stereo.
 struct Blocks {
     samples: [f32; FRAMES * 2],
@@ -262,12 +286,7 @@ impl Blocks {
         }
     }
 
-    fn feed(
-        &mut self,
-        data: &[u8],
-        flags: wasapi::BufferFlags,
-        mut emit: impl FnMut(&[f32], &[f32]),
-    ) {
+    fn feed(&mut self, data: &[u8], flags: BufferFlags, mut emit: impl FnMut(&[f32], &[f32])) {
         let size = if self.mic.is_some() {
             FRAMES
         } else {
@@ -299,11 +318,7 @@ impl Blocks {
     }
 }
 
-fn record(
-    input: Input,
-    active: impl Fn() -> bool,
-    mut emit: impl FnMut(&[f32], &[f32]),
-) -> Result<()> {
+fn record(input: Input, active: impl Fn() -> bool, emit: impl FnMut(&[f32], &[f32])) -> Result<()> {
     if !active() {
         return Ok(());
     }
@@ -313,6 +328,7 @@ fn record(
     {
         // Exercise the real capture, packet and generation gates, without
         // allowing these tests to touch a recording endpoint.
+        let mut emit = emit;
         let mut blocks = Blocks::new(Some(filters.clone()));
         let tone = std::array::from_fn::<_, FRAMES, _>(|i| {
             (0.2 * (i as f32 * std::f32::consts::TAU / 120.).sin()).to_le_bytes()
@@ -323,6 +339,15 @@ fn record(
         }
         return Ok(());
     }
+    record_device(input, active, emit)
+}
+
+#[cfg(windows)]
+fn record_device(
+    input: Input,
+    active: impl Fn() -> bool,
+    mut emit: impl FnMut(&[f32], &[f32]),
+) -> Result<()> {
     let _com = Com::start()?;
     let mut blocks = Blocks::new(match &input {
         Input::Mic(_, control) => Some(control.clone()),
@@ -397,7 +422,10 @@ fn record(
             let (count, info) = client.read_from_device(&mut data)?;
             blocks.feed(
                 &data[..count as usize * channels * 4],
-                info.flags,
+                BufferFlags {
+                    data_discontinuity: info.flags.data_discontinuity,
+                    silent: info.flags.silent,
+                },
                 &mut emit,
             );
         }
@@ -626,6 +654,7 @@ fn play(
 }
 
 // The caller owns its samples. Private playback has no sender to a session.
+#[cfg(windows)]
 fn render(
     id: &str,
     ready: impl FnOnce(),
@@ -685,6 +714,7 @@ fn render(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::time::{Duration, Instant};
 
     fn block(stream: u64) -> Audio {
@@ -829,10 +859,9 @@ mod tests {
         frames.feed(&raw[..48], Default::default(), &mut send);
         frames.feed(
             &raw,
-            wasapi::BufferFlags {
+            BufferFlags {
                 data_discontinuity: true,
                 silent: true,
-                ..Default::default()
             },
             &mut send,
         );
@@ -892,12 +921,14 @@ mod tests {
 
     #[test]
     #[ignore = "Precisa do dispositivo de saída do Windows. Captura só o teste com volume zero."]
+    #[cfg(windows)]
     fn wasapi_own_process() {
         own_process(String::new());
     }
 
     #[test]
     #[ignore = "Precisa da saída do Windows. Volume zero e somente o próprio processo."]
+    #[cfg(windows)]
     fn wasapi_pinned_output() {
         let outputs = Devices::outputs()
             .recv_timeout(Duration::from_secs(5))
@@ -908,6 +939,7 @@ mod tests {
         own_process(endpoint.id.clone());
     }
 
+    #[cfg(windows)]
     fn own_process(id: String) {
         let (tx, rx) = bounded(128);
         let recorder = Recorder::start(Input::SelfTest, 78, tx.clone());

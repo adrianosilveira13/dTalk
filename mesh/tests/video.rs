@@ -4,6 +4,8 @@ mod common;
 mod shared_upload;
 #[path = "video/simultaneous.rs"]
 mod simultaneous;
+#[path = "video/sound_relay.rs"]
+mod sound_relay;
 use anyhow::{Result, ensure};
 use common::*;
 use peer_rooms::{model::*, *};

@@ -38,6 +38,7 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `route` | Subject device | Address advertisement JSON | 512 |
 | `history` | Authorized device | Note JSON | 7,168 |
 | `profile-photo` | Author device | PhotoUpdate JSON | 384 |
+| `wall-gallery` | Server owner | [WallGallery](wall.md) JSON | 8,192 |
 | `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
 | `lan-initiator` | Dialing device | Noise handshake hash | 32 |
 | `lan-responder` | Accepting device | Noise handshake hash | 32 |

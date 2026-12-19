@@ -1,0 +1,42 @@
+# Manga no Linux
+
+O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma compilação experimental para Linux x86-64, preparada no Bazzite com KDE Plasma e Wayland.
+
+## Abrir o aplicativo
+
+Baixe `Manga-Linux-1.20.0-x86_64.tar.gz` e o arquivo `.sha256` da [versão 1.20.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v1.20.0). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
+
+```sh
+sha256sum --check Manga-Linux-1.20.0-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-1.20.0-x86_64.tar.gz
+./Manga-Linux-1.20.0-x86_64/Manga
+```
+
+**Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
+
+Você também pode usar o aplicativo portátil. Mantenha `dfn3_ll.nnef.tar` ao lado do executável para o filtro de voz. O Manga usa PipeWire com suporte a PulseAudio, o comando `pactl` e o cofre de senhas do sistema.
+
+Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Manga** no ícone da bandeja. Um clique simples no **X** minimiza a janela e mantém a chamada. Em Wayland, você também pode reabrir o Manga pela barra de tarefas.
+
+## Entrar na primeira conversa
+
+1. Em **Início**, escolha **Criar servidor** ou **Entrar com convite**. Para conversar apenas pela rede local, abra **Opções avançadas** e escolha **Isolado** ao criar o servidor.
+2. O cofre de senhas pode pedir desbloqueio para proteger o seu acesso. Se você criou o servidor, use **Convidar** para gerar um código e envie-o em particular. Mantenha o servidor aberto enquanto a outra pessoa entra pela primeira vez.
+3. Escolha um canal de texto para conversar. Ao entrar em um canal de voz, o Manga liga o microfone por padrão. Pressione **Ctrl + Shift + M** para silenciar. Use **Início → Áudio** para conferir os dispositivos.
+4. Em **Transmitir tela → Janela**, clique no título da janela desejada ou em **Escolher janela**. No KDE, confirme a fonte no seletor do sistema. Só então o Manga pode exibir uma prévia. Escolha o cartão autorizado e clique em **Transmitir**. Você também pode trocar a fonte, adicionar outra opção ou cancelar.
+
+## Sons e fundos do servidor
+
+- Na chamada, abra o **Soundboard** pelo ícone de ondas. Clique no cartão para tocar. Os cliques se sobrepõem. O botão à esquerda pausa ou retoma suas repetições daquele som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
+- Para encontrar sons, use **Ctrl + F**. A nuvem permite baixar o som antes de tocar. Quem possui uma cópia e permite o compartilhamento pode repassá-la mesmo com o autor offline. O escudo permite ao proprietário controlar a reprodução e a edição.
+- Em **Armazenamento e dados**, ajuste **Baixar sons ao conectar** e **Compartilhar sons em cache**. **Limpar cache** remove as cópias temporárias e preserva seus envios.
+- Clique na imagem ao lado de **Convidar** e escolha **Servidor → Enviar foto**. Só você e o proprietário veem a proposta até a aprovação. O proprietário define a imagem fixa ou a sequência de **Slides** e usa **Aplicar a todos**.
+
+## Diferenças desta versão
+
+- **Janela** transmite vídeo sem áudio. **Tela → Som do PC** usa os aplicativos da saída padrão e exclui o próprio Manga. Outros aplicativos podem emitir notificações. Confira o que está visível e audível antes de transmitir.
+- Em ambientes que restringem a lista de janelas, use o seletor do sistema. A confirmação final do portal determina o que será transmitido. **Vídeo de teste** exibe um padrão sem mostrar a área de trabalho. A transmissão requer FFmpeg com H.264 e GStreamer com o plugin PipeWire.
+- **Apertar para falar** funciona com o Manga em foco. Os atalhos globais dependem da autorização do ambiente gráfico.
+- A seleção de tela e a visibilidade do cursor são definidas pelo portal do sistema. Para mudar a fonte ou o cursor, abra o seletor novamente.
+- O perfil fica em `~/.local/share/Manga` ou em `$XDG_DATA_HOME/Manga`. A pasta contém referências a chaves guardadas pelo cofre do sistema. Copiar só essa pasta para outro computador não transfere os acessos.
+- As atualizações são manuais. Feche o Manga e extraia a próxima versão em uma nova pasta. O perfil fica fora da pasta do programa.

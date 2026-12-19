@@ -64,6 +64,7 @@ fn voice(node: &Node) -> Result<()> {
 
 #[test]
 fn joining_starts_voice_once_and_only_for_a_new_call() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let first = Channel::new("First", Kind::Voice, 0);
     let second = Channel::new("Second", Kind::Voice, 0);
     let chat = Channel::new("Chat", Kind::Text, 0);
@@ -119,6 +120,7 @@ fn joining_starts_voice_once_and_only_for_a_new_call() -> Result<()> {
 #[test]
 #[ignore = "Run alone because a private mic comparison blocks all calls in this process."]
 fn a_private_microphone_test_cannot_open_the_call_after_it_finishes() -> Result<()> {
+    let _exclusive = audio::TEST_CALLS.write();
     let voice = Channel::new("Voice", Kind::Voice, 0);
     let room = voice.id;
     let node = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;
@@ -150,6 +152,7 @@ fn a_private_microphone_test_cannot_open_the_call_after_it_finishes() -> Result<
 
 #[test]
 fn a_failed_input_returns_to_mute_until_the_user_retries() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let voice = Channel::new("Voice", Kind::Voice, 0);
     let room = voice.id;
     let node = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;
@@ -206,6 +209,7 @@ fn a_failed_input_returns_to_mute_until_the_user_retries() -> Result<()> {
 
 #[test]
 fn live_input_gain_and_the_local_meter_follow_the_outgoing_voice_only() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let (session, peer) = call(true)?;
     session.act(Action::TestButton(false));
     thread::sleep(Duration::from_millis(60));
@@ -236,6 +240,7 @@ fn live_input_gain_and_the_local_meter_follow_the_outgoing_voice_only() -> Resul
 
 #[test]
 fn key_release_pause_deafen_and_rebinding_stop_the_remote_voice() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let (session, peer) = call(true)?;
     let press = || {
         session.act(Action::TestButton(false));
@@ -269,6 +274,7 @@ fn key_release_pause_deafen_and_rebinding_stop_the_remote_voice() -> Result<()> 
 #[test]
 #[ignore = "Interactive isolated desktop. Hold F6 at the prompt, then release it."]
 fn game_in_foreground() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let (_session, peer) = call(false)?;
     silence(&peer)?;
     eprintln!("Press F6");

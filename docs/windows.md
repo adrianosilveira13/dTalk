@@ -99,13 +99,13 @@ Switching microphone or output can briefly pause sound while Windows opens the d
 
 ## Voice channel backgrounds
 
-In a voice channel, select the picture icon next to **Convidar**. Use a built-in landscape or select **Do computador** to import PNG, JPEG or WebP images up to 16 MiB each, 25 megapixels and 8,192 pixels per side. The image fills the stage without stretching. Avatars and call controls share a centered translucent card. The softened background follows the same crop as the full image. A screen you watch has its own area above the card.
+In a voice channel, select the picture icon next to **Convidar**. Open **Servidor → Enviar foto** to propose a PNG, JPEG or WebP image up to 16 MiB, 25 megapixels and 8,192 pixels per side. **Em análise** shows a submission to its author and the owner until approval. Approval adds the image to the server gallery. A cached copy can be supplied by an authorized member when the original uploader is offline.
 
-![Three numbered images, the slideshow interval and darkening control](pt-BR/guide/fundo-canal.png)
+![The owner chooses two approved pictures, a five-second interval and Aplicar a todos](pt-BR/guide/fundo-canal.png)
 
-Use **Imagem** for a still or **Slides** to select two to twelve different images in display order. Click a selected thumbnail again to remove it from the sequence. Choose 5, 10 or 30 seconds, 1 minute or 5 minutes. Adjust **Escurecer** and select **Aplicar**. The arrows and pause button appear in the top left of the image. Rotation pauses while you edit the background or watch a stream. **Restaurar padrão** followed by **Aplicar** resets just this channel.
+The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Select them in display order. Choose 5, 10 or 30 seconds, 1 minute or 5 minutes. Adjust **Escurecer** and click **Aplicar a todos**. This setting applies to all voice channels of the server. The owner can remove approved pictures or switch to a fixed background.
 
-Manga keeps this preference locally per server and channel. Imported images are normalized to JPEG, with a maximum long edge of 2,560 pixels, in the protected server file store. The client discards source paths and metadata. Backgrounds are private to this PC. Other members choose their own.
+**Usar fundos locais** returns control to each member. Under **Só neste PC**, choose a built-in landscape or import personal pictures with **Do computador**. Local backgrounds stay private and retain the per-channel preferences from earlier versions.
 
 ## Soundboard
 
@@ -113,13 +113,13 @@ Join a voice channel and select the waveform next to screen sharing. The panel f
 
 ![Soundboard with the panel at 71% and one paused effect at 200%](pt-BR/guide/soundboard.png)
 
-Click a tile to listen **on this PC**. Click again to pause and again to resume. Drag on the waveform to seek. Selecting a different tile cancels the previous sound even when paused. The preview never sends a play command to other participants.
+Click the tile to play in the current voice channel immediately. Each click starts another overlapping copy, even for the same sound. The upper-left control pauses or resumes all copies of that sound that you triggered. It leaves other members' copies and your other sounds playing. The shield menu lets the owner restrict **Reproduzir na chamada**.
 
-**Volume dos efeitos** controls the entire soundboard on this PC for the current server. Select a tile to set **Este som** for that button. Both controls run from 0% to 200%. Double-click a bar to restore 100%. The settings apply to private previews and call effects, independently of speech, streams and notification sounds. **Volume de saída** also applies to playback.
+Use the headphones at top right for a private preview. Click them again to pause or resume. Drag on the waveform to seek. Playing in the call closes the preview. To browse with a keyboard, press **Ctrl + F** to search by name or category, **↓** to enter the results, **Tab** to focus a control, then **Space** or **Enter**.
 
-Choose **Tocar na chamada** to trigger an effect for compatible participants in the same voice channel. The server owner can restrict this action with **Reproduzir na chamada** in the shield menu. Recipients play an already-verified local copy. A missing clip skips the event. Right-click a participant and enable **Silenciar efeitos sonoros** to immediately stop their effect and ignore further triggers on this PC. The setting follows the person pressing the button, including when they play another person's upload. Their voice and streams stay audible. You can also change the setting by right-clicking an offline member in the server roster.
+**Volume dos efeitos** controls this server's soundboard on your PC. Right-click a tile to adjust **Este som** or edit without playing. Both sliders run from 0% to 200%. Double-click to restore 100%. Right-click a participant and enable **Silenciar efeitos sonoros** to stop that person's effects locally and ignore future triggers, including other people's uploads. Voice and streams stay audible.
 
-Manga checks for missing sounds on connection. An authorized member can supply a verified copy if the uploader is offline. A cloud indicates a sound you can download by clicking. **Indisponível** means the client is waiting for a source. See [storage settings](#storage-and-privacy) for download and sharing controls. Call effects and cache sharing require the [extended soundboard offer](protocol/sessions.md#optional-soundboard) in Manga 1.19.0. Manga 1.18.0 still supports direct downloads from the uploader and private previews.
+Each listener uses a verified local copy. A missing file skips that play. A cloud means you can click to download, then click again when ready. **Indisponível** means the client is waiting for a source. An authorized member can supply a verified copy to someone joining for the first time with the uploader offline. See [storage settings](#storage-and-privacy) for caching controls. Update everyone to 1.20.0 for this handoff and synchronized pause. The [soundboard protocol](protocol/sessions.md#optional-soundboard) also supports the more limited playback and sharing of 1.19.0 and direct downloads and private previews in 1.18.0.
 
 Only the uploader can delete a sound. The owner can edit its name, category or icon and can use the shield to let other members edit these details. Editing another person's sound requires their client to be online to sign the change. Editing preserves the original uploader and the audio. A peer who has received a sound may have kept a separate copy.
 
@@ -215,7 +215,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.19.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.13.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.20.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

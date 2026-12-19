@@ -107,6 +107,9 @@ struct Index {
     originals: BTreeMap<String, [u8; 32]>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     backgrounds: BTreeMap<u32, wall::Wallpaper>,
+    /// Explicitly shared gallery only. Never derive this from local backgrounds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gallery: Option<wall::GalleryFiles>,
 }
 
 fn now() -> u64 {
@@ -222,6 +225,7 @@ impl Store {
                         .chain(index.originals.keys())
                         .all(|k| valid(k))
                         && !matches!(&index.photo, Photo::Selected(k) if !valid(k))
+                        && index.gallery.as_ref().is_none_or(wall::GalleryFiles::valid)
                         && index
                             .backgrounds
                             .iter()
@@ -262,6 +266,9 @@ impl Store {
         self.original.values().any(|i| {
             i.cache.contains_key(key)
                 || i.originals.contains_key(key)
+                || i.gallery
+                    .as_ref()
+                    .is_some_and(|gallery| gallery.images.contains(key))
                 || i.backgrounds.values().any(|w| w.keys().any(|k| k == key))
                 || matches!(&i.photo, Photo::Selected(id) if id == key)
         })
@@ -355,6 +362,12 @@ impl Store {
                     .flat_map(|i| i.backgrounds.values())
                     .flat_map(|w| w.keys().cloned()),
             )
+            .chain(
+                self.indexes
+                    .values()
+                    .filter_map(|i| i.gallery.as_ref())
+                    .flat_map(|gallery| gallery.images.iter().cloned()),
+            )
             .collect()
     }
 
@@ -404,6 +417,7 @@ impl Store {
             !i.cache.is_empty()
                 || !i.originals.is_empty()
                 || !i.backgrounds.is_empty()
+                || i.gallery.is_some()
                 || i.photo != Photo::Inherit
         });
         let mut keep = self.pinned();
@@ -606,6 +620,9 @@ impl LocalVault {
                 items.extend(index.originals.keys().map(|k| (k, Kind::Sound)));
                 for wall in index.backgrounds.values() {
                     items.extend(wall.keys().map(|k| (k, Kind::Image)));
+                }
+                if let Some(gallery) = &index.gallery {
+                    items.extend(gallery.images.iter().map(|k| (k, Kind::Image)));
                 }
                 for (key, kind) in items {
                     let bytes = store.sizes.get(key).copied().unwrap_or(0);

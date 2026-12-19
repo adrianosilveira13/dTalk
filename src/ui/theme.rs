@@ -33,9 +33,19 @@ pub const SOLID: &str = "cheios";
 
 pub fn fonts(ctx: &Context) {
     let mut f = FontDefinitions::default();
-    // The Windows color font stays on the user's machine.
-    if let Some(root) = std::env::var_os("WINDIR")
-        && let Ok(data) = std::fs::read(std::path::PathBuf::from(root).join("Fonts/seguiemj.ttf"))
+    // Use the operating system's emoji font without redistributing it.
+    #[cfg(windows)]
+    let emoji = std::env::var_os("WINDIR")
+        .map(|root| std::path::PathBuf::from(root).join("Fonts/seguiemj.ttf"));
+    #[cfg(target_os = "linux")]
+    let emoji = std::process::Command::new("fc-match")
+        .args(["-f", "%{file}", "Noto Color Emoji"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| String::from_utf8(o.stdout).ok());
+    if let Some(path) = emoji
+        && let Ok(data) = std::fs::read(path)
     {
         f.font_data
             .insert("Emoji".into(), Arc::new(FontData::from_owned(data)));

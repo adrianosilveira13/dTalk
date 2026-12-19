@@ -1,5 +1,6 @@
 use super::*;
 
+#[cfg(windows)]
 impl Picker {
     pub(super) fn gallery(&mut self, ui: &mut Ui, r: Rect, host: Option<Host>, qa: bool) {
         let (x, y, w) = (r.left(), r.top(), r.width());
@@ -266,6 +267,7 @@ impl Picker {
     }
 }
 
+#[cfg(windows)]
 fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
     bg(ui, r, 9, BASE);
     glyph(
@@ -319,7 +321,7 @@ fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
     edit.changed()
 }
 
-fn demo(ui: &mut Ui, r: Rect) {
+pub(super) fn demo(ui: &mut Ui, r: Rect) {
     bg(ui, r, 12, FIELD);
     let boxx = r.shrink(6.).with_max_y(r.bottom() - 55.);
     let mut child = ui.new_child(UiBuilder::new().max_rect(boxx));

@@ -16,8 +16,14 @@ use std::sync::Arc;
 /// An incoming offer is mandatory on every authenticated connection.
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
+/// Server gallery and owner-only submissions. A pong is never an offer.
+pub(crate) const WALL_OFFER: u64 = u64::from_be_bytes(*b"dTwal001");
+
 /// Requires an incoming dTsnd001 first. Supports helpers and call effects.
 pub(crate) const SOUND_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTsnd002");
+
+/// Requires dTsnd002 first. Route-free author grants and transfer feedback.
+pub(crate) const SOUND_RELAY_OFFER: u64 = u64::from_be_bytes(*b"dTsnd003");
 
 /// Only on a link which has already negotiated direct profile photos.
 pub(crate) const PHOTO_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTpic002");
@@ -211,6 +217,17 @@ pub(crate) enum Op {
         update: Signed,
         available: bool,
     },
+    SoundShared {
+        proof: Signed,
+        update: Signed,
+        available: bool,
+    },
+    SoundMiss {
+        request: u64,
+    },
+    SoundCancel {
+        request: u64,
+    },
     SoundCacheGet {
         author: PublicKey,
         slot: u8,
@@ -223,6 +240,13 @@ pub(crate) enum Op {
         slot: u8,
         revision: u64,
     },
+    SoundPause {
+        room: Id,
+        author: PublicKey,
+        slot: u8,
+        revision: u64,
+        paused: bool,
+    },
     SoundChunk {
         request: u64,
         offset: u32,
@@ -230,6 +254,9 @@ pub(crate) enum Op {
     },
     PhotoUpdate {
         update: Signed,
+    },
+    Wall {
+        frame: crate::wall::Frame,
     },
     PhotoGet {
         version: u64,

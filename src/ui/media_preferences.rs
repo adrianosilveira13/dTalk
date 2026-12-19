@@ -137,6 +137,28 @@ mod tests {
     }
 
     #[test]
+    fn sound_transfer_choices_follow_both_servers_without_changing_their_mix() {
+        let mut home = Settings::default();
+        home.files.download_photos = false;
+        let mut servers = [home.clone(), home.clone()];
+        for (download, share) in [(false, true), (false, false), (true, false), (true, true)] {
+            home.files.download_sounds = download;
+            home.files.share_cached_sounds = share;
+            let saved: Settings =
+                serde_json::from_slice(&serde_json::to_vec(&home).unwrap()).unwrap();
+            for (server, level) in servers.iter_mut().zip([20, 85]) {
+                let mut local = MediaOptions::default();
+                local.board.master = level;
+                server.inherit_media(&saved, &local);
+                assert_eq!(server.files.download_sounds, download);
+                assert_eq!(server.files.share_cached_sounds, share);
+                assert!(!server.files.download_photos && server.files.share_cached_photos);
+                assert!(server.local_media(&saved, &local) == local);
+            }
+        }
+    }
+
+    #[test]
     fn photo_preferences_are_independent_and_follow_the_desktop_across_servers() {
         let mut home: Settings = serde_json::from_str("{}").unwrap();
         assert!(home.files.download_photos && home.files.share_cached_photos);

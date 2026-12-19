@@ -1,14 +1,14 @@
 pub mod flv;
 
-#[cfg(all(test, windows))]
+#[cfg(all(test, any(windows, target_os = "linux")))]
 #[path = "../../mesh/tests/common/mod.rs"]
 mod call_test_utils;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod audio;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod session;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod sources;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub mod video;

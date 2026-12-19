@@ -158,7 +158,7 @@ pub struct App {
     media_defaults: Option<Settings>,
     overrides: platform::peers::MediaOptions,
     wall: wall::Deck,
-    effect: Option<board::CallEffect>,
+    effects: board::CallEffects,
     files_applied: platform::peers::FilePreferences,
     cache_generation: u64,
     defaults_changed: bool,
@@ -373,13 +373,15 @@ impl App {
                 self.search = None;
             }
         }
+        // The Linux screencast portal fixes cursor mode when it grants access.
+        let cursor_changed = cfg!(windows) && old.cursor != next.cursor;
         if let Some(live) = self.own_screen()
-            && (old.quality != next.quality || old.cursor != next.cursor || old.codec != next.codec)
+            && (old.quality != next.quality || cursor_changed || old.codec != next.codec)
         {
             self.act(Action::VideoPreferences {
                 stream: live.stream,
                 quality: (old.quality != next.quality).then_some(next.quality),
-                cursor: (old.cursor != next.cursor).then_some(next.cursor),
+                cursor: cursor_changed.then_some(next.cursor),
                 codec: (old.codec != next.codec).then_some(next.codec),
             });
         }
@@ -402,7 +404,7 @@ impl App {
             media_defaults: None,
             defaults_changed: false,
             overrides: Default::default(),
-            effect: None,
+            effects: board::CallEffects::default(),
             wall: wall::Deck::default(),
             files_applied: Default::default(),
             cache_generation: platform::peers::files::sound_generation(),

@@ -1,16 +1,16 @@
-//! Server-local sound library. Only explicit clicks can start an audition.
+//! The card triggers the current call. Only the headphone control previews a sound.
 use super::*;
 use form::Form;
 use peer_rooms::{
     View,
     soundboard::{
-        self as board_api, Clip, EMOJI, ICON_SIDE, Icon, Id as SoundId, Labels, Library,
-        Permissions, Request, Sound,
+        self as board_api, Clip, EMOJI, EffectAction, ICON_SIDE, Icon, Id as SoundId, Labels,
+        Library, Permissions, Request, Sound,
     },
 };
 use player::{Player, duration};
 mod effects;
-pub(super) use effects::CallEffect;
+pub(super) use effects::CallEffects;
 mod form;
 mod grid;
 mod panels;
@@ -24,7 +24,18 @@ enum Save {
     Category(String),
     Remove,
     Rules,
+}
+
+struct Trigger {
+    sound: SoundId,
+    kind: TriggerKind,
+    reply: Reply,
+}
+#[derive(PartialEq)]
+enum TriggerKind {
+    Download,
     Play,
+    Control,
 }
 struct Category {
     name: String,
@@ -36,6 +47,11 @@ pub(super) struct Board {
     #[cfg(debug_assertions)]
     bounds: Rect,
     filter: String,
+    search: Option<String>,
+    focus_first: bool,
+    last_grid_focus: Option<egui::Id>,
+    triggers: Vec<Trigger>,
+    last_sent: Option<(SoundId, Instant)>,
     selected: Option<SoundId>,
     player: Player,
     thumbs: HashMap<SoundId, TextureHandle>,
@@ -55,9 +71,9 @@ fn received(rx: &Reply) -> Option<Result<Option<Clip>>> {
         ))),
     }
 }
-fn credit(view: &View, author: peer_rooms::PublicKey) -> String {
+fn member_name(view: &View, author: peer_rooms::PublicKey) -> &str {
     if view.device == author {
-        return format!("Enviado por você ({})", view.info.profile.name);
+        return &view.info.profile.name;
     }
     let id = peer_rooms::short_id(view.info.server, author);
     let user = view
@@ -72,7 +88,14 @@ fn credit(view: &View, author: peer_rooms::PublicKey) -> String {
                 .name
                 .as_deref()
         });
-    format!("Enviado por {}", user.unwrap_or("outro membro"))
+    user.unwrap_or("outro membro")
+}
+fn credit(view: &View, author: peer_rooms::PublicKey) -> String {
+    if view.device == author {
+        format!("Enviado por você ({})", view.info.profile.name)
+    } else {
+        format!("Enviado por {}", member_name(view, author))
+    }
 }
 fn can_edit(view: &View) -> bool {
     view.is_owner() || view.soundboard.permissions.edit
@@ -105,6 +128,11 @@ impl Board {
             #[cfg(debug_assertions)]
             bounds: Rect::ZERO,
             filter: String::new(),
+            search: None,
+            focus_first: false,
+            last_grid_focus: None,
+            triggers: Vec::new(),
+            last_sent: None,
             selected: None,
             player: Player::default(),
             thumbs: HashMap::new(),
@@ -187,7 +215,6 @@ impl Board {
                 self.select(None);
                 "Som excluído."
             }
-            Save::Play => "Efeito enviado à chamada.",
             Save::Rules => {
                 self.rules = None;
                 "Permissões salvas."
@@ -209,6 +236,7 @@ impl Board {
             }
             Save::Add(category) => {
                 self.form = None;
+                self.search = None;
                 self.player = Player::default();
                 if !self.filter.is_empty() {
                     self.filter = category;
@@ -226,6 +254,29 @@ impl Board {
         app.notify(message);
     }
     fn poll(&mut self, app: &mut App, ctx: &Context, view: &View) {
+        // Playback requests never lock the editor or serialize successive clicks.
+        self.triggers.retain(|trigger| {
+            let Some(result) = received(&trigger.reply) else {
+                ctx.request_repaint_after(Duration::from_millis(8));
+                return true;
+            };
+            match result {
+                Ok(_) if trigger.kind == TriggerKind::Download => {
+                    app.notify("Som baixado. Clique no cartão para tocar.")
+                }
+                Ok(_) if trigger.kind == TriggerKind::Control => {}
+                Ok(_) => self.last_sent = Some((trigger.sound, Instant::now())),
+                Err(e) => app.notify(e.to_string()),
+            }
+            false
+        });
+        if let Some((_, at)) = self.last_sent {
+            if at.elapsed() > Duration::from_millis(800) {
+                self.last_sent = None;
+            } else {
+                ctx.request_repaint_after(Duration::from_millis(60));
+            }
+        }
         if let Some((rx, _)) = &self.saving {
             if let Some(result) = received(rx) {
                 let (_, after) = self.saving.take().unwrap();
@@ -354,6 +405,8 @@ impl Board {
             .count()
             .into();
         state["soundCount"] = view.soundboard.sounds.len().into();
+        state["soundSearch"] = self.search.is_some().into();
+        state["soundResults"] = self.results(&view.soundboard).len().into();
         state["soundOffline"] = view
             .sound_status
             .values()
@@ -368,6 +421,7 @@ impl Board {
             .into();
         state["categoryCount"] = view.soundboard.categories.len().into();
         state["soundState"] = self.player.status().into();
+        state["soundAdjusting"] = self.selected.is_some().into();
         state["soundPosition"] = self.player.position().into();
         if let Some(sound) = self.selected.and_then(|id| view.soundboard.find(id)) {
             state["soundLevel"] = app.overrides.board.level(sound).into();

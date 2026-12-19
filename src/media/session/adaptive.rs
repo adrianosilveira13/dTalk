@@ -52,6 +52,8 @@ impl Worker {
             return;
         };
         self.act(Action::Go {
+            #[cfg(target_os = "linux")]
+            grant: self.grant.clone(),
             room: self.voice,
             capture: target,
             replace: Some(live.stream),

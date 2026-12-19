@@ -303,6 +303,28 @@ impl eframe::App for Desktop {
         }
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        #[cfg(target_os = "linux")]
+        {
+            let talk = self.home.prefs.talk;
+            let pressed = talk.enabled
+                && ctx.input(|i| {
+                    i.focused
+                        && match talk.key {
+                            TalkKey::F2 => i.key_down(Key::F2),
+                            TalkKey::F3 => i.key_down(Key::F3),
+                            TalkKey::F5 => i.key_down(Key::F5),
+                            TalkKey::F6 => i.key_down(Key::F6),
+                            TalkKey::F7 => i.key_down(Key::F7),
+                            TalkKey::F12 => i.key_down(Key::F12),
+                            TalkKey::Mouse4 => i.pointer.button_down(PointerButton::Extra1),
+                            TalkKey::Mouse5 => i.pointer.button_down(PointerButton::Extra2),
+                        }
+                });
+            TalkKey::focus(pressed.then_some(talk.key));
+            if pressed {
+                ctx.request_repaint_after(Duration::from_millis(50));
+            }
+        }
         if self
             .last_motion_check
             .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))

@@ -36,6 +36,11 @@ pub trait Vault: Send + 'static {
     fn photo_cache(&self) -> Option<Box<dyn crate::PhotoCache>> {
         None
     }
+    /// Optional per-server storage for public backgrounds and private proposals.
+    /// Disk work and image validation run on a dedicated file worker.
+    fn wall_store(&self) -> Option<Box<dyn crate::wall::Store>> {
+        None
+    }
     /// Load missing sounds in the background. Explicit previews work either way.
     fn download_sounds(&self) -> bool {
         true
@@ -108,6 +113,7 @@ pub enum Command {
     DownloadPhotos(bool),
     /// Serve other members’ verified thumbnails within their original scope.
     ShareCachedPhotos(bool),
+    Wall(crate::wall::Request, Sender<Result<()>>),
     DownloadSounds(bool),
     ShareCachedSounds(bool),
     /// Refresh local availability after cache cleanup.
@@ -200,9 +206,13 @@ pub struct View {
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
+    pub gallery: Arc<crate::wall::View>,
     pub soundboard: Arc<crate::soundboard::Library>,
     pub sound_status:
         Arc<std::collections::HashMap<crate::soundboard::Id, crate::soundboard::Availability>>,
+    /// Current transfer source or preferred available provider. It may
+    /// differ from the immutable author of a sound.
+    pub sound_sources: Arc<std::collections::HashMap<crate::soundboard::Id, iroh::PublicKey>>,
     pub download_sounds: bool,
     pub share_cached_sounds: bool,
     pub download_photos: bool,
@@ -285,6 +295,12 @@ impl Controller {
         self.request(Command::Soundboard(request, send))?;
         Ok(reply)
     }
+    /// Wait for the local checkpoint before confirming a gallery change.
+    pub fn wall(&self, action: crate::wall::Request) -> Result<Receiver<Result<()>>> {
+        let (send, reply) = bounded(1);
+        self.request(Command::Wall(action, send))?;
+        Ok(reply)
+    }
     pub fn request(&self, cmd: Command) -> Result<()> {
         ensure!(
             self.tx.try_send(cmd).is_ok(),
@@ -335,7 +351,9 @@ impl App {
         let (output, rx) = bounded(192);
         let (requests, commands) = bounded(64);
         let (notices, events) = bounded(32);
-        let (effects, playback) = bounded(4);
+        // Cache references only. Leave room for bursts between UI frames
+        // without letting a stalled renderer block voice or grow indefinitely.
+        let (effects, playback) = bounded(256);
         let (stop, done) = bounded(1);
         let view = Arc::new(Mutex::new(View {
             device,
@@ -345,8 +363,10 @@ impl App {
             tickets: Vec::new(),
             members: Arc::from([]),
             roster: Arc::from([]),
+            gallery: Arc::default(),
             soundboard: Arc::default(),
             sound_status: Arc::default(),
+            sound_sources: Arc::default(),
             download_sounds: false,
             share_cached_sounds: false,
             download_photos: false,

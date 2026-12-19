@@ -43,7 +43,7 @@ impl Check {
                 GOLD,
             ),
             Access::Unknown => (
-                "O Windows não informou o custo desta rede. O teste externo exige um clique.",
+                "O sistema não informou o custo desta rede. O teste externo exige um clique.",
                 SUB,
             ),
             Access::Online if self.result.is_some() => (
@@ -165,7 +165,7 @@ impl Check {
                 self.measured_at
             )
         } else {
-            "Estimativas locais do Windows. Podem incluir tráfego da rede local. Os traços indicam medições indisponíveis.".to_owned()
+            "Estimativas locais do sistema. Podem incluir tráfego da rede local. Os traços indicam medições indisponíveis.".to_owned()
         };
         paragraph(ui, rect(x, y + 258., w, 39.), &note, 12.5, SUB);
         line(ui, pos2(x, y + 303.), pos2(x + w, y + 303.), LINE);
@@ -177,7 +177,7 @@ impl Check {
         let disclosure = if self.error {
             "Não foi possível salvar a preferência neste PC. Tente novamente."
         } else if scope == Scope::Local {
-            "O Windows fornece a verificação local. Testes externos ficam desativados em modo isolado, com relay exclusivo ou em redes privadas do Manga."
+            "O sistema fornece a verificação local. Testes externos ficam desativados em modo isolado, com relay exclusivo ou em redes privadas do Manga."
         } else {
             "Teste externo com a Cloudflare. Usa até 4 MiB de dados de teste, além do tráfego de conexão. O teste automático exige servidores com internet e rede sem limite de dados."
         };

@@ -3,6 +3,7 @@ pub use room_model as model;
 pub mod flv;
 mod identity;
 mod photo;
+pub mod wall;
 pub use photo::{Photo, PhotoCache};
 pub mod sound;
 pub mod soundboard;

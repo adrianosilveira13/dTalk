@@ -398,15 +398,36 @@ fn only_explicit_authorized_call_actions_reach_the_same_room_with_sender_identit
     assert!(owner.control.effects.is_empty() && sender.control.effects.is_empty());
     set(true)?;
     wait(5, || sender.control.view().soundboard.permissions.broadcast)?;
-    ask(&sender, Request::Play(id))?;
-    assert!(ask(&sender, Request::Play(id)).is_err());
+    let control = |room, action| Request::InCall {
+        room,
+        sound: id,
+        action,
+    };
+    assert!(ask(&sender, control(other, EffectAction::Play)).is_err());
+    assert!(ask(&sender, control(other, EffectAction::Pause)).is_err());
+    for _ in 0..12 {
+        ask(&sender, control(room, EffectAction::Play))?;
+    }
     for n in [&sender, &owner] {
-        let event = n.control.effects.recv_timeout(Duration::from_secs(3))?;
-        assert_eq!(event.sender, sender.control.view().device);
-        assert_eq!(event.sound, id);
-        assert_ne!(event.sender, event.sound.author);
-        assert_eq!(event.room, room);
+        for _ in 0..12 {
+            let event = n.control.effects.recv_timeout(Duration::from_secs(3))?;
+            assert_eq!(event.sender, sender.control.view().device);
+            assert_eq!(event.sound, id);
+            assert_eq!(event.action, EffectAction::Play);
+            assert_ne!(event.sender, event.sound.author);
+            assert_eq!(event.room, room);
+        }
         assert!(n.control.effects.is_empty());
+    }
+    for action in [EffectAction::Pause, EffectAction::Resume] {
+        ask(&sender, control(room, action))?;
+        for n in [&sender, &owner] {
+            let event = n.control.effects.recv_timeout(Duration::from_secs(3))?;
+            assert_eq!(event.action, action);
+            assert_eq!(event.sender, sender.control.view().device);
+            assert_eq!(event.room, room);
+            assert_eq!(event.sound, id);
+        }
     }
     assert!(
         outside

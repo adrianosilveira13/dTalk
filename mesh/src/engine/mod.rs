@@ -40,6 +40,7 @@ mod soundboard;
 mod state;
 mod stream;
 mod uplink;
+mod wall;
 
 struct Pending {
     pipe: Pipe,
@@ -53,6 +54,7 @@ struct Peer {
     presence: Option<Presence>,
     selective: bool,
     photo: photos::Link,
+    wall: wall::Link,
     board: soundboard::Link,
     away: bool,
     // None until the remote explicitly offers this extension. On the owner
@@ -106,6 +108,7 @@ struct Engine<'a> {
     seen: HashSet<PublicKey>,
     presence: Presence,
     photos: photos::Session,
+    wall: wall::Session,
     board: soundboard::Session,
     away: bool,
     focus: Id,
@@ -204,10 +207,12 @@ impl<'a> Engine<'a> {
         let presence = Presence::idle(info.profile.clone());
         let now = Instant::now();
         let photos = photos::Session::new(vault, &m);
+        let wall = wall::Session::new(vault, &m)?;
         let board = soundboard::Session::new(vault, &m)?;
         let mut e = Self {
             board,
             photos,
+            wall,
             app,
             vault,
             info,
@@ -472,6 +477,11 @@ impl<'a> Engine<'a> {
             Command::SetPhoto(photo) => self.set_photo(photo)?,
             Command::DownloadPhotos(on) => self.download_photos(on),
             Command::ShareCachedPhotos(on) => self.share_cached_photos(on),
+            Command::Wall(action, reply) => {
+                if let Err(error) = self.wall_action(action, &reply) {
+                    let _ = reply.try_send(Err(error));
+                }
+            }
             Command::DownloadSounds(on) => self.download_sounds(on),
             Command::ShareCachedSounds(on) => self.share_cached_sounds(on),
             Command::RescanSounds => self.rescan_sounds(),

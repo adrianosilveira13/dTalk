@@ -1,6 +1,7 @@
 //! One visible channel, one preloaded slide and one outgoing texture during
 //! the fade. File IO, decoding and downsampling stay off the redraw path.
 use super::*;
+use peer_rooms::wall as shared;
 use platform::peers::{
     LocalVault,
     files::wall::{INTERVALS, Import, MAX_SLIDES, Scene, Wallpaper},
@@ -8,8 +9,11 @@ use platform::peers::{
 use std::thread::{self, JoinHandle};
 mod editor;
 mod paint;
+mod panel;
+mod selection;
 pub(super) use editor::Editor;
 pub(super) use paint::Picture;
+use selection::Selection;
 
 #[derive(Clone)]
 struct Source {
@@ -19,12 +23,46 @@ struct Source {
     fallback: Picture,
 }
 impl Source {
-    fn picture(&self, ctx: &Context, scene: &Scene) -> Result<Picture> {
+    fn picture(
+        &self,
+        ctx: &Context,
+        scene: &Scene,
+        gallery: Option<&shared::View>,
+    ) -> Result<Picture> {
         if *scene == Scene::Manga {
             return Ok(self.fallback.clone());
         }
+        if let (Some(gallery), Scene::Image(hash)) = (gallery, scene) {
+            let Some(picture) = gallery.picture(hash) else {
+                // No holder online yet. Never look up a public ID in the
+                // private collection, even if an ID happens to collide.
+                return Ok(self.fallback.clone());
+            };
+            let pixels =
+                ::image::load_from_memory_with_format(picture.bytes(), ::image::ImageFormat::Jpeg)?
+                    .into_rgba8();
+            return Ok(Picture::new(ctx, scene, &pixels));
+        }
         let pixels = self.vault.scene(self.server, self.room, scene)?;
         Ok(Picture::new(ctx, scene, &pixels))
+    }
+}
+
+fn scene_for(hash: &str) -> Scene {
+    shared::PRESETS
+        .iter()
+        .position(|&item| item == hash)
+        .map_or_else(
+            || Scene::Image(hash.to_owned()),
+            |index| Scene::PRESETS[index].clone(),
+        )
+}
+
+fn server_wall(display: &shared::Display) -> Wallpaper {
+    Wallpaper {
+        scenes: display.slides.iter().map(|hash| scene_for(hash)).collect(),
+        seconds: display.seconds,
+        shade: display.shade,
     }
 }
 
@@ -36,6 +74,7 @@ struct Loaded {
 
 pub(super) struct Deck {
     source: Option<Source>,
+    gallery: Arc<shared::View>,
     wall: Wallpaper,
     ready: bool,
     paused: bool,
@@ -55,6 +94,7 @@ impl Default for Deck {
     fn default() -> Self {
         Self {
             source: None,
+            gallery: Arc::default(),
             wall: Wallpaper::default(),
             ready: false,
             paused: false,
@@ -73,6 +113,65 @@ impl Default for Deck {
 }
 
 impl Deck {
+    // A replacement drops the outgoing texture and any in-flight load. A
+    // revoked background cannot resurface in the fade or the preloaded slide.
+    fn sync(&mut self, ctx: &Context, source: Source, gallery: Arc<shared::View>) -> Result<()> {
+        let same_room = self
+            .source
+            .as_ref()
+            .is_some_and(|s| s.server == source.server && s.room == source.room);
+        if same_room && self.gallery.display == gallery.display {
+            if !Arc::ptr_eq(&self.gallery, &gallery) && gallery.display.is_some() {
+                let arrived = |index: usize| {
+                    matches!(
+                        &self.wall.scenes[index], Scene::Image(hash)
+                        if self.gallery.picture(hash).is_none() && gallery.picture(hash).is_some()
+                    )
+                };
+                let wanted = self.wanted.unwrap_or(self.index);
+                if arrived(wanted) {
+                    self.prepared = None;
+                    self.loading = None;
+                    self.change(wanted);
+                } else {
+                    // A prefetch may have decoded the temporary fallback.
+                    let next = (self.index + 1) % self.wall.scenes.len();
+                    if arrived(next) {
+                        self.prepared = None;
+                        if self.wanted.is_none() {
+                            self.loading = None;
+                        }
+                    }
+                }
+            }
+            self.gallery = gallery;
+            return Ok(());
+        }
+        if let Some((display, index, _)) = gallery.current() {
+            *self = Self {
+                source: Some(source),
+                wall: server_wall(display),
+                ready: true,
+                index,
+                wanted: Some(index),
+                gallery,
+                ..Default::default()
+            };
+        } else {
+            *self = Self {
+                source: Some(source),
+                gallery,
+                wanted: Some(0),
+                ..Default::default()
+            };
+            if let Err(error) = self.load(ctx, 0, true) {
+                self.ready = true;
+                self.wanted = None;
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
     #[cfg(debug_assertions)]
     pub(super) fn visible(&self, n: usize, i: usize) -> bool {
         self.ready
@@ -97,6 +196,9 @@ impl Deck {
         state["wallRunning"] = self.running.into();
         state["wallLoaded"] = self.visible(self.wall.scenes.len(), self.index).into();
         state["wallSeconds"] = self.wall.seconds.into();
+        state["wallShared"] = self.gallery.display.is_some().into();
+        state["wallApproved"] = self.gallery.images.len().into();
+        state["wallPending"] = self.gallery.pending.len().into();
         state["wallShade"] = self.wall.shade.into();
     }
     fn load(&mut self, ctx: &Context, index: usize, initialize: bool) -> Result<()> {
@@ -105,6 +207,7 @@ impl Deck {
         };
         let ctx = ctx.clone();
         let scene = self.wall.scenes[index].clone();
+        let gallery = self.gallery.display.as_ref().map(|_| self.gallery.clone());
         self.loading = Some(
             thread::Builder::new()
                 .name("manga-wallpaper".into())
@@ -115,12 +218,12 @@ impl Deck {
                             .vault
                             .wallpaper(source.server, source.room)
                             .and_then(|wall| {
-                                let image = source.picture(&ctx, &wall.scenes[0]);
+                                let image = source.picture(&ctx, &wall.scenes[0], None);
                                 settings = Some(wall);
                                 image
                             })
                     } else {
-                        source.picture(&ctx, &scene)
+                        source.picture(&ctx, &scene, gallery.as_deref())
                     };
                     ctx.request_repaint();
                     Loaded {
@@ -156,7 +259,12 @@ impl Deck {
         }
         let next = (self.index + 1) % count;
         let delay = Duration::from_secs(u64::from(self.wall.seconds));
-        if running && self.wanted.is_none() {
+        if running && let Some((_, index, left)) = self.gallery.current() {
+            if self.wanted.unwrap_or(self.index) != index {
+                self.change(index);
+            }
+            ctx.request_repaint_after(Duration::from_millis(left));
+        } else if running && self.wanted.is_none() {
             let left = delay.saturating_sub(self.since.elapsed());
             if left.is_zero() {
                 self.change(next)
@@ -197,6 +305,9 @@ impl Deck {
         Ok(())
     }
     fn controls(&mut self, ui: &Ui, stage: Rect) {
+        if self.gallery.display.is_some() {
+            return;
+        }
         // The confirmation belongs to the image. Leave the call controls
         // at the bottom usable, even in the smallest window.
         if let Some(at) = self.saved {
@@ -288,42 +399,42 @@ impl Deck {
 impl App {
     pub(super) fn wallpaper_button(&mut self, ui: &Ui, r: Rect) {
         let Some(mesh) = &self.mesh else { return };
-        let room = self.focus;
+        let view = mesh.view();
+        let source = Source {
+            vault: LocalVault(self.dir.clone()),
+            server: view.info.server,
+            room: self.focus,
+            fallback: self.art.clone(),
+        };
         if self
             .wall
-            .source
-            .as_ref()
-            .is_none_or(|source| source.room != room)
+            .sync(ui.ctx(), source, view.gallery.clone())
+            .is_err()
         {
-            let source = Source {
-                vault: LocalVault(self.dir.clone()),
-                server: mesh.view().info.server,
-                room,
-                fallback: self.art.clone(),
-            };
-            self.wall = Deck {
-                source: Some(source),
-                wanted: Some(0),
-                ..Default::default()
-            };
-            if self.wall.load(ui.ctx(), 0, true).is_err() {
-                self.wall.ready = true;
-                self.wall.wanted = None;
-                self.notify("Falha ao abrir o fundo do canal.");
-            }
+            self.notify("Falha ao abrir o fundo do canal.");
         }
         #[cfg(debug_assertions)]
         {
             self.checks.wall_button = r.center();
         }
-        if icon_btn(
+        let pending = view.is_owner() && !view.gallery.pending.is_empty();
+        let clicked = icon_btn(
             ui,
             r,
             "channel-background",
             ic::IMAGE,
-            "Personalizar fundo deste canal",
+            if pending {
+                "Fundos · Fotos em análise"
+            } else {
+                "Fundos do servidor e deste PC"
+            },
             SUB,
-        ) {
+        );
+        if pending {
+            ui.painter()
+                .circle_filled(r.right_top() + vec2(-5., 5.), 4., LILAC);
+        }
+        if clicked {
             if !self.wall.ready {
                 self.notify("Carregando o fundo do canal…");
                 return;
@@ -331,8 +442,11 @@ impl App {
             self.wall.saved = None;
             let editor = Editor::new(
                 self.wall.source.clone().unwrap(),
-                self.wall.wall.clone(),
-                self.wall.index,
+                if view.gallery.display.is_some() {
+                    0
+                } else {
+                    self.wall.index
+                },
             );
             self.dialog = Some(Dialog::Wallpaper(Box::new(editor)));
         }

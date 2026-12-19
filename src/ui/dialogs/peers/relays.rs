@@ -85,7 +85,7 @@ impl App {
             paragraph(
                 ui,
                 rect(x, y + 342., w, 84.),
-                "O operador poderá ver seu IP, os horários e o volume de tráfego. Ao salvar, o código fica protegido nesta conta do Windows. A conexão só começa ao abrir um servidor nessa rede.",
+                "O operador poderá ver seu IP, os horários e o volume de tráfego. Ao salvar, o código fica protegido na sua conta local. A conexão só começa ao abrir um servidor nessa rede.",
                 13.5,
                 SUB,
             );

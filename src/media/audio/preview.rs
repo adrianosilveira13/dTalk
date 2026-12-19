@@ -285,7 +285,7 @@ impl Sample {
             || control.active() && control.position.load(Relaxed) < LIMIT && Instant::now() < until,
             |clean, dry| self.compare(control, clean, dry, &mut gain, settings.gain),
         )
-        .map_err(|_| "Confira a entrada e a permissão do Windows.")?;
+        .map_err(|_| "Confira a entrada e as permissões do sistema.")?;
         if self.0.len() <= FRAMES {
             return Err("Amostra curta demais. Tente falar por alguns segundos.");
         }
@@ -370,6 +370,7 @@ mod tests {
 
     #[test]
     fn call_and_private_test_cannot_share_the_microphone() {
+        let _exclusive = super::super::TEST_CALLS.write();
         let _live = MIC_ACCESS.read();
         let mut test = MicTest::start(
             "invalid-test-device".into(),
@@ -393,6 +394,7 @@ mod tests {
 
     #[test]
     fn meter_responds_to_stop_and_replay_and_closing_ends_the_worker() {
+        let _exclusive = super::super::TEST_CALLS.write();
         let mut test = MicTest::spawn(
             true,
             |sample, control| {
@@ -433,8 +435,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires the Windows default audio output, plays silence only"]
+    #[ignore = "Requires the default audio output, plays silence only"]
     fn wasapi_preview_plays_the_whole_sample_twice() {
+        let _exclusive = super::super::TEST_CALLS.write();
         let mut test = MicTest::spawn(
             false,
             |sample, _| {
@@ -465,6 +468,7 @@ mod tests {
 
     #[test]
     fn preview_meter_is_independent_of_playback_and_keeps_the_original_sample() {
+        let _exclusive = super::super::TEST_CALLS.write();
         let mut test = MicTest::spawn(false, |_, _| Ok(()), |_, _| Ok(()));
         let mut sample = Sample::new();
         sample.append(&[0.75; FRAMES], &[0.25; FRAMES]);

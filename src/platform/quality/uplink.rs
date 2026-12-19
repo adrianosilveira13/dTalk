@@ -1,4 +1,4 @@
-//! Estimate free upload from passive Windows counters. This worker owns no
+//! Estimate free upload from passive interface counters. This worker owns no
 //! socket, does not write a history, and stays alive while the UI is hidden.
 use super::*;
 use peer_rooms::upload::Control;
@@ -40,7 +40,7 @@ impl Monitor {
         Ok(Self(tx))
     }
 
-    /// An eligible connection test can lower the Windows estimate. Never
+    /// An eligible connection test can lower the local estimate. Never
     /// schedule an external test on behalf of the forwarding controller.
     pub fn tested(&self, mbps: Option<f64>) {
         let _ = self.0.send(kbps(mbps));
@@ -69,6 +69,7 @@ struct Reading {
 }
 
 impl Reading {
+    #[cfg(windows)]
     fn read(control: &Control) -> Self {
         let (local, index) = inspect();
         let mut row = MIB_IF_ROW2 {
@@ -88,6 +89,32 @@ impl Reading {
             estimate: kbps(local.up),
             link: valid.then(|| kbps(mbps(row.TransmitLinkSpeed))).flatten(),
             octets: valid.then_some(row.OutOctets),
+            forwarded: control.forwarded_bytes(),
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn read(control: &Control) -> Self {
+        let (name, index, gateway) = route().unwrap_or_default();
+        let read = |field: &str| {
+            if index == 0 {
+                return None;
+            }
+            std::fs::read_to_string(format!("/sys/class/net/{name}/{field}"))
+                .ok()?
+                .trim()
+                .parse::<u64>()
+                .ok()
+        };
+        Self {
+            at: Instant::now(),
+            route: Route {
+                index,
+                network: (gateway, 0, 0, [0; 8]),
+            },
+            estimate: None,
+            link: read("speed").and_then(|mbps| kbps(Some(mbps as f64))),
+            octets: read("statistics/tx_bytes"),
             forwarded: control.forwarded_bytes(),
         }
     }

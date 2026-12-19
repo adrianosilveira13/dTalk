@@ -183,6 +183,36 @@ def vectors():
         sound_update(guest, clock + 2, kind="slot", slot=0, sound=None),
         dict(t="sound_cached", author=device, available=False,
              update=sound_update(guest, clock + 2, kind="slot", slot=0, sound=None)["update"]),
+        dict(t="ping", nonce=int.from_bytes(b"dTsnd003", "big")),
+        dict(t="sound_shared", proof=guest_card["proof"], available=True,
+             update=sound_update(guest, clock + 1, kind="slot", slot=0, sound=sound)["update"]),
+        dict(t="sound_miss", request=46),
+        dict(t="sound_cancel", request=48),
+        dict(t="sound_pause", room=room, author=device, slot=0, revision=clock + 1, paused=True),
+        dict(t="sound_pause", room=room, author=device, slot=0, revision=clock + 1, paused=False),
+        dict(t="sound_shared", proof=guest_card["proof"], available=False,
+             update=sound_update(guest, clock + 2, kind="slot", slot=0, sound=None)["update"]),
+    ]
+    # A 4 x 3 violet baseline JPEG with no private metadata.
+    jpg = (
+        "_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwX"
+        "ExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7_2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4e"
+        "Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7_wAARCAADAAQDASIAAhEBAxEB_8QAFQABAQAAAAAA"
+        "AAAAAAAAAAAAAAX_xAAUEAEAAAAAAAAAAAAAAAAAAAAA_8QAFQEBAQAAAAAAAAAAAAAAAAAAAwf_xAAUEQEA"
+        "AAAAAAAAAAAAAAAAAAAA_9oADAMBAAIRAxEAPwCEAuBn_9k"
+    )
+    image = dict(hash=encode(digest(decode(jpg))), size=len(decode(jpg)))
+    gallery = dict(server=server, revision=1, images=[image],
+                   display=dict(slides=[image["hash"], "aurora"], seconds=30, since=clock, shade=10))
+    controls += [
+        dict(t="ping", nonce=int.from_bytes(b"dTwal001", "big")),
+        dict(t="wall", frame=dict(kind="propose", serial=9, image=image)),
+        dict(t="wall", frame=dict(kind="get", request=47, hash=image["hash"], serial=9)),
+        dict(t="wall", frame=dict(kind="chunk", request=47, offset=0, data=jpg)),
+        dict(t="wall", frame=dict(kind="review", seen=9, pending=[9])),
+        dict(t="wall", frame=dict(kind="catalog", update=sign(owner, "wall-gallery", gallery))),
+        dict(t="wall", frame=dict(kind="have", revision=1, available=1)),
+        dict(t="wall", frame=dict(kind="review", seen=9, pending=[])),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

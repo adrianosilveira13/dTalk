@@ -1,6 +1,17 @@
 use super::*;
 use crate::Policy;
 
+impl Peer {
+    /// Delay optional file chunks when the writer or this route is backed up.
+    pub(super) fn bulk_ready(&self) -> bool {
+        !self.bad
+            && self.pipe.bulk_ready()
+            && self.ping.is_none_or(|(_, at)| {
+                at.elapsed() < Duration::from_millis(800 + u64::from(self.rtt.unwrap_or(0)))
+            })
+    }
+}
+
 impl Engine<'_> {
     pub(super) fn offer(&mut self, peer: PublicKey, bytes: Arc<[u8]>) -> bool {
         let Some(p) = self.peers.get_mut(&peer) else {
@@ -144,6 +155,7 @@ impl Engine<'_> {
             presence: None,
             selective: false,
             photo: Default::default(),
+            wall: Default::default(),
             board: Default::default(),
             away: false,
             roster: None,
@@ -165,7 +177,9 @@ impl Engine<'_> {
             thread: Default::default(),
             audio: Default::default(),
         };
-        if self.peers.insert(key, peer).is_none() {
+        if self.peers.insert(key, peer).is_some() {
+            self.sound_link_replaced(key);
+        } else {
             self.meter.totals.opens += 1;
             if !self.seen.insert(key) {
                 self.meter.totals.reconnects += 1;
@@ -248,11 +262,19 @@ impl Engine<'_> {
 
     fn remember(&mut self, contact: Contact) -> Result<()> {
         let key = contact.permit.device;
+        ensure!(
+            self.m
+                .board_grants
+                .get(&key)
+                .is_none_or(|(p, _)| p.scope == contact.permit.scope),
+            "Conflicting scope for sound author"
+        );
         if self
             .m
             .contacts
             .remember(&self.m.me, &self.m.directory.charter, contact)?
         {
+            self.m.board_grants.remove(&key);
             self.dirty = true;
             self.retry.remove(&key);
             if self.check.as_ref().is_some_and(|c| c.includes(key)) {
@@ -368,6 +390,12 @@ impl Engine<'_> {
             Event::Gone { id } => {
                 self.pending.remove(&id);
                 if let Some(key) = self.find_link(id) {
+                    // The retired pipe may close before the simultaneous dial
+                    // delivers its Welcome. Preserve the in-flight sound only
+                    // for an already pending handshake with this same peer.
+                    if self.pending.values().any(|p| p.pipe.peer == key) {
+                        self.sound_link_replaced(key);
+                    }
                     self.gone(key);
                 }
             }
@@ -488,6 +516,7 @@ impl Engine<'_> {
         self.flush_pages();
         self.poll_backup();
         self.poll_photos();
+        self.poll_walls();
         self.poll_sounds();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;

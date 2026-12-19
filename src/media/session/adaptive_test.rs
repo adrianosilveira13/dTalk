@@ -92,6 +92,8 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     let source_cues = source.observe_sounds();
     let viewer_cues = viewer.observe_sounds();
     source.act(Action::Go {
+        #[cfg(target_os = "linux")]
+        grant: None,
         room,
         replace: None,
         capture: Capture {
@@ -205,6 +207,8 @@ fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
         fps: 30,
     };
     source.act(Action::Go {
+        #[cfg(target_os = "linux")]
+        grant: None,
         room,
         replace: None,
         capture: Capture {

@@ -155,6 +155,31 @@ impl Player {
             {
                 audio.seek((p.x - r.left()) / r.width());
             }
+            if scrub.has_focus() {
+                border(ui, r.expand(2.), 5, LILAC);
+                ui.memory_mut(|m| {
+                    m.set_focus_lock_filter(
+                        scrub.id,
+                        egui::EventFilter {
+                            horizontal_arrows: true,
+                            ..Default::default()
+                        },
+                    );
+                });
+                ui.input_mut(|input| {
+                    let at = self.position() as f32 / frames as f32;
+                    let step = (board_api::RATE as f32 / frames as f32).min(0.1);
+                    if input.consume_key(Modifiers::NONE, Key::ArrowLeft) {
+                        audio.seek(at - step);
+                    } else if input.consume_key(Modifiers::NONE, Key::ArrowRight) {
+                        audio.seek(at + step);
+                    } else if input.consume_key(Modifiers::NONE, Key::Home) {
+                        audio.seek(0.);
+                    } else if input.consume_key(Modifiers::NONE, Key::End) {
+                        audio.seek(1.);
+                    }
+                });
+            }
         }
         let n = (r.width() / 6.).max(1.) as usize;
         let step = r.width() / n as f32;

@@ -62,6 +62,19 @@ impl Picker {
                 MUTED,
             );
         } else {
+            #[cfg(target_os = "linux")]
+            if self.tab == 0 {
+                glyph(ui, pos2(x + 10., sound_y), ic::SPEAKER_SLASH, 19., MUTED);
+                label(ui, pos2(x + 29., sound_y), "Janela sem áudio", 13.5, SUB);
+                glyph(ui, pos2(x + 10., sound_y + 39.), ic::CURSOR, 19., SUB);
+                row_switch(
+                    ui,
+                    rect(x + 29., sound_y + 23., w - 29., 32.),
+                    "Mostrar cursor",
+                    &mut self.cursor,
+                );
+                return;
+            }
             let sound_label = if self.tab == 1 {
                 "Som do PC"
             } else {
@@ -180,7 +193,11 @@ impl Picker {
                 ic::WARNING,
                 GOLD,
                 if self.audio() {
-                    "Tudo nesta tela ficará visível, inclusive notificações. O som do PC também será compartilhado."
+                    if cfg!(target_os = "linux") {
+                        "Todos verão a tela e ouvirão os outros aplicativos da saída padrão, inclusive notificações."
+                    } else {
+                        "Tudo nesta tela ficará visível, inclusive notificações. O som do PC também será compartilhado."
+                    }
                 } else {
                     "Tudo nesta tela ficará visível, inclusive notificações e outras janelas."
                 },
@@ -204,7 +221,20 @@ impl Picker {
         label(ui, pos2(x + 29., y - 55.), info, 12.5, color);
         line(ui, pos2(x, y - 35.), pos2(r.right(), y - 35.), LINE);
         if let Some(source) = self.target {
+            #[cfg(windows)]
             self.live.icon(ui, source, pos2(x + 12., y));
+            #[cfg(target_os = "linux")]
+            glyph(
+                ui,
+                pos2(x + 12., y),
+                match source {
+                    Target::Monitor { .. } => ic::MONITOR,
+                    Target::Window { .. } => ic::APP_WINDOW,
+                    Target::Demo => ic::MONITOR_PLAY,
+                },
+                20.,
+                LILAC,
+            );
             let title = fit(ui, self.title(), w - 332., BOLD, 14.);
             strong(ui, pos2(x + 36., y - 9.), &title, 14., FG);
             let sound = if !self.audio() {
@@ -246,7 +276,13 @@ impl Picker {
             "Cancelar",
             Btn::Ghost,
         );
-        let title = if self.replace.is_some() {
+        let title = if cfg!(target_os = "linux") && self.tab != 2 && self.target.is_none() {
+            if self.tab == 0 {
+                "Escolher janela"
+            } else {
+                "Escolher tela"
+            }
+        } else if self.replace.is_some() {
             "Aplicar"
         } else if self.tab == 2 {
             "Iniciar teste"
@@ -254,7 +290,12 @@ impl Picker {
             "Transmitir"
         };
         let mut child = ui.new_child(UiBuilder::new().max_rect(send));
-        if self.target.is_none() {
+        #[cfg(windows)]
+        let disabled = self.target.is_none();
+        #[cfg(target_os = "linux")]
+        let disabled =
+            self.tab != 2 && (self.linux.hidden || (self.target.is_some() && !self.linux.ready()));
+        if disabled {
             child.disable();
         }
         let submit = button(

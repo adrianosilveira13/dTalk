@@ -52,7 +52,7 @@ def packaged_files():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, help="Use a local copy of the release archive")
-    parser.add_argument("--beside", type=Path, help="Also place the verified model beside this development EXE")
+    parser.add_argument("--beside", type=Path, help="Also place the verified model beside this development executable")
     args = parser.parse_args()
     source = args.archive or (CACHE if CACHE.is_file() else None)
     with (source.open("rb") if source else urllib.request.urlopen(URL, timeout=90)) as stream:
@@ -62,8 +62,10 @@ def main():
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         CACHE.write_bytes(data)
     if args.beside:
-        if not args.beside.is_file() or args.beside.suffix.lower() != ".exe":
-            parser.error("Use the path to a development .exe")
+        if not args.beside.is_file() or (
+            args.beside.suffix.lower() != ".exe" and args.beside.name not in {"moxim", "Manga"}
+        ):
+            parser.error("Use the path to the development executable")
         args.beside.with_name(NAME).write_bytes(model)
     print(f"Verified {NAME} ({MODEL_HASH})")
 

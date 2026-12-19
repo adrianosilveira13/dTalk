@@ -12,10 +12,19 @@ A client should publish the profiles and features it implements. For example, th
 | Link without an approved membership | No presence, chat, history or media. |
 | Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
 | No soundboard offer or only a pong | Do not send sound operations. Other features continue. |
+| No `dTwal001` offer or only a pong | Leave private channel backgrounds intact. Send no `wall` operations. |
+| [Server backgrounds](wall.md) enabled | Confine proposals to owner and submitter. Verify the owner's current signed catalog before serving approved files. |
 | Base soundboard offer without the second offer | Direct updates, downloads and previews work. Send no cache hints, helper requests or call triggers. |
+| Second offer without a third ping, or only a third pong | Keep the 1.19 operations. Send no `sound_shared`, `sound_cancel` or `sound_miss`. |
+| First connection with the author offline | Accept a relayed record only with independently verified access, owner-signed grant and exact author signature. The new grant creates no contact. |
+| An author without bytes returns | Retry a matching miss through another authorized holder. Restore the author's original only for the same signed slot. |
+| Cache scan, write failure or opt-out | Suppress corrupt, uncommitted or withdrawn copies. A cleared cache stays clear until explicitly fetched or a fresh download session. |
+| Repeated, out-of-order or corrupt chunks | Ignore unrelated request IDs. Discard invalid active responses and start a fresh request with a different eligible source. |
 | A helper offers a signed clip with its author offline | Validate all three grants, the original signature and exact revision. Changing source resets the request and offset. |
 | Sharing stops or a participant loses access | Stop serving third-party copies. A withdrawal is distinct from the author's signed deletion. |
 | Trigger without a local clip, from another room, or without broadcast permission | No playback or automatic download due to the event. A private preview produces no trigger. |
+| Three rapid triggers of the same clip by A, one by B, then A pauses | Keep three independent positions for A. B continues playing. Only a matching resume by A restarts the three paused positions. A new play always starts at the beginning. |
+| Pause or resume without an existing play, or across a channel switch | Ignore it. Only send controls to peers that negotiated `dTsnd003`. |
 | A muted participant triggers another member's clip | Attribute it to the actor. Ignore that action while preserving speech and the same clip from other participants. |
 | Owner tries to delete a guest's sound, or a slot is replayed after removal | Only the author's signed later revision can update that slot. |
 | Switch sounds during a download or pause | The earlier recording cannot start or resume. Require matching, contiguous chunks and a verified digest. |

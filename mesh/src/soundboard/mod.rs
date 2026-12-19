@@ -38,6 +38,20 @@ pub trait Store: Send + 'static {
     fn inventory(&mut self, _server: PublicKey) -> Result<Option<Vec<[u8; 32]>>> {
         Ok(None)
     }
+    /// Check a small batch of existing objects before advertising them. An
+    /// indexed store should avoid refreshing eviction dates during startup.
+    fn verify(&mut self, server: PublicKey, hashes: &[[u8; 32]]) -> Result<Vec<[u8; 32]>> {
+        Ok(hashes
+            .iter()
+            .copied()
+            .filter(|hash| {
+                self.load(server, *hash)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|clip| clip.sha256() == *hash)
+            })
+            .collect())
+    }
     /// Called only after the snapshot recording a change is durable.
     fn retain(
         &mut self,
@@ -146,6 +160,8 @@ pub struct Sound {
 #[derive(Clone)]
 pub struct Library {
     pub categories: Vec<String>,
+    /// Count signed declarations separately from the deduplicated labels.
+    pub category_counts: BTreeMap<PublicKey, usize>,
     pub sounds: Vec<Sound>,
     pub permissions: Permissions,
 }
@@ -153,12 +169,41 @@ impl Default for Library {
     fn default() -> Self {
         Self {
             categories: DEFAULT_CATEGORIES.map(str::to_owned).into(),
+            category_counts: BTreeMap::new(),
             sounds: vec![],
             permissions: Permissions::default(),
         }
     }
 }
 impl Library {
+    pub fn sound_limit(&self, device: PublicKey) -> Option<String> {
+        if self.sounds.len() >= MAX_ENTRIES {
+            Some(format!(
+                "A biblioteca atingiu o limite de {MAX_ENTRIES} sons."
+            ))
+        } else if self.sounds.iter().filter(|s| s.id.author == device).count() >= MAX_PER_MEMBER {
+            Some(format!(
+                "Você atingiu o limite de {MAX_PER_MEMBER} sons neste servidor."
+            ))
+        } else {
+            None
+        }
+    }
+
+    pub fn category_limit(&self, device: PublicKey) -> Option<String> {
+        if self.category_counts.values().sum::<usize>() >= MAX_CATEGORIES {
+            Some(format!(
+                "Limite de {MAX_CATEGORIES} categorias do servidor atingido."
+            ))
+        } else if self.category_counts.get(&device).copied().unwrap_or(0) >= MAX_PER_MEMBER {
+            Some(format!(
+                "Você atingiu o limite de {MAX_PER_MEMBER} categorias."
+            ))
+        } else {
+            None
+        }
+    }
+
     pub fn find(&self, id: Id) -> Option<&Sound> {
         self.sounds.iter().find(|s| s.id == id)
     }
@@ -178,9 +223,19 @@ pub enum Availability {
     Unavailable,
 }
 
+/// Each play has its own cursor. Pause and resume refer to existing cursors
+/// for the authenticated sender, voice room and exact recording revision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EffectAction {
+    Play,
+    Pause,
+    Resume,
+}
+
 /// An authenticated, ephemeral action. The sender can differ from the author.
 #[derive(Clone, Copy, Debug)]
 pub struct Effect {
+    pub action: EffectAction,
     pub sender: PublicKey,
     pub room: room_model::Id,
     pub sound: Id,
@@ -194,8 +249,17 @@ pub enum Request {
     Remove(Id),
     Permissions(Permissions),
     Preview(Id),
+    /// Explicit cache fetch. Returns no audio and never triggers playback.
+    Download(Id),
     /// Explicit broadcast, distinct from a private preview.
     Play(Id),
+    /// Bind the click to the voice room shown by the UI, even if a channel
+    /// change is processed first on the independent presence queue.
+    InCall {
+        room: room_model::Id,
+        sound: Id,
+        action: EffectAction,
+    },
     /// Cache-only playback. Never starts a transfer or cancels a preview.
     Local(Id),
 }
@@ -400,8 +464,11 @@ impl Catalog {
         for r in self.records.values() {
             match &r.change {
                 Change::Rules { permissions } => view.permissions = *permissions,
-                Change::Category { name } if categories.insert(name.to_lowercase()) => {
-                    view.categories.push(name.clone())
+                Change::Category { name } => {
+                    *view.category_counts.entry(r.author).or_default() += 1;
+                    if categories.insert(name.to_lowercase()) {
+                        view.categories.push(name.clone());
+                    }
                 }
                 Change::Slot {
                     slot,

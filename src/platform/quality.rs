@@ -5,6 +5,7 @@ use std::{
     sync::mpsc::{self, Receiver},
     time::Duration,
 };
+#[cfg(windows)]
 use windows_sys::Win32::{NetworkManagement::IpHelper::*, Networking::WinSock::*};
 
 mod internet;
@@ -29,6 +30,7 @@ pub struct Local {
     pub up: Option<f64>,
 }
 
+#[cfg(windows)]
 fn cost(hint: NL_NETWORK_CONNECTIVITY_HINT) -> Access {
     if hint.ConnectivityLevel == NetworkConnectivityLevelHintUnknown {
         Access::Unknown
@@ -45,11 +47,21 @@ fn cost(hint: NL_NETWORK_CONNECTIVITY_HINT) -> Access {
     }
 }
 
+#[cfg(windows)]
 fn mbps(bits: u64) -> Option<f64> {
     (bits != 0 && bits != u64::MAX).then_some(bits as f64 / 1_000_000.)
 }
 
+#[cfg(windows)]
 fn inspect() -> (Local, u32) {
+    // Exercise desktop QA with a deterministic unavailable route without
+    // consulting the host's network cost or historical bandwidth.
+    #[cfg(debug_assertions)]
+    if std::env::args_os().any(|arg| arg == "--qa")
+        && std::env::args_os().any(|arg| arg == "--qa-no-route")
+    {
+        return (Local::default(), 0);
+    }
     let mut hint = NL_NETWORK_CONNECTIVITY_HINT::default();
     let mut index = 0;
     let mut estimates = MIB_IP_NETWORK_CONNECTION_BANDWIDTH_ESTIMATES::default();
@@ -72,6 +84,76 @@ fn inspect() -> (Local, u32) {
         }
         (report, index)
     }
+}
+
+#[cfg(target_os = "linux")]
+fn route() -> Option<(String, u32, u32)> {
+    let routes = std::fs::read_to_string("/proc/net/route").ok()?;
+    let (iface, gateway, _) = routes
+        .lines()
+        .skip(1)
+        .filter_map(|row| {
+            let fields: Vec<_> = row.split_whitespace().collect();
+            let name = *fields.first()?;
+            if *fields.get(1)? != "00000000"
+                || *fields.get(7)? != "00000000"
+                || u32::from_str_radix(fields.get(3)?, 16).ok()? & 1 == 0
+                || name.contains('/')
+                || name == ".."
+            {
+                return None;
+            }
+            Some((
+                name,
+                u32::from_str_radix(fields.get(2)?, 16).ok()?,
+                fields.get(6)?.parse::<u32>().ok()?,
+            ))
+        })
+        .min_by_key(|item| item.2)?;
+    let index = std::fs::read_to_string(format!("/sys/class/net/{iface}/ifindex"))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    Some((iface.to_owned(), index, gateway))
+}
+
+#[cfg(target_os = "linux")]
+fn inspect() -> (Local, u32) {
+    let Some((iface, index, _)) = route() else {
+        return (Local::default(), 0);
+    };
+    // Unknown cost requires an explicit click. Never use link speed as Internet bandwidth.
+    let cost = std::process::Command::new("nmcli")
+        .env("LC_ALL", "C")
+        .args([
+            "--wait",
+            "2",
+            "-g",
+            "GENERAL.METERED",
+            "device",
+            "show",
+            &iface,
+        ])
+        .output();
+    let access = match cost
+        .as_ref()
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| std::str::from_utf8(&o.stdout).ok())
+        .map(str::trim)
+    {
+        Some("yes" | "yes (guessed)") => Access::Metered,
+        Some("no") => Access::Online,
+        _ => Access::Unknown,
+    };
+    (
+        Local {
+            access,
+            ..Local::default()
+        },
+        index,
+    )
 }
 
 pub enum Event {
@@ -154,6 +236,7 @@ fn allowed(access: Access, manual: bool) -> bool {
 mod tests {
     use super::*;
     #[test]
+    #[cfg(windows)]
     fn data_saver_unknown_cost_and_offline_never_start_automatic_traffic() {
         let mut hint = NL_NETWORK_CONNECTIVITY_HINT {
             ConnectivityCost: NetworkConnectivityCostHintUnrestricted,

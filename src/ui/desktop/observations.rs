@@ -92,7 +92,9 @@ impl Desktop {
         state["shareCachedSounds"] = page.prefs.files.share_cached_sounds.into();
         state["boardLevel"] = page.overrides.board.master.into();
         state["triggers"] = page.checks.triggers.into();
-        state["effectPlaying"] = page.effect.as_ref().is_some_and(|e| e.playing()).into();
+        state["playingEffects"] = page.effects.playing().into();
+        state["pausedEffects"] = page.effects.paused_count().into();
+        state["effectPlaying"] = (page.effects.playing() != 0).into();
         state["mutedEffects"] = page.overrides.board.muted.len().into();
         state["wind"] = page.wind.len().into();
         state["memberCount"] = members.len().into();

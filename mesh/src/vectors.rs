@@ -242,10 +242,86 @@ fn cross_language_profile_photo_and_removal() -> Result<()> {
 }
 
 #[test]
+fn cross_language_wall_gallery() -> Result<()> {
+    use crate::{
+        wall::{Catalog, Frame, Picture},
+        wire::WALL_OFFER,
+    };
+    let f = fixture();
+    let frames = f
+        .control
+        .into_iter()
+        .skip_while(|v| v.get("nonce").and_then(Value::as_u64) != Some(WALL_OFFER))
+        .skip(1)
+        .map(serde_json::from_value::<Op>)
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let [
+        Op::Wall {
+            frame: Frame::Propose { serial: 9, image },
+        },
+        Op::Wall {
+            frame:
+                Frame::Get {
+                    request: 47,
+                    hash,
+                    serial: 9,
+                },
+        },
+        Op::Wall {
+            frame:
+                Frame::Chunk {
+                    request: 47,
+                    offset: 0,
+                    data,
+                },
+        },
+        Op::Wall {
+            frame: Frame::Review { seen: 9, pending },
+        },
+        Op::Wall {
+            frame: Frame::Catalog { update },
+        },
+        Op::Wall {
+            frame:
+                Frame::Have {
+                    revision: 1,
+                    available: 1,
+                },
+        },
+        Op::Wall {
+            frame:
+                Frame::Review {
+                    seen: 9,
+                    pending: closed,
+                },
+        },
+        ..,
+    ] = frames.as_slice()
+    else {
+        panic!("Missing gallery exchange")
+    };
+    assert_eq!(hash, &image.hash);
+    assert_eq!(
+        Picture::from_jpeg(decode(data)?.into())?.description(),
+        image
+    );
+    assert_eq!(pending, &[9]);
+    assert!(closed.is_empty());
+    let catalog = Catalog::open(f.server, update)?;
+    assert_eq!(catalog.images, std::slice::from_ref(image));
+    assert_eq!(
+        catalog.display.unwrap().slides,
+        [hash.clone(), "aurora".into()]
+    );
+    assert!(Catalog::open(f.device, update).is_err());
+    Ok(())
+}
+
+#[test]
 fn cross_language_soundboard() -> Result<()> {
     use crate::{
         soundboard::{Catalog, Clip, Record},
-        wire::{SOUND_CACHE_OFFER, SOUND_OFFER},
+        wire::{SOUND_CACHE_OFFER, SOUND_OFFER, SOUND_RELAY_OFFER},
     };
     let f = fixture();
     let mut ops = f
@@ -264,6 +340,7 @@ fn cross_language_soundboard() -> Result<()> {
     catalog.refresh();
     assert!(catalog.view.has_category("Trilha"));
     let sound = &catalog.view.sounds[0];
+    let original = sound.id;
     assert_eq!(sound.labels.name, "Rufar");
     assert!(
         matches!(ops.next().unwrap()?,Op::SoundGet{slot:0,revision,request:44} if revision==sound.id.revision)
@@ -319,7 +396,45 @@ fn cross_language_soundboard() -> Result<()> {
         unreachable!()
     };
     assert!(!catalog.receive(Record::open(f.server, author, update)?)?);
-    assert!(ops.next().is_none());
+    assert!(matches!(ops.next().unwrap()?, Op::Ping{nonce} if nonce==SOUND_RELAY_OFFER));
+    let mut from_helper = Catalog::default();
+    for available in [true, false] {
+        let Op::SoundShared {
+            proof,
+            update,
+            available: offered,
+        } = ops.next().unwrap()?
+        else {
+            unreachable!()
+        };
+        let permit = Permit::open(&proof, f.server)?;
+        assert_eq!(permit.device, f.device);
+        assert_eq!(offered, available);
+        let relayed = Record::open(f.server, permit.device, update)?;
+        if available {
+            assert!(relayed.signed == record.signed);
+            assert!(matches!(
+                ops.next().unwrap()?,
+                Op::SoundMiss { request: 46 }
+            ));
+            assert!(matches!(
+                ops.next().unwrap()?,
+                Op::SoundCancel { request: 48 }
+            ));
+            for state in [true, false] {
+                assert!(matches!(ops.next().unwrap()?,
+                    Op::SoundPause{room,author,slot:0,revision,paused}
+                    if room!=0 && author==f.device && revision==original.revision && paused==state));
+            }
+        }
+        from_helper.insert(relayed)?;
+        from_helper.refresh();
+        assert_eq!(from_helper.view.find(original).is_some(), available);
+    }
+    assert!(
+        from_helper.slot(f.device, 0).unwrap().signed == catalog.slot(f.device, 0).unwrap().signed
+    );
+    assert!(matches!(ops.next().unwrap()?, Op::Ping { nonce } if nonce == crate::wire::WALL_OFFER));
     catalog.refresh();
     assert!(catalog.view.sounds.is_empty());
     Ok(())

@@ -3,11 +3,13 @@
 use super::*;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
+use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::{
     io::{ErrorKind, Write},
-    os::windows::fs::{MetadataExt, OpenOptionsExt},
     path::Path,
 };
+#[cfg(windows)]
 use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ};
 
 pub(super) static DIRECTORY: RwLock<()> = RwLock::new(());
@@ -22,8 +24,12 @@ struct Location {
 
 pub(super) fn ordinary(path: &Path, directory: bool) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
+    #[cfg(windows)]
+    let link = meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+    #[cfg(target_os = "linux")]
+    let link = meta.is_symlink();
     ensure!(
-        meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0
+        !link
             && if directory {
                 meta.is_dir()
             } else {
@@ -201,10 +207,12 @@ impl LocalVault {
                 ordinary(&parent, true)?;
             }
             let path = destination.join(name);
-            let mut from = fs::File::options()
-                .read(true)
-                .share_mode(FILE_SHARE_READ)
-                .open(&source)?;
+            let mut options = fs::File::options();
+            #[cfg(windows)]
+            options.share_mode(FILE_SHARE_READ);
+            #[cfg(target_os = "linux")]
+            std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NOFOLLOW);
+            let mut from = options.read(true).open(&source)?;
             let size = from.metadata()?.len();
             ensure!(
                 size <= MAX_SNAPSHOT as u64 + 65536,
@@ -272,8 +280,7 @@ impl LocalVault {
     }
 }
 
-/// Run on a dedicated STA so calls, rendering and audio continue while
-/// Windows shows its native folder picker. No shell command is constructed.
+/// Run on a dedicated thread so calls and rendering continue during selection.
 pub fn choose_parent() -> Result<Option<PathBuf>> {
     pick(Pick::Directory)
 }
@@ -297,6 +304,7 @@ enum Pick {
 fn pick(file: Pick) -> Result<Option<PathBuf>> {
     Ok(pick_many(file)?.into_iter().next())
 }
+#[cfg(windows)]
 fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
@@ -382,3 +390,61 @@ fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(target_os = "linux")]
+fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
+    use ashpd::desktop::{
+        ResponseError,
+        file_chooser::{FileFilter, SelectedFiles},
+    };
+    let images = FileFilter::new("Imagens")
+        .mimetype("image/png")
+        .mimetype("image/jpeg");
+    let request = SelectedFiles::open_file().modal(true);
+    let request = match file {
+        Pick::Directory => request
+            .title("Manga · Escolher local para a pasta Servidores")
+            .directory(true),
+        Pick::Background => request
+            .title("Manga · Escolher imagens para o canal")
+            .multiple(true)
+            .filter(images.mimetype("image/webp")),
+        Pick::Photo => request.title("Manga · Escolher foto").filter(images),
+        Pick::Sound => request
+            .title("Manga · Escolher áudio de até 1 minuto")
+            .filter(
+                FileFilter::new("Áudios MP3, WAV ou OGG")
+                    .mimetype("audio/mpeg")
+                    .mimetype("audio/x-wav")
+                    .mimetype("audio/ogg"),
+            ),
+    };
+    let result = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(async {
+            let connection = ashpd::zbus::Connection::session().await?;
+            request
+                .connection(Some(connection))
+                .send()
+                .await?
+                .response()
+        });
+    let files = match result {
+        Err(ashpd::Error::Response(ResponseError::Cancelled)) => return Ok(vec![]),
+        result => result.context("Não foi possível abrir o seletor de arquivos do sistema.")?,
+    };
+    ensure!(
+        files.uris().len() <= super::files::wall::MAX_SLIDES,
+        "Escolha até 12 imagens por vez."
+    );
+    files
+        .uris()
+        .iter()
+        .map(|uri| {
+            url::Url::parse(uri.as_str())?
+                .to_file_path()
+                .map_err(|_| anyhow::anyhow!("Escolha um arquivo local."))
+        })
+        .collect()
+}

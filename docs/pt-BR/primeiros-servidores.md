@@ -4,11 +4,11 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.19.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.20.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-**Já usava o Moxim ou o Fluxo?** O aplicativo agora se chama **Manga**. Use **Atualizações** para instalar a nova versão. Se instalar manualmente, feche o aplicativo e o guia primeiro. Abra **Manga** pelo menu Iniciar. A atualização aproveita a instalação e o perfil da mesma conta do Windows. Mantenha a pasta do perfil no lugar.
+**Quem usa a 1.19.0 ou anterior precisa instalar a 1.20.0 manualmente uma vez.** A chave que verifica as atualizações mudou. Feche o guia, use **Sair do Manga** na bandeja e execute **Manga-Setup-1.20.0-x64.exe** na mesma conta do Windows. Mantenha o perfil e a pasta dos servidores. O instalador reconhece também o Moxim e o Fluxo. Abra **Manga** pelo menu Iniciar.
 
 1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](https://github.com/adrianosilveira13/dTalk-releases/releases/latest), você pode localizar um instalador já salvo neste PC.
 2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
@@ -58,18 +58,26 @@ Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique n
 
 ### Escolha o fundo do canal de voz
 
-Abra o canal e clique no ícone de imagem ao lado de **Convidar**. O fundo cobre a área entre a lista de canais e o chat. Os avatares e os controles ficam juntos no card translúcido. Quando você assiste a uma transmissão, o vídeo fica acima dele.
+Abra um canal de voz e clique no ícone de imagem, perto de **Convidar**. A janela **Fundos** separa as fotos do servidor das escolhas que você fez neste PC.
+
+**Para enviar uma foto**, abra **Servidor → Enviar foto**. Escolha arquivos PNG, JPEG ou WebP de até 16 MiB e 25 megapixels cada. O Manga prepara uma cópia sem o nome do arquivo nem os dados da câmera. O original permanece intacto.
+
+Na aba **Em análise**, só você e o proprietário veem a proposta. Se ele estiver offline, o envio fica guardado e continua quando vocês se reconectarem. O proprietário pode **Aprovar** ou **Recusar** cada foto. A aprovação inclui a foto na galeria de todos e mantém o fundo atual. Qualquer membro conectado que tenha a cópia aprovada pode repassá-la dentro do servidor, mesmo com o autor offline.
+
+**Para definir o fundo de todos**, o proprietário abre **Servidor**. Ele também pode usar **Adicionar foto** para incluir imagens diretamente na galeria. Há espaço para 24 fotos aprovadas e 12 em análise.
 
 1. Escolha **Imagem** para um fundo fixo ou **Slides** para alternar entre 2 e 12 imagens.
-2. Use as paisagens disponíveis ou clique em **Do computador**. Selecione arquivos PNG, JPEG ou WebP de até 16 MiB e 25 megapixels cada.
-3. Para montar os slides, clique nas miniaturas na ordem em que deseja vê-las. O número indica a posição. Clique de novo para tirar uma imagem da sequência.
-4. Escolha o intervalo de troca, ajuste **Escurecer** e clique em **Aplicar**. **Cancelar** descarta a edição. Para voltar à paisagem original, use **Restaurar padrão** e **Aplicar**.
+2. Clique nas miniaturas na ordem de exibição. O número indica a posição. Clique de novo para tirar uma imagem da sequência.
+3. Escolha a troca a cada 5, 10 ou 30 segundos, 1 ou 5 minutos. Ajuste **Escurecer** e clique em **Aplicar a todos**. A escolha vale para todos os canais de voz deste servidor.
+4. Para parar os slides, selecione **Imagem**, escolha o fundo e clique em **Aplicar a todos**.
 
-![Fundo do Gameplay com três imagens numeradas, troca a cada cinco segundos e escurecimento em 25%.](guide/fundo-canal.png)
+![Galeria do servidor com duas imagens numeradas, intervalo de cinco segundos e botão Aplicar a todos.](guide/fundo-canal.png)
 
-Use as setas no canto superior esquerdo da imagem para avançar ou voltar. Ao lado delas, pause ou retome os slides. A troca pausa enquanto você assiste a uma transmissão.
+Para retirar uma foto aprovada, abra a prévia dela, clique na lixeira e confirme **Remover foto**. Os membros conectados recebem a mudança e os demais a recebem ao se reconectar. Se a foto estava em exibição, aparece o próximo slide ou, na falta dele, a paisagem padrão do Manga.
 
-O Manga guarda a escolha neste PC, separada por servidor e canal. Você pode usar slides no Gameplay e uma imagem fixa na Resenha. A imagem fica no armazenamento local do Manga e o arquivo original permanece intacto. Os demais participantes escolhem seus próprios fundos.
+**Para manter fundos particulares**, o proprietário pode escolher **Usar fundos locais**. Essa opção recupera as escolhas anteriores de cada pessoa. Nenhum fundo antigo é enviado automaticamente.
+
+Em **Só neste PC**, use **Do computador** para escolher imagens particulares por servidor e canal. Selecione **Imagem** ou **Slides** e clique em **Aplicar**. **Cancelar** descarta a edição. Para voltar à paisagem original, use **Restaurar padrão** e **Aplicar**. Nos slides particulares, use as setas no canto superior esquerdo da imagem para avançar ou voltar. A troca pausa enquanto você assiste a uma transmissão.
 
 ### Monte a biblioteca de sons do servidor
 
@@ -81,21 +89,25 @@ Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir**. O **So
 
 ![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](guide/adicionar-som.png)
 
-**Ouça só no seu PC.** Clique no cartão do som para iniciar a prévia privada. Clique nele de novo para pausar e mais uma vez para continuar do mesmo ponto. Arraste na faixa de áudio para avançar ou voltar. Ao escolher outro cartão, você encerra o som anterior, mesmo se estiver pausado. Na próxima vez ele começa do início.
+**Toque na chamada.** Clique na capa ou no nome para tocar imediatamente. Cada clique inicia outra reprodução, inclusive do mesmo áudio. Os efeitos se sobrepõem sem intervalo. Quem está no canal com uma cópia disponível e os efeitos ativos ouve o som. O proprietário pode restringir a reprodução pelo escudo.
 
-**Ajuste os efeitos.** Use **Volume dos efeitos** para o painel inteiro. Selecione um som e ajuste **Este som** para mudar só aquele botão. Cada barra vai de 0% a 200%. Clique duas vezes na barra para voltar a 100%. Os ajustes valem neste PC para o servidor aberto. A voz, o áudio das transmissões e os avisos têm controles próprios.
+**Pausar ou continuar.** O botão no canto superior esquerdo do cartão pausa todas as suas repetições desse som no canal. Os outros sons e as reproduções de outras pessoas continuam. Clique no triângulo para retomar cada repetição do ponto em que parou. Um clique no corpo do cartão sempre começa uma nova reprodução.
+
+**Prévia privada.** Clique nos fones no canto superior direito do cartão. Só você ouve. Clique nos fones de novo para pausar ou continuar e arraste na faixa de áudio para navegar. Disparar o áudio na chamada encerra a prévia.
+
+**Ajuste os efeitos.** Use **Volume dos efeitos** para o painel inteiro. Clique com o botão direito no cartão para abrir **Este som** e os controles de edição sem tocar nada. Ambos os volumes vão de 0% a 200%. Clique duas vezes na barra para voltar a 100%. Os ajustes valem neste PC para o servidor aberto.
 
 ![Soundboard com o volume geral em 71% e apenas o efeito Decolar em 200%.](guide/soundboard.png)
 
-**Toque para a chamada.** Selecione o efeito e clique em **Tocar na chamada**. Os participantes compatíveis no mesmo canal ouvem a cópia que já baixaram. Quem ainda está sem o arquivo não ouve o efeito depois. O proprietário pode restringir a reprodução pelo botão de escudo.
+**Encontre um som.** Use **Ctrl + F** para pesquisar por nome ou categoria. Pressione **↓** para entrar na lista, **Tab** para alternar entre o cartão e seus controles e **Enter** ou **Espaço** para ativar o item em foco. Se aparecer uma nuvem, clique para baixar e clique de novo quando o arquivo estiver pronto. Um pedido antigo nunca toca automaticamente após o download.
 
 **Silencie os efeitos de alguém.** Clique com o botão direito no nome ou avatar de uma pessoa e ative **Silenciar efeitos sonoros**. Isso interrompe o efeito dela neste PC e silencia os próximos, mesmo quando ela usa um som cadastrado por outra pessoa. Você continua ouvindo a voz e a transmissão dela. Desative a opção no mesmo lugar para voltar a ouvir seus efeitos. Na lista **Membros**, o botão direito funciona mesmo se a pessoa estiver offline.
 
-**Só quem enviou pode excluir.** Selecione um envio seu e use a lixeira. O proprietário do servidor também só pode excluir os próprios envios. O lápis altera nome, categoria ou ícone e mantém a autoria. No escudo, o proprietário pode permitir a edição por outros membros.
+**Só quem enviou pode excluir.** Clique com o botão direito em um envio seu e use a lixeira. O proprietário também só pode excluir os próprios sons. O lápis altera nome, categoria ou ícone e mantém a autoria. No escudo, o proprietário pode permitir a edição por outros membros.
 
 Para editar o som de outra pessoa, o autor precisa estar conectado e ter acesso a um canal em comum com você. Para baixar, outro membro autorizado pode fornecer uma cópia verificada mesmo com o autor offline. Se o som estiver **Indisponível**, aguarde alguém com uma cópia entrar. O Manga mantém a prévia fora da voz e da captura de **Som do PC**.
 
-A reprodução na chamada e a troca de cópias em cache funcionam entre clientes a partir da 1.19.0. Quem usa a 1.18.0 ainda pode ouvir prévias e baixar sons diretamente do autor.
+Para usar pausa coletiva das suas repetições, sobreposição e repasse a quem nunca conheceu o autor, atualizem todos para a **1.20.0**. A 1.19.0 tem reprodução e repasse básicos. A 1.18.0 permite prévias e downloads diretos do autor.
 
 ### Converse em particular no servidor
 

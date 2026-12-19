@@ -1,18 +1,20 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod platform;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod ui;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn main() {
     if let Err(err) = platform::run() {
         platform::report(&format!("{err:#}"));
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn main() {
-    eprintln!("Manga runs on Windows. Test the dTalk engine with cargo test --workspace.");
+    eprintln!(
+        "Manga runs on Windows and Linux. Test the dTalk engine with cargo test --workspace."
+    );
 }

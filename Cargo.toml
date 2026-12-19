@@ -3,7 +3,7 @@ members = ["protocol","mesh"]
 resolver = "3"
 
 [workspace.package]
-version = "1.19.0"
+version = "1.20.0"
 edition = "2024"
 
 [workspace.dependencies]
@@ -15,7 +15,7 @@ serde_json = "1"
 name = "moxim"
 version.workspace = true
 edition.workspace = true
-description = "Manga, the Windows reference client for dTalk voice, chat and screen sharing"
+description = "Manga, the Windows and Linux reference client for dTalk voice, chat and screen sharing"
 license = "MIT"
 repository = "https://github.com/adrianosilveira13/dTalk"
 publish = false
@@ -33,7 +33,7 @@ reqwest = { version = "0.13", default-features = false, features = ["blocking", 
 iroh = { version = "1.7.0", default-features = false, features = ["tls-ring"] }
 peer-rooms = { path = "mesh", features = ["custom-relays"] }
 
-[target.'cfg(windows)'.dependencies]
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 if-addrs = "0.16"
 crossbeam-channel = "0.5"
 tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
@@ -42,16 +42,31 @@ parking_lot = "0.12"
 zeroize = "1"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
-# Render the local Windows emoji font's color layers.
+# Render the local emoji font's color layers.
 epaint = { version = "0.38", default-features = false, features = ["color_fonts"] }
 egui-phosphor = { version = "0.15", features = ["regular","fill"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
-wasapi = "0.28"
 nanomp3 = { version = "=0.2.0", default-features = false, features = ["alloc"] }
 symphonia = { version = "=0.6.1", default-features = false, features = ["opt-simd", "id3v1", "id3v2", "ogg", "pcm", "wav", "vorbis", "mp3"] }
 opus1 = { version = "0.3", default-features = false, features = ["std", "heap"] }
 sonora = "=0.3.0"
 sew-noise = { version = "=0.11.11", features = ["dfn3"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["x11", "wayland"] }
+ashpd = { version = "0.14", features = ["screencast", "file_chooser", "global_shortcuts"] }
+ksni = { version = "0.3", features = ["blocking"] }
+libc = "0.2"
+url = "2"
+libpulse-binding = "2.30"
+libpulse-simple-binding = "2.29"
+x11rb = "0.13"
+futures-util = "0.3"
+ring = "0.17"
+secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28"
 raw-window-handle = "0.6"
 windows = { version = "0.62", features = [
     "Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common"

@@ -35,6 +35,7 @@ fn roster(session: &Session, own_room: Id, count: usize, deaf: bool) -> Result<(
 
 #[test]
 fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Result<()> {
+    let _calls = audio::TEST_CALLS.read();
     let voice = Channel::new("Voice", Kind::Voice, 0);
     let room = voice.id;
     let host = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;

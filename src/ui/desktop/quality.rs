@@ -120,7 +120,7 @@ impl Check {
         if self.testing {
             self.pending = false;
         }
-        self.stage = "Verificando a rede do Windows…";
+        self.stage = "Verificando a rede local…";
         self.job = Task::start(ctx, online).ok();
         if self.job.is_none() {
             self.failed();

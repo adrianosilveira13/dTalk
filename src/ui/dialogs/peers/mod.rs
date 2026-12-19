@@ -208,7 +208,7 @@ impl App {
             paragraph(
                 ui,
                 rect(x, y + 279., w, 52.),
-                "O acesso fica salvo neste usuário do Windows. Só esqueça o servidor se quiser remover o acesso deste PC.",
+                "O acesso fica salvo para este usuário. Só esqueça o servidor se quiser remover o acesso deste PC.",
                 13.,
                 MUTED,
             );

@@ -2,8 +2,6 @@
 //! authenticated pipe, never from the author of the referenced sound.
 use super::*;
 
-const INTERVAL: Duration = Duration::from_millis(900);
-
 impl Engine<'_> {
     fn sound_call(&self, peer: PublicKey, room: room_model::Id, author: PublicKey) -> bool {
         room != 0
@@ -21,9 +19,16 @@ impl Engine<'_> {
     fn may_play(&self, actor: PublicKey) -> bool {
         actor == self.info.server || self.m.board.view.permissions.broadcast
     }
-    fn emit_effect(&mut self, sender: PublicKey, room: room_model::Id, sound: Id) {
+    fn emit_effect(
+        &mut self,
+        sender: PublicKey,
+        room: room_model::Id,
+        sound: Id,
+        action: EffectAction,
+    ) {
         if !self.presence.deaf {
             let _ = self.app.effects.try_send(Effect {
+                action,
                 sender,
                 room,
                 sound,
@@ -31,9 +36,17 @@ impl Engine<'_> {
             });
         }
     }
-    pub(super) fn broadcast_sound(&mut self, sound: Id) -> Result<()> {
+    pub(super) fn broadcast_sound(
+        &mut self,
+        sound: Id,
+        room: room_model::Id,
+        action: EffectAction,
+    ) -> Result<()> {
         let me = self.m.me.device;
-        let room = self.presence.room;
+        ensure!(
+            room == self.presence.room,
+            "A chamada mudou. Tente novamente no canal atual."
+        );
         ensure!(
             room != 0 && self.m.me.allows(room),
             "Entre em uma chamada para tocar o som."
@@ -44,14 +57,8 @@ impl Engine<'_> {
         );
         let track = self.m.board.view.find(sound).context("Som indisponível.")?;
         ensure!(
-            self.board.cache.local.contains(&track.hash),
+            action != EffectAction::Play || self.board.cache.local.contains(&track.hash),
             "Baixe o som antes de tocar na chamada."
-        );
-        ensure!(
-            self.board
-                .sent_effect
-                .is_none_or(|t| t.elapsed() >= INTERVAL),
-            "Aguarde um instante antes de tocar outro som."
         );
         let peers: Vec<_> = self
             .peers
@@ -60,55 +67,59 @@ impl Engine<'_> {
             .filter(|&key| self.sound_call(key, room, sound.author))
             .collect();
         ensure!(
-            !peers.is_empty(),
+            action != EffectAction::Play || !peers.is_empty(),
             "Nenhum outro participante compatível nesta chamada."
         );
-        self.board.sent_effect = Some(Instant::now());
+        // Only dTsnd003 peers handle pause/resume. Older peers can still
+        // receive ordinary play actions without learning an unknown message.
         for to in peers {
-            self.send(
-                to,
-                Op::SoundPlay {
+            let op = match action {
+                EffectAction::Play => Op::SoundPlay {
                     room,
                     author: sound.author,
                     slot: sound.slot,
                     revision: sound.revision,
                 },
-            );
+                _ if self.peers[&to].board.relay => Op::SoundPause {
+                    room,
+                    author: sound.author,
+                    slot: sound.slot,
+                    revision: sound.revision,
+                    paused: action == EffectAction::Pause,
+                },
+                _ => continue,
+            };
+            self.send(to, op);
         }
-        self.emit_effect(me, room, sound);
+        self.emit_effect(me, room, sound, action);
         Ok(())
     }
-    pub(in crate::engine) fn sound_play(
+    pub(in crate::engine) fn sound_action(
         &mut self,
         from: PublicKey,
         room: room_model::Id,
         sound: Id,
+        action: EffectAction,
     ) -> Result<()> {
         ensure!(
-            self.board_link(from) && self.peers[&from].board.extended,
+            self.board_link(from)
+                && self.peers[&from].board.extended
+                && (action == EffectAction::Play || self.peers[&from].board.relay),
             "Unexpected sound playback"
         );
         // Crossing a room change, deletion, new permission or deafening is
         // normal. Never fetch missing bytes or queue them for delayed play.
-        if self.presence.deaf
-            || !self.sound_call(from, room, sound.author)
-            || !self.may_play(from)
-            || self.peers[&from]
-                .board
-                .last_effect
-                .is_some_and(|t| t.elapsed() < INTERVAL)
+        if self.presence.deaf || !self.sound_call(from, room, sound.author) || !self.may_play(from)
         {
             return Ok(());
         }
         let Some(track) = self.m.board.view.find(sound) else {
             return Ok(());
         };
-        if !self.board.cache.local.contains(&track.hash) {
+        if action == EffectAction::Play && !self.board.cache.local.contains(&track.hash) {
             return Ok(());
         }
-        let now = Instant::now();
-        self.peers.get_mut(&from).unwrap().board.last_effect = Some(now);
-        self.emit_effect(from, room, sound);
+        self.emit_effect(from, room, sound, action);
         Ok(())
     }
 }

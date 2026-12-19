@@ -107,7 +107,7 @@ impl Dialog {
             Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
             Self::Preferences(_) => ("prefs", "Configurações", 998., 658.),
             Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
-            Self::Wallpaper(_) => ("wallpaper", "Fundo do canal", 468., 506.),
+            Self::Wallpaper(_) => ("wallpaper", "Fundos", 468., 506.),
             Self::Person(_) => ("person", "Participante", 345., 420.),
             Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
             Self::Quality => ("quality", "Qualidade da conexão", 620., 436.),

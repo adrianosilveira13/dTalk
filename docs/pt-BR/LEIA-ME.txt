@@ -1,4 +1,4 @@
-Manga 1.19.0  •  Windows 11 x64
+Manga 1.20.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -17,24 +17,33 @@ O Manga verifica a cópia antes de remover os arquivos da origem.
 Para voltar ao local inicial, escolha Voltar ao padrão e confirme.
 
 FUNDO DO CANAL DE VOZ
-Abra um canal de voz e clique no ícone de imagem ao lado de Convidar.
-Escolha Imagem ou Slides. Use Do computador para adicionar arquivos PNG,
-JPEG ou WebP de até 16 MiB cada. Selecione até 12 imagens na ordem
-desejada, ajuste o intervalo e o escurecimento e clique em Aplicar.
-A escolha fica neste PC e vale só para aquele canal naquele servidor.
-Use as setas ou pause os slides no canto superior esquerdo da imagem.
+Abra o canal e clique no ícone de imagem perto de Convidar.
+Em Servidor, use Enviar foto para propor um PNG, JPEG ou WebP de até
+16 MiB. Confira a aba Em análise. Só você e o proprietário veem a foto
+até a aprovação. A foto aprovada entra na galeria de todos. Quem tem
+uma cópia pode repassá-la mesmo quando o autor estiver offline.
+O proprietário escolhe Imagem ou Slides, seleciona até 12 imagens na
+ordem desejada, ajusta o intervalo e clica em Aplicar a todos. A lixeira
+na prévia remove uma foto do servidor após confirmação.
+Usar fundos locais libera a aba Só neste PC. Ela mantém suas escolhas
+particulares por servidor e canal, sem envio automático.
 
 SONS DO SERVIDOR
 Na chamada, clique nas ondas ao lado do botão de transmissão para abrir
 o Soundboard. Use + para criar uma categoria e Adicionar para escolher
 um MP3, WAV ou OGG de até 1 minuto. Use um emoji ou recorte uma foto.
 Todos podem enviar. Só quem enviou pode excluir o próprio som.
-Clique no cartão para ouvir só neste PC, pausar e continuar. Escolher
-outro som encerra o anterior. Volume dos efeitos ajusta todo o painel.
-Este som altera apenas o efeito selecionado. Ambos vão de 0% a 200%.
-Tocar na chamada usa a cópia já baixada por cada participante compatível
-do canal. Para silenciar os efeitos que uma pessoa dispara, clique com o
-botão direito nela e ative Silenciar efeitos sonoros. A voz continua.
+Clique no cartão para tocar no canal. Cada clique inicia outra reprodução,
+mesmo do mesmo áudio. No canto superior esquerdo, pause ou retome todas
+as suas repetições desse som. Os efeitos das outras pessoas continuam.
+Os fones à direita tocam a prévia privada. Clique de novo para pausar.
+Use Ctrl+F para buscar por nome ou categoria. O botão direito no cartão
+abre os ajustes sem tocar. Volume dos efeitos controla o painel inteiro.
+Este som ajusta o efeito individual. Ambos vão de 0% a 200%.
+Para silenciar os efeitos que uma pessoa dispara, clique com o botão
+direito nela e ative Silenciar efeitos sonoros. A voz continua.
+Se aparecer uma nuvem, clique para baixar. Clique de novo depois de
+baixar para tocar. A chamada não reproduz um pedido antigo com atraso.
 
 Baixar sons ao conectar e Compartilhar sons em cache vêm ligados.
 Altere essas opções em Configurações → Armazenamento e dados. Outro
@@ -78,6 +87,10 @@ Para reduzir o movimento dos painéis, desative os efeitos de animação
 nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
+Da 1.19.0 ou anterior para a 1.20.0, instale manualmente uma vez. A chave
+de verificação mudou. Feche o guia, use Sair do Manga na bandeja e execute
+Manga-Setup-1.20.0-x64.exe na mesma conta do Windows. Mantenha a pasta
+do perfil e dos servidores. A nova chave vale para as próximas versões.
 Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
 O Manga consulta o GitHub ao abrir e a cada seis horas, fora das chamadas.
 O GitHub recebe seu IP. O atualizador não envia dados das salas.

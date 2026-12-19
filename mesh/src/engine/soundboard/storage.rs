@@ -9,15 +9,18 @@ type Inventory = Option<Vec<Hash>>;
 pub(super) enum Work {
     Pin(Labels, Clip, Reply),
     Load(Id, [u8; 32], u64, Option<PublicKey>),
-    Cache(Clip),
+    Cache(Id, Clip, bool, Option<Reply>),
     Local(Hash, u32, Reply),
+    Verify(Vec<Hash>),
     Retain(Arc<Library>, PublicKey),
 }
 pub(super) enum Done {
     Pinned(Labels, Clip, Reply, Result<()>),
     Loaded(Id, u64, Option<PublicKey>, Option<Clip>),
-    Cached(Hash, bool, Inventory),
+    Cached(Id, Hash, bool, Inventory, Option<Reply>),
     Inventory(Inventory),
+    Verified(Vec<Hash>, Vec<Hash>),
+    Missing(Hash),
     Error,
 }
 
@@ -53,13 +56,19 @@ impl Disk {
                         };
                         Done::Pinned(labels, clip, reply, saved)
                     }
-                    Work::Cache(clip) => {
+                    Work::Cache(id, clip, original, reply) => {
                         let hash = clip.sha256();
                         if let Some(s) = &mut store {
-                            let ok = s.store(server, &clip, false).is_ok();
-                            Done::Cached(hash, ok, s.inventory(server).ok().flatten())
+                            let ok = s.store(server, &clip, original).is_ok();
+                            let inventory = s.inventory(server).ok().flatten();
+                            let saved = ok && inventory.as_ref().is_none_or(|h| h.contains(&hash));
+                            Done::Cached(id, hash, saved, inventory, reply)
                         } else {
-                            if !pinned.contains(&hash) {
+                            if original {
+                                pinned.insert(hash);
+                                order.retain(|k| k != &hash);
+                                ram.insert(hash, clip);
+                            } else if !pinned.contains(&hash) {
                                 order.retain(|k| k != &hash);
                                 order.push_back(hash);
                                 ram.insert(hash, clip);
@@ -72,11 +81,25 @@ impl Disk {
                                 }
                             }
                             Done::Cached(
+                                id,
                                 hash,
                                 ram.contains_key(&hash),
                                 Some(ram.keys().copied().collect()),
+                                reply,
                             )
                         }
+                    }
+                    Work::Verify(hashes) => {
+                        let ready = if let Some(s) = &mut store {
+                            s.verify(server, &hashes).unwrap_or_default()
+                        } else {
+                            hashes
+                                .iter()
+                                .copied()
+                                .filter(|h| ram.contains_key(h))
+                                .collect()
+                        };
+                        Done::Verified(hashes, ready)
                     }
                     Work::Local(hash, frames, reply) => {
                         let clip = if let Some(s) = &mut store {
@@ -85,8 +108,12 @@ impl Disk {
                             ram.get(&hash).cloned()
                         }
                         .filter(|clip| clip.frames() == frames && clip.sha256() == hash);
+                        let absent = clip.is_none();
                         let _ = reply.try_send(Ok(clip));
-                        continue;
+                        if !absent {
+                            continue;
+                        }
+                        Done::Missing(hash)
                     }
                     Work::Load(id, hash, request, to) => {
                         let clip = if let Some(s) = &mut store {

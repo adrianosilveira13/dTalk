@@ -510,6 +510,84 @@ fn wallpaper_is_scoped_pinned_and_never_uses_the_source_path_again() -> Result<(
 }
 
 #[test]
+fn wallpaper_gallery_is_private_until_submitted_pinned_and_repaired_per_server() -> Result<()> {
+    use peer_rooms::wall::{MAX_APPROVED, MAX_IMAGE, MAX_PENDING, Snapshot};
+    use wall::{Import, Wallpaper};
+    let temp = Sandbox::new()?;
+    let mut vault = temp.vault();
+    let a = server(&mut vault, "A")?;
+    let b = server(&mut vault, "B")?;
+    let path = temp.photo("Férias confidenciais.png", 102)?;
+    let (local, _) = Import::open(&path)?;
+    let choice = Wallpaper {
+        scenes: vec![local.scene.clone()],
+        ..Default::default()
+    };
+    vault.save_wallpaper(a, 3, &choice, &[local])?;
+    let mut gallery = vault.gallery_store();
+    assert!(gallery.load(a)?.images.is_empty());
+    let old = Store::load(&vault)?;
+    assert!(old.indexes[&scope(Some(a))].gallery.is_none());
+    let key = choice.keys().next().unwrap();
+    let only_local = vault.files(Change::Inspect)?.total;
+
+    // Explicit submission of the same normalized file should use one
+    // encrypted object with two independently revocable references.
+    let submitted = Import::shared(&path)?;
+    fs::remove_file(path)?;
+    let state = Snapshot {
+        journal: b"private queue entry".to_vec(),
+        images: vec![submitted.bytes().into()],
+    };
+    gallery.save(a, &state)?;
+    assert_eq!(vault.files(Change::Clear)?.total, only_local);
+    assert!(gallery.load(b)?.images.is_empty());
+    let reopened = temp.vault().gallery_store().load(a)?;
+    assert_eq!(reopened.journal, state.journal);
+    assert_eq!(reopened.images, state.images);
+    let protected = fs::read(old.object(key))?;
+    assert!(
+        !protected
+            .windows(submitted.bytes().len())
+            .any(|v| v == submitted.bytes())
+    );
+    vault.save_wallpaper(a, 3, &Wallpaper::default(), &[])?;
+    assert!(old.object(key).is_file());
+    assert!(
+        !serde_json::to_string(&Store::load(&vault)?.indexes[&scope(Some(a))])?.contains("Férias")
+    );
+    for invalid in [
+        Snapshot {
+            journal: vec![0; 65537],
+            ..Default::default()
+        },
+        Snapshot {
+            images: vec![vec![0; MAX_IMAGE + 1].into()],
+            ..Default::default()
+        },
+        Snapshot {
+            images: vec![submitted.bytes().into(); MAX_PENDING + MAX_APPROVED + 1],
+            ..Default::default()
+        },
+    ] {
+        assert!(gallery.save(a, &invalid).is_err());
+    }
+    fs::write(old.object(key), b"damaged")?;
+    assert!(gallery.load(a)?.images.is_empty());
+    gallery.save(a, &state)?;
+    assert_eq!(gallery.load(a)?.images, state.images);
+    gallery.save(b, &state)?;
+    gallery.save(a, &Snapshot::default())?;
+    assert!(gallery.load(a)?.images.is_empty());
+    assert_eq!(gallery.load(b)?.images, state.images);
+    vault.forget(b)?;
+    assert!(!old.object(key).exists());
+    assert!(gallery.save(b, &state).is_err());
+    assert_eq!(vault.files(Change::Inspect)?.total, 0);
+    Ok(())
+}
+
+#[test]
 fn wallpaper_accepts_stills_and_rejects_inconsistent_or_oversized_input() -> Result<()> {
     use wall::{Import, MAX_SLIDES, Scene, Wallpaper};
     let temp = Sandbox::new()?;
@@ -568,5 +646,55 @@ fn wallpaper_accepts_stills_and_rejects_inconsistent_or_oversized_input() -> Res
     fs::File::create(&scene)?.set_len((16 << 20) + 1)?;
     assert!(Import::open(&scene).is_err());
     assert_eq!(vault.wallpaper(a, 3)?, choices);
+    Ok(())
+}
+
+#[test]
+fn sound_scan_after_relocation_rejects_corrupt_or_expired_copies_without_extending_lifetime()
+-> Result<()> {
+    use peer_rooms::soundboard::{Clip, Store as Sounds};
+    let old = Sandbox::new()?;
+    let new = Sandbox::new()?;
+    let mut vault = old.vault();
+    let server = server(&mut vault, "Jogos")?;
+    let me = vault.load(server, &Default::default())?.public_key();
+    let clip = Clip::encode(&[[123, -442]; 1000])?;
+    let digest = clip.sha256();
+    Sounds::store(&mut vault, server, &clip, false)?;
+    let index = scope(Some(server));
+    let key = blake3::hash(clip.bytes()).to_hex().to_string();
+    let mut before = Store::load(&vault)?;
+    let reference = now() - 3600;
+    before
+        .indexes
+        .get_mut(&index)
+        .unwrap()
+        .cache
+        .get_mut(&key)
+        .unwrap()
+        .last_used = reference;
+    before.commit()?;
+    let target = new.0.join("Servidores");
+    assert_eq!(vault.relocate(&target)?, 0);
+    let mut vault = old.vault();
+    assert_eq!(vault.load(server, &Default::default())?.public_key(), me);
+    assert_eq!(Sounds::verify(&mut vault, server, &[digest])?, vec![digest]);
+    let moved = Store::load(&vault)?;
+    assert_eq!(moved.indexes[&index].cache[&key].last_used, reference);
+    assert!(moved.object(&key).starts_with(&target));
+    fs::write(moved.object(&key), b"damaged")?;
+    assert!(Sounds::verify(&mut vault, server, &[digest])?.is_empty());
+    assert!(Sounds::load(&mut vault, server, digest)?.is_none());
+    Sounds::store(&mut vault, server, &clip, false)?;
+    assert_eq!(
+        Sounds::load(&mut vault, server, digest)?.unwrap().bytes(),
+        clip.bytes()
+    );
+    let mut store = Store::load(&vault)?;
+    store.trim(now(), 0);
+    assert!(!store.indexes[&index].cache.contains_key(&key));
+    let mut store = Store::load(&vault)?;
+    store.trim(now() + u64::from(store.policy.days) * 86_400, u64::MAX);
+    assert!(!store.indexes[&index].cache.contains_key(&key));
     Ok(())
 }

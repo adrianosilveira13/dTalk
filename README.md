@@ -1,8 +1,8 @@
 # dTalk
 
-**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, [Manga for Windows](docs/windows.md) and a second implementation of the isolated profile in Python.
+**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, Manga for [Windows](docs/windows.md) and [Linux](docs/linux.md), and a second implementation of the isolated profile in Python.
 
-[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
+[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows and Linux](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
 **Draft 1 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
@@ -44,10 +44,14 @@ A transport relay can forward encrypted traffic. A volunteer in a channel can he
 | Implement dTalk in a new language | [Wire specification](docs/protocol/README.md), [JSON Schema](docs/protocol/schema.json) and [public test vectors](mesh/tests/vectors.json) |
 | Embed dTalk in Rust | [Library guide](mesh/README.md), [network engine](mesh/src) and [local data model](protocol/src/lib.rs) |
 | Study a second implementation | [Python text, voice, video and reconnection fixtures](examples/python) |
-| Fork the desktop application | [Manga for Windows](docs/windows.md), [fork checklist](docs/implementing-a-client.md#distribute-a-fork), [UI](src/ui), [media](src/media) and [Windows integration](src/platform) |
+| Fork the desktop application | Manga for [Windows](docs/windows.md) and [Linux](docs/linux.md), [fork checklist](docs/implementing-a-client.md#distribute-a-fork), [UI](src/ui), [media](src/media) and [platform integration](src/platform) |
 | Operate a relay or test connectivity | [Self-hosted relay](mesh/relay/README.md) and [network lab](tests/network-lab/README.md) |
 
 The wire specification defines interoperability. A client can have its own branding, user interface, storage and distribution channel. The Python examples cover outgoing isolated sessions. Support for a device depends on the networking, cryptography and codecs available on that platform.
+
+## Build the Linux client
+
+Manga can also run natively on Linux x86-64. The experimental build targets Bazzite with Plasma, Wayland and PipeWire. Run `cargo run --locked --bin moxim` for development or `./scripts/build_linux.sh` to create a release folder and archive. See the [Linux build and testing guide](docs/linux.md) and [Portuguese desktop instructions](docs/pt-BR/linux.md).
 
 ## Build the Windows client
 
@@ -63,9 +67,9 @@ With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer Po
 cargo build --locked --release --bin moxim
 ```
 
-Manga 1.19.0 lets you choose a [background for each voice channel](docs/windows.md#voice-channel-backgrounds) on this PC. Use an image or a slideshow behind a translucent card with the participants and call controls.
+In Manga 1.20.0, any member can submit a [server background](docs/windows.md#voice-channel-backgrounds) for approval. The owner can apply a single picture or a slideshow for everyone, or allow personal backgrounds for each channel.
 
-The [Soundboard](docs/windows.md#soundboard) opens above the waveform button. Everyone can create categories and upload clips up to one minute long. Only the uploader can delete a clip. Listen privately, play a cached sound in the call, adjust individual effects or mute effects triggered by one participant. Choose an emoji or crop a photo for the tile. The same editor is available for [profile photos](docs/windows.md#profile-photos).
+Click a [Soundboard](docs/windows.md#soundboard) tile to play a sound in the call. Repeated clicks overlap. Pause or resume your copies with the upper-left control and use the headphones for a private preview. A member who has a verified copy can supply it to a newcomer even while the uploader is offline.
 
 Manga turns on the microphone when you join a [voice channel](docs/windows.md). Look for **Microfone ligado** next to the participant count. Click it or press **Ctrl + Shift + M** to mute. Returning to the same call preserves your choice. Push-to-talk and deafening still take precedence.
 
@@ -95,7 +99,9 @@ Manga reduces background noise on the sending device before Opus encoding. [Comp
 
 ## Windows updates
 
-The [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) enables [signed updates](docs/updates.md) by default. Manga checks GitHub on startup and every six hours when idle, downloads a verified release in the background and installs it on normal exit. Change the setting under **Início → Atualizações** (Home → Updates). Manga keeps existing manual preferences. Portable copies and builds without a verification key skip these checks. Fluxo and earlier builds without the key need a manual upgrade.
+**Coming from 1.19.0 or earlier?** Close Manga and its guide, then run the [official 1.20.0 installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v1.20.0) manually under the same Windows account. This release changes the key used to verify update manifests. Older installations cannot verify the new channel. Keep your profile and server folders in place.
+
+After this one-time upgrade, the [signed updater](docs/updates.md) checks GitHub on startup and every six hours when idle. It downloads a verified release in the background and installs it on normal exit. **Início → Atualizações** (Home → Updates) keeps your existing preference. Portable copies and Linux packages require manual installation.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 

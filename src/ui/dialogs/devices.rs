@@ -153,7 +153,7 @@ impl DeviceList {
             }
             _ => {
                 self.list = audio::Devices::default();
-                self.error = Some("Falha ao consultar o Windows. Clique em Atualizar.".into());
+                self.error = Some("Falha ao consultar o sistema. Clique em Atualizar.".into());
             }
         }
         self.loading = None;
@@ -182,8 +182,8 @@ impl DeviceList {
         let default = self
             .list
             .get("")
-            .map(|d| format!("Padrão do Windows  ·  {}", d.name))
-            .unwrap_or_else(|| "Padrão do Windows".into());
+            .map(|d| format!("Padrão do sistema  ·  {}", d.name))
+            .unwrap_or_else(|| "Padrão do sistema".into());
         let options = std::iter::once(("", default.as_str())).chain(
             self.list
                 .items
@@ -329,7 +329,7 @@ impl DeviceList {
                 if let Some(err) = self.error.as_deref() {
                     (err, CORAL)
                 } else if self.loading.is_some() {
-                    ("Consultando o Windows…", MUTED)
+                    ("Consultando o sistema…", MUTED)
                 } else if self.output {
                     (
                         "Saída indisponível. Selecione outra ou reconecte seus fones.",

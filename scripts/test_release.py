@@ -1,7 +1,9 @@
 """Test the release signer and prepare an isolated fixture for the Windows handoff test."""
+import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -106,7 +108,8 @@ class Signing(unittest.TestCase):
             release.publish({**self.config, "public_key": None}, "gh", "Example")
         run.assert_not_called()
 
-    def dry_publish(self, damage_draft=False, with_source=False, damage_source=False, damage_legacy=False):
+    def dry_publish(self, damage_draft=False, with_source=False, damage_source=False, damage_legacy=False,
+                    linux=False, damage_linux=False):
         legacy = self.dir / f"Moxim-Setup-{release.VERSION}-x64.exe"
         legacy.write_bytes(self.file.read_bytes())
         calls = []
@@ -114,6 +117,19 @@ class Signing(unittest.TestCase):
         source = self.dir / "FFmpeg-8.1.2-source.zip" if with_source else None
         if source:
             source.write_bytes(b"synthetic source")
+        if linux:
+            root = f"Manga-Linux-{release.VERSION}-x86_64"
+            archive = self.dir / f"{root}.tar.gz"
+            checksum = self.dir / f"{archive.name}.sha256"
+            with tarfile.open(archive, "w:gz") as bundle:
+                for path in ["Manga", "Manga.png", "instalar.sh", "LEIA-ME.txt",
+                             "dfn3_ll.nnef.tar", "licencas/dependencias.txt"]:
+                    item = tarfile.TarInfo(f"{root}/{path}")
+                    data = b"\x7fELF\x02\x01" + bytes(12) + b"\x3e\x00" if path == "Manga" else b"fixture"
+                    item.size = len(data)
+                    item.mode = 0o755 if path == "Manga" else 0o644
+                    bundle.addfile(item, io.BytesIO(data))
+            checksum.write_bytes(f"{release.digest(archive)}  {archive.name}\n".encode("ascii"))
         (self.dir / "release-commit.txt").write_text(sha, encoding="ascii")
         (self.dir / release.MANIFEST).write_bytes(self.data)
 
@@ -133,24 +149,39 @@ class Signing(unittest.TestCase):
                 if source:
                     self.assertIn(source.name, argv)
                     (target / source.name).write_bytes(b"wrong source" if damage_source else source.read_bytes())
+                if linux:
+                    for file in [archive, checksum]:
+                        self.assertIn(file.name, argv)
+                        (target / file.name).write_bytes(file.read_bytes())
+                    if damage_linux:
+                        (target / archive.name).write_bytes(b"changed")
             return ""
 
         with patch.object(release, "DIST", self.dir), patch.object(release, "revision", return_value=sha), \
                 patch.object(release.time, "time", return_value=self.now), \
                 patch.object(release.subprocess, "check_output", side_effect=fake):
-            if damage_draft or damage_source or damage_legacy:
+            if damage_draft or damage_source or damage_legacy or damage_linux:
                 with self.assertRaises(ValueError):
-                    release.publish(self.config, "no-network", "Test", source)
+                    release.publish(self.config, "no-network", "Test", source, linux=linux)
             else:
-                release.publish(self.config, "no-network", "Test", source)
+                release.publish(self.config, "no-network", "Test", source, linux=linux)
         draft = next(c for c in calls if c[1:3] == ["release", "create"])
-        self.assertEqual(draft[draft.index("--title") + 1], f"Manga {release.VERSION} for Windows")
+        title = "Windows and Linux" if linux else "Windows"
+        self.assertEqual(draft[draft.index("--title") + 1], f"Manga {release.VERSION} for {title}")
+        if linux:
+            self.assertIn(str(archive), draft)
+            self.assertIn(str(checksum), draft)
+            self.assertIn(release.digest(archive), draft[draft.index("--notes") + 1])
         self.assertIn(str(self.dir / f"Manga-Setup-{release.VERSION}-x64.exe"), draft)
         self.assertIn(str(legacy), draft)
         if source:
             self.assertIn(str(source.resolve()), draft)
             self.assertIn(release.digest(source), draft[draft.index("--notes") + 1])
         return [c[2] for c in calls if c[1] == "release"]
+
+    def test_joint_release_checks_linux_before_publishing(self):
+        self.assertEqual(self.dry_publish(linux=True, damage_linux=True), ["create", "download"])
+        self.assertEqual(self.dry_publish(linux=True, with_source=True), ["create", "download", "edit"])
 
     def test_only_a_verified_draft_can_be_published(self):
         self.assertEqual(self.dry_publish(True), ["create", "download"])

@@ -42,8 +42,8 @@ impl SoundStore for LocalVault {
         ensure!(self.exists(server), "Servidor ausente.");
         let mut store = Store::load(self)?;
         store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
-        // A local index is only a hint. load() revalidates the entire object
-        // before any bytes are played or served to another member.
+        // A local index is only a hint. The worker verifies objects before
+        // advertising them and load() validates each actual use again.
         let mut hashes = Vec::new();
         if let Some(index) = store.indexes.get(&scope(Some(server))) {
             hashes.extend(
@@ -62,6 +62,34 @@ impl SoundStore for LocalVault {
             );
         }
         Ok(Some(hashes))
+    }
+
+    fn verify(&mut self, server: PublicKey, hashes: &[[u8; 32]]) -> Result<Vec<[u8; 32]>> {
+        let _dir = folder::DIRECTORY.read_recursive();
+        let _cache = CACHE.lock();
+        ensure!(self.exists(server), "Servidor ausente.");
+        let mut store = Store::load(self)?;
+        store.trim(now(), u64::from(store.policy.mib) * 1024 * 1024);
+        let Some(index) = store.indexes.get(&scope(Some(server))) else {
+            return Ok(Vec::new());
+        };
+        // Read through this server's references only. Unlike playback, a
+        // library scan must never count as use or keep expired files alive.
+        let cached = index
+            .cache
+            .iter()
+            .filter_map(|(key, entry)| (entry.kind == Kind::Sound).then_some((key, entry.remote?)));
+        let mut verified = Vec::new();
+        for (key, hash) in index.originals.iter().map(|(k, h)| (k, *h)).chain(cached) {
+            if hashes.contains(&hash)
+                && !verified.contains(&hash)
+                && let Ok(clip) = store.read_object(key).and_then(Clip::from_bytes)
+                && clip.sha256() == hash
+            {
+                verified.push(hash);
+            }
+        }
+        Ok(verified)
     }
 
     fn store(&mut self, server: PublicKey, clip: &Clip, original: bool) -> Result<()> {

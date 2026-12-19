@@ -93,7 +93,8 @@ pub(super) struct Mixer {
     volume: f32,
     positions: [Option<usize>; Sound::ALL.len()],
     preview: Option<super::Playback>,
-    effect: Option<super::Playback>,
+    effects: Vec<super::Playback>,
+    reduction: f32,
 }
 
 impl Mixer {
@@ -128,7 +129,7 @@ impl Mixer {
     pub fn audition(&mut self, playback: super::Playback) {
         if playback.active() {
             if playback.shared {
-                self.effect = Some(playback);
+                self.effects.push(playback);
             } else {
                 self.preview = Some(playback);
             }
@@ -137,15 +138,17 @@ impl Mixer {
 
     pub fn playing(&self) -> bool {
         self.preview.as_ref().is_some_and(super::Playback::active)
-            || self.effect.as_ref().is_some_and(super::Playback::active)
+            || self.effects.iter().any(super::Playback::active)
             || self.positions.iter().any(Option::is_some)
     }
 
     pub fn mix(&mut self, mix: &mut [[f32; 2]], preview_gain: f32) {
-        for slot in [&mut self.preview, &mut self.effect] {
-            if slot.as_ref().is_some_and(|p| !p.mix(mix, preview_gain)) {
-                *slot = None;
-            }
+        if self
+            .preview
+            .as_ref()
+            .is_some_and(|p| !p.mix(mix, preview_gain))
+        {
+            self.preview = None;
         }
         for (index, position) in self.positions.iter_mut().enumerate() {
             let Some(offset) = *position else { continue };
@@ -155,6 +158,41 @@ impl Mixer {
                 out[1] += sample[1] * self.volume;
             }
             *position = (remaining.len() > mix.len()).then_some(offset + mix.len());
+        }
+        // Sum all simultaneous playbacks on a separate bus. Keep the voice,
+        // alerts and the private preview intact when the sum needs headroom.
+        for output in mix.chunks_mut(super::FRAMES) {
+            if self.effects.is_empty() {
+                self.reduction = 0.;
+                break;
+            }
+            let mut scratch = [[0.; 2]; super::FRAMES];
+            let bus = &mut scratch[..output.len()];
+            self.effects.retain(|p| p.mix(bus, preview_gain));
+            // Only the effects' peak controls the release envelope. A single
+            // loud speech sample must not mute a whole block of effects.
+            let peak = bus.iter().flatten().fold(0.94_f32, |p, v| p.max(v.abs()));
+            let gain = (1. - self.reduction * 0.90).min(0.94 / peak);
+            let start = (1. - self.reduction).min(gain);
+            let step = (gain - start) / output.len() as f32;
+            self.reduction = if self.effects.is_empty() {
+                0.
+            } else {
+                1. - gain
+            };
+            for (i, (base, add)) in output.iter_mut().zip(bus.iter()).enumerate() {
+                // Keep the stereo image and leave all speech samples intact.
+                let mut scale = start + step * (i + 1) as f32;
+                for (&sample, &effect) in base.iter().zip(add) {
+                    if effect != 0. {
+                        let margin = (0.99 - sample * effect.signum()).max(0.);
+                        scale = scale.min(margin / effect.abs());
+                    }
+                }
+                for (sample, &effect) in base.iter_mut().zip(add) {
+                    *sample += effect * scale;
+                }
+            }
         }
     }
 }
@@ -223,7 +261,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Needs Windows audio output. The test silences every frame before writing it."]
+    #[ignore = "Needs audio output. The test silences every frame before writing it."]
     fn wasapi_alerts_reach_the_echo_reference_with_the_call_at_zero() {
         use super::super::{Mutex, Volume, bounded, play};
         Mixer::prepare();
@@ -262,7 +300,7 @@ mod tests {
             .unwrap();
             assert!(!alerts.lock().playing());
             assert!(peak > 0.05);
-            eprintln!("{sound:?} played on Windows, peak {peak:.3}");
+            eprintln!("{sound:?} played, peak {peak:.3}");
         }
     }
 

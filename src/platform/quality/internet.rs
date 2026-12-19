@@ -2,10 +2,10 @@
 //! redirects, client identifiers or application payloads on every run.
 use super::stats::{Pings, Sample, median, throughput};
 use reqwest::{Client, Response, StatusCode};
-use std::{
-    ptr::null,
-    time::{Duration, Instant},
-};
+#[cfg(windows)]
+use std::ptr::null;
+use std::time::{Duration, Instant};
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{GetLastError, INVALID_HANDLE_VALUE},
     NetworkManagement::IpHelper::*,
@@ -19,6 +19,7 @@ const _: () = assert!(
         <= 4 * 1024 * 1024
 );
 
+#[cfg(windows)]
 fn ping() -> Result<Option<u32>, ()> {
     let payload = [0u8; 16];
     // A naturally aligned buffer for the echo reply, payload and ICMP error.
@@ -52,6 +53,32 @@ fn ping() -> Result<Option<u32>, ()> {
             _ => Err(()),
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn ping() -> Result<Option<u32>, ()> {
+    let output = std::process::Command::new("ping")
+        .env("LC_ALL", "C")
+        .args(["-n", "-c", "1", "-W", "0.4", "1.1.1.1"])
+        .output()
+        .map_err(|_| ())?;
+    if output.status.code() == Some(1) {
+        return Ok(None);
+    }
+    if !output.status.success() {
+        return Err(());
+    }
+    let data = std::str::from_utf8(&output.stdout).map_err(|_| ())?;
+    let ms = data
+        .split_once("time=")
+        .ok_or(())?
+        .1
+        .split_whitespace()
+        .next()
+        .ok_or(())?
+        .parse::<f64>()
+        .map_err(|_| ())?;
+    Ok(Some(ms.round() as u32))
 }
 
 async fn echoes(samples: &mut Pings, count: usize) {

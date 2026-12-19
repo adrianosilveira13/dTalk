@@ -240,7 +240,11 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 292.),
-        "Os participantes veem o ponteiro da janela ou tela compartilhada.",
+        if cfg!(target_os = "linux") {
+            "A mudança vale para a próxima seleção de tela ou janela."
+        } else {
+            "Os participantes veem o ponteiro da janela ou tela compartilhada."
+        },
         13.,
         SUB,
     );
@@ -361,7 +365,11 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 126.),
-        "Segure a tecla para falar, inclusive no jogo. Solte para silenciar.",
+        if cfg!(target_os = "linux") {
+            "Com o Manga em foco, segure a tecla para falar e solte para silenciar."
+        } else {
+            "Segure a tecla para falar, inclusive no jogo. Solte para silenciar."
+        },
         13.,
         SUB,
     );

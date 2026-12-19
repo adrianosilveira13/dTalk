@@ -22,6 +22,7 @@ CHAPTERS = {
     "transports": "Transport profiles",
     "admission": "Admission and permissions",
     "sessions": "Discovery and sessions",
+    "wall": "Server backgrounds",
     "chat": "Chat replication",
     "media": "Real-time media",
     "conformance": "Implementation and tests",

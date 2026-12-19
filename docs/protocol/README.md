@@ -13,12 +13,12 @@ The first device creates a server, picks its policy and signs a directory. The o
 1. [Encodings and trust](encoding.md) describes the data types and signature inputs.
 2. [Transport profiles](transports.md) defines two mutually authenticated ways to carry the same frames.
 3. [Admission and access control](admission.md) describes invitation, membership and directory objects.
-4. [Discovery and sessions](sessions.md) gives the connection state machine, contact exchange, [optional soundboard](sessions.md#optional-soundboard) and recovery.
+4. [Discovery and sessions](sessions.md) covers the connection state machine, contact exchange, [optional soundboard](sessions.md#optional-soundboard), [server backgrounds](wall.md) and recovery.
 5. [Chat replication](chat.md) covers histories, edits, deletions, reactions and private messages.
 6. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
 7. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.
 
-Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 26 control operations**, a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
+Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 37 control operations**, a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), [background approval and transfer](wall.md), a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
 
 ## What to implement first
 

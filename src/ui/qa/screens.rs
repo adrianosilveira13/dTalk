@@ -48,7 +48,12 @@ pub(super) fn group(
                 peer_rooms::Photo::from_png(png.into_inner())?,
             )))?;
         }
-        if std::env::args().any(|a| a == "--test=p2p-soundboard") {
+        if std::env::args().any(|a| a == "--test=p2p-wall-gallery") {
+            if i == 0 {
+                super::wall::guest(&control)?;
+            }
+            sounds.push(control);
+        } else if std::env::args().any(|a| a == "--test=p2p-soundboard") {
             if i == 0 {
                 super::soundboard::guest(&control)?;
             }
@@ -77,6 +82,8 @@ pub(super) fn group(
 
 pub(super) fn share(s: &Session, room: Uid, height: u16) {
     s.act(Action::Go {
+        #[cfg(target_os = "linux")]
+        grant: None,
         room,
         replace: None,
         capture: Capture {

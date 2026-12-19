@@ -262,7 +262,8 @@ impl Form {
 }
 
 impl Form {
-    fn fields(&mut self, ui: &mut Ui, r: Rect, library: &Library) -> bool {
+    fn fields(&mut self, ui: &mut Ui, r: Rect, view: &View) -> bool {
+        let library = &view.soundboard;
         let x = r.left();
         let y = r.top();
         strong(ui, pos2(x, y + 9.), "Nome do som", 13., SUB);
@@ -292,7 +293,7 @@ impl Form {
         if let Some(name) = grid::categories(&a, 214., &library.categories, &self.labels.category) {
             self.labels.category = name;
         }
-        grid::plus(ui, square(field.right_center() + vec2(25., 0.), 36.))
+        grid::plus(ui, square(field.right_center() + vec2(25., 0.), 36.), view)
     }
 
     fn icon_picker(&mut self, app: &mut App, ui: &Ui, r: Rect) {
@@ -448,21 +449,23 @@ impl Board {
         } else {
             "Adicionar som"
         };
+        let limit = view.soundboard.sound_limit(view.device);
         let caption = if let Some(id) = editing {
             credit(view, id.author)
+        } else if let Some(reason) = &limit {
+            reason.to_owned()
         } else {
             format!("Envio de {}", view.info.profile.name)
         };
-        let close = panels::header(
-            ui,
-            r,
-            title,
-            &format!("{} · {caption}", view.info.name),
-            37.,
-        );
+        let caption = if editing.is_none() && limit.is_some() {
+            caption
+        } else {
+            format!("{} · {caption}", view.info.name)
+        };
+        let close = panels::header(ui, r, title, &caption, 37.);
         let row = |offset| rect(r.left(), r.top() + offset, r.width(), 0.);
         form.file_row(ui, row(52.), app, &mut self.player);
-        if form.fields(ui, row(166.), &view.soundboard) {
+        if form.fields(ui, row(166.), view) {
             self.create_category();
         }
         form.icon_picker(app, ui, row(244.));
@@ -475,7 +478,7 @@ impl Board {
             && if editing.is_some() {
                 can_edit(view)
             } else {
-                form.original.is_some()
+                form.original.is_some() && limit.is_none()
             };
         let (cancel, save) = panels::footer(
             ui,

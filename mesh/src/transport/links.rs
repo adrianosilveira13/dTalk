@@ -34,6 +34,8 @@ pub(crate) enum Event {
 }
 
 const AUDIO_DEPTH: usize = 16;
+const VOICE_BYTES: usize = MAX_AUDIO * (AUDIO_DEPTH + 1);
+const CONTROL_BYTES: usize = MAX_FRAME / 2 - VOICE_BYTES;
 pub(super) const INBOX_EVENTS: usize = 768;
 
 pub(crate) struct Pipe {
@@ -47,6 +49,13 @@ pub(crate) struct Pipe {
     budgets: [Arc<Semaphore>; 3],
 }
 impl Pipe {
+    /// Optional file transfers can wait for a later tick. Leave headroom
+    /// for chat, calls and control messages even when a reader is slow.
+    pub fn bulk_ready(&self) -> bool {
+        self.audio.capacity() >= AUDIO_DEPTH - 1
+            && self.control.capacity() > self.control.max_capacity() / 2
+            && self.budgets[0].available_permits() >= CONTROL_BYTES - 64 * 1024
+    }
     pub fn offer(&self, bytes: Arc<[u8]>) -> bool {
         if check_size(bytes.len(), bytes.first().copied()).is_err() {
             return false;
@@ -159,9 +168,8 @@ impl Sink {
         // Keep the previous per-link cap. Neither two large keyframes nor a
         // full history queue can consume the audio allowance. Include the
         // block in the writer as well as all the blocks in its channel.
-        let voice = MAX_AUDIO * (AUDIO_DEPTH + 1);
         let budgets =
-            [MAX_FRAME / 2 - voice, voice, MAX_FRAME * 2].map(|n| Arc::new(Semaphore::new(n)));
+            [CONTROL_BYTES, VOICE_BYTES, MAX_FRAME * 2].map(|n| Arc::new(Semaphore::new(n)));
         let pipe = Pipe {
             id,
             peer,
@@ -185,6 +193,30 @@ impl Sink {
 mod tests {
     use super::*;
     use crate::transport::MAX_CONTROL;
+
+    #[test]
+    fn file_transfers_yield_to_pending_voice_and_control() -> Result<()> {
+        let (tx, rx) = crossbeam_channel::bounded(4);
+        let sink = Sink::new(tx);
+        let mut lanes = sink.open(1, iroh::SecretKey::generate().public(), true, None)?;
+        let Event::Opened(pipe) = rx.recv()? else {
+            anyhow::bail!("Missing pipe");
+        };
+        assert!(pipe.bulk_ready());
+        assert!(pipe.offer(vec![1; MAX_AUDIO].into()));
+        assert!(pipe.offer(vec![1; MAX_AUDIO].into()));
+        assert!(!pipe.bulk_ready());
+        drop(lanes.audio.try_recv()?);
+        assert!(pipe.bulk_ready());
+        assert!(pipe.offer(vec![0; MAX_CONTROL].into()));
+        let writing = lanes.control.try_recv()?;
+        assert!(!pipe.bulk_ready());
+        assert!(pipe.offer(vec![0; MAX_CONTROL].into()));
+        drop(writing);
+        drop(lanes.control.try_recv()?);
+        assert!(pipe.bulk_ready());
+        Ok(())
+    }
 
     #[test]
     fn saturated_video_receive_queue_keeps_the_link_usable() -> Result<()> {

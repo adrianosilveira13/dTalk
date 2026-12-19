@@ -57,6 +57,19 @@ class SchemaTests(unittest.TestCase):
         self.document("Channel", json.loads(catalog["entries"][0]))
         self.document("Note", decode(ops["history"]["events"][0]["body"]["data"]))
 
+    def test_server_gallery_and_preview(self):
+        frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "wall"]
+        self.assertEqual({f["kind"] for f in frames},
+                         {"catalog", "have", "propose", "review", "get", "chunk"})
+        rec = next(f for f in frames if f["kind"] == "catalog")
+        gallery = decode(rec["update"]["data"])
+        self.document("WallGallery", gallery)
+        for invalid in [dict(gallery, display=dict(gallery["display"], slides=[])),
+                        dict(gallery, images=gallery["images"] * 25),
+                        dict(gallery, display=dict(gallery["display"], seconds=0))]:
+            with self.assertRaises(ValidationError):
+                self.document("WallGallery", invalid)
+
     def test_photo_versions_and_deletion(self):
         changes = [decode(op["update"]["data"]) for op in self.fixtures["control"]
                    if op["t"] == "photo_update"]
@@ -88,6 +101,18 @@ class SchemaTests(unittest.TestCase):
         cached = [op for op in self.fixtures["control"] if op["t"] == "sound_cached"]
         self.assertEqual([c["available"] for c in cached], [True, False])
         self.assertEqual([decode(c["update"]["data"]) for c in cached], changes[2:])
+        shared = [op for op in self.fixtures["control"] if op["t"] == "sound_shared"]
+        self.assertEqual([c["available"] for c in shared], [True, False])
+        self.assertEqual([c["update"] for c in shared], [c["update"] for c in cached])
+        paused = [op for op in self.fixtures["control"] if op["t"] == "sound_pause"]
+        self.assertEqual([p["paused"] for p in paused], [True, False])
+        for msg in shared:
+            permit = decode(msg["proof"]["data"])
+            self.document("Permit", permit)
+            self.assertEqual(permit["device"], changes[2]["author"])
+            self.assertEqual(permit["server"], changes[2]["server"])
+            self.assertFalse(self.validator.is_valid(dict(msg, route=msg["proof"])))
+            self.assertFalse(self.validator.is_valid(dict(msg, proof=None)))
         track = changes[2]["change"]["sound"]
         self.document("SoundTrack", dict(track, frames=2880000))
         for frames in (0, 2880001):
@@ -106,12 +131,17 @@ class SchemaTests(unittest.TestCase):
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},
             {"t": "sound_play", "slot": 0},
+            {"t": "sound_pause", "slot": 0, "room": 1, "revision": 1, "author": "1" * 64},
+            {"t": "sound_pause", "slot": 0, "room": 1, "revision": 1, "author": "1" * 64,
+             "paused": True, "sender": "2" * 64},
             {"t": "sound_play", "slot": 0, "room": 0, "revision": 1, "author": "1" * 64},
             {"t": "sound_play", "slot": 0, "room": 1, "revision": 1, "author": "1" * 64,
              "sender": "2" * 64},
             {"t": "sound_cache_get", "slot": 128, "revision": 1, "request": 45, "author": "1" * 64},
             {"t": "sound_cache_get", "slot": 0, "revision": 1, "request": 0, "author": "1" * 64},
             {"t": "sound_get", "slot": 128, "revision": 1, "request": 44},
+            {"t": "sound_miss", "request": 0},
+            {"t": "sound_cancel", "request": 0},
             {"t": "sound_chunk", "request": 44, "offset": 0, "data": "A" * 16385},
             {"t": "sound_chunk", "request": 0, "offset": 0, "data": "AA"},
             {"t": "photo_update", "update": {"data": "A" * 513, "sig": "A" * 86}},

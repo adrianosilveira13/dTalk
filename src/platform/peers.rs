@@ -200,6 +200,9 @@ impl LocalVault {
 }
 
 impl Vault for LocalVault {
+    fn wall_store(&self) -> Option<Box<dyn peer_rooms::wall::Store>> {
+        Some(self.gallery_store())
+    }
     fn sound_store(&self) -> Option<Box<dyn peer_rooms::soundboard::Store>> {
         Some(Box::new(self.clone()))
     }
@@ -247,6 +250,9 @@ impl Drop for SessionVault {
 }
 
 impl Vault for SessionVault {
+    fn wall_store(&self) -> Option<Box<dyn peer_rooms::wall::Store>> {
+        Some(self.local.gallery_store())
+    }
     fn sound_store(&self) -> Option<Box<dyn peer_rooms::soundboard::Store>> {
         Some(Box::new(self.local.clone()))
     }

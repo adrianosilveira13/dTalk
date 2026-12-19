@@ -2,10 +2,12 @@
 //! desktop choices never belong to the server identity or chat history.
 use super::*;
 use image::{DynamicImage, RgbaImage, codecs::jpeg::JpegEncoder, imageops::FilterType};
+use peer_rooms::wall as collective;
 use std::sync::Arc;
+mod gallery;
+pub(super) use gallery::GalleryFiles;
 
-pub const INTERVALS: [u16; 5] = [5, 10, 30, 60, 300];
-pub const MAX_SLIDES: usize = 12;
+pub use collective::{INTERVALS, MAX_SLIDES};
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -74,7 +76,7 @@ pub struct Import {
 }
 
 impl Import {
-    pub fn open(path: &Path) -> Result<(Self, RgbaImage)> {
+    fn normalize(path: &Path) -> Result<DynamicImage> {
         // Read only the source the user chose. A locally synced picture may
         // carry Windows cloud attributes. Never follow directory links.
         let metadata = fs::symlink_metadata(path)
@@ -91,8 +93,9 @@ impl Import {
         let source = photo::decode_image(&raw, true)?;
         // Bound both dimensions, preserving wide and portrait crops for
         // future aspect ratios. Composite transparency over the call canvas.
-        let image = if source.width().max(source.height()) > 2560 {
-            source.resize(2560, 2560, FilterType::Triangle)
+        let max = collective::MAX_SIDE;
+        let image = if source.width().max(source.height()) > max {
+            source.resize(max, max, FilterType::Triangle)
         } else {
             source
         };
@@ -113,15 +116,36 @@ impl Import {
         } else {
             image.into_rgb8()
         };
-        let image = DynamicImage::ImageRgb8(flat);
+        Ok(DynamicImage::ImageRgb8(flat))
+    }
+
+    fn encode(image: &DynamicImage, max: usize) -> Result<Vec<u8>> {
         let mut bytes = vec![];
         for quality in [91, 82, 68, 55] {
             bytes.clear();
-            JpegEncoder::new_with_quality(&mut bytes, quality).encode_image(&image)?;
-            if bytes.len() < LIMIT - 4096 {
+            JpegEncoder::new_with_quality(&mut bytes, quality).encode_image(image)?;
+            if bytes.len() <= max {
                 break;
             }
         }
+        Ok(bytes)
+    }
+
+    /// Export only an explicitly selected file. Original file names, paths,
+    /// local room choices and camera metadata never reach the server.
+    pub fn shared(path: &Path) -> Result<collective::Picture> {
+        let image = Self::normalize(path)?;
+        let mut bytes = Self::encode(&image, collective::MAX_IMAGE)?;
+        if bytes.len() > collective::MAX_IMAGE {
+            let small = image.resize(1280, 1280, FilterType::Triangle);
+            bytes = Self::encode(&small, collective::MAX_IMAGE)?;
+        }
+        collective::Picture::from_jpeg(bytes.into())
+    }
+
+    pub fn open(path: &Path) -> Result<(Self, RgbaImage)> {
+        let image = Self::normalize(path)?;
+        let bytes = Self::encode(&image, LIMIT - 4097)?;
         ensure!(
             bytes.len() < LIMIT - 4096,
             "A imagem é muito grande. Escolha outra."

@@ -21,7 +21,7 @@ impl Default for Cursor {
 }
 
 struct Recording {
-    samples: Box<[[i16; 2]]>,
+    samples: Arc<[[i16; 2]]>,
     cursor: Mutex<Cursor>,
 }
 
@@ -41,7 +41,7 @@ pub struct Playback {
 
 impl Audition {
     pub fn decode(clip: &Clip) -> Result<Self> {
-        let samples = clip.decode()?.into_boxed_slice();
+        let samples = clip.decode()?;
         let mut envelope = [0f32; 96];
         for (i, p) in samples.iter().enumerate() {
             let bin = i * envelope.len() / samples.len();
@@ -51,11 +51,21 @@ impl Audition {
         let peak = envelope.iter().copied().fold(1f32, f32::max);
         Ok(Self {
             recording: Arc::new(Recording {
-                samples,
+                samples: samples.into(),
                 cursor: Mutex::default(),
             }),
             envelope: envelope.map(|x| (x / peak).sqrt()),
         })
+    }
+    /// Reuse decoded PCM, with a fresh cursor for every overlapping trigger.
+    pub fn independent(&self) -> Self {
+        Self {
+            recording: Arc::new(Recording {
+                samples: self.recording.samples.clone(),
+                cursor: Mutex::default(),
+            }),
+            envelope: self.envelope,
+        }
     }
     pub fn finished(&self) -> bool {
         self.position() == self.recording.samples.len()
@@ -214,6 +224,103 @@ mod tests {
         assert!(mixer.playing());
         preview.pause();
         assert!(!mixer.playing());
+        Ok(())
+    }
+
+    #[test]
+    fn rapid_repeats_share_pcm_and_keep_independent_positions() -> Result<()> {
+        let clip_a = Clip::encode(&[[5100, -3200]; RATE / 3])?;
+        let clip_b = Clip::encode(&[[-900, 2800]; RATE / 3])?;
+        let a = Audition::decode(&clip_a)?;
+        let b = Audition::decode(&clip_b)?;
+        let mut mixer = alerts::Mixer::default();
+        let mut live = Vec::new();
+        for source in [&a, &a, &b, &a] {
+            let next = source.independent();
+            assert!(Arc::ptr_eq(
+                &source.recording.samples,
+                &next.recording.samples
+            ));
+            assert!(!Arc::ptr_eq(&source.recording, &next.recording));
+            assert_eq!(next.position(), 0);
+            mixer.audition(next.effect());
+            live.push(next);
+            let mut output = [[0.; 2]; FRAMES];
+            mixer.mix(&mut output, 0.5);
+            for (i, sound) in live.iter().enumerate() {
+                assert_eq!(sound.position(), (live.len() - i) * FRAMES);
+            }
+            for (i, frame) in output.iter().enumerate() {
+                for (ch, sample) in frame.iter().enumerate() {
+                    let sum: f32 = live
+                        .iter()
+                        .map(|s| {
+                            f32::from(s.recording.samples[s.position() - FRAMES + i][ch]) * 0.5
+                                / 32768.
+                        })
+                        .sum();
+                    assert!((sample - sum).abs() < 1e-5);
+                }
+            }
+        }
+        live[2].pause();
+        let mut tail = vec![[0.; 2]; RATE / 3 + 101];
+        mixer.mix(&mut tail, 1.);
+        assert_eq!(live[2].position(), 2 * FRAMES);
+        assert!(live[0].finished() && live[1].finished() && live[3].finished());
+        assert!(!mixer.playing());
+        Ok(())
+    }
+
+    #[test]
+    fn one_speech_peak_does_not_suppress_the_rest_of_the_effect() -> Result<()> {
+        let effect = Audition::decode(&Clip::encode(&[[8100, -4200]; RATE / 3])?)?;
+        let mut mixer = alerts::Mixer::default();
+        mixer.audition(effect.effect());
+        let mut output = [[0.; 2]; FRAMES];
+        for offset in [0, FRAMES] {
+            output.fill([0.; 2]);
+            let peak = FRAMES / 2;
+            let value = f32::from(effect.recording.samples[offset + peak][0]);
+            assert_ne!(value, 0.);
+            output[peak][0] = value.signum();
+            mixer.mix(&mut output, 1.);
+            assert_eq!(output[peak][0], value.signum());
+            for (i, sample) in output.iter().enumerate() {
+                if i != peak {
+                    let original =
+                        effect.recording.samples[offset + i].map(|v| f32::from(v) / 32768.);
+                    assert_eq!(*sample, original);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn repeated_loud_effects_do_not_overflow_the_output_or_cut_the_voice() -> Result<()> {
+        let sound = Audition::decode(&Clip::encode(&[[24000, -22300]; RATE / 3])?)?;
+        let mut mixer = alerts::Mixer::default();
+        let speech = [0.31, -0.22];
+        for _ in 0..3 {
+            let active: Vec<_> = (0..64).map(|_| sound.independent()).collect();
+            for audio in &active {
+                audio.set_gain(4.);
+                mixer.audition(audio.effect());
+            }
+            let mut block = vec![speech; RATE / 3 + 23];
+            mixer.mix(&mut block, 1.);
+            assert!(
+                block
+                    .iter()
+                    .flatten()
+                    .all(|s| s.is_finite() && s.abs() <= 1.)
+            );
+            assert!(block.iter().any(|s| *s != speech));
+            assert_eq!(block.last(), Some(&speech));
+            assert!(active.iter().all(|a| a.finished()));
+            assert!(!mixer.playing());
+        }
         Ok(())
     }
 

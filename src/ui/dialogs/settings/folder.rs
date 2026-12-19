@@ -188,7 +188,7 @@ impl Folder {
         paragraph(
             ui,
             rect(x, y + 79., w, 45.),
-            "Sua conta do Windows protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
+            "Sua conta do sistema protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
             13.5,
             SUB,
         );
@@ -258,7 +258,7 @@ impl Folder {
                             }
                             Ok(Outcome::Selected(peers::choose_parent()?))
                         },
-                        "Escolha o local no Windows…",
+                        "Escolha o local no sistema…",
                     );
                 } else if !is_default
                     && button(

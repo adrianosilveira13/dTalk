@@ -88,7 +88,11 @@ impl Board {
             form.error.clear();
         }
         let mut valid = board_api::category(&form.name);
-        let help = if let Some(s) = &valid
+        let limit = view.soundboard.category_limit(view.device);
+        let help = if let Some(reason) = &limit {
+            valid = None;
+            reason.as_str()
+        } else if let Some(s) = &valid
             && view.soundboard.has_category(s)
         {
             valid = None;

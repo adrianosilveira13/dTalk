@@ -4,6 +4,9 @@ use super::*;
 use platform::previews::Host;
 mod controls;
 mod gallery;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(windows)]
 mod live;
 
 pub(in crate::ui) struct Picker {
@@ -16,11 +19,18 @@ pub(in crate::ui) struct Picker {
     quality: Quality,
     cursor: bool,
     sound: [bool; 2],
+    #[cfg(windows)]
     filter: String,
+    #[cfg(windows)]
     inspected: Instant,
     changed: Instant,
+    #[cfg(target_os = "linux")]
+    linux: linux::Gallery,
+    #[cfg(windows)]
     live: live::Live,
+    #[cfg(windows)]
     hide_previews: bool,
+    #[cfg(windows)]
     reset_scroll: bool,
 }
 
@@ -33,7 +43,7 @@ fn source_tab(target: Option<Target>) -> usize {
 }
 
 fn sound_defaults(active: Option<Target>, audible: bool) -> [bool; 2] {
-    let mut defaults = [true, true];
+    let mut defaults = [cfg!(windows); 2];
     if active.is_some()
         && let Some(value) = defaults.get_mut(source_tab(active))
     {
@@ -81,14 +91,24 @@ impl App {
             tab: source_tab(target),
             target,
             quality: active.map_or(self.prefs.quality, |c| c.quality),
+            #[cfg(windows)]
             cursor: active.map_or(self.prefs.cursor, |c| c.cursor),
+            #[cfg(target_os = "linux")]
+            cursor: self.prefs.cursor,
             sound: sound_defaults(target, audible),
+            #[cfg(windows)]
             filter: String::new(),
+            #[cfg(windows)]
             inspected: Instant::now(),
             changed: Instant::now(),
+            #[cfg(target_os = "linux")]
+            linux: linux::Gallery::new(matches!(target, Some(Target::Monitor { .. }))),
+            #[cfg(windows)]
             live: live::Live::default(),
             // A gallery drawn on a shared monitor could reveal other windows.
+            #[cfg(windows)]
             hide_previews: matches!(target, Some(Target::Monitor { .. })),
+            #[cfg(windows)]
             reset_scroll: true,
         };
         self.dialog = Some(Dialog::Share(Box::new(form)));
@@ -107,6 +127,10 @@ impl App {
         {
             self.notify("O canal ou a transmissão mudou. Abra o seletor de novo.");
             return true;
+        }
+        #[cfg(target_os = "linux")]
+        if form.awaiting_portal(ui, r) {
+            return false;
         }
         let voice = self
             .channel(self.voice)
@@ -135,12 +159,24 @@ impl App {
         line(ui, pos2(divide, top), pos2(divide, left.bottom()), LINE);
 
         form.gallery(ui, left, host, self.qa);
+        #[cfg(target_os = "linux")]
+        let previous_cursor = form.cursor;
         form.controls(ui, right, self.mesh.is_some());
+        #[cfg(target_os = "linux")]
+        if previous_cursor != form.cursor && form.tab != 2 {
+            if form.target.is_some() {
+                self.notify("O cursor mudou. Escolha a fonte de novo no sistema.");
+            }
+            form.linux.clear();
+            form.target = None;
+        }
         let (cancel, submit) = form.summary(ui, r);
         if !submit {
             return cancel;
         }
         let Some(source) = form.target else {
+            #[cfg(target_os = "linux")]
+            form.choose_source(false, self.qa);
             return false;
         };
         if !source.selectable() || (self.qa && source != Target::Demo) {
@@ -157,20 +193,48 @@ impl App {
             cursor: form.cursor,
             codec: self.prefs.codec,
         };
+        #[cfg(target_os = "linux")]
+        if source != Target::Demo {
+            if !form.linux.ready() {
+                self.notify("A prévia ainda não está disponível.");
+                return false;
+            }
+            let Some(grant) = form.linux.grant() else {
+                return false;
+            };
+            self.start_share(form, c, Some(grant));
+            return true;
+        }
+        self.start_share(
+            form,
+            c,
+            #[cfg(target_os = "linux")]
+            None,
+        );
+        true
+    }
+
+    fn start_share(
+        &mut self,
+        form: &Picker,
+        c: Capture,
+        #[cfg(target_os = "linux")] grant: Option<sources::Grant>,
+    ) {
         self.prefs.cursor = c.cursor;
         self.prefs.quality = c.quality;
         self.save_prefs();
         self.picker_label = form.title().to_owned();
-        self.preview_on = !matches!(source, Target::Monitor { .. });
+        self.preview_on = !matches!(c.source, Target::Monitor { .. });
         if self.focus != self.voice || self.inbox.open.is_some() {
             self.choose(self.voice);
         }
         self.act(Action::Go {
+            #[cfg(target_os = "linux")]
+            grant,
             room: form.room,
             capture: c,
             replace: form.replace,
         });
-        true
     }
 }
 
@@ -182,6 +246,10 @@ impl Picker {
     fn title(&self) -> &str {
         if self.target == Some(Target::Demo) {
             return "Vídeo de teste";
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(label) = self.linux.title() {
+            return label;
         }
         self.sources
             .iter()
@@ -200,15 +268,26 @@ impl Picker {
             .collect();
         next.sort_by_key(|s| positions.get(&s.target).copied().unwrap_or(usize::MAX));
         self.sources = next;
-        self.inspected = Instant::now();
+        #[cfg(windows)]
+        {
+            self.inspected = Instant::now();
+        }
     }
 
     #[cfg(debug_assertions)]
     pub(in crate::ui) fn observation(&self) -> serde_json::Value {
+        #[cfg(windows)]
         let (windows, icons) = self.live.counts();
+        #[cfg(windows)]
+        let filtering = !self.filter.is_empty();
+        #[cfg(target_os = "linux")]
+        let (windows, icons, filtering) = {
+            let (previews, titles) = self.linux.counts();
+            (previews, titles, false)
+        };
         serde_json::json!({"tab":self.tab,"selected":self.target.is_some(),"audio":self.audio(),
             "cursor":self.cursor,"rate":self.rate,"height":self.quality.height,
-            "fps":self.quality.fps,"filter":!self.filter.is_empty(),"thumbnails":windows,"icons":icons})
+            "fps":self.quality.fps,"filter":filtering,"thumbnails":windows,"icons":icons})
     }
 }
 
@@ -216,6 +295,17 @@ impl Picker {
 mod tests {
     use super::*;
     #[test]
+    #[cfg(target_os = "linux")]
+    fn system_audio_requires_an_explicit_choice() {
+        assert_eq!(sound_defaults(None, false), [false, false]);
+        assert_eq!(
+            sound_defaults(Some(Target::Monitor { handle: 0 }), true),
+            [false, true]
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
     fn fresh_sources_start_audible_and_edits_keep_deliberate_silence() {
         let window = Target::Window {
             handle: 12,

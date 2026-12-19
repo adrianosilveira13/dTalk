@@ -12,6 +12,10 @@ pub(super) struct Owner {
 }
 
 impl Owner {
+    pub(super) fn control(&self) -> &peer_rooms::Controller {
+        &self.node.control
+    }
+
     pub(super) fn new(online: bool) -> Result<Self> {
         let ip = Ipv4Addr::LOCALHOST;
         let person = Profile {
