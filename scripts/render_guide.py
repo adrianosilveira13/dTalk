@@ -79,7 +79,25 @@ def page(path, title, body, css, english=False):
     (OUTPUT / (filename + ".html")).write_text(rendered, encoding="utf-8", newline="\n")
 
 
-def destination(url):
+# The same Markdown is read on GitHub and in the offline Windows guide.
+# Map repository links to the equivalent pages served by the local viewer.
+LOCAL_ROUTES = {
+    "https://github.com/adrianosilveira13/dTalk-releases/releases/latest": "/pacotes",
+    "../../mesh/relay/README.md#build-or-unpack": "/pacotes#relay",
+    "relay.md": "/p2p#relay",
+    "metricas.md": "/medicoes",
+    "metricas.md#como-ler-o-painel": "/metricas",
+}
+
+
+def destination(url, *, localized=False):
+    if localized:
+        if url in LOCAL_ROUTES:
+            return LOCAL_ROUTES[url]
+        if re.fullmatch(r"guide/[\w-]+\.png", url) and (LOCALIZED / url).is_file():
+            return "/" + url.removeprefix("guide/")
+        if url.startswith(("../protocol/", "../../tests/network-lab/")):
+            return "/protocol" + destination(url)
     if url.startswith(("https://", "/")):
         return url
     name = url.rsplit("/", 1)[-1]
@@ -113,6 +131,7 @@ def slug(name):
 def chapter(path, prefix, contents=None):
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
     tokens = md.parse(read(path))
+    localized = path.parent == LOCALIZED
     for i, tok in enumerate(tokens):
         if tok.type == "heading_open":
             label = tokens[i+1].content
@@ -125,9 +144,9 @@ def chapter(path, prefix, contents=None):
                 tokens[i+2].tag = tok.tag
         for child in tok.children or []:
             if child.type == "link_open":
-                child.attrSet("href", destination(child.attrGet("href")))
+                child.attrSet("href", destination(child.attrGet("href"), localized=localized))
             if child.type == "image":
-                child.attrSet("src", destination(child.attrGet("src")))
+                child.attrSet("src", destination(child.attrGet("src"), localized=localized))
     result = md.renderer.render(tokens, md.options, {})
     # Inline styles are forbidden by the local guide's content security policy.
     result = re.sub(r' style="text-align:(left|right|center)"', r' class="align-\1"', result)

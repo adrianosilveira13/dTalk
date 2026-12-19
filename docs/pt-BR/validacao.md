@@ -188,7 +188,7 @@ A compilação Windows desta etapa passou nos 117 testes Rust do workspace, incl
 
 | Cenário | Resultado observado |
 | --- | --- |
-| Cliente no Windows 11 x64 | Três janelas nativas com perfis temporários de teste. O proprietário conferiu o contato dos outros dois e saiu. O receptor manteve o vídeo de um convidado em 1080p60. O relatório e o painel no Edge mediram 60,05 quadros/s nos 11,624 segundos de vídeo comparáveis depois da saída. [Ver a janela após a saída](/chamada.png) |
+| Cliente no Windows 11 x64 | Três janelas nativas com perfis temporários de teste. O proprietário conferiu o contato dos outros dois e saiu. O receptor manteve o vídeo de um convidado em 1080p60. O relatório e o painel no Edge mediram 60,05 quadros/s nos 11,624 segundos de vídeo comparáveis depois da saída. [Ver a janela após a saída](guide/chamada.png) |
 | Executável de distribuição | Duas execuções reais do cliente no Windows criaram e reabriram o mesmo servidor em um perfil temporário. A primeira manteve a coleta desligada. A segunda gravou uma sessão após a autorização. O índice foi verificado com a DPAPI da conta do Windows. |
 | Modo Isolado em loopback | Oito clientes trocaram voz e vídeo. O proprietário perdeu a conexão e retornou usando a identidade salva. Os sete participantes permanentes ficaram no canal. |
 | Híbrido, transporte de internet | Os testes cobriram a saída do proprietário com três membros, voz por datagramas com quatro e a perda de um espectador que repassava vídeo com cinco. |
@@ -272,7 +272,7 @@ Para repetir no Windows, abra o **Guia do Manga** instalado. Em uma cópia do re
 
 ## CGNAT e mudança de rota
 
-O [laboratório de rede](/protocol#network-lab) executa três clientes reais da biblioteca, um relay Iroh local e redes Linux isoladas. Ele simula três casas com a mesma faixa de endereços, cada uma atrás de dois roteadores com NAT. As regras valem apenas dentro do laboratório. O teste encerra o processo do proprietário à força e verifica se os outros dois mantêm a voz, escolhem o mesmo coordenador e entregam uma nova mensagem assinada.
+O [laboratório de rede](../../tests/network-lab/README.md) executa três clientes reais da biblioteca, um relay Iroh local e redes Linux isoladas. Ele simula três casas com a mesma faixa de endereços, cada uma atrás de dois roteadores com NAT. As regras valem apenas dentro do laboratório. O teste encerra o processo do proprietário à força e verifica se os outros dois mantêm a voz, escolhem o mesmo coordenador e entregam uma nova mensagem assinada.
 
 Repetimos cinco cenários em três rodadas. Com alocação comum de portas houve conexão direta. Com bloqueio de UDP entre casas, a mídia passou pelo relay. A alocação aleatória de uma porta pública por fluxo também levou ao relay, embora as sondagens diretas pudessem atravessar a rede. Esse último resultado pode variar. Os outros dois cenários simulam perda e recuperação de rota.
 
@@ -290,7 +290,7 @@ Em outra sessão com seis clientes Windows na revisão `394cfe4`, permitimos cam
 
 Nessa sessão, os quatro espectadores permanentes receberam os 234.000 quadros cada e os quatro ouvintes permanentes receberam os 390.000 blocos de voz originais cada. A origem registrou três descartes de vídeo. Os receptores permanentes não registraram lacunas ou reconstruções. A amostra de 60 quadros decodificados de um espectador coincidiu com a referência.
 
-Para repetir, consulte o [guia do operador](/p2p#relay) e as instruções do [laboratório em inglês](/protocol#network-lab). Use um relay privado de teste para gerar tráfego de vídeo pelo retransmissor.
+Para repetir, consulte o [guia do operador](relay.md) e as instruções do [laboratório em inglês](../../tests/network-lab/README.md). Use um relay privado de teste para gerar tráfego de vídeo pelo retransmissor.
 
 ### Perda do relay
 
@@ -317,7 +317,7 @@ O laboratório conectou os dois convidados diretamente, depois da saída do prop
 | Manter 1080p60 | 164 de 1.200 | 6, 8 e 7 | 335, 341 e 337 ms |
 | Reagir e trocar para 720p30 | 600 de 600 | 0, 0 e 0 | 32, 32 e 32 ms |
 
-O transmissor do laboratório tem duas versões pré-codificadas da cena. Quando o motor sugeriu reduzir a taxa, ele trocou para a versão de 750 kbps, abaixo da meta sugerida. Não houve reconexão. A contagem termina na entrega dos quadros. Para comparar os perfis, repita os [dois ensaios de upload](/protocol#network-lab-constrained-upload).
+O transmissor do laboratório tem duas versões pré-codificadas da cena. Quando o motor sugeriu reduzir a taxa, ele trocou para a versão de 750 kbps, abaixo da meta sugerida. Não houve reconexão. A contagem termina na entrega dos quadros. Para comparar os perfis, repita os [dois ensaios de upload](../../tests/network-lab/README.md#constrained-upload).
 
 Em um teste separado no Windows, o codificador do cliente e o decodificador de um convidado estavam em uma chamada Isolada. Uma estimativa simulada de 1.800 kbps fez a transmissão real do vídeo de teste passar de 1080p30 a 6.000 kbps para 720p30 a 1.300 kbps. O receptor decodificou imagens nos dois formatos e permaneceu no canal. O teste também encerrou a transmissão durante outro ajuste. Para repetir com o FFmpeg disponível, execute `cargo test --locked -p moxim --lib the_viewer_decodes_the_reduced_stream -- --ignored` no Windows.
 
@@ -359,7 +359,7 @@ O vídeo reduzido usa uma segunda gravação sintética de 750 kbps quando o cli
 
 Os resultados mudam conforme o tipo de problema. Em duas rodadas com a mesma probabilidade de perda e sem variação artificial do atraso, o vídeo fixo entregou 1.463 e 1.422 quadros antes do ajuste do QUIC e 1.345 e 1.261 depois. A versão reduzida com os dois ajustes entregou 1.800 e 1.799. Num teste separado, com 18 Mbps, 240 ms de ida e volta e sem perda artificial, reduzir a janela de envio de 1 MiB para 512 KiB derrubou a entrega de 1.200 para 894 quadros em 20 segundos. Mantivemos a janela de 1 MiB.
 
-Para repetir, consulte [Loss and jitter](/protocol#network-lab-loss-and-jitter). Rode `--mode impaired` para combinar atraso variável e perda, e `--mode loss` para isolar a perda.
+Para repetir, consulte [Loss and jitter](../../tests/network-lab/README.md#loss-and-jitter). Rode `--mode impaired` para combinar atraso variável e perda, e `--mode loss` para isolar a perda.
 
 ## Ensaio de voz e vídeo contínuos
 
@@ -465,7 +465,7 @@ cargo run --locked --example video_test -- --1440
 cargo run --locked --example video_test -- --cpu --720 --30
 ```
 
-Para verificar um relay privado local em três janelas de teste, configure um [relay de teste no mesmo PC](/p2p#relay) e acrescente `-RedeLoopback "$Pasta\network.txt"` ao comando de `test-p2p.ps1`. Use apenas a credencial temporária do endereço `127.0.0.1`. O teste importa a rede na interface de um perfil temporário e usa **Só relay** nos clientes.
+Para verificar um relay privado local em três janelas de teste, configure um [relay de teste no mesmo PC](relay.md) e acrescente `-RedeLoopback "$Pasta\network.txt"` ao comando de `test-p2p.ps1`. Use apenas a credencial temporária do endereço `127.0.0.1`. O teste importa a rede na interface de um perfil temporário e usa **Só relay** nos clientes.
 
 O comando com `-SegundosMinimizado 1800` mantém as janelas dos dois convidados minimizadas durante 30 minutos. Você pode escolher de 10 a 3.600 segundos. O teste compara a contagem entre leituras feitas com a janela minimizada e confere a restauração das duas janelas. Evite interagir com elas durante esse teste.
 
@@ -486,14 +486,14 @@ cmp origem.md5 recebido.md5
 
 As opções de topologia vêm antes do caminho de entrada. Para repetir o maior grupo local, use `--members=12 origem.flv 90`. Para repetir as rodadas de internet, use `--members=6 --direct origem.flv 60`, depois troque `--direct` por `--hybrid` e `--community`. Esses modos de teste exigem rotas diretas antes de iniciar a mídia. No WSL, depois de compilar a edição de desenvolvimento para Windows GNU, execute `cargo run --locked --example windows_peer -- origem.flv` para iniciar o teste cruzado com QUIC.
 
-Para repetir a rodada de 122 segundos com oito participantes, use o relay de teste privado em `127.0.0.1` descrito no [guia do operador](/p2p#relay). O exemplo lê o código de rede pela entrada padrão. No Bash, com o relay já em execução, ajuste o caminho do arquivo e rode o comando abaixo.
+Para repetir a rodada de 122 segundos com oito participantes, use o relay de teste privado em `127.0.0.1` descrito no [guia do operador](relay.md). O exemplo lê o código de rede pela entrada padrão. No Bash, com o relay já em execução, ajuste o caminho do arquivo e rode o comando abaixo.
 
 ```sh
 cargo run --locked --release -p peer-rooms --features custom-relays --example soak -- \
   --members=8 --hybrid --cycle-viewer --force-loopback-relay origem.flv 122 < rede/network.txt
 ```
 
-O teste retorna um resumo JSON. Em `video_received` e `voice_received`, a origem de cada fluxo tem contagem zero. As comparações independentes entre implementações estão no capítulo [Implementation and tests](/protocol#conformance).
+O teste retorna um resumo JSON. Em `video_received` e `voice_received`, a origem de cada fluxo tem contagem zero. As comparações independentes entre implementações estão no capítulo [Implementation and tests](../protocol/conformance.md).
 
 ## Manutenção das dependências
 
@@ -512,4 +512,4 @@ Os processos foram executados no mesmo computador. Os testes com relay público 
 - Peçam que o proprietário saia com a transmissão de outro participante em curso. Marquem qualquer queda perceptível no painel.
 - Testem o microfone, o jogo e a placa de vídeo que usam normalmente. A proteção de conteúdo e o modo de exibição do jogo influenciam a captura.
 
-Siga o [roteiro de medições](/medicoes) para manter cada rodada comparável. A revisão do protocolo e os testes locais ainda precisam ser complementados por uma auditoria de segurança independente.
+Siga o [roteiro de medições](metricas.md) para manter cada rodada comparável. A revisão do protocolo e os testes locais ainda precisam ser complementados por uma auditoria de segurança independente.

@@ -2,7 +2,7 @@
 
 **Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
 
-![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](/janela.png)
+![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
 Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.19.0 no Windows 11 x64.
 
@@ -10,7 +10,7 @@ Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para co
 
 **Já usava o Moxim ou o Fluxo?** O aplicativo agora se chama **Manga**. Use **Atualizações** para instalar a nova versão. Se instalar manualmente, feche o aplicativo e o guia primeiro. Abra **Manga** pelo menu Iniciar. A atualização aproveita a instalação e o perfil da mesma conta do Windows. Mantenha a pasta do perfil no lugar.
 
-1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](/pacotes), você pode localizar um instalador já salvo neste PC.
+1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](https://github.com/adrianosilveira13/dTalk-releases/releases/latest), você pode localizar um instalador já salvo neste PC.
 2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
 3. No modo automático, o Manga procura versões assinadas ao abrir e a cada seis horas. A busca aguarda o fim de chamadas, conexões em andamento e capturas. O Manga baixa a atualização em segundo plano e instala ao sair. Para deixar para outra hora, clique em **Adiar instalação**.
 4. No modo manual, clique em **Verificar e baixar**. Você pode continuar na chamada durante o download. Se escolher **Atualizar ao sair**, a instalação aguarda **Sair do Manga** no menu da bandeja.
@@ -46,9 +46,9 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
 4. Abra **Gameplay**. Quando aparecer **Microfone ligado** em verde, sua voz já pode ser ouvida. Para silenciar, clique nesse aviso, no ícone do microfone ou pressione **Ctrl + Shift + M**.
 
-![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](/criar.png)
+![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](guide/criar.png)
 
-![Em Gameplay, o aviso verde Microfone ligado fica ao lado da contagem de participantes.](/microfone-ligado.png)
+![Em Gameplay, o aviso verde Microfone ligado fica ao lado da contagem de participantes.](guide/microfone-ligado.png)
 
 Se aparecer **Microfone silenciado** em vermelho, clique no aviso para voltar a falar. Se aparecer **Entrada em 0%**, clique para ajustar o volume. Para escolher outro dispositivo, clique com o botão direito no microfone.
 
@@ -65,7 +65,7 @@ Abra o canal e clique no ícone de imagem ao lado de **Convidar**. O fundo cobre
 3. Para montar os slides, clique nas miniaturas na ordem em que deseja vê-las. O número indica a posição. Clique de novo para tirar uma imagem da sequência.
 4. Escolha o intervalo de troca, ajuste **Escurecer** e clique em **Aplicar**. **Cancelar** descarta a edição. Para voltar à paisagem original, use **Restaurar padrão** e **Aplicar**.
 
-![Fundo do Gameplay com três imagens numeradas, troca a cada cinco segundos e escurecimento em 25%.](/fundo-canal.png)
+![Fundo do Gameplay com três imagens numeradas, troca a cada cinco segundos e escurecimento em 25%.](guide/fundo-canal.png)
 
 Use as setas no canto superior esquerdo da imagem para avançar ou voltar. Ao lado delas, pause ou retome os slides. A troca pausa enquanto você assiste a uma transmissão.
 
@@ -79,13 +79,13 @@ Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir**. O **So
 2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até **1 minuto** e 128 MiB. Um áudio de exatamente 1:00 é aceito.
 3. Confira o nome e a categoria. Escolha um **Emoji** ou clique em **Foto** e ajuste o recorte. Confira a miniatura e clique em **Adicionar som**.
 
-![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](/adicionar-som.png)
+![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](guide/adicionar-som.png)
 
 **Ouça só no seu PC.** Clique no cartão do som para iniciar a prévia privada. Clique nele de novo para pausar e mais uma vez para continuar do mesmo ponto. Arraste na faixa de áudio para avançar ou voltar. Ao escolher outro cartão, você encerra o som anterior, mesmo se estiver pausado. Na próxima vez ele começa do início.
 
 **Ajuste os efeitos.** Use **Volume dos efeitos** para o painel inteiro. Selecione um som e ajuste **Este som** para mudar só aquele botão. Cada barra vai de 0% a 200%. Clique duas vezes na barra para voltar a 100%. Os ajustes valem neste PC para o servidor aberto. A voz, o áudio das transmissões e os avisos têm controles próprios.
 
-![Soundboard com o volume geral em 71% e apenas o efeito Decolar em 200%.](/soundboard.png)
+![Soundboard com o volume geral em 71% e apenas o efeito Decolar em 200%.](guide/soundboard.png)
 
 **Toque para a chamada.** Selecione o efeito e clique em **Tocar na chamada**. Os participantes compatíveis no mesmo canal ouvem a cópia que já baixaram. Quem ainda está sem o arquivo não ouve o efeito depois. O proprietário pode restringir a reprodução pelo botão de escudo.
 
@@ -107,7 +107,7 @@ Cada lista tem sua própria rolagem. Arraste a divisória ou clique nela e use *
 
 Clique no nome de uma pessoa conectada em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
 
-![PV com Caio na Equipe Norte, uma mensagem de Nina ainda por ler e a chamada em Gameplay ativa.](/conversa.png)
+![PV com Caio na Equipe Norte, uma mensagem de Nina ainda por ler e a chamada em Gameplay ativa.](guide/conversa.png)
 
 O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conversa com mensagens novas ou a mais recente neste servidor. Se ainda não houver conversa, escolha alguém na lista. Cada servidor tem seus próprios membros e PVs. As duas pessoas precisam estar conectadas. A conversa e o rascunho ficam na memória e desaparecem quando uma delas se desconecta.
 
@@ -115,7 +115,7 @@ O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conve
 
 Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos**, **Atualizações**, **Armazenamento e dados** ou **Rede e contribuição**.
 
-![Em Meu perfil, a foto de Alex aparece ao lado de Trocar foto e da lixeira. Abaixo, há oito avatares padrão.](/configuracoes.png)
+![Em Meu perfil, a foto de Alex aparece ao lado de Trocar foto e da lixeira. Abaixo, há oito avatares padrão.](guide/configuracoes.png)
 
 Pressione **Ctrl + F** e digite, por exemplo, **ruido**, **volume do jogo** ou **60 fps**. A busca aceita palavras sem acento e mostra os ajustes na mesma janela. Use as setas para cima e para baixo e pressione **Enter** para abrir o resultado. **Esc** limpa a pesquisa. Com a busca vazia, **Esc** fecha o painel.
 
@@ -133,7 +133,7 @@ Clique em **Adicionar foto** ou **Trocar foto**. Escolha um PNG ou JPEG de até 
 
 Confira a prévia circular e clique em **Aplicar recorte**. **Cancelar** mantém a foto anterior e a escolha de compartilhamento. O Manga guarda só o recorte, sem os metadados da imagem. O arquivo original permanece intacto. Use **Ajustar foto** para reenquadrar a cópia salva ou a lixeira para voltar ao avatar padrão.
 
-![O painel Ajustar foto de perfil mostra o enquadramento à esquerda e a miniatura circular ao lado dos ajustes.](/recorte-perfil.png)
+![O painel Ajustar foto de perfil mostra o enquadramento à esquerda e a miniatura circular ao lado dos ajustes.](guide/recorte-perfil.png)
 
 A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Se mudar **Compartilhar foto** dentro de um servidor, esse grupo passa a ter sua própria escolha.
 
@@ -145,7 +145,7 @@ Ao desligar a opção ou remover a foto, quem estiver conectado volta a ver o av
 
 Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **Volume dos avisos** começa em 50%. Use o botão de reprodução ao lado de um som ligado para ouvi-lo neste PC. Para desligar só aquele aviso, clique no interruptor da linha.
 
-![Os oito interruptores de Sons e avisos e a barra de volume em 50%.](/sons.png)
+![Os oito interruptores de Sons e avisos e a barra de volume em 50%.](guide/sons.png)
 
 - **Entrada e saída.** O aviso de quem entra e o de quem já estava no canal usam a mesma gravação. Você pode ajustar cada um separadamente. Quando alguém sai, só quem continua na chamada ouve o aviso de saída.
 - **Microfone.** Só você ouve quando ativa ou silencia seu microfone.
@@ -160,11 +160,11 @@ No canto inferior esquerdo, clique com o **botão direito** no microfone ou no f
 
 **No menu do microfone**, escolha o **Dispositivo de entrada** e o **Perfil de entrada**. Ajuste o **Volume de entrada** e observe o **Nível de entrada** enquanto fala. O medidor mostra o sinal depois dos filtros. Abrir o menu mantém o microfone silenciado se ele já estava desligado.
 
-![Menu do microfone com a entrada selecionada, o perfil Entrada direta, o volume em 100% e o nível de entrada.](/microfone.png)
+![Menu do microfone com a entrada selecionada, o perfil Entrada direta, o volume em 100% e o nível de entrada.](guide/microfone.png)
 
 **No menu do fone**, escolha o **Dispositivo de saída** e ajuste o **Volume de saída**. Isso muda o que você ouve e preserva o equilíbrio entre as vozes e o jogo. Seus amigos continuam ouvindo sua voz e a transmissão no mesmo volume.
 
-![Menu do fone no rodapé com a saída escolhida, o volume em 50% e o acesso às configurações de voz.](/fone.png)
+![Menu do fone no rodapé com a saída escolhida, o volume em 50% e o acesso às configurações de voz.](guide/fone.png)
 
 Os dois volumes são independentes. Cada um começa em **100%** e vai de **0% a 200%**. Comece baixo e suba aos poucos. Depois de clicar na barra, use as setas para a esquerda e para a direita para ajustar um ponto por vez. **Clique duas vezes** na barra para voltar a 100%. Em 0%, o sinal fica em silêncio e o dispositivo continua ativo. Para desligar a captura, clique no ícone do microfone.
 
@@ -186,7 +186,7 @@ Abra **Configurações → Perfil de voz** na engrenagem ao lado do fone. Escute
 - **Entrada direta** transmite o sinal do microfone sem esses três filtros.
 - **Personalizado** permite mudar cada filtro. Quando você altera um controle, o Manga seleciona esse perfil e guarda sua combinação. Você pode voltar a ela depois de testar os outros dois.
 
-![Perfil Personalizado com isolamento ligado e os controles de eco e ganho desligados.](/voz.png)
+![Perfil Personalizado com isolamento ligado e os controles de eco e ganho desligados.](guide/voz.png)
 
 ### Apertar para falar
 
@@ -194,13 +194,13 @@ Em **Configurações → Atalhos**, escolha a tecla nas setas e ative **Apertar 
 
 Por padrão, segure **F6** para falar e solte para silenciar. A tecla funciona com o jogo em foco ou com o Manga minimizado, mesmo com os demais atalhos de jogo desligados. O botão do microfone e **Ctrl + Shift + M** passam a pausar ou retomar a tecla. Ao trocar de canal, encerrar um teste de voz ou reativar o som, solte a tecla antes de usá-la de novo. Desligar o recurso mantém o microfone silenciado até você ligá-lo.
 
-![Atalhos com a tecla F7 selecionada para falar durante o jogo.](/atalhos.png)
+![Atalhos com a tecla F7 selecionada para falar durante o jogo.](guide/atalhos.png)
 
 ### Isolamento de ruídos
 
 **Se o vento vem do microfone de outra pessoa**, em **Membros** clique com o botão direito no nome dela e ative **Reduzir vento**. A mudança vale só para a voz dela no seu PC, mesmo que ela ainda use uma versão anterior. O jogo e as demais vozes continuam iguais. A opção desliga quando essa pessoa se desconecta do servidor.
 
-![No perfil de um participante, Reduzir vento fica logo abaixo do volume da voz.](/vento.png)
+![No perfil de um participante, Reduzir vento fica logo abaixo do volume da voz.](guide/vento.png)
 
 **Se o vento vem do seu microfone**, use **Voz focada**. O isolamento vem ligado e ajusta o filtro quando detecta o som grave das rajadas. Também ajuda com ventilador, teclas e cliques do mouse. Outra voz, como a da TV, ainda pode passar. Se o vento bater direto na cápsula, mude a posição do microfone ou use uma espuma protetora.
 
@@ -223,9 +223,9 @@ Você não precisa alugar uma máquina, cadastrar um domínio ou cadastrar os am
 
 O serviço de retransmissão ainda vê seu IP. Outros membros podem ter visto seu endereço em chamadas anteriores. Eles ainda podem se conectar diretamente entre si. Essa opção pode elevar a latência e prejudicar o vídeo em HD. Os [retransmissores públicos do Iroh](https://www.iroh.computer/pricing) têm limite de tráfego e não oferecem garantia de disponibilidade.
 
-Se o grupo preferir operar a própria retransmissão, o responsável encontra o [pacote para Windows e Linux](/pacotes#relay) junto aos arquivos da versão. Sigam o [passo a passo de relay próprio](/p2p#relay) antes de criar o servidor. Cada participante importa a rede uma vez e recebe o convite da sala separadamente.
+Se o grupo preferir operar a própria retransmissão, o responsável encontra o [pacote para Windows e Linux](../../mesh/relay/README.md#build-or-unpack) junto aos arquivos da versão. Sigam o [passo a passo de relay próprio](relay.md) antes de criar o servidor. Cada participante importa a rede uma vez e recebe o convite da sala separadamente.
 
-![Exemplo local de servidor Híbrido com relay próprio e Só relay ativado.](/rede.png)
+![Exemplo local de servidor Híbrido com relay próprio e Só relay ativado.](guide/rede.png)
 
 ## 3. Convide os amigos
 
@@ -249,7 +249,7 @@ Antes de sair, o proprietário pode abrir **Painel P2P → Conexão → Ver rota
 
 Clique em **Conferir**. Cada dupla dos demais participantes da voz conta quando os dois informam contato entre si. Com três pessoas no canal, há uma dupla a conferir. Com cinco, há seis duplas. Aguarde a confirmação e pergunte se todos se ouvem. Se faltar um contato, confira os canais e tente de novo. O resultado é um indício recente e expira em 15 segundos. Ele não prevê uma mudança de rede.
 
-![Consulta com dois convidados em rotas diretas no mesmo computador. O Manga recebeu os dois relatos de contato.](/rotas.png)
+![Consulta com dois convidados em rotas diretas no mesmo computador. O Manga recebeu os dois relatos de contato.](guide/rotas.png)
 
 Agora o proprietário pode clicar com o botão direito no ícone do grupo e escolher **Desconectar servidor** ou usar **Sair do Manga** na bandeja. Se os dois convidados já tiverem uma rota válida entre si, a chamada pode continuar. Em **Conexão**, confiram a nova coordenação temporária. Ela organiza a sincronização. A administração dos canais e a autorização de novos membros continuam com o proprietário.
 
@@ -265,9 +265,9 @@ Você entra só na voz. Os cartões ficam centralizados abaixo do vídeo. O grup
 2. Se os cartões não couberem, use as setas laterais ou a roda do mouse para ver os demais. Com o teclado, use **←** e **→**, **Home** e **End**. Pressione **Enter** no cartão da tela para ativá-lo. Navegar pela faixa mantém o vídeo atual.
 3. Para trocar, escolha **Assistir** em outra tela. Para voltar só à voz, clique no cartão em destaque ou em **Parar de assistir**. Se a transmissão terminar, você continua na conversa e pode escolher outra.
 
-![Três pessoas com os cartões centralizados abaixo da área de transmissão e o chat aberto.](/participantes.png)
+![Três pessoas com os cartões centralizados abaixo da área de transmissão e o chat aberto.](guide/participantes.png)
 
-![Cinco pessoas e duas transmissões na mesma chamada. A faixa fica abaixo do vídeo e acima dos controles de voz.](/telas.png)
+![Cinco pessoas e duas transmissões na mesma chamada. A faixa fica abaixo do vídeo e acima dos controles de voz.](guide/telas.png)
 
 Você também pode transmitir enquanto assiste a outra pessoa. **Sua tela** volta à sua prévia. Encerrar a sua transmissão mantém as outras no ar. Para que todos possam escolher entre várias telas, usem o Manga 1.10.0 ou mais recente.
 
@@ -279,7 +279,7 @@ Abra o jogo e mantenha a janela restaurada. Entre no canal de voz e clique em **
 - Em **Telas**, escolha um monitor pela prévia. **Tudo o que aparecer nele ficará visível, inclusive notificações.** O **Som do PC** começa ligado e inclui os sons do sistema e dos outros aplicativos. O áudio do próprio Manga fica de fora.
 - Para transmitir em silêncio, desligue o som antes de confirmar. A Galeria mantém sua escolha separadamente para janelas e telas enquanto estiver aberta. O microfone da chamada tem controle próprio. **Vídeo de teste** usa um padrão em movimento sem enviar áudio ou capturar sua área de trabalho.
 
-![Galeria do Manga com quatro janelas de exemplo, busca por aplicativo e controles de qualidade e som.](/qualidade.png)
+![Galeria do Manga com quatro janelas de exemplo, busca por aplicativo e controles de qualidade e som.](guide/qualidade.png)
 
 Comece com **1080p a 60 FPS**. Em **Uso de internet**, escolha **Automático** para reduzir a qualidade se faltar upload. **Economizar dados** usa menos internet. **Equilibrado** combina nitidez e consumo moderado. **Mais detalhes** prioriza a nitidez. Para ver a meta em Mbps por cópia, passe o mouse sobre uma opção.
 
@@ -315,7 +315,7 @@ Nos dois modos de internet, participantes com conexão direta podem descobrir se
 
 Abra a engrenagem ao lado do fone e selecione **Configurações → Rede e contribuição → Repasse de vídeo**. O repasse ajuda outras pessoas a assistir à tela que você escolheu. O Manga soma todos os repasses deste PC, mesmo em servidores diferentes.
 
-![Em Rede e contribuição, 50% de 40 Mbps permitem repassar até 20 Mbps.](/contribuicao.png)
+![Em Rede e contribuição, 50% de 40 Mbps permitem repassar até 20 Mbps.](guide/contribuicao.png)
 
 ### Escolha quanto upload usar
 
@@ -378,7 +378,7 @@ Em **Configurações → Armazenamento e dados**, há quatro opções independen
 
 Em **Cache**, use as setas para ajustar o limite de espaço e o prazo desde o último uso. Os valores iniciais são **256 MiB** e **30 dias**. Você pode escolher de 16 a 2.048 MiB e de 1 a 90 dias. Ao atingir o limite, o Manga descarta primeiro as cópias usadas há mais tempo.
 
-![Em Cache, os controles para baixar e compartilhar fotos e sons ficam no rodapé.](/cache.png)
+![Em Cache, os controles para baixar e compartilhar fotos e sons ficam no rodapé.](guide/cache.png)
 
 Use **Limpar cache → Confirmar limpeza** para apagar as cópias temporárias. As fotos escolhidas, os fundos de canais, os sons que você enviou, as identidades, os convites e os históricos permanecem guardados. Ao reabrir o perfil, o Manga pode recriar a miniatura.
 
@@ -414,4 +414,4 @@ As fotos e o cache acompanham a pasta dos servidores. As preferências gerais, a
 | O vídeo aparece preto ou sem imagem | Confira se a tela está ligada, restaure a janela e teste o modo sem bordas. Alguns jogos e conteúdos protegidos impedem captura. Compare com o vídeo de teste. |
 | A captura de jogo não abre | Confira se o FFmpeg veio junto do executável. Se estiver usando o ZIP, extraia toda a pasta. |
 
-A referência atual admite até 12 participantes visíveis por dispositivo e até 24 canais por servidor. Comece com três pessoas antes de aumentar o grupo. Para comparar as chamadas, consulte [Como medir as partidas](/medicoes) e [Painel de métricas](/metricas).
+A referência atual admite até 12 participantes visíveis por dispositivo e até 24 canais por servidor. Comece com três pessoas antes de aumentar o grupo. Para comparar as chamadas, consulte [Como medir as partidas](metricas.md) e [Painel de métricas](metricas.md#como-ler-o-painel).

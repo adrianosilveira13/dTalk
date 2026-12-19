@@ -17,9 +17,9 @@ Essas leituras imediatas funcionam mesmo com a coleta desligada. Elas não guard
 3. Anote o código de seis caracteres que aparece em **Esta sessão**. Para exportar sem interromper a chamada, mantenha essa opção e clique em **Exportar JSON e CSV**. A primeira amostra aparece depois de cerca de dez segundos ou de uma marcação. A exportação inclui as amostras já salvas.
 4. Clique com o botão direito no ícone do servidor e escolha **Desconectar servidor** para concluir só aquela sessão. Na bandeja do Windows, **Sair do Manga** conclui todas as sessões abertas. O **X** da janela mantém a coleta ativa. A preferência fica ligada nesse servidor. **Desativar durante a coleta descarta o relatório em andamento.** Os anteriores ficam guardados.
 5. Para obter a sessão completa, abra **Início → Métricas locais**. Use as setas para selecionar a última gravação pela data, hora local e código. Clique em **Exportar JSON e CSV**. O seletor começa na sessão mais recente. **Todas deste PC** inclui as sessões retidas de todos os servidores.
-6. Clique em **Abrir painel** ou acesse o [painel de métricas](/metricas), escolha **Escolher arquivos** e selecione `metricas.json`. Você pode importar os arquivos de outras pessoas que tenham decidido compartilhá-los. Abra `metricas.csv` em uma planilha se preferir analisar linha por linha.
+6. Clique em **Abrir painel** ou acesse o [painel de métricas](metricas.md#como-ler-o-painel), escolha **Escolher arquivos** e selecione `metricas.json`. Você pode importar os arquivos de outras pessoas que tenham decidido compartilhá-los. Abra `metricas.csv` em uma planilha se preferir analisar linha por linha.
 
-![Janela Métricas locais durante a coleta. A opção Esta sessão exibe o código e os botões Voz, Vídeo e Conexão permitem marcar uma falha.](/coleta.png)
+![Janela Métricas locais durante a coleta. A opção Esta sessão exibe o código e os botões Voz, Vídeo e Conexão permitem marcar uma falha.](guide/coleta.png)
 
 O painel valida o formato e mantém a exportação mais longa de cada sessão repetida. Se duas pessoas estiveram na mesma partida, os dados contam como **duas observações de dispositivos**. Não existe um identificador compartilhado do grupo. O painel aceita até 100 arquivos e 256 MiB por operação, com até 1.000 sessões e 300 mil amostras no conjunto.
 
