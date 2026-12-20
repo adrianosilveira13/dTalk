@@ -142,9 +142,15 @@ impl Updates {
     }
 
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
-        let channel = Channel::embedded().ok().flatten();
+        let channel = if cfg!(target_os = "macos") {
+            None
+        } else {
+            Channel::embedded().ok().flatten()
+        };
         let disabled = if unattended || !platform::updates::installed() {
-            Some(if cfg!(target_os = "linux") {
+            Some(if cfg!(target_os = "macos") {
+                "Esta versão para macOS usa atualizações manuais. Substitua o Manga na pasta Aplicativos. O perfil fica na Biblioteca do usuário."
+            } else if cfg!(target_os = "linux") {
                 "Para atualizar pelo aplicativo, execute bash instalar.sh na pasta extraída e abra o Manga pelo menu de aplicativos."
             } else {
                 "As atualizações automáticas estão disponíveis na instalação pelo assistente do Windows."
@@ -391,7 +397,9 @@ impl Updates {
             16.,
             tones().fg,
         );
-        let (platform, icon) = if linux {
+        let (platform, icon) = if cfg!(target_os = "macos") {
+            ("macOS  ·  Apple Silicon", ic::APPLE_LOGO)
+        } else if linux {
             ("Linux  ·  x64", ic::LINUX_LOGO)
         } else {
             ("Windows  ·  x64", ic::WINDOWS_LOGO)

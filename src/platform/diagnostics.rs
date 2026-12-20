@@ -420,7 +420,7 @@ mod tests {
         assert!(!chain.contains("private-device-name") && !chain.contains("secret.example"));
         assert!(!chain.contains("r0000000000000001"));
         assert_eq!(fs::read_dir(tmp.join("Exportacoes"))?.count(), 0);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             fs::rename(tmp.join("Metricas"), tmp.join("Saved"))?;
             std::os::unix::fs::symlink(tmp.join("Saved"), tmp.join("Metricas"))?;
@@ -461,7 +461,7 @@ mod tests {
         assert_eq!(records[0].report.run, "1");
         assert_eq!(records[1].report.run, "2");
         let csv = fs::read_to_string(path.join("metricas.csv"))?;
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             use std::os::unix::fs::PermissionsExt;
             for entry in [

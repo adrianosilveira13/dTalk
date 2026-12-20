@@ -4,7 +4,7 @@ use super::*;
 use platform::previews::Host;
 mod controls;
 mod gallery;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod linux;
 #[cfg(windows)]
 mod live;
@@ -23,7 +23,7 @@ pub(in crate::ui) struct Picker {
     #[cfg(windows)]
     inspected: Instant,
     changed: Instant,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     linux: linux::Gallery,
     #[cfg(windows)]
     live: live::Live,
@@ -92,14 +92,14 @@ impl App {
             quality: active.map_or(self.prefs.quality, |c| c.quality),
             #[cfg(windows)]
             cursor: active.map_or(self.prefs.cursor, |c| c.cursor),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             cursor: self.prefs.cursor,
             sound: sound_defaults(target, audible),
             filter: String::new(),
             #[cfg(windows)]
             inspected: Instant::now(),
             changed: Instant::now(),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             linux: linux::Gallery::new(matches!(target, Some(Target::Monitor { .. }))),
             #[cfg(windows)]
             live: live::Live::default(),
@@ -128,7 +128,7 @@ impl App {
             ));
             return true;
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if form.awaiting_portal(ui, r) {
             return false;
         }
@@ -164,10 +164,10 @@ impl App {
         );
 
         form.gallery(ui, left, host, self.qa);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         let previous_cursor = form.cursor;
         form.controls(ui, right, self.mesh.is_some());
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if previous_cursor != form.cursor && form.tab != 2 {
             if form.target.is_some() {
                 self.notify(tr("O cursor mudou. Escolha a fonte de novo no sistema."));
@@ -180,7 +180,7 @@ impl App {
             return cancel;
         }
         let Some(source) = form.target else {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             form.choose_source(false, self.qa);
             return false;
         };
@@ -200,7 +200,7 @@ impl App {
             cursor: form.cursor,
             codec: self.prefs.codec,
         };
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if source != Target::Demo {
             if !form.linux.ready() {
                 self.notify(tr("A prévia ainda não está disponível."));
@@ -215,7 +215,7 @@ impl App {
         self.start_share(
             form,
             c,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             None,
         );
         true
@@ -225,7 +225,7 @@ impl App {
         &mut self,
         form: &Picker,
         c: Capture,
-        #[cfg(target_os = "linux")] grant: Option<sources::Grant>,
+        #[cfg(any(target_os = "linux", target_os = "macos"))] grant: Option<sources::Grant>,
     ) {
         self.prefs.cursor = c.cursor;
         self.prefs.quality = c.quality;
@@ -236,7 +236,7 @@ impl App {
             self.choose(self.voice);
         }
         self.act(Action::Go {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             grant,
             room: form.room,
             capture: c,
@@ -254,7 +254,7 @@ impl Picker {
         if self.target == Some(Target::Demo) {
             return tr("Vídeo de teste");
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if let Some(label) = self.linux.title() {
             return label;
         }
@@ -286,7 +286,7 @@ impl Picker {
         #[cfg(windows)]
         let (windows, icons) = self.live.counts();
         let filtering = !self.filter.is_empty();
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         let (windows, icons) = self.linux.counts();
         serde_json::json!({"tab":self.tab,"selected":self.target.is_some(),"audio":self.audio(),
             "cursor":self.cursor,"rate":self.rate,"height":self.quality.height,
@@ -298,7 +298,7 @@ impl Picker {
 mod tests {
     use super::*;
     #[test]
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn system_audio_requires_an_explicit_choice() {
         assert_eq!(sound_defaults(None, false), [false, false]);
         assert_eq!(

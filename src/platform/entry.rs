@@ -1,7 +1,7 @@
 //! Device selection happens locally, before the network worker starts.
 //! The debug-only test harness can spawn simulated friends via a private pipe.
-#[cfg(target_os = "linux")]
-pub(super) use super::linux::exclusive;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) use super::unix::exclusive;
 #[cfg(windows)]
 use super::wide;
 use super::{Instance, peers::LocalVault};

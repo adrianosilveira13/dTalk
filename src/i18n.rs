@@ -65,6 +65,22 @@ pub fn system() -> u8 {
                 return lang;
             }
         }
+        #[cfg(target_os = "macos")]
+        {
+            unsafe extern "C" {
+                fn mg_language(dest: *mut u8, count: usize) -> bool;
+            }
+            let mut name = [0u8; 96];
+            // Finder does not always set LANG. Use the preferred language
+            // unless a language was explicitly saved in the profile.
+            if unsafe { mg_language(name.as_mut_ptr(), name.len()) }
+                && let Ok(value) = std::ffi::CStr::from_bytes_until_nul(&name)
+                && let Ok(value) = value.to_str()
+                && let Some(lang) = parse(value)
+            {
+                return lang;
+            }
+        }
         for key in ["LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"] {
             if let Ok(value) = std::env::var(key)
                 && !value.is_empty()

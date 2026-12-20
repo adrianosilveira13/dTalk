@@ -9,9 +9,10 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# These two releases do not ship a standalone license at the crate root.
+# These releases do not ship a standalone license at the crate root.
 # Pin the exact crate version and repository so a future update gets reviewed.
 ARCHIVED_MIT = {
+    ("dispatch 0.2.0", "http://github.com/SSheldon/rust-dispatch"): "LICENSE-dispatch.txt",
     # src/lib.rs, lines 1–19, d12513f1e3768a7f2a2e1b4d650139eb92a4ae9b
     ("bech32 0.9.1", "https://github.com/rust-bitcoin/rust-bech32"): "LICENSE-bech32.txt",
     # LICENSES/MIT.txt, d36b805dbd7dd65f2df947235c5bcc573afe2c76
@@ -36,11 +37,14 @@ def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Mang
         name = f'{item["name"]} {item["version"]}'
         texts = [
             p for p in root.iterdir() if p.is_file() and
-            p.name.lower().startswith(("license", "copying", "notice", "unlicense", "copyright"))
+            p.name.lower().startswith(("license", "licence", "copying", "notice", "unlicense", "copyright"))
         ]
         if item["name"] == "epaint_default_fonts":
             texts.extend((root / "fonts").glob("*.txt"))
         archived = ARCHIVED_MIT.get((name, item["repository"]))
+        # The macOS crates share a workspace license outside their crate folders.
+        if item["repository"] == "https://github.com/madsmtm/objc2" and item["license"] == "MIT":
+            archived = "LICENSE-objc2.txt"
         if not texts and archived and item["license"] == "MIT":
             texts.append(ROOT / "licenses/rust" / archived)
         if (not texts and item["repository"] == "https://github.com/MOZGIII/rustls-cert-utils"
@@ -65,7 +69,7 @@ def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Mang
                 and item["license"] == "BSD-3-Clause"):
             parent, _ = items["sonora 0.3.0"]
             files.append(Path(parent["manifest_path"]).parent / "LICENSE")
-        if not any(p.name.lower().startswith(("license", "copying", "unlicense")) for p in files):
+        if not any(p.name.lower().startswith(("license", "licence", "copying", "unlicense")) for p in files):
             key = next((k for k in default if k in item["license"]), None)
             if key is None:
                 raise RuntimeError(f"Review the license notices for {name}")

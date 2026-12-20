@@ -1,4 +1,4 @@
-//! Local capture choices. Windows enumerates concrete handles. On Linux the
+//! Local capture choices. Windows enumerates concrete handles. On Linux and macOS the
 //! compositor can expose names, but only a portal grant authorizes capture.
 #[cfg(windows)]
 mod windows;
@@ -20,7 +20,7 @@ pub struct Source {
     pub height: i32,
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 impl Target {
     pub fn selectable(self) -> bool {
         self.available()
@@ -34,7 +34,7 @@ impl Target {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn list() -> Vec<Source> {
     vec![
         Source {
@@ -60,3 +60,8 @@ pub use portal::{Grant, Selection};
 mod titles;
 #[cfg(target_os = "linux")]
 pub use titles::window_titles;
+
+#[cfg(target_os = "macos")]
+pub(crate) mod screen;
+#[cfg(target_os = "macos")]
+pub use screen::{Grant, Selection};

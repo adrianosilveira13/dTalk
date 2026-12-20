@@ -1,6 +1,6 @@
 # dTalk
 
-**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, Manga for [Windows](docs/windows.md) and [Linux](docs/linux.md), and a second implementation of the isolated profile in Python.
+**dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, Manga for [Windows](docs/windows.md), [Linux](docs/linux.md) and [macOS](docs/macos.md), and a second implementation of the isolated profile in Python.
 
 [Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows and Linux](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
@@ -68,6 +68,10 @@ A transport relay can forward encrypted traffic. A volunteer in a channel can he
 | Operate a relay or test connectivity | [Self-hosted relay](mesh/relay/README.md) and [network lab](tests/network-lab/README.md) |
 
 The wire specification defines interoperability. A client can have its own branding, user interface, storage and distribution channel. The Python examples cover outgoing isolated sessions. Support for a device depends on the networking, cryptography and codecs available on that platform.
+
+## Build the macOS client
+
+For the experimental Apple Silicon build on macOS 14 or later, follow the [macOS build and testing guide](docs/macos.md). Run `bash scripts/build_macos.sh` to produce a locally signed `Manga.app` and a disk image in `dist/`. See the [Portuguese user guide](docs/pt-BR/macos.txt) for installation.
 
 ## Build the Linux client
 

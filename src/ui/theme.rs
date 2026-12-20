@@ -91,6 +91,8 @@ pub fn fonts(ctx: &Context) {
         .ok()
         .filter(|o| o.status.success())
         .and_then(|o| String::from_utf8(o.stdout).ok());
+    #[cfg(target_os = "macos")]
+    let emoji = Some("/System/Library/Fonts/Apple Color Emoji.ttc");
     if let Some(path) = emoji
         && let Ok(data) = std::fs::read(path)
     {

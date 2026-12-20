@@ -24,9 +24,9 @@ fn decode<T: DeserializeOwned>(data: &[u8]) -> Result<T> {
 }
 
 impl LocalVault {
-    /// Does not take the session or cache locks. The Linux keyring worker may
+    /// Does not take the session or cache locks. The desktop keyring worker may
     /// need this while an initial identity or media write is waiting for it.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub(in crate::platform) fn has_protected_data(&self) -> Result<bool> {
         for fixed in [PROFILE, "PastaServidores.fpl", "Cache.mfp"] {
             if present(&self.0.join(fixed))? {
@@ -138,7 +138,7 @@ mod tests {
                 .windows(b"Visitante privado".len())
                 .any(|w| w == b"Visitante privado")
         );
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         assert!(vault.has_protected_data()?);
         fs::write(&legacy, &clear)?;
         assert_eq!(vault.read_profile::<Value>()?, Some(value.clone()));
@@ -175,7 +175,7 @@ mod tests {
         Ok(())
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[test]
     fn a_missing_marker_is_not_a_fresh_keyring() -> Result<()> {
         let vault = temporary()?;

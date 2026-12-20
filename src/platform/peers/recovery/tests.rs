@@ -164,7 +164,7 @@ fn restore_on_second_pc(root: PathBuf) -> Result<()> {
         None,
         PhotoChange::Choose(root.join("private-file.png"), false),
     )?;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         let from = LocalVault(root.join("Original"));
         assert!(from.read_profile::<Value>().is_err());
@@ -214,7 +214,7 @@ fn portable_encrypted_copy_reseals_under_an_independent_profile() -> Result<()> 
     ] {
         assert!(!protected.windows(text.len()).any(|s| s == text.as_bytes()));
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(fs::metadata(&archive)?.permissions().mode() & 0o077, 0);
@@ -228,7 +228,7 @@ fn portable_encrypted_copy_reseals_under_an_independent_profile() -> Result<()> 
     ensure!(status.success(), "Falha ao restaurar no segundo processo.");
     let restored = LocalVault(temp.0.join("Target"));
     assert!(restored.0.join("perfil.mgp").exists());
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     assert!(restored.read_profile::<Value>().is_err());
     assert!(source.files(Change::Inspect)?.cached > 0);
     assert_eq!(source.saved()?.1, 0);
@@ -572,7 +572,7 @@ fn password_limits_and_interrupted_backups_do_not_leave_a_completed_file() -> Re
     Ok(())
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn backup_input_rejects_links_special_files_and_oversized_headers() -> Result<()> {
     use std::os::unix::fs::symlink;

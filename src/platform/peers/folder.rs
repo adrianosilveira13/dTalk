@@ -25,7 +25,7 @@ pub(super) fn ordinary(path: &Path, directory: bool) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     #[cfg(windows)]
     let link = meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     let link = meta.is_symlink();
     ensure!(
         !link
@@ -271,7 +271,7 @@ impl LocalVault {
             let mut options = fs::File::options();
             #[cfg(windows)]
             options.share_mode(FILE_SHARE_READ);
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NOFOLLOW);
             let mut from = options.read(true).open(&source)?;
             let size = from.metadata()?.len();
@@ -406,6 +406,7 @@ impl Pick {
         })
     }
 
+    #[cfg(not(target_os = "macos"))]
     fn filter(&self) -> &'static str {
         tr(match self {
             Self::Directory | Self::BackupDirectory => "",
@@ -567,4 +568,48 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
                 .map_err(|_| anyhow::anyhow!("Escolha um arquivo local."))
         })
         .collect()
+}
+
+#[cfg(target_os = "macos")]
+fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
+    use std::ffi::{CStr, CString, c_char};
+    unsafe extern "C" {
+        fn mg_pick(
+            title: *const c_char,
+            prompt: *const c_char,
+            ext: *const c_char,
+            multiple: bool,
+        ) -> *mut c_char;
+    }
+    let title = CString::new(file.title())?;
+    let prompt = CString::new(file.accept())?;
+    let extensions = match file {
+        Pick::Directory | Pick::BackupDirectory => c"",
+        Pick::Backup => c"age",
+        Pick::Background => c"png,jpg,jpeg,webp",
+        Pick::Photo => c"png,jpg,jpeg",
+        Pick::Sound => c"mp3,wav,ogg",
+    };
+    // SAFETY: the panel returns independently allocated UTF-8 paths as JSON.
+    let paths = unsafe {
+        let p = mg_pick(
+            title.as_ptr(),
+            prompt.as_ptr(),
+            extensions.as_ptr(),
+            matches!(file, Pick::Background),
+        );
+        ensure!(!p.is_null(), "Escolha um arquivo local.");
+        let items = serde_json::from_slice::<Vec<PathBuf>>(CStr::from_ptr(p).to_bytes());
+        libc::free(p.cast());
+        items?
+    };
+    ensure!(
+        paths.len() <= super::files::wall::MAX_SLIDES,
+        "Escolha até 12 imagens por vez."
+    );
+    ensure!(
+        paths.iter().all(|p| p.is_absolute()),
+        "Escolha um arquivo local."
+    );
+    Ok(paths)
 }

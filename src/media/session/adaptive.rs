@@ -52,7 +52,7 @@ impl Worker {
             return;
         };
         self.act(Action::Go {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             grant: self.grant.clone(),
             room: self.voice,
             capture: target,

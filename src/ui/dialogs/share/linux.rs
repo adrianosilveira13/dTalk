@@ -92,7 +92,10 @@ impl Gallery {
         if thread::Builder::new()
             .name("manga-windows".into())
             .spawn(move || {
+                #[cfg(target_os = "linux")]
                 let mut names = sources::window_titles();
+                #[cfg(target_os = "macos")]
+                let mut names = Vec::<String>::new();
                 if qa {
                     names.retain(|n| n.starts_with("Manga Gallery QA · "));
                 }
@@ -252,7 +255,11 @@ impl Picker {
             self.linux.clear();
             self.changed = Instant::now();
         }
-        if self.tab == 0 && self.linux.cards.is_empty() && !self.linux.hidden {
+        if cfg!(target_os = "linux")
+            && self.tab == 0
+            && self.linux.cards.is_empty()
+            && !self.linux.hidden
+        {
             let bar = rect(r.left() + 377., r.top(), r.width() - 377., CONTROL_HEIGHT);
             gallery::search(ui, bar, &mut self.filter);
         }
@@ -314,7 +321,7 @@ impl Picker {
 
     fn open_sources(&mut self, ui: &mut Ui, area: Rect, qa: bool) {
         let windows = self.tab == 0;
-        if windows {
+        if cfg!(target_os = "linux") && windows {
             let refresh = icon_btn(
                 ui,
                 square(area.right_top() + vec2(-16., 16.), 32.),

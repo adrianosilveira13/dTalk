@@ -85,7 +85,7 @@ pub(super) fn group(
 
 pub(super) fn share(s: &Session, room: Uid, height: u16) {
     s.act(Action::Go {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         grant: None,
         room,
         replace: None,

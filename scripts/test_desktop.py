@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,14 +32,19 @@ LOOPBACK = {
 class Session:
     def __init__(self, args, root):
         self.args = args
-        self.profile = root / "MoximStudio-QA"
+        data = root / "Library/Application Support" if sys.platform == "darwin" else root
+        self.profile = data / "MoximStudio-QA"
         self.profile.mkdir(parents=True)
         self.env = dict(os.environ, LOCALAPPDATA=str(root), XDG_DATA_HOME=str(root))
+        if sys.platform == "darwin":
+            self.env["HOME"] = str(root)
         self.rows = {}
         self.checks = 0
 
     def run(self, scenario, *, room=False, save=False, restore=False, extra=()):
         cmd = [self.args.executable, "--qa", "--qa-no-route", f"--test=p2p-{scenario}", *extra]
+        if sys.platform == "darwin":
+            cmd.append("--qa-state-only")
         cmd.append("--qa-keep-language" if restore else "--qa-lang=" + self.args.lang)
         if room:
             cmd.append("--p2p")

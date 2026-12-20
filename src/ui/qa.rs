@@ -915,7 +915,7 @@ impl App {
             StartDemo => {
                 if self.mesh.is_some() && self.voice != 0 {
                     self.act(Action::Go {
-                        #[cfg(target_os = "linux")]
+                        #[cfg(any(target_os = "linux", target_os = "macos"))]
                         grant: None,
                         room: self.voice,
                         replace: None,
@@ -984,6 +984,11 @@ impl App {
         }
     }
     fn qa_shot(&self, ctx: &Context, tag: &str) {
+        // Encoding a Retina PNG on the UI thread can consume the next
+        // several input intervals. State-only suites read navigation.jsonl.
+        if std::env::args().any(|arg| arg == "--qa-state-only") {
+            return;
+        }
         let path = self.dir.join(format!("{tag}.png"));
         ctx.request_screenshot(move |img| {
             let mut px = Vec::with_capacity(img.width() * img.height() * 4);

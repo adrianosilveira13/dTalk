@@ -13,6 +13,14 @@ use std::{
 };
 #[cfg(windows)]
 use windows_sys::Win32::{Foundation::*, System::Threading::*, UI::WindowsAndMessaging::*};
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod unix;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub use unix::*;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::*;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
@@ -315,7 +323,7 @@ pub fn run() -> Result<()> {
         println!("Manga {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     let local = data_root()?;
     #[cfg(windows)]
     let local = PathBuf::from(env::var_os("LOCALAPPDATA").context("Perfil local indisponível.")?);
@@ -324,7 +332,7 @@ pub fn run() -> Result<()> {
     } else {
         moxim::profile_path::location(&local)
     };
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     private_dir(&dir)?;
     let _instance = if qa {
         None
@@ -344,7 +352,7 @@ pub fn run() -> Result<()> {
         }
         std::fs::create_dir_all(&dir)?;
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     protection::init(&dir, qa)?;
     let peer = if is_peer {
         let mut raw = Vec::new();

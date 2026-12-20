@@ -19,6 +19,7 @@ pub enum Access {
     #[default]
     Unknown,
     Offline,
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     Metered,
     Online,
 }
@@ -317,4 +318,20 @@ mod tests {
             }
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn route() -> (u32, u32, Option<u64>) {
+    unsafe extern "C" {
+        fn mg_route(gateway: *mut u32, sent: *mut u64) -> u32;
+    }
+    let (mut gateway, mut sent) = (0, u64::MAX);
+    let index = unsafe { mg_route(&mut gateway, &mut sent) };
+    (index, gateway, (sent != u64::MAX).then_some(sent))
+}
+
+#[cfg(target_os = "macos")]
+fn inspect() -> (Local, u32) {
+    // A default route alone does not establish unmetered Internet access.
+    (Local::default(), route().0)
 }

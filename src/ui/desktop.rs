@@ -376,7 +376,7 @@ impl eframe::App for Desktop {
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
         self.scale.update(ctx);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let talk = self.home.prefs.talk;
             let pressed = talk.enabled

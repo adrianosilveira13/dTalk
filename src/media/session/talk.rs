@@ -63,13 +63,13 @@ impl TalkKey {
     }
 }
 
-// Wayland sends input only to the focused window. A lost focus event, a
+// Wayland and macOS use focused window events for push-to-talk. A lost focus event, a
 // stopped renderer or a minimized window must close the microphone.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 static FOCUSED: parking_lot::Mutex<Option<(TalkKey, std::time::Instant)>> =
     parking_lot::Mutex::new(None);
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 impl TalkKey {
     pub fn focus(key: Option<Self>) {
         *FOCUSED.lock() = key.map(|key| (key, std::time::Instant::now()));

@@ -1,0 +1,20 @@
+Manga 2.0.2 para macOS
+Apple Silicon · macOS 14 ou posterior · versão experimental
+
+Instalação
+Abra o DMG e arraste o Manga para Aplicativos. Ejete a imagem de disco e abra o aplicativo. Para usar a cópia local gerada no Mac, abra o Manga.app diretamente. Esta compilação tem assinatura local e não foi notarizada pela Apple.
+
+Primeiro acesso
+Escolha seu nome em Meu perfil. Use Criar servidor para iniciar um grupo ou Entrar com convite para participar de um servidor. Guarde os convites em um lugar privado.
+
+Voz
+Em Áudio, selecione a entrada e a saída. O Manga solicita acesso ao microfone quando você começa um teste ou entra em uma chamada com o microfone ativo. Confira essa permissão nos Ajustes do Sistema, em Privacidade e Segurança. Use o ícone do microfone para silenciar. Se escolher pressionar para falar, mantenha a janela do Manga em foco.
+
+Compartilhar uma janela ou tela
+Entre em um canal de voz e abra o seletor de compartilhamento. Escolha uma janela ou uma tela no seletor do macOS, confira a prévia no Manga e clique em Transmitir. Para mostrar o cursor, defina a opção antes de escolher a fonte. Janelas são compartilhadas sem áudio. Ao compartilhar a tela inteira, o som do Mac pode incluir outros aplicativos e notificações. Ative essa opção apenas quando quiser transmiti-los. Use Vídeo de teste para conferir a conexão sem expor o conteúdo da tela.
+
+Encerrar
+O X da janela minimiza o Manga no Dock e mantém a chamada. Use o menu do Manga na barra de menus e clique em Sair do Manga para encerrar. Você também pode segurar Shift e clicar no X.
+
+Perfil e atualizações
+O perfil fica em ~/Library/Application Support/Manga. A chave de proteção fica nas Chaves do macOS. Faça uma cópia de recuperação pelo Manga antes de mover o perfil para outro computador. Para atualizar, encerre o aplicativo e substitua o Manga.app pela nova versão. Este pacote não instala atualizações automaticamente.

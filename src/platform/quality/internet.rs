@@ -55,13 +55,28 @@ fn ping() -> Result<Option<u32>, ()> {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn ping() -> Result<Option<u32>, ()> {
-    let output = std::process::Command::new("ping")
-        .env("LC_ALL", "C")
-        .args(["-n", "-c", "1", "-W", "0.4", "1.1.1.1"])
-        .output()
-        .map_err(|_| ())?;
+    let output = std::process::Command::new(if cfg!(target_os = "macos") {
+        "/sbin/ping"
+    } else {
+        "ping"
+    })
+    .env("LC_ALL", "C")
+    .args([
+        "-n",
+        "-c",
+        "1",
+        "-W",
+        if cfg!(target_os = "macos") {
+            "400"
+        } else {
+            "0.4"
+        },
+        "1.1.1.1",
+    ])
+    .output()
+    .map_err(|_| ())?;
     if output.status.code() == Some(1) {
         return Ok(None);
     }

@@ -67,7 +67,7 @@ pub enum Action {
     SpeakerWind(Id, bool),
     Deafen(bool),
     Go {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         grant: Option<super::sources::Grant>,
         room: Id,
         capture: Capture,
@@ -149,7 +149,7 @@ impl Session {
                     voice_gains: HashMap::new(),
                     wind: HashMap::new(),
                     ffmpeg: video::ffmpeg(),
-                    #[cfg(target_os = "linux")]
+                    #[cfg(any(target_os = "linux", target_os = "macos"))]
                     grant: None,
                     capture: None,
                     pending: None,
@@ -283,7 +283,7 @@ impl Drop for Preparing {
 }
 
 struct PendingCapture {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     grant: Option<super::sources::Grant>,
     stream: u64,
     config: Capture,
@@ -316,7 +316,7 @@ struct Worker {
     voice_gains: HashMap<Id, f32>,
     wind: HashMap<Id, audio::Listening>,
     ffmpeg: Option<PathBuf>,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     grant: Option<super::sources::Grant>,
     capture: Option<Capture>,
     pending: Option<PendingCapture>,
@@ -362,7 +362,7 @@ impl Worker {
         let keys = tick(Duration::from_millis(8));
         let no_keys = never();
         loop {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             if self.grant.as_ref().is_some_and(|g| g.closed()) {
                 self.fail(crate::i18n::tr("O compartilhamento foi encerrado pelo sistema.").into());
             }
@@ -585,7 +585,7 @@ impl Worker {
                 self.set_status();
             }
             Action::Go {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "macos"))]
                 grant,
                 room,
                 capture: c,
@@ -605,7 +605,7 @@ impl Worker {
                     self.notice(crate::i18n::tr("A janela selecionada foi fechada."));
                     return;
                 }
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "macos"))]
                 if c.source != Target::Demo
                     && grant
                         .as_ref()
@@ -625,7 +625,7 @@ impl Worker {
                 let stream = random_id();
                 self.video_edit = None;
                 self.pending = Some(PendingCapture {
-                    #[cfg(target_os = "linux")]
+                    #[cfg(any(target_os = "linux", target_os = "macos"))]
                     grant,
                     stream,
                     config: c,
@@ -747,7 +747,7 @@ impl Worker {
                             && pending.stream == l.stream
                         {
                             let cfg = pending.config;
-                            #[cfg(target_os = "linux")]
+                            #[cfg(any(target_os = "linux", target_os = "macos"))]
                             {
                                 self.grant = pending.grant;
                             }
@@ -798,7 +798,7 @@ impl Worker {
         let (tx, ready) = bounded(1);
         let cancelled = Arc::new(AtomicBool::new(false));
         let stop = cancelled.clone();
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         let grant = self.grant.clone();
         if thread::Builder::new()
             .name("moxim-captura".into())
@@ -809,7 +809,7 @@ impl Worker {
                         cfg,
                         stream,
                         &stop,
-                        #[cfg(target_os = "linux")]
+                        #[cfg(any(target_os = "linux", target_os = "macos"))]
                         grant,
                     );
                     let _ = tx.send(result);
@@ -856,7 +856,13 @@ impl Worker {
                 self.encoder = Some(enc);
                 if cfg.audio && cfg.source != Target::Demo {
                     self.game = Some(Recorder::start(
+                        #[cfg(not(target_os = "macos"))]
                         Input::Game(cfg.source),
+                        #[cfg(target_os = "macos")]
+                        self.encoder
+                            .as_ref()
+                            .and_then(|e| e.pump.as_ref())
+                            .map_or(Input::Game(cfg.source), |p| Input::Screen(p.sound.clone())),
                         stream,
                         self.audio_tx.clone(),
                     ));
@@ -883,7 +889,8 @@ impl Worker {
             return;
         };
         self.encoder = None;
-        if self.sent_frames == 0
+        if !cfg!(target_os = "macos")
+            && self.sent_frames == 0
             && config.codec.resolve() != Codec::Cpu
             && config.source.available()
         {
@@ -930,7 +937,7 @@ impl Worker {
         *self.latest.lock() = None;
     }
     fn reset_capture(&mut self) {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             self.grant = None;
         }

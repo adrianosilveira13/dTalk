@@ -53,7 +53,7 @@ impl Worker {
         // Losing game audio during a broadcast must not silently turn it back on.
         cfg.audio &= self.game.is_some() && live.audio;
         self.act(Action::Go {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             grant: self.grant.clone(),
             room: self.voice,
             capture: cfg,

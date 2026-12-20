@@ -90,7 +90,7 @@ impl Picker {
                 tones().muted,
             );
         } else {
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             if self.tab == 0 {
                 glyph(
                     ui,
@@ -122,7 +122,11 @@ impl Picker {
                 return;
             }
             let sound_label = if self.tab == 1 {
-                tr("Som do PC")
+                if cfg!(target_os = "macos") {
+                    tr("Som do Mac")
+                } else {
+                    tr("Som do PC")
+                }
             } else {
                 tr("Som do app")
             };
@@ -248,7 +252,7 @@ impl Picker {
                 ic::WARNING,
                 GOLD,
                 if self.audio() {
-                    if cfg!(target_os = "linux") {
+                    if cfg!(any(target_os = "linux", target_os = "macos")) {
                         tr(
                             "Todos verão a tela e ouvirão os outros aplicativos da saída padrão, inclusive notificações.",
                         )
@@ -286,7 +290,7 @@ impl Picker {
         if let Some(source) = self.target {
             #[cfg(windows)]
             self.live.icon(ui, source, pos2(x + 12., y));
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             glyph(
                 ui,
                 pos2(x + 12., y),
@@ -303,7 +307,11 @@ impl Picker {
             let sound = if !self.audio() {
                 tr("Sem áudio")
             } else if self.tab == 1 {
-                tr("Som do PC")
+                if cfg!(target_os = "macos") {
+                    tr("Som do Mac")
+                } else {
+                    tr("Som do PC")
+                }
             } else {
                 tr("Som do app")
             };
@@ -339,7 +347,10 @@ impl Picker {
             tr("Cancelar"),
             Btn::Ghost,
         );
-        let title = if cfg!(target_os = "linux") && self.tab != 2 && self.target.is_none() {
+        let title = if cfg!(any(target_os = "linux", target_os = "macos"))
+            && self.tab != 2
+            && self.target.is_none()
+        {
             if self.tab == 0 {
                 tr("Escolher janela")
             } else {
@@ -355,7 +366,7 @@ impl Picker {
         let mut child = ui.new_child(UiBuilder::new().max_rect(send));
         #[cfg(windows)]
         let disabled = self.target.is_none();
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         let disabled =
             self.tab != 2 && (self.linux.hidden || (self.target.is_some() && !self.linux.ready()));
         if disabled {

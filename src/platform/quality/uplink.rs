@@ -231,3 +231,21 @@ mod tests {
         }
     }
 }
+
+#[cfg(target_os = "macos")]
+impl Reading {
+    fn read(control: &Control) -> Self {
+        let (index, gateway, octets) = route();
+        Self {
+            at: Instant::now(),
+            route: Route {
+                index,
+                network: (gateway, 0, 0, [0; 8]),
+            },
+            estimate: None,
+            link: None,
+            octets,
+            forwarded: control.forwarded_bytes(),
+        }
+    }
+}

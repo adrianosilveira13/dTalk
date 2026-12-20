@@ -40,9 +40,13 @@ pub enum Codec {
     Cpu,
 }
 impl Codec {
+    #[cfg(target_os = "macos")]
+    pub const ALL: [Codec; 1] = [Self::Auto];
+    #[cfg(not(target_os = "macos"))]
     pub const ALL: [Codec; 5] = [Self::Auto, Self::Amd, Self::Nvidia, Self::Intel, Self::Cpu];
     pub fn label(self) -> &'static str {
         match self {
+            Self::Auto if cfg!(target_os = "macos") => "Apple VideoToolbox",
             Self::Auto => crate::i18n::tr("Automático"),
             Self::Amd => "AMD AMF",
             Self::Nvidia => "NVIDIA NVENC",
@@ -50,6 +54,11 @@ impl Codec {
             Self::Cpu => crate::i18n::tr("CPU · x264"),
         }
     }
+    #[cfg(target_os = "macos")]
+    pub fn resolve(self) -> Self {
+        Self::Auto
+    }
+
     #[cfg(target_os = "linux")]
     pub fn resolve(self) -> Self {
         if self == Self::Auto { Self::Cpu } else { self }
@@ -276,7 +285,12 @@ mod pipewire;
 #[cfg(target_os = "linux")]
 pub use pipewire::Preview;
 
+#[cfg(target_os = "macos")]
+pub use super::sources::screen::Preview;
+
 pub struct Encoder {
+    #[cfg(target_os = "macos")]
+    pub(super) pump: Option<super::sources::screen::Pump>,
     child: ChildGuard,
     #[cfg(target_os = "linux")]
     _source: Option<ChildGuard>,
@@ -292,7 +306,7 @@ impl Encoder {
             c,
             stream,
             &std::sync::atomic::AtomicBool::new(false),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             None,
         )
     }
@@ -301,7 +315,7 @@ impl Encoder {
         c: Capture,
         stream: u64,
         cancelled: &std::sync::atomic::AtomicBool,
-        #[cfg(target_os = "linux")] grant: Option<super::sources::Grant>,
+        #[cfg(any(target_os = "linux", target_os = "macos"))] grant: Option<super::sources::Grant>,
     ) -> Result<Self> {
         ensure!(c.source.available(), "A fonte selecionada foi fechada.");
         ensure!(c.quality.valid(), "Perfil de vídeo inválido.");
@@ -335,6 +349,29 @@ impl Encoder {
                 let grant = grant.context("Escolha a fonte de vídeo no portal do sistema.")?;
                 ensure!(grant.target == source, "O tipo de captura mudou.");
                 source_process = Some(pipewire::connect(&grant, c.quality, &mut cmd)?);
+            }
+            #[cfg(target_os = "macos")]
+            source => {
+                ensure!(
+                    grant
+                        .as_ref()
+                        .is_some_and(|g| g.target == source && !g.closed()),
+                    "Escolha uma fonte no seletor do macOS."
+                );
+                cmd.args([
+                    "-f",
+                    "rawvideo",
+                    "-pixel_format",
+                    "bgra",
+                    "-video_size",
+                    &format!("{w}x{h}"),
+                    "-framerate",
+                    &fps.to_string(),
+                    "-i",
+                    "pipe:0",
+                    "-pix_fmt",
+                    "nv12",
+                ]);
             }
             #[cfg(windows)]
             source => {
@@ -370,6 +407,16 @@ impl Encoder {
             "-colorspace",
             "bt709",
         ]);
+        #[cfg(target_os = "macos")]
+        cmd.args([
+            "-c:v",
+            "h264_videotoolbox",
+            "-realtime",
+            "1",
+            "-allow_sw",
+            "1",
+        ]);
+        #[cfg(not(target_os = "macos"))]
         match codec {
             Codec::Amd => cmd.args([
                 "-c:v",
@@ -449,7 +496,25 @@ impl Encoder {
             !cancelled.load(Ordering::Acquire) && c.source.available(),
             "A captura foi cancelada ou a fonte foi fechada."
         );
-        let mut child = ChildGuard::spawn(cmd, false)?;
+        let mut child =
+            ChildGuard::spawn(cmd, cfg!(target_os = "macos") && c.source != Target::Demo)?;
+        #[cfg(target_os = "macos")]
+        let pump = if c.source == Target::Demo {
+            None
+        } else {
+            Some(super::sources::screen::Pump::start(
+                grant.context("Selecione a fonte.")?,
+                w as i32,
+                h as i32,
+                fps as i32,
+                c.audio,
+                child
+                    .process
+                    .stdin
+                    .take()
+                    .context("Entrada de vídeo indisponível.")?,
+            )?)
+        };
         ensure!(!cancelled.load(Ordering::Acquire), "Captura cancelada.");
         let output = child.process.stdout.take().unwrap();
         let (tx, frames) = bounded(10);
@@ -467,6 +532,8 @@ impl Encoder {
             child,
             #[cfg(target_os = "linux")]
             _source: source_process,
+            #[cfg(target_os = "macos")]
+            pump,
             frames,
             codec,
             started: Instant::now(),

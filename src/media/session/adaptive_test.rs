@@ -86,13 +86,13 @@ fn stream(session: &Session, room: Id, height: u16) -> Result<u64> {
 }
 
 #[test]
-#[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
+#[ignore = "requires FFmpeg with the platform H.264 encoder for synthetic capture and playback"]
 fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
     let (source, a, viewer, b, room) = call()?;
     let source_cues = source.observe_sounds();
     let viewer_cues = viewer.observe_sounds();
     source.act(Action::Go {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         grant: None,
         room,
         replace: None,
@@ -199,7 +199,7 @@ fn edits_reach_the_viewer_and_cannot_restart_a_stopped_capture() -> Result<()> {
 }
 
 #[test]
-#[ignore = "requires FFmpeg with libx264 for synthetic capture and playback"]
+#[ignore = "requires FFmpeg with the platform H.264 encoder for synthetic capture and playback"]
 fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
     let (source, a, viewer, b, room) = call()?;
     let quality = Quality {
@@ -207,7 +207,7 @@ fn the_viewer_decodes_the_reduced_stream_without_leaving_voice() -> Result<()> {
         fps: 30,
     };
     source.act(Action::Go {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         grant: None,
         room,
         replace: None,

@@ -439,7 +439,7 @@ impl App {
                 self.search = None;
             }
         }
-        // The Linux screencast portal fixes cursor mode when it grants access.
+        // The system picker fixes cursor mode when it grants access.
         let cursor_changed = cfg!(windows) && old.cursor != next.cursor;
         if let Some(live) = self.own_screen()
             && (old.quality != next.quality || cursor_changed || old.codec != next.codec)

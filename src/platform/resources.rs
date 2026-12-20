@@ -97,3 +97,12 @@ fn process() -> Option<(u64, u32)> {
         rss / 1024,
     ))
 }
+
+#[cfg(target_os = "macos")]
+fn process() -> Option<(u64, u32)> {
+    unsafe extern "C" {
+        fn mg_resources(cpu: *mut u64, memory: *mut u32) -> bool;
+    }
+    let (mut cpu, mut rss) = (0, 0);
+    unsafe { mg_resources(&mut cpu, &mut rss) }.then_some((cpu, rss))
+}

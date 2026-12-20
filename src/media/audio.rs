@@ -1,5 +1,9 @@
 //! Audio I/O runs on dedicated threads. Opening an input device requires
 //! explicit user action. Each block holds 10 ms of samples.
+#[cfg(target_os = "macos")]
+mod core_audio;
+#[cfg(target_os = "macos")]
+use core_audio::{Direction, record_device, render};
 mod alerts;
 mod audition;
 pub use alerts::{Sound, SoundPreview, SoundSettings};
@@ -156,6 +160,8 @@ impl Devices {
 pub enum Input {
     Mic(String, VoiceControl),
     Game(Target),
+    #[cfg(target_os = "macos")]
+    Screen(super::sources::screen::Sound),
     #[cfg(all(windows, test))]
     SelfTest,
 }

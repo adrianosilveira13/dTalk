@@ -42,6 +42,15 @@ impl Filter {
             .spawn(move || {
                 let model = MODEL.get_or_init(|| {
                     let path = std::env::current_exe().ok()?.with_file_name(WEIGHTS_FILE);
+                    #[cfg(target_os = "macos")]
+                    let path = if path.parent()?.ends_with("MacOS") {
+                        path.parent()?
+                            .parent()?
+                            .join("Resources")
+                            .join(WEIGHTS_FILE)
+                    } else {
+                        path
+                    };
                     load(&path)
                 });
                 if let Some(model) = model {

@@ -7,9 +7,9 @@ use std::{
     io::{Read, Write},
     path::Path,
 };
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod keyring;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(super) use keyring::{init, open, protect};
 #[cfg(windows)]
 use windows_sys::Win32::{
@@ -98,7 +98,7 @@ pub(super) fn open(input: &[u8], purpose: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
 pub(super) fn ordinary_file(path: &Path) -> Result<fs::File> {
     let mut options = fs::File::options();
     options.read(true);
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     std::os::unix::fs::OpenOptionsExt::custom_flags(
         &mut options,
         libc::O_NOFOLLOW | libc::O_NONBLOCK,
@@ -174,14 +174,14 @@ pub(super) fn directory(path: &Path, create: bool) -> Result<()> {
 pub(super) fn create_directory(path: &Path, recursive: bool) -> std::io::Result<()> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(recursive);
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
     builder.create(path)
 }
 
 pub(super) fn create_new(path: &Path) -> std::io::Result<fs::File> {
     let mut options = fs::File::options();
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     options.write(true).create_new(true).open(path)
 }
@@ -198,7 +198,7 @@ pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
         fs::rename(&tmp, path)?;
         // The rename is the transaction's commit point. Reporting an error
         // after it could make the caller delete newly activated records.
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         let _ = fs::File::open(parent).and_then(|dir| dir.sync_all());
         Ok(())
     })();

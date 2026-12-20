@@ -1,9 +1,12 @@
-//! Linux profiles reference a random key in the desktop Secret Service.
+//! Desktop profiles reference a random key in Secret Service or the macOS Keychain.
 //! Never recreate a missing key for an existing profile or save cleartext records.
 use super::*;
 use ring::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
+#[cfg(target_os = "linux")]
 use secret_service::{EncryptionType, SecretService};
-use std::{collections::HashMap, path::PathBuf, sync::OnceLock};
+#[cfg(target_os = "linux")]
+use std::collections::HashMap;
+use std::{path::PathBuf, sync::OnceLock};
 use zeroize::Zeroizing;
 
 const MAGIC: &[u8; 4] = b"MLX\x01";
@@ -78,6 +81,44 @@ async fn lookup(marker: &Path, create: bool) -> Result<LessSafeKey> {
         );
         format!("{:032x}", u128::from_le_bytes(random()?))
     };
+    secret(marker, id, existing).await
+}
+
+#[cfg(target_os = "macos")]
+async fn secret(marker: &Path, id: String, existing: bool) -> Result<LessSafeKey> {
+    use std::ffi::{CString, c_char};
+    unsafe extern "C" {
+        fn mg_key(account: *const c_char, create: *const u8, dest: *mut u8) -> bool;
+    }
+    let name = CString::new(id.as_bytes())?;
+    let fresh = if existing {
+        None
+    } else {
+        Some(Zeroizing::new(random::<KEY_BYTES>()?))
+    };
+    let mut saved = Zeroizing::new([0u8; KEY_BYTES]);
+    // SAFETY: both byte buffers are 32 bytes, and the keychain copies the
+    // new secret before returning. A null create pointer requests read only.
+    let ok = unsafe {
+        mg_key(
+            name.as_ptr(),
+            fresh.as_ref().map_or(std::ptr::null(), |v| v.as_ptr()),
+            saved.as_mut_ptr(),
+        )
+    };
+    ensure!(ok, "Não foi possível acessar o cofre do macOS.");
+    if let Some(key) = fresh {
+        ensure!(
+            key.as_slice() == saved.as_slice(),
+            "O cofre não confirmou a chave."
+        );
+        replace(marker, id.as_bytes())?;
+    }
+    cipher(saved.as_slice())
+}
+
+#[cfg(target_os = "linux")]
+async fn secret(marker: &Path, id: String, existing: bool) -> Result<LessSafeKey> {
     let service = SecretService::connect(EncryptionType::Dh).await?;
     let attributes = HashMap::from([
         ("application", crate::platform::APP_ID),
@@ -150,9 +191,11 @@ fn key(create: bool) -> Result<&'static LessSafeKey> {
     .join()
     .map_err(|_| anyhow::anyhow!("Falha ao consultar o cofre."))?
     .map_err(|_| {
-        anyhow::anyhow!(
+        anyhow::anyhow!(if cfg!(target_os = "macos") {
+            "Desbloqueie as Chaves do macOS para acessar os servidores do Manga."
+        } else {
             "Desbloqueie o cofre de senhas do Linux para acessar os servidores do Manga."
-        )
+        })
     })?;
     Ok(KEY.get_or_init(|| loaded))
 }
@@ -180,7 +223,7 @@ pub(in crate::platform) fn open(input: &[u8], purpose: &[u8]) -> Result<Zeroizin
     let (nonce, data) = input
         .strip_prefix(MAGIC)
         .and_then(|s| s.split_first_chunk::<NONCE_LEN>())
-        .context("Registro protegido incompatível com este perfil Linux.")?;
+        .context("Registro protegido incompatível com este perfil local.")?;
     let mut buffer = Zeroizing::new(data.to_vec());
     let len = key(false)?
         .open_in_place(
@@ -208,6 +251,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(target_os = "linux")]
     #[ignore = "Use a disposable Secret Service on an isolated session bus"]
     fn saved_key_can_reopen_a_linux_profile() -> Result<()> {
         ensure!(

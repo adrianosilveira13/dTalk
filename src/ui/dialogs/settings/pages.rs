@@ -225,7 +225,11 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 94.),
-        tr("Se o codificador da placa de vídeo não iniciar, o Manga tenta usar a CPU."),
+        if cfg!(target_os = "macos") {
+            tr("A codificação de vídeo usa o VideoToolbox do macOS.")
+        } else {
+            tr("Se o codificador da placa de vídeo não iniciar, o Manga tenta usar a CPU.")
+        },
         13.,
         tones().sub,
     );
@@ -272,7 +276,7 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 292.),
-        if cfg!(target_os = "linux") {
+        if cfg!(any(target_os = "linux", target_os = "macos")) {
             tr("A mudança vale para a próxima seleção de tela ou janela.")
         } else {
             tr("Os participantes veem o ponteiro da janela ou tela compartilhada.")
@@ -414,7 +418,7 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
     label(
         ui,
         pos2(x, y + 126.),
-        if cfg!(target_os = "linux") {
+        if cfg!(any(target_os = "linux", target_os = "macos")) {
             tr("Com o Manga em foco, segure a tecla para falar e solte para silenciar.")
         } else {
             tr("Segure a tecla para falar, inclusive no jogo. Solte para silenciar.")

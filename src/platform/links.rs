@@ -28,9 +28,9 @@ impl PackageLink {
         format!("{source}-releases/releases/download/v{version}/{asset}")
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn open(self) -> Result<()> {
-        super::linux::open(std::path::Path::new(&self.url()))
+        super::unix::open(std::path::Path::new(&self.url()))
     }
 
     #[cfg(windows)]
