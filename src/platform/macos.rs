@@ -7,13 +7,15 @@ use moxim::media::session::{Action, Session};
 use parking_lot::Mutex;
 use std::{
     env,
-    ffi::{CString, c_char},
+    ffi::{CString, c_char, c_void},
     path::{Path, PathBuf},
 };
 
 unsafe extern "C" {
     fn mg_report(message: *const c_char);
     fn mg_bounds(size: *mut f32);
+    fn mg_watch_restore(view: *mut c_void, callback: extern "C" fn()) -> *mut c_void;
+    fn mg_unwatch_restore(token: *mut c_void);
     fn mg_idle() -> f64;
     fn mg_animations() -> bool;
     fn mg_bind(callback: extern "C" fn(u32)) -> bool;
@@ -103,6 +105,40 @@ impl Drop for GameKeys {
 }
 
 static CONTEXT: Mutex<Option<Ui>> = Mutex::new(None);
+
+// egui-winit 0.38 caches Minimized(true) after a native Dock restore on
+// macOS. eframe skips App::ui until we clear the flag. Only do this once
+// AppKit finishes restoring the window, never during the minimize animation.
+extern "C" fn restored() {
+    let ctx = CONTEXT.lock().clone();
+    if let Some(ctx) = ctx {
+        ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+    }
+}
+
+pub struct WindowEvents(*mut c_void);
+impl WindowEvents {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        *CONTEXT.lock() = Some(cc.egui_ctx.clone());
+        let token = match cc.window_handle().map(|h| h.as_raw()) {
+            // SAFETY: creation and teardown run on the AppKit thread. AppKit
+            // borrows the NSView only to look up the window being observed.
+            Ok(RawWindowHandle::AppKit(view)) => unsafe {
+                mg_watch_restore(view.ns_view.as_ptr(), restored)
+            },
+            _ => std::ptr::null_mut(),
+        };
+        Self(token)
+    }
+}
+impl Drop for WindowEvents {
+    fn drop(&mut self) {
+        unsafe { mg_unwatch_restore(self.0) };
+        CONTEXT.lock().take();
+    }
+}
+
 extern "C" fn menu(index: u32) {
     let Some(ctx) = CONTEXT.lock().clone() else {
         return;
@@ -156,16 +192,11 @@ impl Tray {
 }
 impl Drop for Tray {
     fn drop(&mut self) {
-        CONTEXT.lock().take();
         unsafe { mg_menu_remove() }
     }
 }
-pub fn install_tray(cc: &eframe::CreationContext<'_>, _: &Path, unattended: bool) -> Option<Tray> {
-    if unattended {
-        return None;
-    }
-    *CONTEXT.lock() = Some(cc.egui_ctx.clone());
-    Some(Tray(None))
+pub fn install_tray(_: &eframe::CreationContext<'_>, _: &Path, unattended: bool) -> Option<Tray> {
+    (!unattended).then(|| Tray(None))
 }
 
 // The published channels serve Windows and Linux payloads only.
@@ -184,4 +215,12 @@ pub mod previews {
             None
         }
     }
+}
+
+#[cfg(debug_assertions)]
+pub fn qa_restore_from_dock() -> bool {
+    unsafe extern "C" {
+        fn mg_qa_restore() -> bool;
+    }
+    unsafe { mg_qa_restore() }
 }

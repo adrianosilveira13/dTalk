@@ -54,6 +54,7 @@ sonora = "=0.3.0"
 sew-noise = { version = "=0.11.11", features = ["dfn3"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+raw-window-handle = "0.6"
 libc = "0.2"
 ring = "0.17"
 tempfile = "3.27"

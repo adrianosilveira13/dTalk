@@ -53,9 +53,12 @@ class Session:
         path = self.profile / "navigation.jsonl"
         path.unlink(missing_ok=True)
         print(f"Playing {scenario} ...", flush=True)
+        timeout = 90
+        if scenario == "dock":
+            timeout += 2 * min(3600, max(2, int(self.env.get("MOXIM_QA_MINIMIZED", "2"))))
         subprocess.run(cmd, cwd=self.args.executable.parent, env=self.env,
                        input=json.dumps(LOOPBACK).encode() if room else b"",
-                       timeout=90, check=True)
+                       timeout=timeout, check=True)
         if (self.profile / "qa-timeout").exists():
             raise AssertionError(f"{scenario} timed out waiting for a client")
         self.rows = {}
@@ -74,6 +77,13 @@ class Session:
             if key not in row or row[key] != expected or type(row[key]) is not type(expected):
                 raise AssertionError(f"{tag}.{key} expected {expected!r}, received {row.get(key)!r}")
             self.checks += 1
+
+
+def dock(s):
+    s.run("dock", room=True)
+    s.expect("dock-before", connected=1, voices=1, memberCount=3)
+    s.expect("dock-members", connected=1, voices=1, memberCount=3, membersOpen=True)
+    s.expect("dock-channels", connected=1, voices=1, memberCount=3, membersOpen=False)
 
 
 def navigation(session):
@@ -210,6 +220,8 @@ def server_photo(s):
 
 def main():
     suites = {fn.__name__: fn for fn in (navigation, trust, appearance, server_photo, sidebar)}
+    if sys.platform == "darwin":
+        suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--executable", type=Path, default=ROOT / "target" / "debug" / CLIENT)
     args.add_argument("--lang", choices=LANGUAGES, default="en")

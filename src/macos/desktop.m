@@ -90,6 +90,20 @@ void mg_bounds(float *size) {
         }
     }
 }
+
+void *mg_watch_restore(void *view, void (*callback)(void)) {
+    NSWindow *window = ((__bridge NSView *)view).window;
+    if (!window) return NULL;
+    id token = [NSNotificationCenter.defaultCenter
+        addObserverForName:NSWindowDidDeminiaturizeNotification
+                    object:window queue:nil
+                usingBlock:^(NSNotification *note) { callback(); }];
+    return (__bridge_retained void *)token;
+}
+void mg_unwatch_restore(void *token) {
+    if (token) [NSNotificationCenter.defaultCenter removeObserver:CFBridgingRelease(token)];
+}
+
 bool mg_animations(void) {
     @autoreleasepool { return !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 }
@@ -203,3 +217,16 @@ bool mg_language(char *dest, size_t count) {
         return [NSLocale.preferredLanguages.firstObject getCString:dest maxLength:count encoding:NSUTF8StringEncoding];
     }
 }
+
+#ifdef MANGA_QA
+// Simulate a Dock click inside this test process, bypassing egui commands.
+bool mg_qa_restore(void) {
+    for (NSWindow *window in NSApp.windows) {
+        if (window.isMiniaturized) {
+            [window deminiaturize:nil];
+            return true;
+        }
+    }
+    return false;
+}
+#endif

@@ -44,6 +44,8 @@ pub(super) enum Nav {
 }
 
 pub struct Desktop {
+    #[cfg(target_os = "macos")]
+    _window: platform::WindowEvents,
     scale: scale::WindowScale,
     home: App,
     tour: Option<onboarding::Tour>,
@@ -82,6 +84,8 @@ impl Desktop {
             zoom,
         } = launch;
         let mut app = Self {
+            #[cfg(target_os = "macos")]
+            _window: platform::WindowEvents::new(cc),
             scale: scale::WindowScale::new(zoom),
             quality: quality::Check::new(&cc.egui_ctx, &dir, qa || peer.is_some()),
             updates: updates::Updates::new(&dir, qa || peer.is_some()),

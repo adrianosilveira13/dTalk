@@ -61,6 +61,11 @@ fn macos(target: &str) {
                 arch,
                 "-mmacosx-version-min=14.0",
                 "-fobjc-arc",
+                if cfg!(debug_assertions) {
+                    "-DMANGA_QA"
+                } else {
+                    "-UMANGA_QA"
+                },
                 "-O2",
                 "-c",
                 &src,

@@ -62,6 +62,8 @@ enum Await {
     Video,
     Receiver,
     OwnerLeft,
+    #[cfg(target_os = "macos")]
+    DockRestore(u64),
     Restored,
     BothRestored,
     Handover,
@@ -71,6 +73,8 @@ enum Step {
     Await(Await),
     Click(f32, f32),
     Tap(&'static str),
+    #[cfg(target_os = "macos")]
+    DockClick(&'static str),
     Secondary(&'static str),
     PointAt(&'static str),
     ClickSoundboard,
@@ -156,6 +160,23 @@ impl Checks {
             "p2p-identity-change" => desktop_v2::change(),
             "p2p-relay-outage" => desktop_v2::outage(),
             "p2p-welcome" => desktop_v2::welcome(),
+            #[cfg(target_os = "macos")]
+            "p2p-dock" => vec![
+                (0.45, Await(Await::Ready)),
+                (0.7, Tap("channel-Voice-0")),
+                (1.5, EnrollPair),
+                (1.8, Await(Await::Invite)),
+                (2.1, OpenGroup(2, 0)),
+                (2.4, Await(Await::Three)),
+                (2.7, Shot("dock-before")),
+                (3.0, DockClick("(\"win\", 2)")),
+                (4.0, Tap("members-tab")),
+                (4.4, Shot("dock-members")),
+                (4.8, DockClick("(\"win\", 0)")),
+                (5.8, Tap("channels-tab")),
+                (6.2, Shot("dock-channels")),
+                (6.5, Close),
+            ],
             "p2p-glass" => desktop_v2::room(),
             "p2p-guide" => desktop_v2::guide(),
             "p2p-tray-call" => desktop_v2::tray(),
@@ -510,6 +531,18 @@ impl Checks {
         }
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
+        #[cfg(target_os = "macos")]
+        let step = if let DockClick(target) = step {
+            let seconds = std::env::var("MOXIM_QA_MINIMIZED")
+                .ok()
+                .and_then(|s| s.parse().ok())
+                .filter(|secs| (2..=3600).contains(secs))
+                .unwrap_or(2);
+            self.waiting = Some((Await::DockRestore(seconds), Instant::now()));
+            Tap(target)
+        } else {
+            step
+        };
         let step = match step {
             Tap(target) | Secondary(target) | PointAt(target) => {
                 let p = TARGETS
@@ -738,6 +771,13 @@ impl App {
                     .dir
                     .parent()
                     .is_some_and(|parent| parent.join("p2p-host/qa-server-closed").is_file()),
+                #[cfg(target_os = "macos")]
+                Await::DockRestore(seconds) => {
+                    timeout += Duration::from_secs(seconds);
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                    since.elapsed() >= Duration::from_secs(seconds)
+                        && platform::qa_restore_from_dock()
+                }
                 Await::Restored => {
                     timeout += Duration::from_secs(u64::from(self.checks.background.seconds));
                     if let Some(mesh) = &self.mesh {

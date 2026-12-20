@@ -24,10 +24,11 @@ cargo test --locked --workspace --lib --bin moxim
 cargo build --locked --bin moxim
 python3 scripts/test_desktop.py --lang pt-BR --suite navigation
 python3 scripts/test_desktop.py --lang pt-BR --suite appearance
+python3 scripts/test_desktop.py --lang pt-BR --suite dock
 cargo test --locked --lib core_audio::silent_playback -- --ignored
 PATH="$PWD/target/ffmpeg-9.1:$PATH" cargo test --locked --lib media::session::adaptive_test -- --ignored --test-threads=1
 ```
 
-The desktop tests use a temporary profile. The video tests send synthetic frames between isolated peers. The silent playback test needs a default audio output.
+The desktop tests use a temporary profile. The dock test minimizes a three-person loopback call with each title bar button and restores the window through AppKit. It checks that the call stays connected and the tabs still respond after each restore. Set `MOXIM_QA_MINIMIZED=160` for a run lasting over five minutes. The video tests send synthetic frames between isolated peers. The silent playback test needs a default audio output.
 
 Before distributing a build, check microphone consent, device changes, Keychain access after an upgrade, selection and revocation of individual windows and displays, system audio with the call excluded, shortcuts and a call with another computer. Push-to-talk requires focus. Window sharing sends video only. System audio is opt-in for display sharing.
