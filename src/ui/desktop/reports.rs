@@ -12,12 +12,12 @@ impl Desktop {
     pub(super) fn erase_reports(&mut self, ctx: &Context) {
         if self.home.report_export.busy() || self.open.values().any(|p| p.report_export.busy()) {
             self.current_mut()
-                .notify("Aguarde a exportação e tente novamente.");
+                .notify(tr("Aguarde a exportação e tente novamente."));
             return;
         }
         if self.opening.is_some() {
             self.current_mut()
-                .notify("Aguarde a abertura do servidor e tente novamente.");
+                .notify(tr("Aguarde a abertura do servidor e tente novamente."));
             return;
         }
         let waiting = self
@@ -59,12 +59,14 @@ impl Desktop {
             self.purge = None;
             let result = self.vault().erase_reports();
             self.current_mut().notify(match result {
-                Ok(()) => "Registros protegidos apagados.".to_owned(),
-                Err(_) => "Alguns registros não puderam ser apagados. Tente novamente.".to_owned(),
+                Ok(()) => tr("Registros protegidos apagados.").to_owned(),
+                Err(_) => {
+                    tr("Alguns registros não puderam ser apagados. Tente novamente.").to_owned()
+                }
             });
         } else if purge.since.elapsed() > Duration::from_secs(8) {
             self.purge = None;
-            self.current_mut().notify("Não foi possível parar todas as coletas. Aguarde a conexão e tente apagar os dados novamente.");
+            self.current_mut().notify(tr("Não foi possível parar todas as coletas. Aguarde a conexão e tente apagar os dados novamente."));
         } else {
             ctx.request_repaint_after(Duration::from_millis(35));
         }

@@ -115,6 +115,10 @@ def destination(url, *, localized=False):
         return "#python"
     if url.endswith("Protocolo.txt"):
         return "/license.txt"
+    if url.endswith("network-privacy.md"):
+        return "#network-privacy"
+    if url.endswith("local-privacy.md"):
+        return "#local-privacy"
     if url.endswith("protocol/README.md"):
         return "#overview"
     part = path.rsplit("/", 1)[-1].removesuffix(".md")
@@ -202,6 +206,8 @@ def main():
         contents[key] = title
         chapters.append(chapter(DOCS / "protocol" / (filename + ".md"), key))
     for key, file, title in [
+        ("network-privacy","docs/network-privacy.md","Network privacy"),
+        ("local-privacy","docs/local-privacy.md","Desktop data and recovery"),
         ("rust", "mesh/README.md", "Rust libraries"),
         ("python", "examples/python/README.md", "Python reference client"),
         ("private-relay", "mesh/relay/README.md", "Self-hosting"),
@@ -209,7 +215,7 @@ def main():
     ]:
         contents[key] = title
         chapters.append(chapter(ROOT / file, key))
-    page("/protocol", "dTalk · Draft 1", book("".join(chapters), contents, True),
+    page("/protocol", "dTalk · Draft 2", book("".join(chapters), contents, True),
          "documento", True)
 
 

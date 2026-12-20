@@ -28,6 +28,7 @@ impl Engine<'_> {
     fn cache_scope(&self, peer: PublicKey, author: PublicKey) -> bool {
         author != peer
             && author != self.m.me.device
+            && !self.m.trust.paused(author)
             && self.photo_link(peer)
             && self.peers[&peer].photo.cached
             && self.m.contacts.items.get(&author).is_some_and(|c| {

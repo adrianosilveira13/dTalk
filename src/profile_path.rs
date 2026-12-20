@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 fn has_profile(dir: &Path) -> bool {
     dir.join("perfil.json").is_file()
+        || dir.join("perfil.mgp").is_file()
         || dir.join("Servidores").is_dir()
         || dir.join("PastaServidores.fpl").is_file()
         || dir.join("Redes").is_dir()
@@ -37,6 +38,10 @@ mod tests {
         fs::write(old.join("Servidores/test.fp2"), b"sentinel").unwrap();
         assert_eq!(location(&root), old);
         assert!(!new.exists());
+        fs::create_dir_all(&new).unwrap();
+        fs::write(new.join("perfil.mgp"), b"sealed settings").unwrap();
+        assert_eq!(location(&root), new);
+        fs::remove_file(new.join("perfil.mgp")).unwrap();
         fs::create_dir_all(new.join("Pacotes")).unwrap();
         assert_eq!(location(&root), old);
         fs::write(new.join("perfil.json"), b"{}").unwrap();

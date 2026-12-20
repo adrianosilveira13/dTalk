@@ -117,6 +117,8 @@ impl Engine<'_> {
                 };
                 let permitted = last.room == room
                     && room != 0
+                    && self.m.me.allows(room)
+                    && peer.permit.allows(room)
                     && !self.presence.deaf
                     && peer
                         .presence
@@ -140,7 +142,7 @@ impl Engine<'_> {
     pub(super) fn speak(&mut self, mut audio: Audio) -> Result<()> {
         let room = self.presence.room;
         let stream = audio.stream;
-        if room == 0 || !sends(&self.presence, stream) {
+        if room == 0 || !self.m.me.allows(room) || !sends(&self.presence, stream) {
             return Ok(());
         }
         let recipients: Vec<_> = self
@@ -149,6 +151,7 @@ impl Engine<'_> {
             .filter_map(|(key, p)| {
                 let remote = p.presence.as_ref()?;
                 (remote.room == room
+                    && p.permit.allows(room)
                     && !remote.deaf
                     && (stream == 0
                         || self.watches(
@@ -189,7 +192,12 @@ impl Engine<'_> {
         let stream = u64::from_be_bytes(raw[5..13].try_into()?);
         let seq = u64::from_be_bytes(raw[13..21].try_into()?);
         let sent = u64::from_be_bytes(raw[21..29].try_into()?);
-        if seq == 0 || room != self.presence.room || (stream != 0 && !self.presence.watching) {
+        if seq == 0
+            || room != self.presence.room
+            || !self.m.me.allows(room)
+            || !self.peers[&from].permit.allows(room)
+            || (stream != 0 && !self.presence.watching)
+        {
             return Ok(());
         }
         let user = self.peer_id(from);

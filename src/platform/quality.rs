@@ -53,6 +53,21 @@ fn mbps(bits: u64) -> Option<f64> {
 }
 
 #[cfg(windows)]
+fn local_estimates_supported() -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+
+    // Wine can export the IP Helper functions as aborting stubs. Resolving
+    // those names alone therefore cannot establish support. Keep the cost
+    // unknown there, so an automatic Internet test cannot start.
+    // SAFETY: ntdll is a borrowed process module. Both names are static and
+    // NUL-terminated, and no code at the returned address is executed.
+    unsafe {
+        let module = GetModuleHandleW(windows_sys::core::w!("ntdll.dll"));
+        !module.is_null() && GetProcAddress(module, c"wine_get_version".as_ptr().cast()).is_none()
+    }
+}
+
+#[cfg(windows)]
 fn inspect() -> (Local, u32) {
     // Exercise desktop QA with a deterministic unavailable route without
     // consulting the host's network cost or historical bandwidth.
@@ -60,6 +75,9 @@ fn inspect() -> (Local, u32) {
     if std::env::args_os().any(|arg| arg == "--qa")
         && std::env::args_os().any(|arg| arg == "--qa-no-route")
     {
+        return (Local::default(), 0);
+    }
+    if !local_estimates_supported() {
         return (Local::default(), 0);
     }
     let mut hint = NL_NETWORK_CONNECTIVITY_HINT::default();
@@ -266,7 +284,14 @@ mod tests {
         let Event::Local(local) = task.events.recv_timeout(Duration::from_secs(5)).unwrap() else {
             panic!()
         };
-        eprintln!("Windows estimates {local:?}");
+        #[cfg(windows)]
+        if !local_estimates_supported() {
+            assert_eq!(local.access, Access::Unknown);
+            assert_eq!((local.down, local.up), (None, None));
+            assert!(!allowed(local.access, false));
+        }
+        assert!(local.down.is_none_or(|rate| rate.is_finite()));
+        assert!(local.up.is_none_or(|rate| rate.is_finite()));
         assert!(matches!(
             task.events.recv_timeout(Duration::from_secs(1)),
             Err(mpsc::RecvTimeoutError::Disconnected)

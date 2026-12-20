@@ -6,6 +6,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ([IO.Path]::DirectorySeparatorChar -ne '\') {
+    throw 'Este teste usa o perfil protegido pela DPAPI do Windows.'
+}
 $Exe = (Get-Item -LiteralPath $Executavel).FullName
 if ((Split-Path -Leaf $Exe) -ne 'Manga.exe') { throw 'Use o Manga.exe de distribuicao.' }
 Add-Type -AssemblyName System.Security
@@ -74,6 +77,7 @@ function Read-MangaIndiceTeste([bool]$Medir) {
         [Security.Cryptography.DataProtectionScope]::CurrentUser)
     $Resumo = [Text.Encoding]::UTF8.GetString($Indice) | ConvertFrom-Json
     if ($Resumo.name -ne $Nome -or !$Resumo.owner -or $Resumo.profile.name -ne $Apelido -or
+        $Resumo.profile.avatar -ne 2 -or $Resumo.choices.relay_only -or
         $Resumo.local.ip -ne '127.0.0.1' -or $Resumo.local.port -lt 1024 -or
         $Resumo.policy -ne 'isolated' -or $Resumo.choices.internet -or
         $Resumo.choices.metrics -ne $Medir -or !$Resumo.server) {
@@ -88,6 +92,9 @@ $Criar = @{Create=@{
 }}
 Start-MangaPerfilTeste $Criador $Criar @{ip='127.0.0.1'; port=0} $false
 $Antes = Read-MangaIndiceTeste $false
+if (!$VersaoAnterior -and $Antes.icon -ne 1) {
+    throw 'O indice novo perdeu o simbolo escolhido pelo proprietario.'
+}
 if ((Test-Path -LiteralPath $Metricas) -and @(Get-ChildItem -LiteralPath $Metricas -Filter '*.fmr').Count) {
     throw 'Metrica gravada sem consentimento.'
 }
@@ -96,6 +103,7 @@ Write-Output 'OK. Servidor isolado salvo, indice protegido e nenhuma coleta.'
 Start-MangaPerfilTeste $Exe @{Saved=@{server=$Antes.server}} $Antes.local $true
 $Depois = Read-MangaIndiceTeste $true
 if ($Antes.server -cne $Depois.server) { throw 'A identidade mudou durante a reabertura.' }
+if ($Depois.icon -ne 1) { throw 'O simbolo do servidor nao foi recuperado do catalogo assinado.' }
 if ($Original -ne 'Manga' -and (Test-Path -LiteralPath (Join-Path $Raiz 'Manga\Servidores'))) {
     throw 'A duplicate Manga profile was created.'
 }
@@ -111,4 +119,14 @@ $Chave = [Security.Cryptography.ProtectedData]::Unprotect(
     [Security.Cryptography.DataProtectionScope]::CurrentUser)
 if ($Chave.Length -ne 32) { throw 'Atalho protegido incorreto.' }
 Write-Output 'OK. O Manga reabriu a identidade, protegeu o ultimo acesso e gravou a sessao autorizada.'
+Start-MangaPerfilTeste $Exe @{Saved=@{server=$Depois.server}} $Depois.local $false
+$SemColeta = Read-MangaIndiceTeste $false
+if ($SemColeta.server -cne $Antes.server -or $SemColeta.icon -ne 1) {
+    throw 'A identidade ou o simbolo mudou apos desligar a coleta.'
+}
+$Preservados = @(Get-ChildItem -LiteralPath $Metricas -File -Filter '*.fmr')
+if ($Preservados.Count -ne 1 -or $Preservados[0].Name -cne $Relatorios[0].Name) {
+    throw 'Desligar a coleta criou ou removeu o registro anterior.'
+}
+Write-Output 'OK. Simbolo preservado e nova abertura sem coletar ou apagar dados.'
 Remove-Item -LiteralPath $Raiz -Recurse -Force

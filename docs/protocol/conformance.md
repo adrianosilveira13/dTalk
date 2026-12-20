@@ -1,19 +1,32 @@
 # Implementation and verification
 
-There is no protocol-name registry or public service to sign up for. Draft 1 uses the literal ALPN and domain labels from this specification. The version identifies **all** encodings, membership and media semantics. There is no automatic negotiation or transparent downgrade to legacy calls. A breaking change needs new invitation and recovery prefixes, ALPN and signature domains.
+There is no protocol-name registry or public service to sign up for. Draft 2 uses the literal ALPN and domain labels from this specification. The version identifies **all** encodings, membership and media semantics. There is no automatic negotiation or transparent downgrade to legacy calls. A breaking change needs new invitation and recovery prefixes, ALPN and signature domains.
+
+## Moving from draft 1
+
+Draft 2 uses `P2P2-` for invitations, `P2PR2-` for recovery cards and `p2p-room/2` for the QUIC ALPN. Both transports require the [Noise XX profile](transports.md). A client must reject old codes and explain that a new one is required. Changing the prefix is insufficient because the signatures on invitations and routes also changed. Even a previously verified contact must authenticate a new session before sending user content. The separate `P2PN1-` private network credential and HTTPS trust anchor remain usable.
+
+The Rust client migrates locally protected v1 snapshots. Keep the device key, owner-signed permits, bans, verified history and other signed durable objects under their original [domains](encoding.md#signed-values). Retire all v1 bearer tickets. A previously saved route may remain as a dormant contact hint after verifying its old signature. A live contact card must authenticate with the new domain. Each device issues a fresh route with an increased counter before participating. Save as format 2, including local trust decisions, so older clients refuse the saved state. Reject missing or inconsistent decisions in format 2.
 
 ## Compatibility checklist
 
-A client should publish the profiles and features it implements. For example, the [Python examples](../../examples/python/README.md) support draft 1, isolated outgoing links, scoped enrollment, private contact discovery, reconnection without the owner, text history, voice and direct video using a known media sample. A fully participating client must listen or expose a reachable endpoint, authenticate both directions, preserve its identity, exchange contacts, handle owner-independent reconnect, synchronize allowed channels and enforce every media permission it advertises.
+A client should publish the profiles and features it implements. For example, the [Python examples](../../examples/python/README.md) support draft 2, isolated outgoing links, scoped enrollment, private contact discovery, reconnection without the owner, text history, voice and direct video using a known media sample. A fully participating client must listen or expose a reachable endpoint, authenticate both directions, preserve its identity, exchange contacts, handle owner-independent reconnect, synchronize allowed channels and enforce every media permission it advertises.
 
 | Situation | Expected behavior |
 | --- | --- |
 | Invalid signature or destination | Stop before enrollment. Never send the token to a different endpoint. |
+| Wrong server, transport, static-key proof or expected key | No application record before an authenticated handshake. A failed outbound handshake to a known device can raise a warning. |
+| Reordered or repeated voice datagrams | Accept authenticated numbers once within the 128-datagram window. Invalid data cannot advance that window. |
+| Local block or unconfirmed key change | Stop the link, veto automatic discovery and redial for the held key. Keep the decision on restart. |
+| Two authorized devices have identical names | Never infer a key change from their profile names. |
+| Relay-only service unavailable | Stay disconnected until a permitted route becomes available. No direct connection, probing or silent fallback. |
 | Link without an approved membership | No presence, chat, history or media. |
 | Idle or roster extension absent | Reply to pings normally. Send neither extension operation. |
 | No soundboard offer or only a pong | Do not send sound operations. Other features continue. |
-| No `dTwal001` offer or only a pong | Leave private channel backgrounds intact. Send no `wall` operations. |
+| No `dTwal002` offer or only a pong | Leave private channel backgrounds intact. Send no `wall` operations. |
 | [Server backgrounds](wall.md) enabled | Confine proposals to owner and submitter. Verify the owner's current signed catalog before serving approved files. |
+| A pending background is withdrawn during upload or while the owner is away | Reconcile by authenticated author and serial. Keep an unconfirmed withdrawal across restart. Release unreferenced private bytes. |
+| Withdrawal races approval or revocation | Preserve an already committed decision. A withdrawn proposal cannot be approved, and a withdrawal cannot edit the public catalog. |
 | Base soundboard offer without the second offer | Direct updates, downloads and previews work. Send no cache hints, helper requests or call triggers. |
 | Second offer without a third ping, or only a third pong | Keep the 1.19 operations. Send no `sound_shared`, `sound_cancel` or `sound_miss`. |
 | First connection with the author offline | Accept a relayed record only with independently verified access, owner-signed grant and exact author signature. The new grant creates no contact. |
@@ -77,10 +90,12 @@ Use [vectors.json](../../mesh/tests/vectors.json) as a cross-language fixture. E
 | `02` | Joining device Ed25519 seed |
 | `03` | Invitation token |
 | `04` | ChaCha20-Poly1305 video key |
-| `05` | Initiator's Noise X25519 test private key |
-| `06` | Responder's Noise X25519 test private key |
+| `05`, `06` | TCP initiator and responder Noise X25519 ephemeral test keys |
+| `07`, `08` | TCP initiator and responder Noise X25519 static test keys |
+| `0b`, `0c` | QUIC initiator and responder Noise X25519 ephemeral test keys |
+| `0d`, `0e` | QUIC initiator and responder Noise X25519 static test keys |
 
-The `noise` record strings include their 16-bit lengths. `handshake_hash` is the raw final 32-byte value encoded as base64url. The control array contains independent examples, including both acceptance and refusal. It is not an ordered transcript. The `voice` and `video` values include their frame classes. The decoded keyframe consists of the bytes in `flv_init` followed by `flv_frame`.
+The `noise` and `noise_quic` records include their 16-bit lengths. The QUIC voice fixture uses explicit number 11, encoded in eight bytes, followed by the encrypted datagram with no length prefix. The first protected video record uses video number zero. `handshake_hash` is the raw final 32-byte value encoded as base64url. The control array contains independent examples, including both acceptance and refusal. It is not an ordered transcript. The `voice` and `video` values include their frame classes. The decoded keyframe consists of the bytes in `flv_init` followed by `flv_frame`.
 
 A compatible verifier can first compare the public keys, then the handshake transcript and both identity proofs, then decrypt the enrollment record. Validate the catalog and message fingerprint next. Decode the audio as 480 signed mono samples. Authenticate the protected packet as the device, decrypt the video with the assignment key and compare both FLV objects. Do not guess missing fields from Rust enum ordinals.
 
@@ -88,6 +103,7 @@ From the repository root run the following. Python tests use a virtual environme
 
 ```sh
 cargo test --locked -p peer-rooms
+cargo test --locked --manifest-path mesh/relay/Cargo.toml --test route_privacy
 cargo build --locked -p peer-rooms --example echo --example media_echo --example handover
 python examples/python/interop.py
 python examples/python/media.py

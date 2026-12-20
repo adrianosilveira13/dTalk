@@ -10,7 +10,7 @@ impl Picker {
             ui,
             rect(x, y, tabs, CONTROL_HEIGHT),
             "source",
-            &["Janelas", "Telas", "Vídeo de teste"],
+            &[tr("Janelas"), tr("Telas"), tr("Vídeo de teste")],
             &[ic::APP_WINDOW, ic::MONITOR, ic::MONITOR_PLAY],
             &mut self.tab,
         );
@@ -26,7 +26,7 @@ impl Picker {
                 square(pos2(r.right() - 16., y + 20.), 32.),
                 "refresh",
                 ic::ARROWS_CLOCKWISE,
-                "Atualizar fontes",
+                tr("Atualizar fontes"),
                 SUB,
             );
             if reload || self.inspected.elapsed() > Duration::from_secs(2) {
@@ -44,11 +44,11 @@ impl Picker {
             demo(&mut content, area);
         } else if self.hide_previews {
             let c = body.center();
-            glyph(ui, c - vec2(0., 62.), ic::EYE_SLASH, 34., LILAC);
+            glyph(ui, c - vec2(0., 62.), ic::EYE_SLASH, 34., accent_ink());
             middle(
                 ui,
                 c - vec2(0., 21.),
-                "Você está compartilhando a tela inteira",
+                tr("Você está compartilhando a tela inteira"),
                 HEAVY,
                 16.,
                 FG,
@@ -56,7 +56,7 @@ impl Picker {
             middle(
                 ui,
                 c + vec2(0., 5.),
-                "As outras pessoas podem ver as prévias que você abrir.",
+                tr("As outras pessoas podem ver as prévias que você abrir."),
                 NORMAL,
                 13.,
                 SUB,
@@ -66,7 +66,7 @@ impl Picker {
                 Rect::from_center_size(c + vec2(0., 53.), vec2(178., 39.)),
                 "reveal",
                 ic::EYE,
-                "Ver prévias",
+                tr("Ver prévias"),
                 Btn::Soft,
             ) {
                 self.hide_previews = false;
@@ -106,11 +106,11 @@ impl Picker {
             let c = area.center();
             let searching = !self.filter.trim().is_empty();
             let message = if searching {
-                "Nenhum resultado para a busca"
+                tr("Nenhum resultado para a busca")
             } else if self.tab == 0 {
-                "Nenhuma janela disponível"
+                tr("Nenhuma janela disponível")
             } else {
-                "Nenhuma tela disponível"
+                tr("Nenhuma tela disponível")
             };
             glyph(
                 ui,
@@ -130,7 +130,7 @@ impl Picker {
                     Rect::from_center_size(c + vec2(0., 38.), vec2(147., 37.)),
                     "clear-filter",
                     "",
-                    "Limpar busca",
+                    tr("Limpar busca"),
                     Btn::Soft,
                 ) {
                     self.filter.clear();
@@ -140,9 +140,9 @@ impl Picker {
                     ui,
                     c + vec2(0., 21.),
                     if self.tab == 0 {
-                        "Abra ou restaure o aplicativo e atualize a lista."
+                        tr("Abra ou restaure o aplicativo e atualize a lista.")
                     } else {
-                        "Conecte um monitor e atualize a lista."
+                        tr("Conecte um monitor e atualize a lista.")
                     },
                     NORMAL,
                     13.,
@@ -200,11 +200,11 @@ impl Picker {
                     12,
                     FIELD
                         .lerp_to_gamma(OVER, hover)
-                        .lerp_to_gamma(SELECT, active),
+                        .lerp_to_gamma(accent_surface(), active),
                 );
                 let stroke = rgb(0x41424d)
                     .lerp_to_gamma(rgb(0x706381), hover)
-                    .lerp_to_gamma(LILAC, active);
+                    .lerp_to_gamma(accent_ink(), active);
                 ui.painter().rect_stroke(
                     card,
                     12,
@@ -222,7 +222,7 @@ impl Picker {
                     middle(
                         ui,
                         picture.center(),
-                        "Prévia indisponível",
+                        tr("Prévia indisponível"),
                         NORMAL,
                         13.,
                         MUTED,
@@ -248,7 +248,7 @@ impl Picker {
                 );
                 let dot = pos2(card.right() - 21., cy);
                 if active > 0. {
-                    ui.painter().circle_filled(dot, 10. * active, VIOLET);
+                    ui.painter().circle_filled(dot, 10. * active, accent_fill());
                     glyph(ui, dot, ic::CHECK, 14., FG.gamma_multiply(active));
                 } else {
                     glyph(
@@ -256,7 +256,7 @@ impl Picker {
                         dot,
                         ic::CIRCLE,
                         17.,
-                        if a.hovered() { LILAC } else { DIM },
+                        if a.hovered() { accent_ink() } else { DIM },
                     );
                 }
                 if title != source.label {
@@ -267,8 +267,7 @@ impl Picker {
     }
 }
 
-#[cfg(windows)]
-fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
+pub(super) fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
     bg(ui, r, 9, BASE);
     glyph(
         ui,
@@ -278,6 +277,8 @@ fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
         MUTED,
     );
     let field = r.shrink2(vec2(33., 1.));
+    #[cfg(debug_assertions)]
+    qa::target("source-filter", field.center());
     let edit = ui.place(
         field,
         TextEdit::singleline(value)
@@ -288,9 +289,9 @@ fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
             .desired_width(field.width())
             .char_limit(100)
             .hint_text(if r.width() < 240. {
-                "Buscar app ou janela"
+                tr("Buscar app ou janela")
             } else {
-                "Buscar aplicativo ou janela"
+                tr("Buscar aplicativo ou janela")
             })
             .text_color(FG),
     );
@@ -299,7 +300,7 @@ fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
         r,
         9,
         if edit.has_focus() {
-            VIOLET
+            accent_fill()
         } else {
             rgb(0x393a44)
         },
@@ -310,7 +311,7 @@ fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
             square(pos2(r.right() - 17., r.center().y), 26.),
             "clear-search",
             ic::X,
-            "Limpar busca",
+            tr("Limpar busca"),
             SUB,
         )
     {
@@ -361,12 +362,12 @@ pub(super) fn demo(ui: &mut Ui, r: Rect) {
         pos2(r.left() + 25., r.bottom() - 27.),
         ic::MONITOR_PLAY,
         22.,
-        LILAC,
+        accent_ink(),
     );
     strong(
         ui,
         pos2(r.left() + 49., r.bottom() - 27.),
-        "Padrão de cores em movimento",
+        tr("Padrão de cores em movimento"),
         14.,
         FG,
     );

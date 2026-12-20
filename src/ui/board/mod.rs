@@ -18,6 +18,16 @@ mod player;
 
 type Reply = crossbeam_channel::Receiver<Result<Option<Clip>>>;
 
+/// Keep the protocol's built-in categories stable across UI languages.
+/// A member's category is user content, even if it matches a menu label.
+fn category_label(name: &str) -> &str {
+    if board_api::DEFAULT_CATEGORIES.contains(&name) {
+        tr(name)
+    } else {
+        name
+    }
+}
+
 enum Save {
     Add(String),
     Edit(SoundId),
@@ -66,9 +76,9 @@ fn received(rx: &Reply) -> Option<Result<Option<Clip>>> {
     match rx.try_recv() {
         Ok(result) => Some(result),
         Err(crossbeam_channel::TryRecvError::Empty) => None,
-        Err(crossbeam_channel::TryRecvError::Disconnected) => Some(Err(anyhow::anyhow!(
+        Err(crossbeam_channel::TryRecvError::Disconnected) => Some(Err(anyhow::anyhow!(tr(
             "Operação interrompida. Tente de novo."
-        ))),
+        )))),
     }
 }
 fn member_name(view: &View, author: peer_rooms::PublicKey) -> &str {
@@ -88,13 +98,13 @@ fn member_name(view: &View, author: peer_rooms::PublicKey) -> &str {
                 .name
                 .as_deref()
         });
-    user.unwrap_or("outro membro")
+    user.unwrap_or(tr("outro membro"))
 }
 fn credit(view: &View, author: peer_rooms::PublicKey) -> String {
     if view.device == author {
-        format!("Enviado por você ({})", view.info.profile.name)
+        interpolate("Enviado por você ({})", &[&view.info.profile.name])
     } else {
-        format!("Enviado por {}", member_name(view, author))
+        interpolate("Enviado por {}", &[&member_name(view, author)])
     }
 }
 fn can_edit(view: &View) -> bool {
@@ -104,7 +114,7 @@ fn can_edit(view: &View) -> bool {
 fn thumbnail(ctx: &Context, icon: &Icon) -> Option<TextureHandle> {
     let bytes = icon.pixels()?;
     Some(ctx.load_texture(
-        "Ícone do som",
+        tr("Ícone do som"),
         ColorImage::from_rgba_unmultiplied([ICON_SIDE; 2], &bytes),
         TextureOptions::LINEAR,
     ))
@@ -117,7 +127,7 @@ fn badge(ui: &Ui, r: Rect, icon: &Icon, texture: Option<&TextureHandle>) {
     {
         middle(ui, r.center(), s, NORMAL, r.width() * 0.84, FG);
     } else {
-        glyph(ui, r.center(), ic::WAVEFORM, r.width() * 0.8, LILAC);
+        glyph(ui, r.center(), ic::WAVEFORM, r.width() * 0.8, accent_ink());
     }
 }
 
@@ -193,7 +203,7 @@ impl Board {
     fn complete(&mut self, app: &mut App, view: &View, result: Result<Option<Clip>>, after: Save) {
         if let Err(e) = result {
             if let Some(c) = &mut self.creating {
-                c.error = e.to_string();
+                c.error = tr(&e.to_string()).to_owned();
             } else {
                 app.notify(e.to_string());
             }
@@ -208,16 +218,16 @@ impl Board {
                 } else {
                     self.choose_category(name);
                 }
-                "Categoria criada."
+                tr("Categoria criada.")
             }
             Save::Remove => {
                 self.removing = false;
                 self.select(None);
-                "Som excluído."
+                tr("Som excluído.")
             }
             Save::Rules => {
                 self.rules = None;
-                "Permissões salvas."
+                tr("Permissões salvas.")
             }
             Save::Edit(id) => {
                 self.form = None;
@@ -232,7 +242,7 @@ impl Board {
                 {
                     self.filter = sound.labels.category.clone();
                 }
-                "Alterações salvas."
+                tr("Alterações salvas.")
             }
             Save::Add(category) => {
                 self.form = None;
@@ -248,7 +258,7 @@ impl Board {
                         .find(|s| s.id.author == view.device)
                         .map(|s| s.id),
                 );
-                "Som adicionado."
+                tr("Som adicionado.")
             }
         };
         app.notify(message);
@@ -262,7 +272,7 @@ impl Board {
             };
             match result {
                 Ok(_) if trigger.kind == TriggerKind::Download => {
-                    app.notify("Som baixado. Clique no cartão para tocar.")
+                    app.notify(tr("Som baixado. Clique no cartão para tocar."))
                 }
                 Ok(_) if trigger.kind == TriggerKind::Control => {}
                 Ok(_) => self.last_sent = Some((trigger.sound, Instant::now())),
@@ -292,7 +302,7 @@ impl Board {
             if self.form.as_ref().is_some_and(|f| f.editing.is_some()) {
                 self.form = None;
                 self.creating = None;
-                app.notify("O som mudou. Selecione-o novamente.");
+                app.notify(tr("O som mudou. Selecione-o novamente."));
             }
             self.select(None);
             self.removing = false;
@@ -349,13 +359,7 @@ impl Board {
         let modal = Modal::new(id)
             .area(area)
             .backdrop_color(Color32::from_black_alpha(68))
-            .frame(
-                egui::Frame::NONE
-                    .fill(PANEL)
-                    .inner_margin(17)
-                    .corner_radius(16)
-                    .stroke(Stroke::new(1., rgb(0x41424d))),
-            );
+            .frame(frosted_frame(18).inner_margin(17));
         let saving = self.saving.is_some();
         let response = modal.show(ctx, |ui| {
             if saving {
@@ -405,6 +409,17 @@ impl Board {
             .count()
             .into();
         state["soundCount"] = view.soundboard.sounds.len().into();
+        state["soundError"] = self.form.as_ref().is_some_and(Form::failed).into();
+        let (mut live, mut own, mut held) = (0, 0, 0);
+        for sound in &view.soundboard.sounds {
+            let current = app.effects.activity(sound.id, view.device, app.voice);
+            live += current.playing;
+            own += current.mine;
+            held += current.held;
+        }
+        state["soundLive"] = live.into();
+        state["soundOwn"] = own.into();
+        state["soundHeld"] = held.into();
         state["soundSearch"] = self.search.is_some().into();
         state["soundResults"] = self.results(&view.soundboard).len().into();
         state["soundOffline"] = view

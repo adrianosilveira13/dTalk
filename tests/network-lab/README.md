@@ -1,6 +1,6 @@
 # Internet transport laboratory
 
-Exercise the draft 1 Rust engine with real QUIC, an Iroh relay running in the test, synthetic Opus and optional H.264. Everything runs on one Linux host. No public relay or endpoint lookup is needed during a trial. The simulated networks are useful for reproducing problems. They cannot predict a particular home router, provider, game or public relay's capacity.
+Exercise the draft 2 Rust engine with real QUIC, an Iroh relay running in the test, synthetic Opus and optional H.264. Everything runs on one Linux host. No public relay or endpoint lookup is needed during a trial. The simulated networks are useful for reproducing problems. They cannot predict a particular home router, provider, game or public relay's capacity.
 
 ## Run
 
@@ -60,6 +60,8 @@ Choose `--mode`. The default `all` runs the five routing trials below. Each tria
 | `switch` | Block forwarded UDP during active media, then restore it | Direct → relay → direct without another connection or coordinator change. Compare the viewer's opt-in report with the observed interruption. |
 | `offline` | Stop the relay after the direct paths are up, then stop the owner | The direct path stays selected and carries media and chat. The experiment makes no claim about fresh dials. |
 | `random` | Allocate random public ports independently per flow at every carrier | Direct probes cross the gate, yet application traffic uses the relay. Randomized ports make the route expectation probabilistic. |
+
+Run `python3 -B tests/network-lab/lab.py --mode relay-only` separately to check the privacy setting. All three peers require a relay while the firewall permits inter-home UDP. After the owner leaves and the two guests exchange chat and media, the driver terminates the relay. Both peers must keep their preference, report the outage and remain alone. Packet counters cover enrollment through the final retry interval. A single inter-home packet or UDP address-discovery probe fails this trial.
 
 ## Forwarding during a call
 

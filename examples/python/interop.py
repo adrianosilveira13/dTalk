@@ -33,7 +33,7 @@ def loopback(route):
 
 
 def invitation(code):
-    check(code.startswith("P2P1-") and len(code) <= 2048)
+    check(code.startswith("P2P2-") and len(code) <= 2048)
     doc = parse(decode(code[5:]))
     server = parse(decode(doc["data"]))["server"]
     offer = verify(server, "invite", doc, 920)
@@ -147,7 +147,7 @@ def exercise(code, port):
     device = key.public_key().public_bytes_raw().hex()
     for counter in (1, 2):
         with socket.create_connection(addr, timeout=5) as stream:
-            link = Link(stream, server, key)
+            link = Link(stream, server, key, server)
             if counter == 1:
                 proof, room = enroll(link, offer, device, "text")
             identify(link, offer, key, proof, port, counter)
@@ -166,7 +166,7 @@ def exercise(code, port):
                 check(replayed == original)
                 ack = event(key, proof, server, room, "ack")
                 link.send("history", room=scope, events=[ack], fresh=True)
-                stream.shutdown(socket.SHUT_WR)
+            link.finish()
 
 
 @contextmanager

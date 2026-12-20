@@ -17,14 +17,16 @@ pub enum Scene {
     Manga,
     Aurora,
     Farol,
+    Valley,
     Image(String),
 }
 
 impl Scene {
-    pub const PRESETS: [Self; 3] = [Self::Manga, Self::Aurora, Self::Farol];
+    pub const PRESETS: [Self; 4] = [Self::Manga, Self::Aurora, Self::Farol, Self::Valley];
     pub fn built_in(&self) -> Option<&'static [u8]> {
         Some(match self {
-            Self::Manga => include_bytes!("../../../../assets/vale.png"),
+            Self::Manga => include_bytes!("../../../../assets/sky.png"),
+            Self::Valley => include_bytes!("../../../../assets/vale.png"),
             Self::Aurora => include_bytes!("../../../../assets/aurora.png"),
             Self::Farol => include_bytes!("../../../../assets/farol.png"),
             Self::Image(_) => return None,

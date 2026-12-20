@@ -279,6 +279,185 @@ fn owner_failure_never_announces_and_an_offline_submission_remains_private() -> 
 }
 
 #[test]
+fn withdrawals_survive_restarts_and_never_override_completed_reviews() -> Result<()> {
+    let admin = Local::default();
+    let member = Local::default();
+    let owner = create(
+        Policy::Isolated,
+        vec![Channel::new("Voice", Kind::Voice, 0)],
+    )?
+    .start(admin.clone())?;
+    let code = invite(&owner, 0, false)?;
+    let guest = Device::join(code.clone(), profile(1))?.start(member.clone())?;
+    let helper = Device::join(code, profile(2))?.start(Ephemeral)?;
+    wait(10, || {
+        [&guest, &helper, &owner]
+            .iter()
+            .all(|n| n.control.view().online == 3 && gallery(n).ready)
+    })?;
+    let pictures = vec![picture(11)?, picture(64)?, picture(132)?, picture(212)?];
+    let hash = |i: usize| pictures[i].description().hash.clone();
+    let author = guest.control.view().device;
+    submit(&guest, Request::Submit(pictures.clone()))?;
+    wait(12, || gallery(&owner).pending.len() == 4)?;
+    let ids: Vec<_> = gallery(&owner).pending.iter().map(|p| p.serial).collect();
+    wait(5, || gallery(&guest).delivered == ids[3])?;
+    let cancel = |index: usize| Request::Withdraw { serial: ids[index] };
+    let review = |index: usize, approve| Request::Review {
+        author,
+        serial: ids[index],
+        approve,
+    };
+    assert!(submit(&helper, cancel(0)).is_err());
+    assert!(submit(&owner, cancel(0)).is_err());
+    assert_eq!(gallery(&owner).pending.len(), 4);
+    assert!(gallery(&helper).pending.is_empty());
+    stop(&owner)?;
+    wait(7, || guest.control.view().online == 2)?;
+    member.fail.store(true, Ordering::Relaxed);
+    assert!(submit(&guest, cancel(0)).is_err());
+    assert_eq!(gallery(&guest).pending.len(), 4);
+    assert!(gallery(&guest).withdrawing.is_empty());
+    member.fail.store(false, Ordering::Relaxed);
+    for index in [3, 1, 2, 0] {
+        submit(&guest, cancel(index))?;
+    }
+    assert_eq!(gallery(&guest).withdrawing, ids);
+    assert!(gallery(&guest).pending.is_empty());
+    assert!(member.files.lock().unwrap().images.is_empty());
+    assert!(submit(&guest, cancel(0)).is_err());
+    // No earlier offer exists for this photo, so cancelling locally needs
+    // no tombstone and does not reveal the submission to the owner.
+    submit(&guest, Request::Submit(vec![picture(222)?]))?;
+    let hidden = gallery(&guest).pending[0].serial;
+    submit(&guest, Request::Withdraw { serial: hidden })?;
+    assert_eq!(gallery(&guest).withdrawing, ids);
+    submit(&guest, Request::Submit(vec![pictures[0].clone()]))?;
+    let new = gallery(&guest).pending[0].serial;
+    assert!(new > hidden && hidden > ids[3]);
+    stop(&guest)?;
+    let owner = admin.resume()?;
+    wait(12, || {
+        owner.control.view().online == 2 && gallery(&owner).pending.len() == 4
+    })?;
+    // The owner completed three decisions before receiving the queued
+    // withdrawals. Only the first submission can still be withdrawn.
+    submit(&owner, review(1, true))?;
+    submit(&owner, review(2, false))?;
+    submit(&owner, review(3, true))?;
+    submit(&owner, Request::Revoke(hash(3)))?;
+    let revision = gallery(&owner).revision;
+    let guest = member.resume()?;
+    wait(18, || {
+        let g = gallery(&guest);
+        let inbox = gallery(&owner);
+        g.withdrawing.is_empty()
+            && g.delivered == new
+            && g.pending.len() == 1
+            && inbox.pending.len() == 1
+            && inbox.pending[0].serial == new
+            && g.picture(&hash(1)).is_some()
+            && gallery(&helper).picture(&hash(1)).is_some()
+    })?;
+    assert!(submit(&owner, review(0, true)).is_err());
+    for node in [&guest, &helper, &owner] {
+        let g = gallery(node);
+        assert_eq!(g.revision, revision);
+        assert_eq!(g.images, [pictures[1].description().clone()]);
+        assert!(g.picture(&hash(2)).is_none() && g.picture(&hash(3)).is_none());
+    }
+    assert!(gallery(&helper).picture(&hash(0)).is_none());
+    assert!(gallery(&helper).withdrawing.is_empty());
+    submit(&guest, Request::Withdraw { serial: new })?;
+    wait(7, || {
+        gallery(&guest).withdrawing.is_empty() && gallery(&owner).pending.is_empty()
+    })?;
+    assert!(gallery(&owner).picture(&hash(0)).is_none());
+    assert!(gallery(&guest).picture(&hash(0)).is_none());
+    assert_eq!(admin.files.lock().unwrap().images.len(), 1);
+    stop(&owner)?;
+    let owner = admin.resume()?;
+    wait(12, || {
+        owner.control.view().online == 3 && gallery(&owner).ready
+    })?;
+    assert!(gallery(&owner).pending.is_empty());
+    assert!(
+        submit(
+            &owner,
+            Request::Review {
+                author,
+                serial: new,
+                approve: true
+            }
+        )
+        .is_err()
+    );
+    for n in [&guest, &helper, &owner] {
+        stop(n)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn withdrawing_during_transfer_closes_the_serial_and_retries_a_failed_checkpoint() -> Result<()> {
+    let admin = Local::default();
+    let member = Local::default();
+    let owner = create(
+        Policy::Isolated,
+        vec![Channel::new("Voice", Kind::Voice, 0)],
+    )?
+    .start(admin.clone())?;
+    let guest = Device::join(invite(&owner, 0, false)?, profile(1))?.start(member.clone())?;
+    wait(9, || {
+        [&guest, &owner]
+            .iter()
+            .all(|n| n.control.view().online == 2 && gallery(n).ready)
+    })?;
+    let pixels = RgbImage::from_fn(960, 720, |x, y| {
+        Rgb([(x * y) as u8, (x * 13 + y) as u8, (y * 9) as u8])
+    });
+    let mut data = Vec::new();
+    JpegEncoder::new_with_quality(&mut data, 83).encode_image(&DynamicImage::ImageRgb8(pixels))?;
+    assert!(data.len() > 250 * 1024);
+    let image = Picture::from_jpeg(data.into())?;
+    let hash = image.description().hash.clone();
+    submit(&guest, Request::Submit(vec![image]))?;
+    let serial = gallery(&guest).pending[0].serial;
+    wait(5, || {
+        let files = member.files.lock().unwrap();
+        let journal: serde_json::Value = serde_json::from_slice(&files.journal).unwrap();
+        journal["announced"].as_u64() == Some(serial)
+    })?;
+    std::thread::sleep(Duration::from_millis(380));
+    assert!(gallery(&owner).pending.is_empty());
+    assert!(gallery(&guest).delivered < serial);
+    admin.fail.store(true, Ordering::Relaxed);
+    submit(&guest, Request::Withdraw { serial })?;
+    assert_eq!(gallery(&guest).withdrawing, [serial]);
+    assert!(gallery(&guest).picture(&hash).is_none());
+    wait(5, || {
+        owner
+            .control
+            .notices
+            .try_iter()
+            .any(|notice| matches!(notice, peer_rooms::Notice::Error(_)))
+    })?;
+    assert_eq!(gallery(&guest).withdrawing, [serial]);
+    assert!(gallery(&owner).pending.is_empty() && gallery(&owner).picture(&hash).is_none());
+    admin.fail.store(false, Ordering::Relaxed);
+    wait(17, || {
+        gallery(&guest).withdrawing.is_empty() && gallery(&guest).delivered == serial
+    })?;
+    let saved = admin.files.lock().unwrap().clone();
+    assert!(saved.images.is_empty());
+    assert!(gallery(&owner).pending.is_empty() && gallery(&owner).picture(&hash).is_none());
+    assert_eq!(gallery(&owner).revision, 0);
+    stop(&owner)?;
+    stop(&guest)?;
+    Ok(())
+}
+
+#[test]
 fn scoped_members_share_only_approved_photos_and_removal_cancels_pending_review() -> Result<()> {
     use peer_rooms::{model::Client, short_id};
     let gameplay = Channel::new("Gameplay", Kind::Voice, 0);

@@ -1,20 +1,24 @@
-# Windows PowerShell 5.1 ou PowerShell 7. Use uma compilacao de desenvolvimento.
+# Windows PowerShell 5.1, PowerShell 7.4+ no Linux. Use uma compilacao de desenvolvimento.
 # Gera identidades de teste em uma pasta nova, sem ler o perfil do usuario.
 param(
     [ValidateRange(0,3600)] [int]$SegundosMinimizado = 0,
     [string]$RedeLoopback,
-    [string]$Executavel = (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\debug\moxim.exe')
+    [string]$Executavel
 )
 $ErrorActionPreference = 'Stop'
+$LinuxNativo = [IO.Path]::DirectorySeparatorChar -eq '/'
+$Cliente = if ($LinuxNativo) { 'moxim' } else { 'moxim.exe' }
+if (!$Executavel) {
+    $Executavel = Join-Path (Split-Path $PSScriptRoot -Parent) "target/debug/$Cliente"
+}
 if ($SegundosMinimizado -gt 0 -and $SegundosMinimizado -lt 10) {
     throw 'Use de 10 a 3600 segundos para testar em segundo plano.'
 }
 $Exe = (Resolve-Path -LiteralPath $Executavel).Path
-if ((Get-Item -LiteralPath $Exe).Name -ne 'moxim.exe') {
-    throw 'Use o moxim.exe gerado por cargo build.'
+if ((Get-Item -LiteralPath $Exe).Name -ne $Cliente) {
+    throw "Use o $Cliente gerado por cargo build."
 }
-$Raiz = Join-Path $env:TEMP ("Moxim-P2P-" + [Guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path $Raiz
+$Raiz = Join-Path ([IO.Path]::GetTempPath()) ("Moxim-P2P-" + [Guid]::NewGuid().ToString('N'))
 $Saida = Join-Path $Raiz 'MoximStudio-QA'
 $Inicio = New-Object System.Diagnostics.ProcessStartInfo
 $Inicio.FileName = $Exe
@@ -23,9 +27,37 @@ $Inicio.WorkingDirectory = Split-Path $Exe -Parent
 $Inicio.UseShellExecute = $false
 $Inicio.CreateNoWindow = $true
 $Inicio.RedirectStandardInput = $true
-$Inicio.EnvironmentVariables['LOCALAPPDATA'] = $Raiz
 $Inicio.EnvironmentVariables['MOXIM_QA_MINIMIZED'] = [string]$SegundosMinimizado
-$Inicio.EnvironmentVariables['PATH'] = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:PATH"
+$Inicio.EnvironmentVariables.Remove('MOXIM_QA_LOCAL_RELAY')
+if ($LinuxNativo) {
+    # O Wayland nao informa ao winit se uma janela esta minimizada.
+    # So esta medicao opcional precisa da confirmacao real por X11/XWayland.
+    if ($SegundosMinimizado -gt 0) {
+        if (!$env:DISPLAY) { throw 'O ensaio de minimizacao requer X11 ou XWayland no Linux.' }
+        $Inicio.EnvironmentVariables.Remove('WAYLAND_DISPLAY')
+        $Inicio.EnvironmentVariables.Remove('WAYLAND_SOCKET')
+        $Inicio.EnvironmentVariables['XDG_SESSION_TYPE'] = 'x11'
+    }
+    # Compartilhar apenas a chave efemera desta rodada permite que o painel
+    # local abra as tres sessoes sem consultar o cofre da conta de desktop.
+    $null = [IO.Directory]::CreateDirectory($Raiz, [IO.UnixFileMode]448)
+    $Inicio.EnvironmentVariables['XDG_DATA_HOME'] = $Raiz
+    $Segredo = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+    try {
+        foreach ($Pasta in @($Saida, "$Saida/p2p-host", "$Saida/p2p-source", "$Saida/p2p-sink")) {
+            $null = [IO.Directory]::CreateDirectory($Pasta, [IO.UnixFileMode]448)
+            $Temporario = Join-Path $Pasta '.qa-key'
+            [IO.File]::WriteAllBytes($Temporario, $Segredo)
+            [IO.File]::SetUnixFileMode($Temporario, [IO.UnixFileMode]384)
+        }
+    } finally {
+        [array]::Clear($Segredo, 0, $Segredo.Length)
+    }
+} else {
+    $null = New-Item -ItemType Directory -Path $Raiz
+    $Inicio.EnvironmentVariables['LOCALAPPDATA'] = $Raiz
+    $Inicio.EnvironmentVariables['PATH'] = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:PATH"
+}
 $Rede = $null
 if ($RedeLoopback) {
     # Apenas credenciais sinteticas do operador local. A etapa de interface
@@ -180,14 +212,15 @@ $Relatorio = foreach ($Etapa in @('before-drop', 'after-drop', 'stable')) {
 $Relatorio | Format-Table -AutoSize
 Write-Output "OK. Voz conectada e video sintetico ativo apos a saida do proprietario. Pasta de teste $Saida"
 
-# A tela inicial pode selecionar todos os resultados sinteticos. Os tres
-# perfis temporarios pertencem a mesma conta local de testes do Windows.
+# A tela inicial pode selecionar os resultados dos tres perfis sinteticos
+# criados na mesma conta de teste, sem consultar os dados do usuario.
 $Arquivos = Join-Path $Saida 'Metricas'
 $null = New-Item -ItemType Directory -Path $Arquivos
 foreach ($Papel in @('host', 'source', 'sink')) {
     $Perfil = Join-Path $Saida "p2p-$Papel"
-    while (!(Test-Path -LiteralPath (Join-Path $Perfil 'qa-server-closed'))) {
+    while ($true) {
         if (Test-Path -LiteralPath (Join-Path $Perfil 'qa-timeout')) { throw "Tempo excedido em $Papel." }
+        if (Test-Path -LiteralPath (Join-Path $Perfil 'qa-server-closed')) { break }
         if ($Aguardar.Elapsed.TotalSeconds -gt (55 + $SegundosMinimizado)) { throw "A janela $Papel nao terminou a gravacao." }
         Start-Sleep -Milliseconds 200
     }
@@ -230,18 +263,24 @@ $Tabela = @(Import-Csv -LiteralPath (Join-Path $Pacote[0].DirectoryName 'metrica
 if ($Json.Count -ne 3 -or @($Tabela[0].PSObject.Properties).Count -ne 55) {
     throw 'O numero de sessoes ou de colunas mudou.'
 }
+$Sessao = 0
+foreach ($Arquivo in @($Pacote[0].FullName, (Join-Path $Pacote[0].DirectoryName 'metricas.csv'))) {
+    $Texto = [IO.File]::ReadAllText($Arquivo)
+    if (($Rede -and $Texto.Contains($Rede)) -or
+        $Texto -cmatch 'P2P(?:N|R)?[12]-|127\.0\.0\.1|Noite de teste|Alex|Marina|Caio') {
+        throw 'Informacao privada encontrada no relatorio.'
+    }
+}
 foreach ($Grupo in $Json) {
+    $Sessao++
+    if ($Grupo.report.run -isnot [string] -or $Grupo.report.run -cne [string]$Sessao) {
+        throw 'O identificador de sessao nao foi substituido pelo numero local da exportacao.'
+    }
     $Amostras = $Grupo.report.samples
     if ($Rede) {
         if (@($Amostras | Where-Object { $_.gauges.direct -gt 0 }).Count -ne 0 -or
             @($Amostras | Where-Object { $_.gauges.relay -gt 0 }).Count -eq 0) {
             throw 'A sessao nao ficou restrita ao relay de teste.'
-        }
-        foreach ($Arquivo in @($Pacote[0].FullName, (Join-Path $Pacote[0].DirectoryName 'metricas.csv'))) {
-            $Texto = [IO.File]::ReadAllText($Arquivo)
-            if ($Texto.Contains($Rede) -or $Texto.Contains('P2PN1-') -or $Texto.Contains('127.0.0.1')) {
-                throw 'Informacao privada encontrada no relatorio.'
-            }
         }
     }
     $Linhas = @($Tabela | Where-Object { $_.run -ceq $Grupo.report.run })

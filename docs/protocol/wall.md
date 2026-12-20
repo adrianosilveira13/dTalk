@@ -1,10 +1,10 @@
 # Optional server backgrounds
 
-Draft 1 clients can exchange a gallery of approved photos, a presentation selected by the server owner and private photo suggestions. This extension is independent of avatars, voice, the soundboard and the device's private channel backgrounds. The reference application never uploads an existing private background on upgrade, import into the local editor or server join.
+Draft 2 clients can exchange a gallery of approved photos, a presentation selected by the server owner and private photo suggestions. This extension is independent of avatars, voice, the soundboard and the device's private channel backgrounds. The reference application never uploads an existing private background on upgrade, import into the local editor or server join.
 
 ## Capability
 
-After authenticated admission, send a `ping` with nonce `7229534562147119153` (the eight ASCII bytes `dTwal001`, big-endian). Both sides must send this offer on the current link before exchanging `wall` operations. A `pong` is only a response. Discard the capability, inventories and requests on link closure. Older clients continue to see their local backgrounds.
+After authenticated admission, send a `ping` with nonce `7229534562147119154` (the eight ASCII bytes `dTwal002`, big-endian). Both sides must send this offer on the current link before exchanging `wall` operations. A `pong` is only a response. Discard the capability, inventories and requests on link closure. A draft 1 `dTwal001` ping does not negotiate private withdrawals or any draft 2 gallery operations. Clients without this capability keep their local backgrounds.
 
 Require two valid permits for the current server and an overlapping channel scope. Recheck permissions for each transfer. All photos belong to this server. Another server must never be a source or a destination, even for an identical file.
 
@@ -17,6 +17,7 @@ The control object has `t = "wall"` and a `frame` with exactly the fields for it
 | `catalog` | `update:Signed` | Anyone may relay the unmodified owner-signed `WallGallery` |
 | `have` | `revision:u64, available:u32` | Bit mask of verified copies in this exact catalog |
 | `propose` | `serial:u64, image:WallFile` | Submitter to owner only |
+| `withdraw` | `serial:u64` | Submitter to owner only, cancel one exact private submission |
 | `review` | `seen:u64, pending:[u64]` | Owner to the corresponding submitter only |
 | `get` | `request:u64, hash:digest, serial:u64` | Public copy if serial is zero, private proposal otherwise |
 | `chunk` | `request:u64, offset:u32, data:base64url` | Response to a specific requester on the same link |
@@ -31,6 +32,16 @@ The owner persists the received file, its submitter and the highest received ser
 
 Approving a proposal adds its file to the signed gallery and leaves the current display alone. The owner can also add a photo directly. Rejecting a proposal only changes private state. Multiple identical photos need one public entry. Publish a change only after the owner's local checkpoint succeeds.
 
+### Withdrawing a pending submission
+
+A submitter can withdraw their own pending photo. Serialize requests with the local store. Before sending a proposal, checkpoint its serial as potentially announced. An unsent photo can be removed locally without informing anyone. For a potentially announced photo, persist a private withdrawal containing just its serial when removing the pending entry. Stop serving its private bytes and discard any unreferenced file. Resubmitting the same file uses a **new** serial.
+
+Send `withdraw` only over the submitter’s authenticated link to the owner. The frame never names a sender, file, digest or other device. Use the same strictly ordered outbox as `propose`. Wait for a private `review` before sending anything, then send the lowest outstanding serial, including withdrawals for serials the owner still lists. Keep at most one unacknowledged withdrawal per author on the link. Retry unconfirmed withdrawals after reconnect. A migrated draft 1 journal treats all its pending proposals as possibly announced.
+
+The owner checks the current permits and infers the author solely from the authenticated connection. Cancel only a matching transfer or private entry of that author. Update their serial cursor with the maximum of `seen` and the withdrawal serial, even if the file never arrived. Keep the cursor and the queue in the same atomic checkpoint. A late chunk or replayed proposal for that serial must not recreate the entry. Send a new private `review` once the checkpoint succeeds. The submitter clears its durable withdrawal only when `seen` reaches the serial and `pending` excludes it. A failed write retains the outstanding request. A missing connection delays confirmation and cannot guarantee that review will stop.
+
+The first decision committed by the owner wins. A withdrawn entry cannot be approved. A withdrawal received after approval, rejection or public removal leaves the catalog, slide order and revision unchanged. Other people's entries and a separately approved copy with the same digest remain valid. No withdrawal can erase copies already obtained by another device.
+
 ## Catalog and display
 
 Verify the [signature](encoding.md) under the server key with label `wall-gallery` and a maximum raw document size of 8,192 bytes. Validate the decoded fields before accepting a higher revision.
@@ -42,7 +53,7 @@ Verify the [signature](encoding.md) under the server key with label `wall-galler
 | `images` | Up to 24 distinct approved `WallFile` entries in inventory order |
 | `display` | Null for per-device choices, otherwise a `WallDisplay` |
 
-A `WallDisplay` lists one still or two to twelve distinct `slides` in playback order. Each is an approved digest or a bundled `manga`, `aurora` or `farol` preset. The interval `seconds` is one of 5, 10, 30, 60 or 300. The overlay darkness `shade` is 0 to 70 percent. `since` is the positive Unix timestamp in milliseconds of the start of slide zero. Select the zero-based index `floor(max(0, now_ms - since) / (1000 * seconds)) % len(slides)`. Manga adjusts presentation time using a direct [owner clock estimate](sessions.md#private-peer-discovery), retaining this estimate until session end if the owner disconnects. Clocks can still differ. Do not use their timestamps to decide catalog authority or freshness.
+A `WallDisplay` lists one still or two to twelve distinct `slides` in playback order. Each is an approved digest or a bundled `manga`, `aurora`, `farol` or `vale` preset. The interval `seconds` is one of 5, 10, 30, 60 or 300. The overlay darkness `shade` is 0 to 70 percent. `since` is the positive Unix timestamp in milliseconds of the start of slide zero. Select the zero-based index `floor(max(0, now_ms - since) / (1000 * seconds)) % len(slides)`. Manga adjusts presentation time using a direct [owner clock estimate](sessions.md#private-peer-discovery), retaining this estimate until session end if the owner disconnects. Clocks can still differ. Do not use their timestamps to decide catalog authority or freshness.
 
 A new catalog fully replaces its predecessor. Stop advertising, displaying and serving revoked photos. Discard obsolete in-flight requests and remove the public file reference. An independent local reference can still keep the underlying bytes. If the current slide is removed, the owner advances to its successor or sets `manga` when none remain. An explicit null display restores private choices. Retain the signed revision even when all photos are removed. Disconnected peers learn the change upon receiving a newer signed snapshot. Revocation cannot erase independent copies already made by recipients.
 
@@ -54,4 +65,4 @@ Request only missing files present in the same signed revision. Prioritize the v
 
 The reference client keeps one active download, one upload per link, at most two chunks per maintenance tick and one every 200 ms during a call. Congested voice and control links defer background uploads. The default landscape is visible until an approved copy arrives. A private outbox can wait for the owner indefinitely. A newly admitted device still needs the normal [admission](admission.md) procedure.
 
-[Cross-language vectors](../../mesh/tests/vectors.json) include all six frame kinds, a signed presentation and a complete JPEG. The tests in `mesh/tests/wall.rs` cover private review, offline distribution, storage errors and revocation.
+[Cross-language vectors](../../mesh/tests/vectors.json) include all seven frame kinds, a signed presentation and a complete JPEG. The tests in `mesh/tests/wall.rs` cover private review, offline distribution, storage errors and revocation.

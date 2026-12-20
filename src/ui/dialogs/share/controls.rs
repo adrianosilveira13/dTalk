@@ -2,10 +2,10 @@ use super::*;
 
 fn hint(rate: Rate) -> &'static str {
     match rate {
-        Rate::Adaptive(_) => "Ajusta a qualidade à sua conexão.",
-        Rate::Economy => "Reduz o consumo e os detalhes.",
-        Rate::Balanced => "Boa imagem, consumo moderado.",
-        Rate::High => "Mais nitidez e maior consumo.",
+        Rate::Adaptive(_) => tr("Ajusta a qualidade à sua conexão."),
+        Rate::Economy => tr("Reduz o consumo e os detalhes."),
+        Rate::Balanced => tr("Boa imagem, consumo moderado."),
+        Rate::High => tr("Mais nitidez e maior consumo."),
     }
 }
 
@@ -20,9 +20,13 @@ impl Picker {
             _ => 1,
         };
         let mut fps = usize::from(self.quality.fps == 60);
-        for (i, title) in ["Resolução", "Quadros por segundo", "Uso de internet"]
-            .iter()
-            .enumerate()
+        for (i, title) in [
+            tr("Resolução"),
+            tr("Quadros por segundo"),
+            tr("Uso de internet"),
+        ]
+        .iter()
+        .enumerate()
         {
             strong(ui, pos2(x, y + 9. + step * i as f32), title, 12.5, SUB);
         }
@@ -53,11 +57,11 @@ impl Picker {
         let sound_y = divider + gap * 0.55 + 21.;
         if self.tab == 2 {
             glyph(ui, pos2(x + 10., sound_y), ic::SPEAKER_SLASH, 20., MUTED);
-            strong(ui, pos2(x + 29., sound_y), "Teste sem áudio", 13.5, SUB);
+            strong(ui, pos2(x + 29., sound_y), tr("Teste sem áudio"), 13.5, SUB);
             paragraph(
                 ui,
                 rect(x, sound_y + 16., w, 39.),
-                "O teste usa apenas um padrão de cores em movimento.",
+                tr("O teste usa apenas um padrão de cores em movimento."),
                 12.,
                 MUTED,
             );
@@ -65,20 +69,26 @@ impl Picker {
             #[cfg(target_os = "linux")]
             if self.tab == 0 {
                 glyph(ui, pos2(x + 10., sound_y), ic::SPEAKER_SLASH, 19., MUTED);
-                label(ui, pos2(x + 29., sound_y), "Janela sem áudio", 13.5, SUB);
+                label(
+                    ui,
+                    pos2(x + 29., sound_y),
+                    tr("Janela sem áudio"),
+                    13.5,
+                    SUB,
+                );
                 glyph(ui, pos2(x + 10., sound_y + 39.), ic::CURSOR, 19., SUB);
                 row_switch(
                     ui,
                     rect(x + 29., sound_y + 23., w - 29., 32.),
-                    "Mostrar cursor",
+                    tr("Mostrar cursor"),
                     &mut self.cursor,
                 );
                 return;
             }
             let sound_label = if self.tab == 1 {
-                "Som do PC"
+                tr("Som do PC")
             } else {
-                "Som do app"
+                tr("Som do app")
             };
             for (cy, symbol, title, value) in [
                 (
@@ -90,7 +100,7 @@ impl Picker {
                 (
                     sound_y + 39.,
                     ic::CURSOR,
-                    "Mostrar cursor",
+                    tr("Mostrar cursor"),
                     &mut self.cursor,
                 ),
             ] {
@@ -110,7 +120,7 @@ impl Picker {
             r,
             9,
             if menu.is_open() {
-                VIOLET
+                accent_fill()
             } else if a.hovered() {
                 DIM
             } else {
@@ -155,7 +165,7 @@ impl Picker {
                 let response = action(ui, item, ("preset", i));
                 let selected = self.rate == i;
                 if response.hovered() || selected {
-                    bg(ui, item, 7, if selected { SELECT } else { OVER });
+                    bg(ui, item, 7, if selected { accent_surface() } else { OVER });
                 }
                 let rate = Rate::ALL[i];
                 let title = rate.label();
@@ -165,7 +175,7 @@ impl Picker {
                     pos2(x, item.top() + 14.),
                     title,
                     13.,
-                    if selected { LILAC } else { FG },
+                    if selected { accent_ink() } else { FG },
                 );
                 let info = fit(ui, hint(rate), item.width() - 35., NORMAL, 11.5);
                 label(ui, pos2(x, item.top() + 32.), &info, 11.5, SUB);
@@ -175,7 +185,7 @@ impl Picker {
                         pos2(item.right() - 17., item.center().y),
                         ic::CHECK,
                         17.,
-                        LILAC,
+                        accent_ink(),
                     );
                 }
                 if tip(response, &rate.title(self.quality)).clicked() {
@@ -194,26 +204,34 @@ impl Picker {
                 GOLD,
                 if self.audio() {
                     if cfg!(target_os = "linux") {
-                        "Todos verão a tela e ouvirão os outros aplicativos da saída padrão, inclusive notificações."
+                        tr(
+                            "Todos verão a tela e ouvirão os outros aplicativos da saída padrão, inclusive notificações.",
+                        )
                     } else {
-                        "Tudo nesta tela ficará visível, inclusive notificações. O som do PC também será compartilhado."
+                        tr(
+                            "Tudo nesta tela ficará visível, inclusive notificações. O som do PC também será compartilhado.",
+                        )
                     }
                 } else {
-                    "Tudo nesta tela ficará visível, inclusive notificações e outras janelas."
+                    tr("Tudo nesta tela ficará visível, inclusive notificações e outras janelas.")
                 },
             ),
             2 => (
                 ic::EYE,
                 SUB,
-                "O vídeo de teste não captura sua tela nem o som do computador.",
+                tr("O vídeo de teste não captura sua tela nem o som do computador."),
             ),
             _ => (
                 ic::EYE,
                 SUB,
                 if self.audio() {
-                    "Só a janela selecionada ficará visível. O som pode incluir outras janelas do mesmo aplicativo."
+                    tr(
+                        "Só a janela selecionada ficará visível. O som pode incluir outras janelas do mesmo aplicativo.",
+                    )
                 } else {
-                    "Só a janela selecionada ficará visível. O áudio do aplicativo ficará de fora."
+                    tr(
+                        "Só a janela selecionada ficará visível. O áudio do aplicativo ficará de fora.",
+                    )
                 },
             ),
         };
@@ -233,16 +251,16 @@ impl Picker {
                     Target::Demo => ic::MONITOR_PLAY,
                 },
                 20.,
-                LILAC,
+                accent_ink(),
             );
             let title = fit(ui, self.title(), w - 332., BOLD, 14.);
             strong(ui, pos2(x + 36., y - 9.), &title, 14., FG);
             let sound = if !self.audio() {
-                "Sem áudio"
+                tr("Sem áudio")
             } else if self.tab == 1 {
-                "Som do PC"
+                tr("Som do PC")
             } else {
-                "Som do app"
+                tr("Som do app")
             };
             let q = self.quality;
             let info = format!(
@@ -258,9 +276,9 @@ impl Picker {
                 ui,
                 pos2(x + 31., y),
                 if self.tab == 0 {
-                    "Selecione uma janela para transmitir."
+                    tr("Selecione uma janela para transmitir.")
                 } else {
-                    "Selecione uma tela para transmitir."
+                    tr("Selecione uma tela para transmitir.")
                 },
                 13.,
                 SUB,
@@ -273,21 +291,21 @@ impl Picker {
                 .with_max_x(send.left() - 12.),
             "cancel",
             "",
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Ghost,
         );
         let title = if cfg!(target_os = "linux") && self.tab != 2 && self.target.is_none() {
             if self.tab == 0 {
-                "Escolher janela"
+                tr("Escolher janela")
             } else {
-                "Escolher tela"
+                tr("Escolher tela")
             }
         } else if self.replace.is_some() {
-            "Aplicar"
+            tr("Aplicar")
         } else if self.tab == 2 {
-            "Iniciar teste"
+            tr("Iniciar teste")
         } else {
-            "Transmitir"
+            tr("Transmitir")
         };
         let mut child = ui.new_child(UiBuilder::new().max_rect(send));
         #[cfg(windows)]

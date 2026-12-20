@@ -1,96 +1,113 @@
 <main id="main" class="wrap analysis">
-  <section id="start">
-    <div class="intro">
-      <div>
-        <div class="eyebrow"><span class="dot"></span> Análise neste dispositivo</div>
-        <h1>Métricas das chamadas</h1>
-        <p class="lead">Compare os modos de conexão, encontre quedas de vídeo e veja quando alguém marcou um problema durante a partida.</p>
-      </div>
-      <a class="dictionary" href="/medicoes">Como interpretar os dados ↗</a>
-    </div>
-    <div id="drop" class="panel drop">
-      <div>
-        <svg class="fileIcon" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 4H11a3 3 0 0 0-3 3v34a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V16L28 4Zm0 1v11h11M17 35v-6m7 6V22m7 13v-9"/></svg>
-        <h2>Arraste os arquivos <span>metricas.json</span></h2>
-        <p>Ou escolha uma ou mais exportações do Manga.</p>
-        <div class="actions">
-          <button class="primary import">Escolher arquivos</button>
-          <button id="demo">Ver exemplo</button>
-        </div>
-      </div>
-    </div>
-    <div class="how">
-      <article><span>01</span><h3>Ative no Manga</h3><p>Em <strong>Configurações → Rede e contribuição</strong>, ligue a coleta em cada servidor que deseja medir.</p></article>
-      <article><span>02</span><h3>Marque uma falha</h3><p>Quando perceber um problema, use <strong>Voz</strong>, <strong>Vídeo</strong> ou <strong>Conexão</strong> para marcar o instante.</p></article>
-      <article><span>03</span><h3>Exporte para analisar</h3><p>Escolha a sessão pelo código ou use <strong>Todas deste PC</strong>. Clique em <strong>Exportar JSON e CSV</strong>. Abra o JSON aqui.</p></article>
-    </div>
-  </section>
-  <input type="file" hidden id="files" multiple accept=".json,application/json">
+  <div class="heading">
+    <svg class="headingIcon" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4v20h21M7 18l6-6 4 3 8-9M18 6h7v7"/></svg>
+    <h1 id="analysis-title">Métricas das chamadas</h1>
+    <span class="private"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12v11H6zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span data-tr>Neste PC</span></span>
+    <select id="report-lang" aria-label="Idioma">
+      <option value="pt-BR">Português</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+      <option value="zh-Hans">简体中文</option>
+      <option value="ja">日本語</option>
+    </select>
+  </div>
+  <input type="file" hidden id="files" multiple accept=".json,.csv,application/json,text/csv">
   <p role="status" id="status" aria-live="polite"></p>
+  <section id="start">
+    <div id="drop" class="drop">
+      <svg class="fileIcon" aria-hidden="true" viewBox="0 0 48 48"><path d="M24 31V6M13 17 24 6l11 11M7 29v9a3 3 0 0 0 3 3h28a3 3 0 0 0 3-3v-9"/></svg>
+      <h2 data-tr>Arraste os arquivos JSON ou CSV</h2>
+      <p data-tr>Abra uma ou mais exportações do Manga. A análise é feita neste computador.</p>
+      <div class="actions">
+        <button class="primary import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l4-8h15l-4 8Z"/></svg><span data-tr>Escolher arquivos</span></button>
+        <button id="demo" data-tr>Ver exemplo</button>
+      </div>
+    </div>
+    <ol class="how">
+      <li><h3 data-tr>Ative no Manga</h3><p data-tr>Em Rede e contribuição, ative as métricas no servidor que deseja medir.</p></li>
+      <li><h3 data-tr>Marque uma falha</h3><p data-tr>Durante a chamada, marque um problema de voz, vídeo ou conexão.</p></li>
+      <li><h3 data-tr>Exporte para analisar</h3><p data-tr>Em Métricas locais, escolha uma ou mais sessões e use Exportar JSON e CSV.</p></li>
+    </ol>
+    <a class="dictionary" href="/medicoes" data-tr>Como interpretar os dados ↗</a>
+  </section>
   <section id="report" hidden>
     <div class="summaryHead">
-      <div><div class="eyebrow" id="origin"></div><h1>Qualidade das chamadas</h1></div>
+      <span id="origin"></span>
       <div class="actions">
         <button class="import" id="more">Adicionar arquivos</button>
-        <button class="link" id="reset">Limpar painel</button>
+        <button class="link" id="reset" data-tr>Limpar painel</button>
       </div>
     </div>
-    <p id="demoNote" class="callout" hidden>Estes dados são fictícios. Ao abrir uma exportação, o painel substitui o exemplo pelas suas medições.</p>
+    <p id="demoNote" class="callout" data-tr hidden>Os dados são fictícios. Ao abrir uma exportação, suas medições substituem o exemplo.</p>
     <div class="filters">
-      <label>Versão <select id="build"></select></label>
-      <label>Política <select id="mode"></select></label>
-      <span id="range" class="subtle"></span>
+      <label><span data-tr>Versão</span> <select id="build"></select></label>
+      <label><span data-tr>Política</span> <select id="mode"></select></label>
+      <span id="range"></span>
     </div>
-    <div id="summary" class="summary"></div>
-    <section class="section panel chart">
-      <div class="chartTop">
-        <h2>Linha do tempo</h2>
-        <div class="actions">
-          <select id="which" aria-label="Sessão"></select>
-          <select id="metric" aria-label="Indicador"></select>
+    <div class="tabs" role="group" aria-label="Visualização">
+      <button id="timeline-tab" aria-pressed="true" aria-controls="timeline" data-tr>Linha do tempo</button>
+      <button id="compare-tab" aria-pressed="false" aria-controls="pair" data-tr>Comparar sessões</button>
+    </div>
+    <p class="subtle" id="pairHint" hidden data-tr>Selecione pelo menos duas sessões nos filtros para comparar.</p>
+    <section id="timeline">
+      <div id="summary" class="summary"></div>
+      <div class="panel chart">
+        <div class="chartTop">
+          <h2 data-tr>Linha do tempo</h2>
+          <div class="actions">
+            <select id="which" aria-label="Sessão"></select>
+            <select id="metric" aria-label="Indicador"></select>
+          </div>
         </div>
+        <div id="legend"></div>
+        <div class="canvas"><svg id="plot" role="img" aria-label="Gráfico da sessão escolhida"></svg></div>
+        <input id="cursor" type="range" min="0" value="0" max="0" aria-label="Explorar o momento da sessão">
+        <div id="reading" aria-live="polite"></div>
+        <div id="markers" class="actions"></div>
+        <p id="plotNote" class="subtle"></p>
       </div>
-      <div id="legend"></div>
-      <div class="canvas"><svg id="plot" role="img" aria-label="Gráfico da sessão escolhida"></svg></div>
-      <input id="cursor" type="range" min="0" value="0" max="0" aria-label="Explorar o momento da sessão">
-      <div id="reading" aria-live="polite"></div>
-      <div id="markers" class="actions"></div>
-      <p id="plotNote" class="subtle"></p>
     </section>
-    <section id="pair" class="section" hidden>
+    <section id="pair" hidden>
       <div class="chartTop">
-        <h2>Compare duas sessões</h2>
-        <button class="link" id="swapRuns">Inverter A e B</button>
+        <h2 data-tr>Comparar sessões</h2>
+        <button class="link" id="swapRuns" data-tr>Inverter A e B</button>
       </div>
-      <div class="filters">
-        <label>Base A <select id="runA"></select></label>
-        <label>Teste B <select id="runB"></select></label>
+      <div class="pairGrid">
+        <article class="panel runCard">
+          <label><strong>A</strong><select id="runA" aria-label="Sessão A"></select></label>
+          <div id="statsA"></div>
+        </article>
+        <article class="panel runCard">
+          <label><strong>B</strong><select id="runB" aria-label="Sessão B"></select></label>
+          <div id="statsB"></div>
+        </article>
       </div>
+      <p class="subtle" id="pairNote" aria-live="polite"></p>
       <div class="scroller" tabindex="0" role="region" aria-label="Diferenças entre as duas sessões">
         <table id="pairTable"></table>
       </div>
-      <p class="subtle" id="pairNote" aria-live="polite"></p>
-      <p class="subtle">O cálculo de taxas usa apenas intervalos com a mesma atividade, formato e distribuição nas duas pontas da amostra. Um traço indica dados insuficientes. <a href="/medicoes">Entenda a comparação.</a></p>
+      <p class="subtle"><span data-tr>As taxas consideram intervalos com a mesma atividade, formato e distribuição. Um traço indica dados insuficientes.</span> <a href="/medicoes" data-tr>Entenda a comparação.</a></p>
     </section>
-    <div class="section">
+    <section class="section">
       <div class="chartTop">
-        <h2>Por versão e política</h2>
-        <button id="csv">Salvar resumo CSV</button>
+        <h2 data-tr>Por versão e política</h2>
+        <button id="csv" data-tr>Salvar resumo CSV</button>
       </div>
       <div class="scroller" tabindex="0" role="region" aria-label="Comparação entre versões e políticas">
         <table id="comparison"></table>
       </div>
-      <p class="subtle">Cada arquivo pode conter várias sessões. O painel usa a versão mais longa de cada registro repetido. Participantes diferentes da mesma partida contam como sessões distintas.</p>
-    </div>
-    <div class="section">
-      <h2>Detalhes do grupo selecionado</h2>
+      <p class="subtle" data-tr>Uma exportação pode conter várias sessões. Cada arquivo novo reinicia a numeração. Cópias idênticas contam uma vez. Versões parciais de uma sessão anônima podem contar separadamente.</p>
+    </section>
+    <section class="section">
+      <h2 data-tr>Detalhes do grupo selecionado</h2>
       <div id="details" class="detailGrid"></div>
-      <p class="subtle">Os maiores p95 são os piores intervalos amostrados. A economia de upload é uma estimativa na origem. <a href="/medicoes">Confira as fórmulas e os limites da coleta.</a></p>
-    </div>
+      <p class="subtle"><span data-tr>Os maiores p95 são os piores intervalos amostrados. A economia de upload é uma estimativa na origem.</span> <a href="/medicoes" data-tr>Confira as fórmulas e os limites da coleta.</a></p>
+    </section>
   </section>
   <aside class="privacy">
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v5c0 6 6 10 9 11 3-1 9-5 9-11V6ZM8 12l3 3 5-6"/></svg>
-    <p>Os dados ficam na memória desta aba. O painel não envia arquivos, não salva cópias no navegador e não altera os registros do aplicativo. Feche a aba ou limpe o painel quando terminar.</p>
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5c0 6 6 10 9 11 3-1 9-5 9-11V6ZM8 12l3 3 5-6"/></svg>
+    <p data-tr>Os arquivos ficam na memória desta aba. Limpar o painel ou fechar a aba libera os dados e preserva os registros do aplicativo.</p>
   </aside>
 </main>
 <script type="module" src="/metricas.mjs"></script>

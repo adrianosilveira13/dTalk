@@ -36,7 +36,7 @@ pub(crate) struct Contact {
     pub counter: u64,
 }
 
-const RECOVERY_PREFIX: &str = "P2PR1-";
+pub const RECOVERY_PREFIX: &str = "P2PR2-";
 
 impl Card {
     /// This carries a public membership proof and a signed address. It cannot
@@ -49,11 +49,16 @@ impl Card {
 
     pub fn from_code(value: &str) -> Result<Self> {
         ensure!(value.len() <= 2048, "Código longo demais.");
+        ensure!(
+            !value.trim().starts_with("P2PR1-"),
+            "Código de reconexão do Manga 1.x. Peça um novo código P2PR2- após atualizar."
+        );
         let body = value
             .trim()
             .strip_prefix(RECOVERY_PREFIX)
-            .context("Use um código de reconexão P2PR1-.")?;
-        Ok(serde_json::from_slice(&decode(body)?)?)
+            .context("Use um código de reconexão P2PR2-.")?;
+        let message = "Confira o código e se ele pertence a este servidor.";
+        crate::identity::private_json(&decode(body).ok().context(message)?, message)
     }
 
     pub fn publish(
@@ -83,7 +88,7 @@ impl Card {
         ip: Option<Ipv4Addr>,
         relays: &crate::RelaySet,
     ) -> Result<Contact> {
-        let contact = self.stored(server, policy, relays)?;
+        let contact = self.open(server, policy, relays, false)?;
         contact.route.validate(policy, Some(local), relays)?;
         if let Route::Lan(addr) = &contact.route
             && let Some(observed) = ip
@@ -102,8 +107,21 @@ impl Card {
         policy: Policy,
         relays: &crate::RelaySet,
     ) -> Result<Contact> {
+        self.open(server, policy, relays, true)
+    }
+
+    fn open(
+        self,
+        server: PublicKey,
+        policy: Policy,
+        relays: &crate::RelaySet,
+        migrating: bool,
+    ) -> Result<Contact> {
         let permit = Permit::open(&self.proof, server)?;
-        let advert: Advert = self.route.read(permit.device, "route", 512)?;
+        let advert: Advert = match self.route.read(permit.device, "route", 512) {
+            Err(_) if migrating => self.route.read_old_local_route(permit.device)?,
+            result => result?,
+        };
         ensure!(
             advert.server == server && advert.device == permit.device && advert.counter > 0,
             "Bad contact"

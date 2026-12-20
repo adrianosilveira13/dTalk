@@ -1,14 +1,13 @@
 //! Move only protected server records. The preference switch is the commit
 //! point. A failed copy or preference write leaves the original authoritative.
 use super::*;
+use crate::platform::protection::{bounded, create_new, ordinary_file, present};
+use moxim::i18n::tr;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 #[cfg(windows)]
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-use std::{
-    io::{ErrorKind, Write},
-    path::Path,
-};
+use std::{io::Write, path::Path};
 #[cfg(windows)]
 use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ};
 
@@ -79,10 +78,7 @@ struct Pending {
 }
 impl Pending {
     fn create(&mut self, path: PathBuf) -> Result<fs::File> {
-        let file = fs::File::options()
-            .create_new(true)
-            .write(true)
-            .open(&path)?;
+        let file = create_new(&path)?;
         self.files.push(path);
         Ok(file)
     }
@@ -116,15 +112,12 @@ impl LocalVault {
     }
 
     fn configured(&self) -> Result<Option<Location>> {
-        let mut data = vec![];
-        match fs::File::open(self.location_file()) {
-            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-            other => other?,
+        let path = self.location_file();
+        if !present(&path)? {
+            return Ok(None);
         }
-        .take(131073)
-        .read_to_end(&mut data)?;
-        ensure!(data.len() <= 131072, "Referência de pasta inválida.");
-        let loc: Location = serde_json::from_slice(&open(&data, PURPOSE)?)?;
+        let data = bounded(&path, 131072)?;
+        let loc: Location = super::decode_record(&open(&data, PURPOSE)?, "Pasta inválida.")?;
         ensure!(
             loc.folder.is_absolute() && loc.folder.ends_with("Servidores"),
             "Pasta inválida."
@@ -141,8 +134,7 @@ impl LocalVault {
         )?;
         let mark = loc.folder.join(MARKER);
         ordinary(&mark, false).context("A identificação da pasta de servidores está ausente.")?;
-        let mut token = vec![];
-        fs::File::open(mark)?.take(9).read_to_end(&mut token)?;
+        let token = bounded(&mark, 8)?;
         ensure!(
             token == loc.token.to_le_bytes(),
             "Esta unidade não contém a pasta de servidores escolhida."
@@ -164,6 +156,63 @@ impl LocalVault {
         // resolve the new folder on their next operation, under a read lock.
         let _guard = DIRECTORY.write();
         let src = self.servers()?;
+        self.move_locked(src, destination, false, commit)
+    }
+
+    /// A profile and its global photo can already exist on the new machine.
+    /// Do not merge identities, even if a local index cannot be decrypted.
+    pub(super) fn recovery_target(&self) -> Result<PathBuf> {
+        let _guard = DIRECTORY.read_recursive();
+        self.clean_folder()
+    }
+
+    fn clean_folder(&self) -> Result<PathBuf> {
+        let root = self.servers()?;
+        if present(&root)? {
+            ordinary(&root, true)?;
+            for entry in fs::read_dir(&root)? {
+                let path = entry?.path();
+                ensure!(
+                    !path.extension().and_then(|v| v.to_str()).is_some_and(|e| e
+                        .eq_ignore_ascii_case("fp2")
+                        || e.eq_ignore_ascii_case("fpc")),
+                    "O perfil já contém servidores."
+                );
+            }
+            ensure!(
+                files::recovery_empty(self)?,
+                "Há arquivos de servidor no destino."
+            );
+        }
+        Ok(root)
+    }
+
+    /// One commit point, after the complete archive has been authenticated.
+    /// Normal fresh profiles keep the default path. For existing photo data,
+    /// use the same atomic directory preference as a verified folder move.
+    pub(super) fn install_recovery(&self, expected: &Path, staged: &Path) -> Result<()> {
+        let _guard = DIRECTORY.write();
+        let src = self.clean_folder()?;
+        ensure!(
+            src == expected,
+            "A pasta de servidores mudou durante a recuperação."
+        );
+        ordinary(staged, true)?;
+        if src == self.default_servers() && !present(&src)? {
+            fs::rename(staged, src)?;
+        } else {
+            self.move_locked(src, staged, true, replace)?;
+        }
+        Ok(())
+    }
+
+    fn move_locked(
+        &self,
+        src: PathBuf,
+        destination: &Path,
+        restoring: bool,
+        commit: impl FnOnce(&Path, &[u8]) -> Result<()>,
+    ) -> Result<usize> {
         let default = self.default_servers();
         ensure!(
             destination.is_absolute() && destination.ends_with("Servidores"),
@@ -190,13 +239,16 @@ impl LocalVault {
         }
         ordinary(destination, true)?;
         ensure!(
-            records(destination)?.is_empty() && !destination.join(MARKER).try_exists()?,
+            (restoring || records(destination)?.is_empty()) && !present(&destination.join(MARKER))?,
             "O destino já contém servidores. Escolha outra pasta para não misturar os dados."
         );
 
         let mut validated = Vec::with_capacity(files.len());
         for source in files {
             let name = source.strip_prefix(&src)?;
+            if restoring && name == Path::new("ultimo.fpr") {
+                continue;
+            }
             let mut parent = destination.to_owned();
             for part in name.parent().context("Arquivo de origem inválido.")? {
                 parent.push(part);
@@ -207,6 +259,15 @@ impl LocalVault {
                 ordinary(&parent, true)?;
             }
             let path = destination.join(name);
+            if restoring && present(&path)? {
+                let file = ordinary_file(&source)?;
+                ensure!(
+                    files::matching_object(&source, &path)?,
+                    "Conflito de mídia no destino."
+                );
+                validated.push((source, digest(file)?));
+                continue;
+            }
             let mut options = fs::File::options();
             #[cfg(windows)]
             options.share_mode(FILE_SHARE_READ);
@@ -295,21 +356,89 @@ pub fn choose_backgrounds() -> Result<Vec<PathBuf>> {
     pick_many(Pick::Background)
 }
 
+/// Selecting a directory avoids a file dialog that truncates an existing
+/// backup before we have captured a single byte. The writer also uses create_new.
+pub fn choose_backup_destination() -> Result<Option<PathBuf>> {
+    let dir = pick(Pick::BackupDirectory)
+        .map_err(|_| anyhow::anyhow!("Não foi possível escolher a pasta da cópia."))?;
+    Ok(dir.map(|parent| {
+        parent.join(format!(
+            "Manga-recuperacao-{:016x}.manga.age",
+            moxim::core::random_id()
+        ))
+    }))
+}
+
+pub fn choose_backup_source() -> Result<Option<PathBuf>> {
+    pick(Pick::Backup)
+        .map_err(|_| anyhow::anyhow!("Não foi possível escolher a cópia de recuperação."))
+}
+
 enum Pick {
     Directory,
+    BackupDirectory,
+    Backup,
     Background,
     Photo,
     Sound,
 }
+
+impl Pick {
+    fn title(&self) -> &'static str {
+        tr(match self {
+            Self::Directory => "Manga · Escolher local para a pasta Servidores",
+            Self::BackupDirectory => "Manga · Onde guardar a cópia criptografada",
+            Self::Backup => "Manga · Abrir cópia de recuperação",
+            Self::Background => "Manga · Escolher imagens para o canal",
+            Self::Photo => "Manga · Escolher foto",
+            Self::Sound => "Manga · Escolher áudio de até 1 minuto",
+        })
+    }
+
+    fn accept(&self) -> &'static str {
+        tr(match self {
+            Self::Directory => "Escolher pasta",
+            Self::BackupDirectory => "Criar cópia",
+            Self::Backup => "Restaurar cópia",
+            Self::Background => "Escolher imagens",
+            Self::Photo => "Escolher foto",
+            Self::Sound => "Escolher áudio",
+        })
+    }
+
+    fn filter(&self) -> &'static str {
+        tr(match self {
+            Self::Directory | Self::BackupDirectory => "",
+            Self::Backup => "Cópia criptografada do Manga",
+            Self::Background => "Imagens PNG, JPEG ou WebP",
+            Self::Photo => "Imagens PNG ou JPEG",
+            Self::Sound => "Áudios MP3, WAV ou OGG",
+        })
+    }
+}
+
 fn pick(file: Pick) -> Result<Option<PathBuf>> {
     Ok(pick_many(file)?.into_iter().next())
 }
-#[cfg(windows)]
+
 fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
+    pick_system(file).map_err(|error| {
+        // Portal and shell errors can echo the path or URI of a private file.
+        let message = match error.to_string().as_str() {
+            "Escolha até 12 imagens por vez." => "Escolha até 12 imagens por vez.",
+            "Escolha um arquivo local." => "Escolha um arquivo local.",
+            _ => "Não foi possível abrir o seletor de arquivos do sistema.",
+        };
+        anyhow::anyhow!(message)
+    })
+}
+
+#[cfg(windows)]
+fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
         Win32::{Foundation::ERROR_CANCELLED, System::Com::*, UI::Shell::*},
-        core::{HRESULT, w},
+        core::{HRESULT, HSTRING, PCWSTR, w},
     };
     struct Apartment;
     impl Drop for Apartment {
@@ -325,31 +454,25 @@ fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
         let _apartment = Apartment;
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-        let mode = if matches!(file, Pick::Directory) {
-            dialog.SetTitle(w!("Manga · Escolher local para a pasta Servidores"))?;
-            FOS_PICKFOLDERS
-        } else if matches!(file, Pick::Background) {
-            dialog.SetTitle(w!("Manga · Escolher imagens para o canal"))?;
-            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
-                pszName: w!("Imagens PNG, JPEG ou WebP"),
-                pszSpec: w!("*.png;*.jpg;*.jpeg;*.webp"),
-            }])?;
-            FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT
-        } else if matches!(file, Pick::Sound) {
-            dialog.SetTitle(w!("Manga · Escolher áudio de até 1 minuto"))?;
-            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
-                pszName: w!("Áudios MP3, WAV ou OGG"),
-                pszSpec: w!("*.mp3;*.wav;*.ogg"),
-            }])?;
-            FOS_FILEMUSTEXIST
-        } else {
-            dialog.SetTitle(w!("Manga · Escolher foto"))?;
-            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
-                pszName: w!("Imagens PNG ou JPEG"),
-                pszSpec: w!("*.png;*.jpg;*.jpeg"),
-            }])?;
-            FOS_FILEMUSTEXIST
+        dialog.SetTitle(&HSTRING::from(file.title()))?;
+        dialog.SetOkButtonLabel(&HSTRING::from(file.accept()))?;
+        let filter = HSTRING::from(file.filter());
+        let (mode, pattern) = match file {
+            Pick::Directory | Pick::BackupDirectory => (FOS_PICKFOLDERS, None),
+            Pick::Backup => (FOS_FILEMUSTEXIST, Some(w!("*.manga.age;*.age"))),
+            Pick::Background => (
+                FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT,
+                Some(w!("*.png;*.jpg;*.jpeg;*.webp")),
+            ),
+            Pick::Sound => (FOS_FILEMUSTEXIST, Some(w!("*.mp3;*.wav;*.ogg"))),
+            Pick::Photo => (FOS_FILEMUSTEXIST, Some(w!("*.png;*.jpg;*.jpeg"))),
         };
+        if let Some(pattern) = pattern {
+            dialog.SetFileTypes(&[Common::COMDLG_FILTERSPEC {
+                pszName: PCWSTR(filter.as_ptr()),
+                pszSpec: pattern,
+            }])?;
+        }
         dialog.SetOptions(
             dialog.GetOptions()?
                 | mode
@@ -392,32 +515,29 @@ fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
 mod tests;
 
 #[cfg(target_os = "linux")]
-fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
+fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
     use ashpd::desktop::{
         ResponseError,
         file_chooser::{FileFilter, SelectedFiles},
     };
-    let images = FileFilter::new("Imagens")
+    let images = FileFilter::new(file.filter())
         .mimetype("image/png")
         .mimetype("image/jpeg");
-    let request = SelectedFiles::open_file().modal(true);
+    let request = SelectedFiles::open_file()
+        .modal(true)
+        .title(file.title())
+        .accept_label(file.accept());
     let request = match file {
-        Pick::Directory => request
-            .title("Manga · Escolher local para a pasta Servidores")
-            .directory(true),
-        Pick::Background => request
-            .title("Manga · Escolher imagens para o canal")
-            .multiple(true)
-            .filter(images.mimetype("image/webp")),
-        Pick::Photo => request.title("Manga · Escolher foto").filter(images),
-        Pick::Sound => request
-            .title("Manga · Escolher áudio de até 1 minuto")
-            .filter(
-                FileFilter::new("Áudios MP3, WAV ou OGG")
-                    .mimetype("audio/mpeg")
-                    .mimetype("audio/x-wav")
-                    .mimetype("audio/ogg"),
-            ),
+        Pick::Directory | Pick::BackupDirectory => request.directory(true),
+        Pick::Backup => request.filter(FileFilter::new(file.filter()).glob("*.age")),
+        Pick::Background => request.multiple(true).filter(images.mimetype("image/webp")),
+        Pick::Photo => request.filter(images),
+        Pick::Sound => request.filter(
+            FileFilter::new(file.filter())
+                .mimetype("audio/mpeg")
+                .mimetype("audio/x-wav")
+                .mimetype("audio/ogg"),
+        ),
     };
     let result = tokio::runtime::Builder::new_current_thread()
         .enable_all()

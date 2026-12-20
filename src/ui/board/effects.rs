@@ -97,22 +97,46 @@ impl Track {
     }
 }
 
-impl CallEffects {
+#[derive(Default)]
+pub(super) struct Activity {
+    pub playing: usize,
+    pub mine: usize,
+    pub held: usize,
+}
+
+impl Activity {
     /// A new click still starts at the beginning when older copies are
     /// paused. Offer resume only when all of my copies are paused.
-    pub(super) fn paused(
+    pub fn paused(&self) -> Option<bool> {
+        (self.mine > 0).then_some(self.mine == self.held)
+    }
+}
+
+impl CallEffects {
+    /// Count the live mixer rather than the history of trigger messages.
+    /// A peer's play is audible but never belongs to my transport buttons.
+    pub(super) fn activity(
         &self,
         id: SoundId,
         sender: peer_rooms::PublicKey,
         room: Uid,
-    ) -> Option<bool> {
-        self.tracks
-            .get(&id)?
-            .voices
-            .iter()
-            .filter(|v| v.event.sender == sender && v.event.room == room)
-            .map(|v| v.paused)
-            .reduce(|left, right| left && right)
+    ) -> Activity {
+        let mut state = Activity::default();
+        if let Some(track) = self.tracks.get(&id) {
+            for v in &track.voices {
+                if v.event.room != room {
+                    continue;
+                }
+                if v.event.sender == sender {
+                    state.mine += 1;
+                    state.held += usize::from(v.paused);
+                }
+                if !v.paused && v.audio.as_ref().is_some_and(audio::Audition::playing) {
+                    state.playing += 1;
+                }
+            }
+        }
+        state
     }
 }
 

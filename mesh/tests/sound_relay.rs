@@ -147,6 +147,65 @@ impl Store for Disk {
 }
 
 #[test]
+fn veto_on_an_offline_author_also_stops_cached_redistribution_across_restart() -> Result<()> {
+    let voice = Channel::new("Call", Kind::Voice, 0);
+    let owner = create(Policy::Isolated, vec![voice])?.start(Ephemeral)?;
+    let ticket = invite(&owner, 0, false)?;
+    let author = Device::join(ticket.clone(), profile(1))?.start(Ephemeral)?;
+    ready(&author)?;
+    let clip = audio(1)?;
+    let label = labels("Synthetic");
+    let id = publish(&author, label.clone(), &clip)?;
+    ready_copy(&owner, id, &label, &clip)?;
+    stop(&author)?;
+    wait(4, || owner.control.view().online == 1)?;
+    let disk = Disk::default();
+    let helper = Device::join(ticket.clone(), profile(2))?.start(disk.clone())?;
+    ready(&helper)?;
+    ready_copy(&helper, id, &label, &clip)?;
+    assert_eq!(helper.control.view().contacts, 1);
+    owner.control.request(Command::ShareCachedSounds(false))?;
+    helper
+        .control
+        .request(Command::BlockDevice { device: id.author })?;
+    wait(4, || {
+        !owner.control.view().share_cached_sounds
+            && helper.control.view().security.paused(id.author)
+            && helper.control.view().soundboard.find(id).is_none()
+            && status(&helper, id).is_none()
+    })?;
+    for request in [
+        Request::Preview(id),
+        Request::Download(id),
+        Request::Local(id),
+    ] {
+        assert!(ask(&helper, request).is_err());
+    }
+    stop(&helper)?;
+    let helper = disk.reopen()?;
+    ready(&helper)?;
+    assert!(helper.control.view().security.paused(id.author));
+    let reader = Device::join(ticket, profile(3))?.start(Ephemeral)?;
+    ready(&reader)?;
+    wait(6, || {
+        reader.control.view().online == 3 && helper.control.view().online == 3
+    })?;
+    std::thread::sleep(Duration::from_millis(1200));
+    assert!(reader.control.view().soundboard.find(id).is_none());
+    assert!(reader.control.effects.is_empty());
+    helper
+        .control
+        .request(Command::UnblockDevice { device: id.author })?;
+    ready_copy(&helper, id, &label, &clip)?;
+    ready_copy(&reader, id, &label, &clip)?;
+    assert_eq!(disk.files.lock().unwrap().writes, 1);
+    for n in [&owner, &reader, &helper] {
+        stop(n)?;
+    }
+    Ok(())
+}
+
+#[test]
 fn first_join_offline_author_no_route_and_new_helpers_survive_restart() -> Result<()> {
     let voice = Channel::new("Arcade", Kind::Voice, 0);
     let room = voice.id;
@@ -184,6 +243,9 @@ fn first_join_offline_author_no_route_and_new_helpers_survive_restart() -> Resul
         "No contact route for the offline author"
     );
     assert!(first.control.view().soundboard.has_category("Trilha"));
+    let contacts = first.control.view().security;
+    assert_eq!(contacts.confirmable.len(), 2);
+    assert!(!contacts.confirmable.contains(&id.author));
     for n in [&first, &helper] {
         command(n, Client::Join { room })?;
     }

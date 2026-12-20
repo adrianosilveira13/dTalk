@@ -1,0 +1,644 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Verificando a rede local…	Checking the local network…	Comprobando la red local…	Vérification du réseau local…	正在检查本地网络…	ローカルネットワークを確認しています…
+Teste indisponível. Tente de novo mais tarde.	Test unavailable. Try again later.	Prueba no disponible. Vuelve a intentarlo más tarde.	Test indisponible. Réessayez plus tard.	暂时无法测试，请稍后重试。	今はテストできません。後でもう一度お試しください。
+Medição interrompida.	Measurement interrupted.	Medición interrumpida.	Mesure interrompue.	测量已中断。	測定が中断されました。
+Somente neste PC. O modo de conexão atual impede testes externos.	This PC only. The current connection mode blocks external tests.	Solo en este equipo. El modo de conexión actual impide las pruebas externas.	Sur ce PC uniquement. Le mode de connexion actuel empêche les tests externes.	仅在本机检测。当前连接模式禁止外部测试。	このパソコンのみ。現在の接続モードでは外部テストができません。
+Teste externo em pausa durante a conexão, chamada ou transmissão.	External test paused while connecting, in a call or sharing your screen.	Prueba externa en pausa durante la conexión, la llamada o la transmisión.	Test externe en pause pendant la connexion, un appel ou un partage d’écran.	正在连接、通话或共享屏幕，外部测试已暂停。	接続処理中、通話中、画面共有中は外部テストを一時停止します。
+Aguardando a verificação de atualizações terminar.	Waiting for the update check to finish.	Esperando a que termine la búsqueda de actualizaciones.	En attente de la fin de la recherche de mises à jour.	正在等待更新检查完成。	更新の確認が終わるまで待機しています。
+Sem acesso à internet. Confira a conexão e tente novamente.	No internet access. Check your connection and try again.	Sin acceso a internet. Comprueba tu conexión y vuelve a intentarlo.	Pas d’accès à Internet. Vérifiez votre connexion et réessayez.	无法访问互联网。请检查连接后重试。	インターネットに接続できません。接続を確認してもう一度お試しください。
+Rede com limite de dados ou em roaming. O teste externo exige um clique.	Metered or roaming network. Click to start the external test.	Red de uso medido o en itinerancia. Haz clic para iniciar la prueba externa.	Réseau limité ou en itinérance. Cliquez pour lancer le test externe.	当前使用按流量计费的网络或漫游网络。点击即可开始外部测试。	従量制またはローミングのネットワークです。外部テストはクリックして開始します。
+O sistema não informou o custo desta rede. O teste externo exige um clique.	The system couldn’t determine the network cost. Click to start the external test.	El sistema no indicó el coste de esta red. Haz clic para iniciar la prueba externa.	Le système n’a pas indiqué le coût de ce réseau. Cliquez pour lancer le test externe.	系统未提供此网络的计费信息。点击即可开始外部测试。	このネットワークの課金情報をシステムから取得できません。外部テストはクリックして開始します。
+Teste concluído. As condições podem mudar durante uma chamada.	Test complete. Conditions may change during a call.	Prueba completada. Las condiciones pueden cambiar durante una llamada.	Test terminé. Les conditions peuvent varier pendant un appel.	测试完成。通话期间网络状况可能会变化。	テストが完了しました。通話中に通信状況が変わることがあります。
+Você pode medir a conexão agora, sem entrar em uma chamada.	You can test your connection now without joining a call.	Puedes medir tu conexión ahora sin entrar en una llamada.	Vous pouvez tester votre connexion maintenant sans rejoindre un appel.	现在就能测试连接，无需加入通话。	通話に参加せずに今すぐ接続をテストできます。
+Baixo	Low	Bajo	Faible	低	低
+Possível	Possible	Posible	Possible	可能存在	可能性あり
+Alto	High	Alto	Élevé	高	高
+Download local	Local download	Descarga local	Réception locale	本地下载	ローカル受信
+Download	Download	Descarga	Réception	下载	ダウンロード
+Velocidade estimada para receber dados.	Estimated speed for receiving data.	Velocidad estimada de recepción de datos.	Débit estimé en réception.	预计的数据接收速度。	データ受信速度の目安です。
+Upload local	Local upload	Subida local	Envoi local	本地上传	ローカル送信
+Upload	Upload	Subida	Envoi	上传	アップロード
+Velocidade estimada para enviar dados.	Estimated speed for sending data.	Velocidad estimada de envío de datos.	Débit estimé en envoi.	预计的数据发送速度。	データ送信速度の目安です。
+Latência	Latency	Latencia	Latence	延迟	遅延
+Tempo típico de ida e volta até o serviço de teste.	Typical round-trip time to the test service.	Tiempo habitual de ida y vuelta al servicio de prueba.	Durée habituelle d’un aller-retour vers le service de test.	与测试服务通信的典型往返时间。	テストサービスとの通常の往復時間です。
+Variação	Jitter	Variación	Gigue	抖动	ジッター
+Quanto a latência muda entre respostas consecutivas.	How much latency varies between consecutive responses.	Cuánto varía la latencia entre respuestas consecutivas.	Variation de la latence entre deux réponses consécutives.	连续两次响应之间的延迟变化量。	連続する応答間で遅延がどれだけ変わるかを示します。
+Perda de pacotes	Packet loss	Pérdida de paquetes	Perte de paquets	丢包率	パケット損失
+Porcentagem dos pings sem resposta nesta amostra curta.	Percentage of unanswered pings in this short sample.	Porcentaje de pings sin respuesta en esta breve muestra.	Pourcentage de pings sans réponse sur ce bref échantillon.	本次短时采样中未收到响应的 ping 占比。	今回の短時間の測定で応答がなかった ping の割合です。
+Congestionamento	Congestion	Congestión	Congestion	网络拥塞	混雑
+Estimativa pelo aumento da latência durante as transferências.	Estimate based on the rise in latency during transfers.	Estimación basada en el aumento de la latencia durante las transferencias.	Estimation d’après la hausse de latence pendant les transferts.	根据传输期间的延迟增幅估算。	転送中の遅延の増加から推定します。
+HTTPS e ping	HTTPS and ping	HTTPS y ping	HTTPS et ping	HTTPS 和 ping	HTTPS と ping
+Cloudflare às {} · {source}. Os traços indicam que faltaram amostras. As estimativas valem para esta rota e não alteram seus limites de envio.	Cloudflare at {} · {source}. Dashes indicate missing samples. Estimates apply to this route and don’t change your upload limits.	Cloudflare a las {} · {source}. Los guiones indican que faltan muestras. Las estimaciones se aplican a esta ruta y no modifican tus límites de subida.	Cloudflare à {} · {source}. Les tirets signalent un manque de données. Ces estimations concernent cette route et ne modifient pas vos limites d’envoi.	Cloudflare 测试时间为 {} · {source}。横线表示样本不足。估算结果仅适用于此路径，不会改变上传限制。	Cloudflare 測定時刻 {} · {source}。ダッシュはサンプル不足を示します。推定値はこの経路にのみ適用され、送信制限には影響しません。
+Estimativas locais do sistema. Podem incluir tráfego da rede local. Os traços indicam medições indisponíveis.	Local system estimates. May include local network traffic. Dashes indicate unavailable measurements.	Estimaciones locales del sistema. Pueden incluir tráfico de la red local. Los guiones indican mediciones no disponibles.	Estimations locales du système. Elles peuvent inclure le trafic du réseau local. Les tirets indiquent les mesures indisponibles.	系统在本机估算的结果，可能包含局域网流量。横线表示没有可用的测量结果。	システムによる推定値です。ローカルネットワークの通信を含む場合があります。ダッシュは測定値がないことを示します。
+Não foi possível salvar a preferência neste PC. Tente novamente.	Couldn’t save the preference on this PC. Try again.	No se pudo guardar la preferencia en este equipo. Vuelve a intentarlo.	Impossible d’enregistrer la préférence sur ce PC. Réessayez.	无法在此电脑上保存偏好设置，请重试。	このパソコンに設定を保存できませんでした。もう一度お試しください。
+O sistema fornece a verificação local. Testes externos ficam desativados em modo isolado, com relay exclusivo ou em redes privadas do Manga.	The system runs the local check. External tests are disabled in isolated mode, in relay-only mode and on private Manga networks.	El sistema realiza la comprobación local. Las pruebas externas se desactivan en modo aislado, en modo de solo relay y en redes privadas de Manga.	Le système assure la vérification locale. Les tests externes sont désactivés en mode isolé, en mode relais seul et sur les réseaux privés de Manga.	本地检查由系统执行。在隔离模式、仅中继模式和 Manga 专用网络中，外部测试均已禁用。	ローカルの確認はシステムが行います。隔離モード、リレー専用モード、Manga のプライベートネットワークでは外部テストは無効です。
+Teste externo com a Cloudflare. Usa até 4 MiB de dados de teste, além do tráfego de conexão. O teste automático exige servidores com internet e rede sem limite de dados.	External test with Cloudflare. Uses up to 4 MiB of test data plus connection traffic. Automatic testing requires servers with internet access and an unmetered network.	Prueba externa con Cloudflare. Usa hasta 4 MiB de datos de prueba más el tráfico de conexión. La prueba automática requiere servidores con internet y una red sin límite de datos.	Test externe avec Cloudflare. Utilise jusqu’à 4 Mio de données de test, en plus du trafic de connexion. Le test automatique exige des serveurs connectés à Internet et un réseau sans limite de données.	使用 Cloudflare 执行外部测试。除连接流量外，最多会使用 4 MiB 的测试数据。自动测试要求服务器能访问互联网，且网络不限流量。	Cloudflare による外部テストです。接続時の通信に加えて最大 4 MiB のテストデータを使います。自動テストにはインターネットに接続できるサーバーとデータ量に制限のないネットワークが必要です。
+Parar teste	Stop test	Detener prueba	Arrêter le test	停止测试	テストを停止
+Verificar rede	Check network	Comprobar red	Vérifier le réseau	检查网络	ネットワークを確認
+Testar agora	Test now	Probar ahora	Tester maintenant	立即测试	今すぐテスト
+Resultados só nesta sessão. Sem histórico.	Results for this session only. No history kept.	Resultados solo de esta sesión. No se guarda historial.	Résultats de cette session uniquement. Aucun historique conservé.	结果仅在本次会话中可见，不保留历史记录。	結果は今回のセッションのみで、履歴は残りません。
+Testar a internet ao abrir o Manga	Test the internet connection when Manga starts	Probar la conexión a internet al abrir Manga	Tester la connexion Internet au démarrage de Manga	打开 Manga 时测试互联网连接	Manga の起動時にインターネット接続をテスト
+Aguarde a conexão terminar para reiniciar.	Wait for the connection to finish before restarting.	Espera a que finalice la conexión para reiniciar.	Attendez la fin de la connexion pour redémarrer.	请等待连接完成后再重启。	接続処理が終わってから再起動してください。
+Ao reiniciar, o Manga encerrará a chamada.	Restarting Manga will end the call.	Al reiniciar, Manga finalizará la llamada.	Le redémarrage de Manga mettra fin à l’appel.	重启 Manga 将结束通话。	Manga を再起動すると通話が終了します。
+Ao reiniciar, o Manga encerrará a chamada e a transmissão.	Restarting Manga will end the call and screen share.	Al reiniciar, Manga finalizará la llamada y la transmisión.	Le redémarrage de Manga mettra fin à l’appel et au partage d’écran.	重启 Manga 将结束通话和屏幕共享。	Manga を再起動すると通話と画面共有が終了します。
+Versão para Linux. Instale as próximas versões substituindo a pasta do aplicativo. Os dados do seu perfil ficam separados.	Linux version. To install future versions, replace the application folder. Your profile data is stored separately.	Versión para Linux. Instala las próximas versiones sustituyendo la carpeta de la aplicación. Los datos de tu perfil se guardan por separado.	Version Linux. Pour installer les prochaines versions, remplacez le dossier de l’application. Les données de votre profil sont stockées séparément.	Linux 版。替换应用文件夹即可安装后续版本。个人资料数据单独存储。	Linux 版です。今後のバージョンをインストールするには、アプリのフォルダーを置き換えてください。プロフィールのデータは別の場所に保存されています。
+As atualizações automáticas estão disponíveis na instalação pelo assistente do Windows.	Automatic updates are available when you install Manga with the Windows setup wizard.	Las actualizaciones automáticas están disponibles si instalas Manga con el asistente de Windows.	Les mises à jour automatiques sont disponibles si vous installez Manga avec l’assistant Windows.	通过 Windows 安装向导安装后即可使用自动更新。	Windows のセットアップウィザードでインストールすると自動更新を利用できます。
+Esta compilação não possui uma chave de atualização configurada. Nenhum contato com o GitHub foi feito.	This build has no update key configured. GitHub was not contacted.	Esta compilación no tiene una clave de actualización configurada. No se contactó con GitHub.	Aucune clé de mise à jour n’est configurée pour cette version. Aucune connexion à GitHub n’a été établie.	此版本尚未配置更新密钥，未连接 GitHub。	このビルドには更新用の鍵が設定されていません。GitHub にはアクセスしていません。
+Não foi possível salvar a preferência neste PC.	Couldn’t save the preference on this PC.	No se pudo guardar la preferencia en este equipo.	Impossible d’enregistrer la préférence sur ce PC.	无法在此电脑上保存偏好设置。	このパソコンに設定を保存できませんでした。
+Atualizar	Update	Actualizar	Mettre à jour	更新	更新
+Atualizações	Updates	Actualizaciones	Mises à jour	更新	アップデート
+Atualizações automáticas	Automatic updates	Actualizaciones automáticas	Mises à jour automatiques	自动更新	自動更新
+O Manga busca atualizações ao abrir e a cada 6 horas. Para instalar, escolha Sair do Manga na bandeja. O GitHub recebe seu IP, sem dados das salas.	Manga checks for updates at startup and every 6 hours. To install, choose Quit Manga in the system tray. GitHub receives your IP address but no room data.	Manga busca actualizaciones al abrirse y cada 6 horas. Para instalarlas, elige Salir de Manga en la bandeja del sistema. GitHub recibe tu IP sin datos de las salas.	Manga recherche les mises à jour au démarrage et toutes les 6 heures. Pour les installer, choisissez Quitter Manga dans la zone de notification. GitHub reçoit votre adresse IP sans les données des salons.	Manga 在启动时及之后每隔 6 小时检查更新。要安装更新，请在系统托盘中选择“退出 Manga”。GitHub 会收到你的 IP 地址，不会收到房间数据。	Manga は起動時とその後 6 時間ごとに更新を確認します。インストールするには通知領域で「Manga を終了」を選びます。GitHub に IP アドレスが送信されます。ルームのデータは送信されません。
+Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas.	Choose Check and download to look for a signed version. You decide when to install it. GitHub receives your IP address but no room data.	Elige Buscar y descargar para buscar una versión firmada. Tú decides cuándo instalarla. GitHub recibe tu IP sin datos de las salas.	Choisissez Vérifier et télécharger pour rechercher une version signée. Vous décidez quand l’installer. GitHub reçoit votre adresse IP sans les données des salons.	选择“检查并下载”来查找已签名的版本。安装时间由你决定。GitHub 会收到你的 IP 地址，不会收到房间数据。	「確認してダウンロード」で署名済みのバージョンを探します。インストールのタイミングは自分で決められます。GitHub に IP アドレスが送信されます。ルームのデータは送信されません。
+Verifique se há uma versão nova.	Check for a new version.	Comprueba si hay una versión nueva.	Vérifiez si une nouvelle version est disponible.	检查是否有新版本。	新しいバージョンがあるか確認してください。
+Você já usa a versão mais recente.	You’re up to date.	Ya usas la última versión.	Vous utilisez la dernière version.	你使用的已是最新版本。	最新バージョンを使用しています。
+Não foi possível obter uma atualização válida. Tente novamente mais tarde.	Couldn’t get a valid update. Try again later.	No se pudo obtener una actualización válida. Vuelve a intentarlo más tarde.	Impossible d’obtenir une mise à jour valide. Réessayez plus tard.	无法获取有效更新，请稍后重试。	有効な更新を取得できませんでした。後でもう一度お試しください。
+Cancelando…	Canceling…	Cancelando…	Annulation…	正在取消…	キャンセル中…
+Verificando a versão…	Checking version…	Comprobando la versión…	Vérification de la version…	正在检查版本…	バージョンを確認中…
+Baixando atualização · {p}%	Downloading update · {p}%	Descargando actualización · {p}%	Téléchargement de la mise à jour · {p} %	正在下载更新 · {p}%	更新をダウンロード中 · {p}%
+Na bandeja, escolha Sair do Manga para instalar.	Choose Quit Manga in the system tray to install.	Para instalar, elige Salir de Manga en la bandeja del sistema.	Pour installer la mise à jour, choisissez Quitter Manga dans la zone de notification.	请在系统托盘中选择“退出 Manga”以安装更新。	通知領域で「Manga を終了」を選ぶとインストールされます。
+A instalação anterior não foi concluída. Feche o guia e tente de novo.	The previous installation didn’t finish. Close the guide and try again.	La instalación anterior no se completó. Cierra la guía y vuelve a intentarlo.	L’installation précédente n’a pas abouti. Fermez le guide et réessayez.	上次安装未完成。请关闭指南后重试。	前回のインストールが完了しませんでした。ガイドを閉じてもう一度お試しください。
+Pronta para instalar.	Ready to install.	Lista para instalar.	Prête à installer.	已准备好安装。	インストールの準備ができました。
+Versão {} · {status}	Version {} · {status}	Versión {} · {status}	Version {} · {status}	版本 {} · {status}	バージョン {} · {status}
+Cancelar	Cancel	Cancelar	Annuler	取消	キャンセル
+Adiar instalação	Postpone installation	Aplazar instalación	Reporter l’installation	推迟安装	インストールを延期
+Atualizar ao sair	Update on exit	Actualizar al salir	Mettre à jour à la fermeture	退出时更新	終了時に更新
+Reiniciar e atualizar	Restart and update	Reiniciar y actualizar	Redémarrer et mettre à jour	重启并更新	再起動して更新
+Feche o guia local antes de instalar a atualização.	Close the local guide before installing the update.	Cierra la guía local antes de instalar la actualización.	Fermez le guide local avant d’installer la mise à jour.	安装更新前请先关闭本地指南。	更新をインストールする前にローカルガイドを閉じてください。
+Verificar e baixar	Check and download	Buscar y descargar	Vérifier et télécharger	检查并下载	確認してダウンロード
+A atualização não foi iniciada. Feche o guia local e tente de novo em Início → Atualizações.	The update didn’t start. Close the local guide and try again in Home → Updates.	La actualización no se inició. Cierra la guía local y vuelve a intentarlo en Inicio → Actualizaciones.	La mise à jour n’a pas démarré. Fermez le guide local et réessayez dans Accueil → Mises à jour.	更新未启动。请关闭本地指南，在“首页 → 更新”中重试。	更新が始まりませんでした。ローカルガイドを閉じて、ホーム → アップデートからもう一度お試しください。
+Escolha uma entrada disponível.	Choose an available input.	Elige una entrada disponible.	Choisissez une entrée disponible.	请选择可用的输入设备。	使用可能な入力を選んでください。
+Escolha uma saída disponível.	Choose an available output.	Elige una salida disponible.	Choisissez une sortie disponible.	请选择可用的输出设备。	使用可能な出力を選んでください。
+Fone de ouvido USB	USB headphones	Auriculares USB	Casque USB	USB 耳机	USB ヘッドホン
+Áudio do monitor	Monitor audio	Audio del monitor	Audio du moniteur	显示器音频	モニター音声
+Alto-falantes	Speakers	Altavoces	Haut-parleurs	扬声器	スピーカー
+Fone Bluetooth	Bluetooth headphones	Auriculares Bluetooth	Casque Bluetooth	蓝牙耳机	Bluetooth ヘッドホン
+Fone USB sem fio	Wireless USB headset	Auriculares USB inalámbricos	Casque USB sans fil	无线 USB 耳机	ワイヤレス USB ヘッドセット
+Interface de áudio digital	Digital audio interface	Interfaz de audio digital	Interface audio numérique	数字音频接口	デジタルオーディオインターフェース
+Microfone da câmera	Camera microphone	Micrófono de la cámara	Micro de la caméra	摄像头麦克风	カメラのマイク
+Microfone do monitor	Monitor microphone	Micrófono del monitor	Micro du moniteur	显示器麦克风	モニターのマイク
+Falha ao consultar o sistema. Clique em Atualizar.	Couldn’t query the system. Click Update.	No se pudo consultar el sistema. Haz clic en Actualizar.	Impossible d’interroger le système. Cliquez sur Mettre à jour.	无法查询系统。请点击“更新”。	システムに問い合わせできませんでした。「更新」をクリックしてください。
+Padrão do sistema  ·  {}	System default  ·  {}	Predeterminado del sistema  ·  {}	Par défaut du système  ·  {}	系统默认  ·  {}	システム既定  ·  {}
+Padrão do sistema	System default	Predeterminado del sistema	Par défaut du système	系统默认	システム既定
+Falha na consulta. Clique em Atualizar.	Query failed. Click Update.	Error de consulta. Haz clic en Actualizar.	Échec de la requête. Cliquez sur Mettre à jour.	查询失败。请点击“更新”。	問い合わせに失敗しました。「更新」をクリックしてください。
+Procurando dispositivos…	Looking for devices…	Buscando dispositivos…	Recherche de périphériques…	正在查找设备…	デバイスを検索中…
+Nenhuma saída ativa. Conecte um fone de ouvido.	No active output. Connect headphones.	No hay salidas activas. Conecta unos auriculares.	Aucune sortie active. Branchez un casque.	没有启用的输出设备。请连接耳机。	有効な出力がありません。ヘッドホンを接続してください。
+Nenhuma entrada ativa. Conecte um microfone.	No active input. Connect a microphone.	No hay entradas activas. Conecta un micrófono.	Aucune entrée active. Branchez un micro.	没有启用的输入设备。请连接麦克风。	有効な入力がありません。マイクを接続してください。
+DISPOSITIVO DE SAÍDA	OUTPUT DEVICE	DISPOSITIVO DE SALIDA	PÉRIPHÉRIQUE DE SORTIE	输出设备	出力デバイス
+DISPOSITIVO DE ENTRADA	INPUT DEVICE	DISPOSITIVO DE ENTRADA	PÉRIPHÉRIQUE D’ENTRÉE	输入设备	入力デバイス
+Isolamento de ruídos	Noise isolation	Aislamiento de ruido	Isolation du bruit	噪声隔离	ノイズ分離
+Consultando o sistema…	Checking the system…	Consultando el sistema…	Interrogation du système…	正在查询系统…	システムを確認中…
+Saída indisponível. Selecione outra ou reconecte seus fones.	Output unavailable. Choose another or reconnect your headphones.	Salida no disponible. Elige otra o vuelve a conectar los auriculares.	Sortie indisponible. Sélectionnez-en une autre ou rebranchez votre casque.	输出设备不可用。请选择其他设备或重新连接耳机。	出力を使用できません。別の出力を選ぶか、ヘッドホンを接続し直してください。
+Entrada indisponível. Selecione outra ou reconecte o microfone.	Input unavailable. Choose another or reconnect your microphone.	Entrada no disponible. Elige otra o vuelve a conectar el micrófono.	Entrée indisponible. Sélectionnez-en une autre ou rebranchez votre micro.	输入设备不可用。请选择其他设备或重新连接麦克风。	入力を使用できません。別の入力を選ぶか、マイクを接続し直してください。
+A voz e o som do jogo usam a saída selecionada.	Voice and game audio use the selected output.	La voz y el audio del juego usan la salida seleccionada.	La voix et le son du jeu utilisent la sortie choisie.	语音和游戏声音均通过所选设备输出。	音声とゲーム音は選んだ出力から流れます。
+Voz dos participantes	Voice chat	Voces de los participantes	Voix des participants	参与者语音	参加者の声
+Som do jogo	Game audio	Audio del juego	Son du jeu	游戏声音	ゲーム音
+Testar	Test	Probar	Tester	测试	テスト
+Concluir	Finish	Finalizar	Terminer	完成	完了
+Ouvir	Listen	Escuchar	Écouter	试听	聴く
+Parar	Stop	Detener	Arrêter	停止	停止
+Com isolamento	Isolation on	Con aislamiento	Avec isolation	开启隔离	分離あり
+Sem isolamento	Isolation off	Sin aislamiento	Sans isolation	关闭隔离	分離なし
+Descartar	Discard	Descartar	Supprimer	丢弃	破棄
+Alterne o isolamento para comparar a mesma gravação.	Toggle isolation to compare the same recording.	Activa y desactiva el aislamiento para comparar la misma grabación.	Activez et désactivez l’isolation pour comparer le même enregistrement.	开关噪声隔离，对比同一段录音的效果。	ノイズ分離を切り替えて同じ録音を聴き比べられます。
+Fale por até 8 s. Clique em Concluir para terminar antes.	Speak for up to 8 s. Click Finish to stop early.	Habla hasta 8 s. Haz clic en Finalizar para terminar antes.	Parlez pendant 8 s maximum. Cliquez sur Terminer pour arrêter avant.	最多可说 8 秒。点击“完成”可提前结束。	最長 8 秒間話せます。途中で終わるには「完了」をクリックしてください。
+Só você ouve. Alterne o isolamento para comparar.	Only you can hear it. Toggle isolation to compare.	Solo tú lo oyes. Activa y desactiva el aislamiento para comparar.	Vous seul l’entendez. Activez et désactivez l’isolation pour comparer.	只有你能听到。可开关噪声隔离进行对比。	自分だけに聞こえます。ノイズ分離を切り替えて聴き比べてください。
+Grave até 8 s para ouvir sua voz.	Record up to 8 s to hear your voice.	Graba hasta 8 s para oír tu voz.	Enregistrez jusqu’à 8 s pour écouter votre voix.	最多录制 8 秒，试听自己的声音。	自分の声を最長 8 秒間録音して確認できます。
+A amostra fica na memória deste PC até você sair desta seção.	The sample stays in this PC’s memory until you leave this section.	La muestra se conserva en la memoria de este equipo hasta que salgas de esta sección.	L’extrait reste en mémoire sur ce PC jusqu’à ce que vous quittiez cette section.	录音样本会保留在此电脑的内存中，直到你离开本页。	録音はこのセクションを離れるまで、このパソコンのメモリに保持されます。
+Ativar som   Ctrl+Shift+D	Undeafen   Ctrl+Shift+D	Activar sonido   Ctrl+Shift+D	Réactiver le son   Ctrl+Maj+D	开启声音   Ctrl+Shift+D	スピーカーミュートを解除   Ctrl+Shift+D
+Ensurdecer   Ctrl+Shift+D	Deafen   Ctrl+Shift+D	Desactivar sonido   Ctrl+Shift+D	Couper le son   Ctrl+Maj+D	关闭声音   Ctrl+Shift+D	スピーカーをミュート   Ctrl+Shift+D
+opções de saída	output options	opciones de salida	options de sortie	输出选项	出力オプション
+opções do microfone	microphone options	opciones del micrófono	options du micro	麦克风选项	マイクのオプション
+Opções de saída de áudio	Audio output options	Opciones de salida de audio	Options de sortie audio	音频输出选项	音声出力オプション
+Opções do microfone	Microphone options	Opciones del micrófono	Options du micro	麦克风选项	マイクのオプション
+Voz focada	Voice focus	Enfoque de voz	Voix ciblée	人声聚焦	音声フォーカス
+Entrada direta	Direct input	Entrada directa	Entrée directe	直接输入	直接入力
+Personalizado	Custom	Personalizado	Personnalisé	自定义	カスタム
+Padrão do sistema ({})	System default ({})	Predeterminado del sistema ({})	Par défaut du système ({})	系统默认（{}）	システム既定（{}）
+Indisponível · Escolha outro dispositivo	Unavailable · Choose another device	No disponible · Elige otro dispositivo	Indisponible · Choisissez un autre périphérique	不可用 · 请选择其他设备	使用不可 · 別のデバイスを選択
+Dispositivo de saída	Output device	Dispositivo de salida	Périphérique de sortie	输出设备	出力デバイス
+Dispositivo de entrada	Input device	Dispositivo de entrada	Périphérique d’entrée	输入设备	入力デバイス
+Perfil de entrada	Input profile	Perfil de entrada	Profil d’entrée	输入配置	入力プロファイル
+Nível de entrada	Input level	Nivel de entrada	Niveau d’entrée	输入电平	入力レベル
+Configurações de voz	Voice settings	Ajustes de voz	Paramètres vocaux	语音设置	音声設定
+Cole o convite que você recebeu de um amigo.	Paste the invite you received from a friend.	Pega la invitación que recibiste de un amigo.	Collez l’invitation reçue d’un ami.	粘贴朋友发给你的邀请。	友達から届いた招待を貼り付けてください。
+CÓDIGO DO CONVITE	INVITE CODE	CÓDIGO DE INVITACIÓN	CODE D’INVITATION	邀请码	招待コード
+Começa com P2P2-	Starts with P2P2-	Empieza por P2P2-	Commence par P2P2-	以 P2P2- 开头	P2P2- で始まるコード
+Este é um código de rede. Importe-o em Relay próprio e peça o convite do servidor.	This is a network code. Import it under Custom relay and ask for a server invite.	Es un código de red. Impórtalo en Relay propio y pide una invitación al servidor.	Il s’agit d’un code réseau. Importez-le dans Relais personnel et demandez une invitation au serveur.	这是网络代码。请在“自建中继”中导入，并索取服务器邀请。	これはネットワークコードです。「独自のリレー」でインポートしてから、サーバーへの招待を依頼してください。
+Este convite é da versão antiga. Peça ao seu amigo um novo convite pelo Manga.	This invite is from an older version. Ask your friend for a new Manga invite.	Esta invitación es de una versión anterior. Pídele a tu amigo una nueva invitación de Manga.	Cette invitation provient d’une ancienne version. Demandez à votre ami une nouvelle invitation via Manga.	此邀请来自旧版本。请朋友通过 Manga 重新发送邀请。	以前のバージョンの招待です。友達に Manga で新しい招待を作ってもらってください。
+Você poderá conferir o servidor e escolher seu apelido antes de entrar.	You can review the server and choose a nickname before joining.	Podrás revisar el servidor y elegir un apodo antes de entrar.	Vous pourrez vérifier le serveur et choisir votre pseudo avant de le rejoindre.	加入前可以查看服务器信息并选择昵称。	参加前にサーバーを確認し、ニックネームを選べます。
+Confira se copiou o código completo, incluindo P2P2-.	Make sure you copied the entire code, including P2P2-.	Comprueba que copiaste todo el código, incluido P2P2-.	Vérifiez que vous avez copié le code en entier, y compris P2P2-.	请确认已复制包括 P2P2- 在内的完整代码。	P2P2- を含むコード全体をコピーしたか確認してください。
+Só aceite convites de pessoas que você conhece. O código fica oculto.	Only accept invites from people you know. The code stays hidden.	Acepta solo invitaciones de personas que conozcas. El código permanece oculto.	N’acceptez que les invitations de personnes que vous connaissez. Le code reste masqué.	只接受来自熟人的邀请。邀请码会保持隐藏。	知っている人からの招待だけを受けてください。コードは非表示のままです。
+Continuar	Continue	Continuar	Continuer	继续	続ける
+Cole um convite que começa com P2P2-.	Paste an invite starting with P2P2-.	Pega una invitación que empiece por P2P2-.	Collez une invitation commençant par P2P2-.	请粘贴以 P2P2- 开头的邀请。	P2P2- で始まる招待を貼り付けてください。
+Convite inválido ou expirado. Confira o código ou peça um novo.	Invalid or expired invite. Check the code or ask for a new one.	Invitación no válida o caducada. Comprueba el código o pide otro.	Invitation invalide ou expirée. Vérifiez le code ou demandez-en un autre.	邀请无效或已过期。请检查邀请码或索取新邀请。	招待が無効か期限切れです。コードを確認するか、新しい招待を依頼してください。
+15 minutos	15 minutes	15 minutos	15 minutes	15 分钟	15 分
+1 hora	1 hour	1 hora	1 heure	1 小时	1 時間
+24 horas	24 hours	24 horas	24 heures	24 小时	24 時間
+7 dias	7 days	7 días	7 jours	7 天	7 日間
+Sem expiração	Never expires	Sin caducidad	Sans expiration	永久有效	無期限
+Utilizado	Used	Usada	Utilisée	已使用	使用済み
+Vence em {} d	Expires in {} d	Caduca en {} d	Expire dans {} j	{} 天后过期	あと {} 日で期限切れ
+Vence em {} h	Expires in {} h	Caduca en {} h	Expire dans {} h	{} 小时后过期	あと {} 時間で期限切れ
+Vence em {minutes} min	Expires in {minutes} min	Caduca en {minutes} min	Expire dans {minutes} min	{minutes} 分钟后过期	あと {minutes} 分で期限切れ
+Servidor inteiro	Entire server	Todo el servidor	Tout le serveur	整个服务器	サーバー全体
+Só {}	{} only	Solo {}	{} uniquement	仅限 {}	{} のみ
+Canal removido	Channel removed	Canal eliminado	Salon supprimé	频道已删除	削除済みチャンネル
+ACESSO	ACCESS	ACCESO	ACCÈS	访问范围	アクセス範囲
+VALIDADE DO CONVITE	INVITE VALIDITY	VALIDEZ DE LA INVITACIÓN	VALIDITÉ DE L’INVITATION	邀请有效期	招待の有効期限
+Uso único, para um dispositivo	Single use, one device	Un solo uso para un dispositivo	Usage unique sur un seul appareil	仅限一台设备使用一次	1 台のデバイスで 1 回限り
+Fique online na primeira entrada. O convidado verá o histórico dos canais permitidos e poderá voltar depois que o convite vencer.	Stay online the first time your guest joins. They’ll see the history of allowed channels and can return after the invite expires.	Quédate en línea la primera vez que entre tu invitado. Verá el historial de los canales permitidos y podrá volver cuando caduque la invitación.	Restez en ligne lors de la première connexion de l’invité. Il verra l’historique des salons autorisés et pourra revenir après expiration de l’invitation.	受邀者首次加入时请保持在线。对方可以查看获准访问的频道历史记录，也可在邀请过期后再次进入。	招待した相手が初めて参加するときはオンラインでいてください。相手は許可されたチャンネルの履歴を閲覧でき、招待の期限が切れた後も戻れます。
+Gerar convite	Create invite	Generar invitación	Créer une invitation	生成邀请	招待を作成
+Copiar convite	Copy invite	Copiar invitación	Copier l’invitation	复制邀请	招待をコピー
+Convite copiado. Envie em privado.	Invite copied. Send it privately.	Invitación copiada. Envíala en privado.	Invitation copiée. Envoyez-la en privé.	邀请已复制。请私下发送。	招待をコピーしました。個別に送信してください。
+Gere um código para copiar	Generate a code to copy	Genera un código para copiarlo	Générez un code à copier	生成可复制的代码	コピーするコードを生成
+CONVITES DESTE SERVIDOR	SERVER INVITES	INVITACIONES DEL SERVIDOR	INVITATIONS DU SERVEUR	此服务器的邀请	このサーバーの招待
+Revogar impede novas entradas. Para remover um membro, use Acessos.	Revoking prevents new joins. To remove a member, use Access.	Revocar impide nuevas entradas. Para expulsar a un miembro, usa Accesos.	La révocation empêche les nouvelles arrivées. Pour retirer un membre, utilisez Accès.	撤销后无法再凭此邀请加入。要移除成员，请前往“访问权限”。	取り消すと新たに参加できなくなります。メンバーを削除するには「アクセス管理」を使います。
+Nenhum convite vigente	No active invites	No hay invitaciones vigentes	Aucune invitation active	没有有效邀请	有効な招待はありません
+Único	Single use	Un solo uso	Usage unique	一次性	1 回限り
+Reutilizável	Reusable	Reutilizable	Réutilisable	可重复使用	再利用可
+Revogar	Revoke	Revocar	Révoquer	撤销	取り消す
+DISPOSITIVOS AUTORIZADOS	AUTHORIZED DEVICES	DISPOSITIVOS AUTORIZADOS	APPAREILS AUTORISÉS	已授权的设备	承認済みデバイス
+Cada entrada representa uma identidade. Confira a chave antes de bloquear alguém. O nome pode mudar.	Each entry represents an identity. Check the key before blocking anyone. Names can change.	Cada entrada representa una identidad. Comprueba la clave antes de bloquear a alguien. El nombre puede cambiar.	Chaque entrée correspond à une identité. Vérifiez la clé avant de bloquer quelqu’un. Le nom peut changer.	每条记录代表一个身份。屏蔽他人前请核对密钥，名称可能会更改。	各項目は 1 つの ID を表します。名前は変わることがあるため、ブロックする前に鍵を確認してください。
+Os convidados aparecerão aqui após a primeira entrada.	Guests will appear here after they first join.	Los invitados aparecerán aquí tras entrar por primera vez.	Les invités apparaîtront ici après leur première connexion.	受邀者首次加入后会显示在这里。	招待した相手が初めて参加すると、ここに表示されます。
+Dispositivo	Device	Dispositivo	Appareil	设备	デバイス
+Online	Online	En línea	En ligne	在线	オンライン
+Offline	Offline	Sin conexión	Hors ligne	离线	オフライン
+Copiar chave pública deste dispositivo	Copy this device’s public key	Copiar la clave pública de este dispositivo	Copier la clé publique de cet appareil	复制此设备的公钥	このデバイスの公開鍵をコピー
+Chave pública copiada.	Public key copied.	Clave pública copiada.	Clé publique copiée.	公钥已复制。	公開鍵をコピーしました。
+Bloquear	Block	Bloquear	Bloquer	屏蔽	ブロック
+Bloqueios valem ao receber a atualização. Uma parte desconectada da rede pode levar algum tempo para sincronizar.	Blocks take effect when the update arrives. A disconnected part of the network may take a while to sync.	Los bloqueos se aplican al recibir la actualización. Una parte desconectada de la red puede tardar en sincronizarse.	Les blocages prennent effet à la réception de la mise à jour. Une partie déconnectée du réseau peut mettre du temps à se synchroniser.	屏蔽在收到更新后生效。网络中断开连接的部分可能需要一些时间才能同步。	ブロックは更新を受信した時点で有効になります。ネットワークから切り離された部分の同期には時間がかかることがあります。
+Conexão	Connection	Conexión	Connexion	连接	接続
+Convites	Invites	Invitaciones	Invitations	邀请	招待
+Acessos	Access	Accesos	Accès	访问权限	アクセス管理
+Ver rotas	View routes	Ver rutas	Voir les routes	查看路径	経路を表示
+Minha rede	My network	Mi red	Mon réseau	我的网络	自分のネットワーク
+ · Próprio	 · Custom	 · Propio	 · Personnel	 · 自建	 · 独自
+ · Só relay	 · Relay only	 · Solo relay	 · Relais seul	 · 仅中继	 · リレーのみ
+Copiar chave	Copy key	Copiar clave	Copier la clé	复制密钥	鍵をコピー
+Chave pública do servidor copiada.	Server public key copied.	Clave pública del servidor copiada.	Clé publique du serveur copiée.	服务器公钥已复制。	サーバーの公開鍵をコピーしました。
+ONLINE	ONLINE	EN LÍNEA	EN LIGNE	在线	オンライン
+{} de 12	{} of 12	{} de 12	{} sur 12	{} / 12	{} / 12
+DIRETAS / RELAY	DIRECT / RELAY	DIRECTAS / RELAY	DIRECTES / RELAIS	直连 / 中继	直接 / リレー
+MAIOR LATÊNCIA	HIGHEST LATENCY	LATENCIA MÁXIMA	LATENCE MAXIMALE	最高延迟	最大遅延
+Aguardando	Waiting	En espera	En attente	等待中	待機中
+Coordenação temporária	Temporary coordinator	Coordinación temporal	Coordination temporaire	临时协调者	一時的な調整役
+Você	You	Tú	Vous	你	あなた
+Duração desta sessão	Session duration	Duración de la sesión	Durée de la session	本次会话时长	セッション時間
+Enviado / recebido	Sent / received	Enviado / recibido	Envoyé / reçu	已发送 / 已接收	送信 / 受信
+Reconexões / trocas de coordenação	Reconnections / coordinator changes	Reconexiones / cambios de coordinador	Reconnexions / changements de coordinateur	重新连接 / 协调者切换	再接続 / 調整役の交代
+Vídeo repassado por você	Video you forwarded	Vídeo reenviado por ti	Vidéo que vous avez relayée	你转发的视频	あなたが転送した映像
+Em Ver rotas, confira se os colegas já se encontraram antes de sair da voz.	Before leaving voice chat, use View routes to check if the others have connected to each other.	Antes de salir de la llamada, comprueba en Ver rutas si los demás ya se han conectado entre sí.	Avant de quitter le vocal, vérifiez dans Voir les routes si les autres se sont déjà connectés entre eux.	离开语音通话前，在“查看路径”中确认其他人是否已互相连接。	通話を退出する前に「経路を表示」で他の参加者同士が接続済みか確認してください。
+Chave pública deste dispositivo	This device’s public key	Clave pública de este dispositivo	Clé publique de cet appareil	此设备的公钥	このデバイスの公開鍵
+Chave pública do dispositivo copiada.	Device public key copied.	Clave pública del dispositivo copiada.	Clé publique de l’appareil copiée.	设备公钥已复制。	デバイスの公開鍵をコピーしました。
+O grupo ficou offline e os endereços mudaram?	Did the group go offline and the addresses change?	¿El grupo se desconectó y cambiaron las direcciones?	Le groupe s’est déconnecté et les adresses ont changé ?	群组离线后地址变了吗？	グループがオフラインになり、アドレスが変わりましたか？
+Envie seu código em particular para alguém que já tem acesso ao mesmo canal. Ele inclui sua rota de conexão e só funciona entre membros deste servidor.	Send your code privately to someone who already has access to the same channel. It includes your connection route and only works between members of this server.	Envía tu código en privado a alguien que ya tenga acceso al mismo canal. Incluye tu ruta de conexión y solo funciona entre miembros de este servidor.	Envoyez votre code en privé à une personne ayant déjà accès au même salon. Il contient votre route de connexion et ne fonctionne qu’entre membres de ce serveur.	请将代码私发给已有权访问同一频道的人。代码包含你的连接路径，仅在此服务器的成员之间有效。	同じチャンネルにすでにアクセスできる人に、コードを個別に送ってください。コードにはあなたの接続経路が含まれ、このサーバーのメンバー間でのみ使えます。
+Copiar código de reconexão	Copy reconnection code	Copiar código de reconexión	Copier le code de reconnexion	复制重连代码	再接続コードをコピー
+Código de reconexão copiado.	Reconnection code copied.	Código de reconexión copiado.	Code de reconnexion copié.	重连代码已复制。	再接続コードをコピーしました。
+RECEBEU UM CÓDIGO DE RECONEXÃO?	HAVE A RECONNECTION CODE?	¿RECIBISTE UN CÓDIGO DE RECONEXIÓN?	VOUS AVEZ UN CODE DE RECONNEXION ?	收到了重连代码？	再接続コードをお持ちですか？
+Voltar	Back	Atrás	Retour	返回	戻る
+Reconectar	Reconnect	Reconectar	Se reconnecter	重新连接	再接続
+Cole o código de reconexão de outro participante.	Paste another participant’s reconnection code.	Pega el código de reconexión de otro participante.	Collez le code de reconnexion d’un autre participant.	请粘贴其他参与者的重连代码。	他の参加者の再接続コードを貼り付けてください。
+Vocês estão em dois na chamada	There are two of you in the call	Hay dos personas en la llamada	Vous êtes deux dans l’appel	通话中共有两人	通話の参加者は 2 人です
+Se você sair, a outra pessoa pode continuar no canal. A conferência entre os demais fica disponível a partir de três pessoas.	If you leave, the other person can stay in the channel. You can check connections between others when at least three people are present.	Si sales, la otra persona puede seguir en el canal. A partir de tres personas puedes comprobar la conexión entre los demás.	Si vous partez, l’autre personne peut rester dans le salon. À partir de trois personnes, vous pouvez vérifier les connexions entre les autres.	你离开后，对方仍可留在频道中。通话人数达到三人时，可以检查其他人之间的连接。	あなたが退出しても、相手はチャンネルに残れます。他の参加者同士の接続は 3 人以上で確認できます。
+Contatos entre os demais participantes	Connections between other participants	Conexiones entre los demás participantes	Connexions entre les autres participants	其他参与者之间的连接	他の参加者同士の接続
+Entre no canal de voz com pelo menos mais duas pessoas para conferir se elas já se encontraram.	Join the voice channel with at least two other people to check if they’ve connected to each other.	Entra en el canal de voz con al menos dos personas más para comprobar si se han conectado entre sí.	Rejoignez le salon vocal avec au moins deux autres personnes pour vérifier si elles se sont connectées entre elles.	和至少两位其他成员一起加入语音频道，即可检查他们是否已互相连接。	他の 2 人以上と一緒にボイスチャンネルに参加すると、その人たちが互いに接続済みか確認できます。
+Antes de sair da voz	Before leaving voice chat	Antes de salir de la llamada	Avant de quitter le vocal	离开语音通话前	通話を退出する前に
+Confira se os outros participantes do canal já informaram contato entre si.	Check whether the other channel participants have reported contact with each other.	Comprueba si los demás participantes del canal han confirmado el contacto entre sí.	Vérifiez si les autres participants du salon ont signalé un contact entre eux.	检查频道中的其他参与者是否已报告彼此建立了连接。	チャンネルの他の参加者が互いの接続を報告しているか確認します。
+Os dois participantes relataram contato	Both participants reported contact	Ambos participantes confirmaron el contacto	Les deux participants ont signalé un contact	双方均已报告连接成功	両者が接続を報告済み
+Contato mútuo nas {} duplas	Mutual contact in all {} pairs	Contacto mutuo en las {} parejas	Contact réciproque pour les {} paires	全部 {} 对均已互相连接	全 {} 組で相互接続を確認
+Os dois lados de cada dupla relataram contato. A rede pode mudar depois desta consulta.	Both sides of each pair reported contact. Network conditions may change after this check.	Ambos integrantes de cada pareja confirmaron el contacto. La red puede cambiar después de esta comprobación.	Les deux membres de chaque paire ont signalé un contact. Le réseau peut changer après cette vérification.	每一对中的双方均已报告连接成功。检查后网络状况可能会变化。	すべての組で両者が接続を報告しました。確認後にネットワークの状況が変わることがあります。
+Contato mútuo em {} de {} {}	Mutual contact in {} of {} {}	Contacto mutuo en {} de {} {}	Contact réciproque pour {} sur {} {}	已互相连接：{} / {} {}	相互接続を確認：{} / {} {}
+Consultando os participantes do seu canal de voz…	Checking with participants in your voice channel…	Consultando a los participantes de tu canal de voz…	Interrogation des participants de votre salon vocal…	正在向语音频道的参与者查询…	ボイスチャンネルの参加者に確認中…
+Falta uma confirmação. Confira se todos se ouvem antes de sair e tente de novo.	One confirmation is missing. Make sure everyone can hear each other before leaving and try again.	Falta una confirmación. Comprueba que todos se oyen antes de salir y vuelve a intentarlo.	Il manque une confirmation. Vérifiez que tout le monde s’entend avant de partir et réessayez.	还缺一项确认。请在离开前确保大家能听到彼此的声音，然后重试。	確認が 1 件不足しています。退出する前に全員がお互いの声を聞けるか確認し、もう一度お試しください。
+Conferido	Checked	Comprobado	Vérifié	已检查	確認済み
+Consultando…	Checking…	Consultando…	Vérification…	正在查询…	問い合わせ中…
+Conferir	Check	Comprobar	Vérifier	检查	確認
+PARTICIPANTE	PARTICIPANT	PARTICIPANTE	PARTICIPANT	参与者	参加者
+ROTA DESTE PC	ROUTE FROM THIS PC	RUTA DE ESTE EQUIPO	ROUTE DE CE PC	本机路径	この PC の経路
+IDA E VOLTA	ROUND TRIP	IDA Y VUELTA	ALLER-RETOUR	往返时间	往復時間
+As rotas vão aparecer quando alguém se conectar.	Routes will appear when someone connects.	Las rutas aparecerán cuando alguien se conecte.	Les routes s’afficheront dès qu’une personne se connectera.	有人连接后就会显示路径。	誰かが接続すると経路が表示されます。
+Conectando…	Connecting…	Conectando…	Connexion…	正在连接…	接続中…
+Origem	Source	Origen	Source	来源	配信元
+Me repassa	Forwards to me	Me reenvía	Me relaie la vidéo	转发给我	自分に転送
+Voluntário	Volunteer	Voluntario	Volontaire	志愿者	協力者
+Recebe	Receiving	Recibe	Réception	正在接收	受信中
+Na chamada	In call	En llamada	En appel	通话中	通話中
+Direta	Direct	Directa	Directe	直连	直接
+Relay	Relay	Relay	Relais	中继	リレー
+Verificando…	Verifying…	Verificando…	Vérification…	正在检查…	確認中…
+A rota indica como seu PC chega a cada pessoa. O repasse de vídeo é independente. A consulta de contatos vale por 15 segundos.	The route shows how your PC connects to each person. Video forwarding is independent. Contact checks are valid for 15 seconds.	La ruta indica cómo se conecta tu equipo a cada persona. El reenvío de vídeo es independiente. La consulta de contactos es válida durante 15 segundos.	La route indique comment votre PC se connecte à chaque personne. Le relais vidéo est indépendant. La vérification des contacts reste valide 15 secondes.	路径显示此电脑与每个人的连接方式。视频转发独立进行。连接检查结果在 15 秒内有效。	経路はこのパソコンが各参加者と接続する方法を示します。映像の転送は別に行われます。接続の確認結果は 15 秒間有効です。
+Isolado	Isolated	Aislado	Isolé	隔离	隔離
+Híbrido	Hybrid	Híbrido	Hybride	混合	ハイブリッド
+Comunitário	Community	Comunitario	Communautaire	社区	コミュニティ
+Proprietário	Owner	Propietario	Propriétaire	所有者	所有者
+Participante	Participant	Participante	Participant	参与者	参加者
+Relay próprio	Custom relay	Relay propio	Relais personnel	自建中继	独自のリレー
+Esquecer neste PC?	Forget on this PC?	¿Olvidar en este equipo?	Oublier sur ce PC ?	在此电脑上忘记服务器？	このパソコンから削除しますか？
+Você perderá a chave de proprietário, o histórico e o acesso. Ninguém poderá recuperar sua permissão de administrador.	You’ll lose the owner key, history and access. No one will be able to restore your admin privileges.	Perderás la clave de propietario, el historial y el acceso. Nadie podrá recuperar tus permisos de administrador.	Vous perdrez la clé du propriétaire, l’historique et l’accès. Personne ne pourra rétablir vos droits d’administration.	你将失去所有者密钥、历史记录和访问权限。任何人都无法恢复你的管理员权限。	所有者の鍵、履歴、アクセス権が失われます。管理者権限は誰にも復元できません。
+Seu acesso e o histórico deste servidor serão apagados deste PC. Para voltar, você precisará de um novo convite.	Your access and this server’s history will be erased from this PC. You’ll need a new invite to return.	Se borrarán de este equipo tu acceso y el historial de este servidor. Para volver, necesitarás una nueva invitación.	Votre accès et l’historique de ce serveur seront supprimés de ce PC. Il vous faudra une nouvelle invitation pour revenir.	你对该服务器的访问权限和历史记录将从此电脑中删除。再次加入需要新邀请。	このパソコンからアクセス権とこのサーバーの履歴が削除されます。再参加には新しい招待が必要です。
+Digite o nome do servidor para confirmar	Type the server name to confirm	Escribe el nombre del servidor para confirmar	Saisissez le nom du serveur pour confirmer	输入服务器名称以确认	確認のためサーバー名を入力
+Esquecer	Forget	Olvidar	Oublier	忘记	登録を解除
+Digite o nome exatamente como aparece.	Type the name exactly as shown.	Escribe el nombre tal como aparece.	Saisissez le nom exactement comme indiqué.	请完全按显示内容输入名称。	表示どおりに名前を入力してください。
+Servidor esquecido neste PC.	Server forgotten on this PC.	Servidor olvidado en este equipo.	Serveur oublié sur ce PC.	已在此电脑上忘记该服务器。	このパソコンのサーバー登録を解除しました。
+Abrir servidor	Open server	Abrir servidor	Ouvrir le serveur	打开服务器	サーバーを開く
+Desconectar encerra sua chamada e qualquer transmissão neste servidor. Ele continua salvo na barra superior.	Disconnecting ends your call and any screen share on this server. The server stays saved in the top bar.	Al desconectarte se finalizarán tu llamada y cualquier transmisión en este servidor. El servidor seguirá guardado en la barra superior.	La déconnexion met fin à votre appel et à tout partage d’écran sur ce serveur. Il reste enregistré dans la barre supérieure.	断开连接会结束你在此服务器上的通话和所有屏幕共享。服务器仍会保留在顶部栏中。	切断するとこのサーバーでの通話と画面共有が終了します。サーバーは引き続き上部のバーに保存されます。
+Este servidor está aberto. Você pode desconectá-lo e voltar pela barra superior. Seu acesso será mantido.	This server is open. You can disconnect and return from the top bar. You’ll keep your access.	Este servidor está abierto. Puedes desconectarte y volver desde la barra superior. Conservarás el acceso.	Ce serveur est ouvert. Vous pouvez vous déconnecter et y revenir depuis la barre supérieure. Votre accès sera conservé.	此服务器已打开。你可以断开连接，之后从顶部栏返回。访问权限会保留。	このサーバーは開いています。切断しても上部のバーから戻れます。アクセス権は維持されます。
+Para mudar a rede ou esquecer o servidor, desconecte primeiro.	Disconnect first to change networks or forget this server.	Desconéctate antes de cambiar de red u olvidar este servidor.	Déconnectez-vous avant de changer de réseau ou d’oublier ce serveur.	切换网络或忘记此服务器前，请先断开连接。	ネットワークの変更やサーバーの登録解除を行う前に切断してください。
+Sair da chamada e desconectar	Leave call and disconnect	Salir de la llamada y desconectar	Quitter l’appel et se déconnecter	退出通话并断开连接	通話を退出して切断
+Desconectar servidor	Disconnect from server	Desconectar del servidor	Se déconnecter du serveur	断开服务器连接	サーバーから切断
+Ajustar conexão e apelido	Edit connection and nickname	Ajustar conexión y apodo	Modifier la connexion et le pseudo	调整连接和昵称	接続とニックネームを編集
+O acesso fica salvo para este usuário. Só esqueça o servidor se quiser remover o acesso deste PC.	Access is saved for this user. Only forget the server if you want to remove access from this PC.	El acceso se guarda para este usuario. Olvida el servidor solo si quieres eliminar el acceso de este equipo.	L’accès est enregistré pour cet utilisateur. N’oubliez le serveur que pour supprimer l’accès sur ce PC.	访问权限会为此用户保留。只有想从此电脑移除访问权限时，才需要忘记服务器。	アクセス権はこのユーザー用に保存されます。このパソコンからアクセス権を削除したい場合にのみサーバーの登録を解除してください。
+Esquecer neste PC	Forget on this PC	Olvidar en este equipo	Oublier sur ce PC	在此电脑上忘记	この PC で登録を解除
+Copiar ID público da rede	Copy public network ID	Copiar ID público de la red	Copier l’ID public du réseau	复制网络公开 ID	ネットワークの公開 ID をコピー
+Atualizar acesso à rede	Update network access	Actualizar acceso a la red	Mettre à jour l’accès au réseau	更新网络访问权限	ネットワークのアクセス権を更新
+Conferir a rede do grupo	Verify the group’s network	Verificar la red del grupo	Vérifier le réseau du groupe	核对群组网络	グループのネットワークを確認
+Compare o endereço e o ID completo com o operador por outro canal de confiança. O código também define o certificado aceito para este relay.	Check the address and full ID with the operator over another trusted channel. The code also specifies the certificate accepted for this relay.	Compara la dirección y el ID completo con el operador por otro canal de confianza. El código también define el certificado aceptado para este relay.	Vérifiez l’adresse et l’ID complet avec l’opérateur par un autre canal de confiance. Le code définit aussi le certificat accepté pour ce relais.	请通过其他可信渠道与运营者核对地址和完整 ID。此代码还会指定该中继接受的证书。	信頼できる別の連絡手段で、運用者にアドレスと ID 全体を確認してください。このコードはリレーに使用できる証明書も指定します。
+ENDEREÇO DO RELAY	RELAY ADDRESS	DIRECCIÓN DEL RELAY	ADRESSE DU RELAIS	中继地址	リレーアドレス
+ID PÚBLICO DA REDE	PUBLIC NETWORK ID	ID PÚBLICO DE LA RED	ID PUBLIC DU RÉSEAU	网络公开 ID	ネットワークの公開 ID
+O operador poderá ver seu IP, os horários e o volume de tráfego. Ao salvar, o código fica protegido na sua conta local. A conexão só começa ao abrir um servidor nessa rede.	The operator can see your IP address, connection times and traffic volume. The saved code is protected in your local account. The connection starts only when you open a server on this network.	El operador podrá ver tu IP, los horarios y el volumen de tráfico. Al guardar el código, queda protegido en tu cuenta local. La conexión solo se inicia al abrir un servidor de esta red.	L’opérateur pourra voir votre IP, les horaires et le volume de trafic. Le code enregistré est protégé dans votre compte local. La connexion ne démarre qu’à l’ouverture d’un serveur de ce réseau.	运营者可以看到你的 IP 地址、连接时间和流量。保存后，代码会受到本地账户的保护。只有打开此网络上的服务器时才会开始连接。	運用者には IP アドレス、接続時刻、通信量がわかります。保存したコードはローカルアカウントで保護されます。このネットワークのサーバーを開いたときにだけ接続が始まります。
+Atualizar código	Update code	Actualizar código	Mettre à jour le code	更新代码	コードを更新
+Salvar rede	Save network	Guardar red	Enregistrer le réseau	保存网络	ネットワークを保存
+Rede salva. Escolha o relay ao criar um servidor ou use o convite P2P2-.	Network saved. Choose the relay when creating a server or use a P2P2- invite.	Red guardada. Elige el relay al crear un servidor o usa la invitación P2P2-.	Réseau enregistré. Choisissez le relais à la création d’un serveur ou utilisez l’invitation P2P2-.	网络已保存。创建服务器时请选择该中继，或使用以 P2P2- 开头的邀请。	ネットワークを保存しました。サーバーの作成時にリレーを選ぶか、P2P2- で始まる招待を使ってください。
+Esquecer o código desta rede?	Forget this network’s code?	¿Olvidar el código de esta red?	Oublier le code de ce réseau ?	忘记此网络的代码？	このネットワークのコードを削除しますか？
+As chamadas em andamento continuam. As identidades e conversas ficam salvas. Para reabrir os servidores dessa rede, você precisará importar o código novamente.	Current calls will continue. Identities and conversations stay saved. To reopen servers on this network, you’ll need to import the code again.	Las llamadas en curso continuarán. Las identidades y las conversaciones seguirán guardadas. Para volver a abrir los servidores de esta red, tendrás que importar el código de nuevo.	Les appels en cours se poursuivront. Les identités et conversations restent enregistrées. Pour rouvrir les serveurs de ce réseau, vous devrez réimporter le code.	当前通话会继续，身份和会话仍会保留。要重新打开此网络上的服务器，需再次导入代码。	通話中の接続はそのまま続きます。ID と会話は保存されたままです。このネットワークのサーバーを再度開くには、コードの再インポートが必要です。
+Esquecer código	Forget code	Olvidar código	Oublier le code	忘记代码	コードを削除
+Opcional para grupos que mantêm um retransmissor. Para usar a rede pública do Iroh, volte e crie um servidor normalmente.	Optional for groups that run their own relay. To use Iroh’s public network, go back and create a server as usual.	Opcional para grupos que administran su propio relay. Para usar la red pública de Iroh, vuelve atrás y crea un servidor como de costumbre.	Facultatif pour les groupes qui gèrent leur propre relais. Pour utiliser le réseau public d’Iroh, revenez en arrière et créez un serveur normalement.	供运营自建中继的群组选用。若要使用 Iroh 公共网络，请返回并按常规方式创建服务器。	独自のリレーを運用するグループ向けのオプションです。Iroh の公開ネットワークを使う場合は戻って通常どおりサーバーを作成してください。
+CÓDIGO DE REDE DO OPERADOR	OPERATOR’S NETWORK CODE	CÓDIGO DE RED DEL OPERADOR	CODE RÉSEAU DE L’OPÉRATEUR	运营者提供的网络代码	運用者のネットワークコード
+Esse código dá acesso ao relay. Mantenha-o em segredo e cuide do histórico da área de transferência. O convite do servidor é separado.	This code grants relay access. Keep it secret and check your clipboard history. The server invite is separate.	Este código da acceso al relay. Mantenlo en secreto y cuida el historial del portapapeles. La invitación al servidor va aparte.	Ce code donne accès au relais. Gardez-le secret et surveillez l’historique du presse-papiers. L’invitation au serveur est distincte.	此代码可用于访问中继。请妥善保密，留意剪贴板历史记录。服务器邀请需另行获取。	このコードでリレーにアクセスできます。秘密にして、クリップボードの履歴にも注意してください。サーバーへの招待は別です。
+REDES SALVAS NESTE COMPUTADOR	NETWORKS SAVED ON THIS COMPUTER	REDES GUARDADAS EN ESTE EQUIPO	RÉSEAUX ENREGISTRÉS SUR CE PC	此电脑上保存的网络	このパソコンに保存したネットワーク
+Nenhum relay próprio salvo	No custom relays saved	No hay relays propios guardados	Aucun relais personnel enregistré	尚未保存自建中继	保存済みの独自のリレーはありません
+Esquecer código desta rede	Forget this network’s code	Olvidar el código de esta red	Oublier le code de ce réseau	忘记此网络的代码	このネットワークのコードを削除
+Há um código local ilegível. Reimporte a rede original.	A local code can’t be read. Import the original network again.	Hay un código local ilegible. Vuelve a importar la red original.	Un code local est illisible. Réimportez le réseau d’origine.	本地有无法读取的代码。请重新导入原网络。	ローカルのコードを読み取れません。元のネットワークを再インポートしてください。
+Conferir rede	Verify network	Verificar red	Vérifier le réseau	核对网络	ネットワークを確認
+Confira o código de rede completo. Ele começa com P2PN1-.	Check the full network code. It starts with P2PN1-.	Comprueba el código de red completo. Empieza por P2PN1-.	Vérifiez le code réseau complet. Il commence par P2PN1-.	请检查完整的网络代码，应以 P2PN1- 开头。	P2PN1- で始まるネットワークコード全体を確認してください。
+Uma sessão exportada.	One session exported.	Se exportó una sesión.	Une session exportée.	已导出一个会话。	1 件のセッションを書き出しました。
+{count} sessões exportadas.	{count} sessions exported.	Se exportaron {count} sesiones.	{count} sessions exportées.	已导出 {count} 个会话。	{count} 件のセッションを書き出しました。
+Coleta local ativada. Primeira amostra em 10 segundos.	Local collection enabled. First sample in 10 seconds.	Recopilación local activada. Primera muestra en 10 segundos.	Collecte locale activée. Premier échantillon dans 10 secondes.	已开启本地采集。10 秒后将采集首个样本。	ローカルでの収集を有効にしました。最初の測定は 10 秒後です。
+Coleta interrompida. O registro em andamento foi descartado.	Collection stopped. The current record was discarded.	Recopilación detenida. Se descartó el registro en curso.	Collecte arrêtée. Le relevé en cours a été supprimé.	已停止采集，当前记录已丢弃。	収集を停止し、記録中のデータを破棄しました。
+Salvar métricas deste servidor	Save metrics for this server	Guardar métricas de este servidor	Enregistrer les mesures de ce serveur	保存此服务器的指标	このサーバーの測定値を保存
+Desativar descarta a coleta em andamento.	Turning this off discards the current collection.	Al desactivarlo se descarta la recopilación en curso.	La désactivation supprime la collecte en cours.	关闭此项会丢弃正在采集的数据。	無効にすると収集中のデータが破棄されます。
+As métricas são opcionais	Metrics are optional	Las métricas son opcionales	Les mesures sont facultatives	指标采集为可选项	測定は任意です
+Ative a coleta em Rede e contribuição nos servidores que quiser medir.	Enable collection under Network and contribution for the servers you want to measure.	Activa la recopilación en Red y contribución en los servidores que quieras medir.	Activez la collecte dans Réseau et contribution pour les serveurs à mesurer.	在要测量的服务器上，前往“网络与贡献”开启采集。	測定するサーバーの「ネットワークと協力」で収集を有効にしてください。
+O QUE É REGISTRADO	WHAT’S RECORDED	QUÉ SE REGISTRA	DONNÉES ENREGISTRÉES	记录内容	記録される内容
+A cada 10 segundos, conexão, tráfego, falhas, FPS, resolução, espectadores, CPU e memória. Sem nomes, IPs, chaves, mensagens, imagens ou áudio.	Connection, traffic, failures, FPS, resolution, viewers, CPU and memory every 10 seconds. No names, IP addresses, keys, messages, images or audio.	Cada 10 segundos se registran conexión, tráfico, fallos, FPS, resolución, espectadores, CPU y memoria. No se incluyen nombres, IP, claves, mensajes, imágenes ni audio.	Toutes les 10 secondes : connexion, trafic, pannes, FPS, résolution, spectateurs, processeur et mémoire. Aucun nom, IP, clé, message, image ou son.	每 10 秒记录一次连接、流量、故障、帧率、分辨率、观看人数、CPU 和内存。不会记录姓名、IP 地址、密钥、消息、图像或音频。	10 秒ごとに接続、通信量、障害、FPS、解像度、視聴者数、CPU、メモリを記録します。名前、IP アドレス、鍵、メッセージ、画像、音声は記録しません。
+1 sessão neste PC	1 session on this PC	1 sesión en este equipo	1 session sur ce PC	此电脑上有 1 个会话	この PC に 1 件のセッション
+{} sessões neste PC	{} sessions on this PC	{} sesiones en este equipo	{} sessions sur ce PC	此电脑上有 {} 个会话	この PC に {} 件のセッション
+Exportar	Export	Exportar	Exporter	导出	書き出す
+Apagar todas as métricas protegidas deste PC e parar a coleta nos servidores abertos? As cópias exportadas serão preservadas.	Delete all protected metrics on this PC and stop collecting them on open servers? Exported copies will be kept.	¿Eliminar todas las métricas protegidas de este equipo y detener la recopilación en los servidores abiertos? Se conservarán las copias exportadas.	Supprimer toutes les mesures protégées de ce PC et arrêter la collecte sur les serveurs ouverts ? Les copies exportées seront conservées.	删除此电脑上所有受保护的指标，并停止在已打开的服务器上采集吗？已导出的副本会保留。	このパソコンに保存された保護対象の測定値をすべて削除し、開いているサーバーでの収集を停止しますか？書き出したコピーは残ります。
+Apagar registros	Delete records	Eliminar registros	Supprimer les relevés	删除记录	記録を削除
+Marcar falha agora	Mark failure now	Marcar fallo ahora	Signaler une panne maintenant	立即标记故障	今の障害を記録
+Voz	Voice	Voz	Voix	语音	音声
+Vídeo	Video	Vídeo	Vidéo	视频	映像
+O JSON e o CSV incluem as amostras salvas da sessão selecionada.	The JSON and CSV files include the saved samples for the selected session.	Los archivos JSON y CSV incluyen las muestras guardadas de la sesión seleccionada.	Les fichiers JSON et CSV contiennent les échantillons enregistrés pour la session choisie.	JSON 和 CSV 文件包含已为所选会话保存的样本。	JSON と CSV には選択したセッションの保存済みサンプルが含まれます。
+A exportação inclui medições de todos os servidores deste PC.	The export includes measurements for all servers on this PC.	La exportación incluye mediciones de todos los servidores de este equipo.	L’exportation inclut les mesures de tous les serveurs de ce PC.	导出内容包括此电脑上所有服务器的测量数据。	このパソコン上のすべてのサーバーの測定値が書き出されます。
+A exportação inclui medições de todos os servidores deste PC. Confira os arquivos JSON e CSV antes de compartilhar.	The export includes measurements for all servers on this PC. Review the JSON and CSV files before sharing.	La exportación incluye mediciones de todos los servidores de este equipo. Revisa los archivos JSON y CSV antes de compartirlos.	L’exportation inclut les mesures de tous les serveurs de ce PC. Vérifiez les fichiers JSON et CSV avant de les partager.	导出内容包括此电脑上所有服务器的测量数据。分享前请检查 JSON 和 CSV 文件。	このパソコン上のすべてのサーバーの測定値が書き出されます。共有前に JSON と CSV を確認してください。
+Escolha a sessão pela última gravação e pelo código de seis caracteres. O JSON e o CSV são legíveis. Confira o conteúdo antes de compartilhar.	Choose the session by its last save time and six-character code. The JSON and CSV files are readable. Review them before sharing.	Elige la sesión por la hora del último registro y el código de seis caracteres. Los archivos JSON y CSV son legibles. Revisa el contenido antes de compartirlos.	Choisissez la session selon le dernier enregistrement et le code à six caractères. Les fichiers JSON et CSV sont lisibles. Vérifiez leur contenu avant de les partager.	请根据上次记录时间和六位字符代码选择会话。JSON 和 CSV 文件可直接阅读，分享前请检查内容。	最終記録時刻と 6 文字のコードでセッションを選んでください。JSON と CSV はそのまま読める形式です。共有前に内容を確認してください。
+Exportando JSON e CSV neste PC…	Exporting JSON and CSV to this PC…	Exportando JSON y CSV a este equipo…	Exportation JSON et CSV sur ce PC…	正在将 JSON 和 CSV 导出到此电脑…	この PC に JSON と CSV を書き出し中…
+Apagar dados	Delete data	Eliminar datos	Supprimer les données	删除数据	データを削除
+Abrir painel	Open panel	Abrir panel	Ouvrir le panneau	打开面板	パネルを開く
+Exportar JSON e CSV	Export JSON and CSV	Exportar JSON y CSV	Exporter en JSON et CSV	导出 JSON 和 CSV	JSON と CSV を書き出す
+Ainda não há medições salvas neste computador.	No measurements saved on this computer yet.	Aún no hay mediciones guardadas en este equipo.	Aucune mesure enregistrée sur cet ordinateur pour l’instant.	此电脑上尚未保存测量数据。	このパソコンにはまだ測定値が保存されていません。
+Servidores	Servers	Servidores	Serveurs	服务器	サーバー
+Esta sessão · {}	This session · {}	Esta sesión · {}	Cette session · {}	本次会话 · {}	このセッション · {}
+Indisponível · {}	Unavailable · {}	No disponible · {}	Indisponible · {}	不可用 · {}	利用不可 · {}
+Todas deste PC	All on this PC	Todas las de este equipo	Toutes celles de ce PC	此电脑上的全部会话	この PC のすべて
+Até 30 sessões por até 30 dias	Up to 30 sessions for up to 30 days	Hasta 30 sesiones durante un máximo de 30 días	Jusqu’à 30 sessions pendant 30 jours maximum	最多保留 30 个会话，最长 30 天	最大 30 件のセッションを最長 30 日間保存
+Criar servidor	Create a server	Crear servidor	Créer un serveur	创建服务器	サーバーを作成
+Entrar no servidor	Join server	Entrar al servidor	Rejoindre le serveur	加入服务器	サーバーに参加
+Conexão e apelido	Connection and nickname	Conexión y apodo	Connexion et pseudo	连接与昵称	接続とニックネーム
+Somente neste PC	This PC only	Solo en este equipo	Sur ce PC uniquement	仅在此电脑上	この PC のみ
+COMO VOCÊS VÃO SE CONECTAR	HOW YOU’LL CONNECT	CÓMO SE CONECTARÁN	MODE DE CONNEXION	你们的连接方式	接続方法
+CONEXÃO ESCOLHIDA PELO PROPRIETÁRIO	CONNECTION CHOSEN BY THE OWNER	CONEXIÓN ELEGIDA POR EL PROPIETARIO	CONNEXION CHOISIE PAR LE PROPRIÉTAIRE	所有者选择的连接方式	所有者が選んだ接続方法
+Relay próprio  ·  {}  ·  {}	Custom relay  ·  {}  ·  {}	Relay propio  ·  {}  ·  {}	Relais personnel  ·  {}  ·  {}	自建中继  ·  {}  ·  {}	独自のリレー  ·  {}  ·  {}
+Relays públicos do Iroh	Public Iroh relays	Relays públicos de Iroh	Relais publics d’Iroh	Iroh 公共中继	Iroh の公開リレー
+Só na rede privada selecionada, sem serviços externos. Cada espectador recebe o vídeo diretamente de quem transmite.	Only on the selected private network, with no external services. Each viewer receives video directly from the person sharing.	Solo en la red privada seleccionada, sin servicios externos. Cada espectador recibe el vídeo directamente de quien transmite.	Sur le réseau privé choisi uniquement, sans services externes. Chaque spectateur reçoit la vidéo directement de la personne qui la diffuse.	仅使用所选专用网络，不使用外部服务。每位观看者都直接从共享者接收视频。	選択したプライベートネットワークのみを使用し、外部サービスは使いません。各視聴者は配信者から直接映像を受信します。
+Internet com conexão direta ou relay cifrado. Controle o repasse de vídeo em Configurações → Rede e contribuição.	Internet via a direct connection or an encrypted relay. Manage video forwarding in Settings → Network and contribution.	Internet con conexión directa o relay cifrado. Controla el reenvío de vídeo en Ajustes → Red y contribución.	Internet par connexion directe ou relais chiffré. Gérez le relais vidéo dans Paramètres → Réseau et contribution.	通过直连或加密中继访问互联网。可在“设置 → 网络与贡献”中管理视频转发。	直接接続または暗号化されたリレーでインターネットを使います。映像の転送は「設定 → ネットワークと協力」で管理します。
+Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores.	Internet via Iroh. Participants in the same channel can opt to forward encrypted video even when they aren’t watching. Only viewers can access the content.	Internet mediante Iroh. Los participantes del mismo canal pueden optar por reenviar el vídeo cifrado aunque no lo vean. Solo los espectadores acceden al contenido.	Internet via Iroh. Les participants du même salon peuvent choisir de relayer la vidéo chiffrée sans la regarder. Seuls les spectateurs ont accès au contenu.	通过 Iroh 连接互联网。同一频道的参与者即使不观看，也可选择转发加密视频。只有观看者能访问视频内容。	Iroh 経由でインターネットに接続します。同じチャンネルの参加者は、視聴していなくても暗号化された映像の転送に協力できます。内容を見られるのは視聴者だけです。
+Confira os códigos ilegíveis em Relay próprio.	Check unreadable codes under Custom relay.	Revisa los códigos ilegibles en Relay propio.	Vérifiez les codes illisibles dans Relais personnel.	请在“自建中继”中检查无法读取的代码。	「独自のリレー」で読み取れないコードを確認してください。
+Não foi possível listar os relays próprios.	Couldn’t list custom relays.	No se pudieron mostrar los relays propios.	Impossible de lister les relais personnels.	无法列出自建中继。	独自のリレーの一覧を取得できませんでした。
+Já há uma cópia protegida deste servidor neste PC.	This PC already has a protected copy of this server.	Ya hay una copia protegida de este servidor en este equipo.	Une copie protégée de ce serveur existe déjà sur ce PC.	此电脑上已有该服务器的受保护副本。	このパソコンにはすでにこのサーバーの保護されたコピーがあります。
+Importe o código da rede original em Relay próprio.	Import the original network code under Custom relay.	Importa el código de la red original en Relay propio.	Importez le code du réseau d’origine dans Relais personnel.	请在“自建中继”中导入原网络的代码。	「独自のリレー」で元のネットワークのコードをインポートしてください。
+SERVIDOR	SERVER	SERVIDOR	SERVEUR	服务器	サーバー
+Ex. Equipe da noite	e.g. Night crew	Ej. Equipo nocturno	Ex. Équipe de nuit	例如：夜猫小队	例：夜ふかしチーム
+SEU NOME NESTE SERVIDOR	YOUR NAME ON THIS SERVER	TU NOMBRE EN ESTE SERVIDOR	VOTRE NOM SUR CE SERVEUR	你在此服务器上的名称	このサーバーでの名前
+Apelido	Nickname	Apodo	Pseudo	昵称	ニックネーム
+Internet   ·   Modo híbrido	Internet   ·   Hybrid mode	Internet   ·   Modo híbrido	Internet   ·   Mode hybride	互联网   ·   混合模式	インターネット   ·   ハイブリッドモード
+Pares podem ver seu IP. O relay transporta dados cifrados. O repasse de vídeo está desativado nas suas configurações.	Peers may see your IP address. The relay carries encrypted data. Video forwarding is off in your settings.	Otros participantes pueden ver tu IP. El relay transmite datos cifrados. El reenvío de vídeo está desactivado en tus ajustes.	Les pairs peuvent voir votre IP. Le relais transporte des données chiffrées. Le relais vidéo est désactivé dans vos paramètres.	其他节点可能看到你的 IP 地址。中继传输的是加密数据。你已在设置中关闭视频转发。	他のピアに IP アドレスが見える場合があります。リレーでは暗号化されたデータを運びます。設定で映像の転送は無効になっています。
+Pares podem ver seu IP. O relay transporta dados cifrados. Você só ajuda a repassar a tela que assiste. Ajuste em Rede e contribuição.	Peers may see your IP address. The relay carries encrypted data. You only help forward the screen you’re watching. Change this in Network and contribution.	Otros participantes pueden ver tu IP. El relay transmite datos cifrados. Solo ayudas a reenviar la pantalla que ves. Ajústalo en Red y contribución.	Les pairs peuvent voir votre IP. Le relais transporte des données chiffrées. Vous ne relayez que l’écran regardé. Réglage dans Réseau et contribution.	其他节点可能看到你的 IP 地址。中继传输的是加密数据。你只会协助转发正在观看的屏幕。可在“网络与贡献”中调整。	他のピアに IP アドレスが見える場合があります。リレーでは暗号化されたデータを運びます。転送に協力するのは視聴中の画面だけです。「ネットワークと協力」で変更できます。
+Opções avançadas	Advanced options	Opciones avanzadas	Options avancées	高级选项	詳細オプション
+ID do servidor   {}	Server ID   {}	ID del servidor   {}	ID du serveur   {}	服务器 ID   {}	サーバー ID   {}
+Só relay	Relay only	Solo relay	Relais seul	仅中继	リレーのみ
+Sem conexão direta. O relay vê seu IP e pode limitar o vídeo.	No direct connections. The relay sees your IP address and may limit video.	Sin conexión directa. El relay ve tu IP y puede limitar el vídeo.	Aucune connexion directe. Le relais voit votre IP et peut limiter la vidéo.	不使用直连。中继能看到你的 IP 地址，并可能限制视频传输。	直接接続はしません。リレー側には IP アドレスが見え、映像が制限される場合があります。
+Só tentar a conexão direta já pode revelar seu IP.	Even a direct connection attempt can reveal your IP.	Un intento de conexión directa ya puede revelar tu IP.	Un essai de connexion directe peut révéler votre IP.	仅尝试直连就可能暴露你的 IP。	直接接続を試すだけでもIPが公開される場合があります。
+Copiar os canais do servidor aberto	Copy channels from the open server	Copiar canales del servidor abierto	Copier les salons du serveur ouvert	复制已打开服务器的频道	開いているサーバーのチャンネルをコピー
+Canais iniciais	Initial channels	Canales iniciales	Salons initiaux	初始频道	最初のチャンネル
+Serão copiados os nomes, tipos e ícones dos canais. O histórico fica aqui.	Channel names, types and icons will be copied. History stays here.	Se copiarán los nombres, tipos e iconos de los canales. El historial se queda aquí.	Les noms, types et icônes des salons seront copiés. L’historique reste ici.	将复制频道名称、类型和图标，历史记录保留在这里。	チャンネルの名前、種類、アイコンをコピーします。履歴はここに残ります。
+Você começa com geral, Gameplay e Resenha. Edite os canais depois.	Start with general, Gameplay and Lounge. Edit the channels later.	Empiezas con general, Partida y Charla. Puedes editar los canales luego.	Commencez avec général, Partie et Salon. Modifiez les salons ensuite.	初始频道为综合、游戏和闲聊，之后可以编辑。	最初は「一般」「ゲーム」「雑談」で始まります。チャンネルは後から編集できます。
+Acesso a todos os canais	Access to all channels	Acceso a todos los canales	Accès à tous les salons	可访问所有频道	全チャンネルにアクセス可
+Acesso a um canal	Access to one channel	Acceso a un canal	Accès à un salon	可访问一个频道	1 つのチャンネルにアクセス可
+Identidade    {}  {}  {}  {}	Identity    {}  {}  {}  {}	Identidad    {}  {}  {}  {}	Identité    {}  {}  {}  {}	身份    {}  {}  {}  {}	ID    {}  {}  {}  {}
+Salvar métricas de qualidade neste PC	Save quality metrics on this PC	Guardar métricas de calidad en este equipo	Enregistrer les mesures de qualité sur ce PC	在此电脑上保存质量指标	この PC に品質の測定値を保存
+Repasse de vídeo desativado. Ajuste em Rede e contribuição.	Video forwarding is off. Change this in Network and contribution.	Reenvío de vídeo desactivado. Ajústalo en Red y contribución.	Relais vidéo désactivé. Réglage dans Réseau et contribution.	视频转发已关闭。可在“网络与贡献”中调整。	映像の転送は無効です。「ネットワークと協力」で変更できます。
+Você só repassa a tela que assiste. Ajuste em Rede e contribuição.	You only forward the screen you’re watching. Change this in Network and contribution.	Solo reenvías la pantalla que ves. Ajústalo en Red y contribución.	Vous ne relayez que l’écran regardé. Réglage dans Réseau et contribution.	你只会转发正在观看的屏幕。可在“网络与贡献”中调整。	視聴中の画面だけを転送します。「ネットワークと協力」で変更できます。
+Sem gravação de voz, imagem ou mensagens. O envio é manual.	No voice, images or messages are recorded. Sending is manual.	No se graban voces, imágenes ni mensajes. El envío es manual.	Aucune voix, image ou message enregistré. L’envoi est manuel.	不会录制语音、图像或消息。仅手动发送。	音声、画像、メッセージは記録しません。送信は手動です。
+Criar e abrir	Create and open	Crear y abrir	Créer et ouvrir	创建并打开	作成して開く
+Entrar	Join	Entrar	Rejoindre	加入	参加
+Escolha seu apelido.	Choose a nickname.	Elige un apodo.	Choisissez un pseudo.	请选择昵称。	ニックネームを決めてください。
+Escolha o nome do servidor.	Choose a server name.	Elige un nombre para el servidor.	Choisissez un nom de serveur.	请为服务器命名。	サーバー名を決めてください。
+Escolha uma rede local.	Choose a local network.	Elige una red local.	Choisissez un réseau local.	请选择本地网络。	ローカルネットワークを選んでください。
+Nome inválido. Mantivemos o anterior.	Invalid name. Your previous name was kept.	Nombre no válido. Se conservó el anterior.	Nom invalide. Le nom précédent a été conservé.	名称无效，已保留原名称。	名前が無効です。以前の名前を保持しました。
+Fechar   Esc	Close   Esc	Cerrar   Esc	Fermer   Esc	关闭   Esc	閉じる   Esc
+Fechar	Close	Cerrar	Fermer	关闭	閉じる
+Nenhum ajuste encontrado	No settings found	No se encontraron ajustes	Aucun paramètre trouvé	未找到相关设置	設定が見つかりません
+Tente outro termo, como microfone, volume ou vídeo.	Try another term, such as microphone, volume or video.	Prueba con otro término, como micrófono, volumen o vídeo.	Essayez un autre mot, comme micro, volume ou vidéo.	请尝试其他词，例如麦克风、音量或视频。	マイク、音量、映像など、別の語句を試してください。
+Limpar busca	Clear search	Borrar búsqueda	Effacer la recherche	清除搜索	検索をクリア
+Para testar sua voz, use Áudio da chamada no servidor ativo.	To test your voice, use Call audio on the active server.	Para probar tu voz, usa Audio de la llamada en el servidor activo.	Pour tester votre voix, utilisez Audio de l’appel sur le serveur actif.	要测试自己的声音，请在当前服务器上使用“通话音频”。	自分の声をテストするには、現在のサーバーで「通話音声」を使ってください。
+Silencie o microfone da chamada para testar sua voz.	Mute your call microphone to test your voice.	Silencia el micrófono de la llamada para probar tu voz.	Coupez le micro de l’appel pour tester votre voix.	请先将通话麦克风静音，再测试自己的声音。	自分の声をテストするには通話のマイクをミュートしてください。
+Ative o som da chamada para testar sua voz.	Turn on call audio to test your voice.	Activa el sonido de la llamada para probar tu voz.	Réactivez le son de l’appel pour tester votre voix.	请先开启通话声音，再测试自己的声音。	自分の声をテストするには通話の音声をオンにしてください。
+Ative o som da chamada para ouvir o aviso.	Turn on call audio to hear the alert.	Activa el sonido de la llamada para oír el aviso.	Réactivez le son de l’appel pour entendre l’alerte.	请开启通话声音以听到提示音。	通知音を聞くには通話の音声をオンにしてください。
+Testar conexão	Test connection	Probar conexión	Tester la connexion	测试连接	接続をテスト
+Baixar fotos de perfil	Download profile photos	Descargar fotos de perfil	Télécharger les photos de profil	下载头像	プロフィール写真をダウンロード
+Baixa automaticamente as fotos de perfil nos seus servidores neste PC.	Automatically download profile photos from your servers to this PC.	Descarga automáticamente las fotos de perfil de tus servidores en este equipo.	Télécharge automatiquement les photos de profil de vos serveurs sur ce PC.	自动将你所在服务器的头像下载到此电脑。	参加しているサーバーのプロフィール写真をこのパソコンに自動でダウンロードします。
+Compartilhar fotos em cache	Share cached photos	Compartir fotos en caché	Partager les photos en cache	共享缓存的照片	キャッシュした写真を共有
+Fornece cópias a membros autorizados do mesmo servidor, mesmo com o autor offline.	Provide copies to authorized members of the same server, even when the author is offline.	Proporciona copias a miembros autorizados del mismo servidor, incluso si el autor está desconectado.	Fournit des copies aux membres autorisés du même serveur, même si l’auteur est hors ligne.	即使上传者离线，也会向同一服务器中已获授权的成员提供副本。	投稿した人がオフラインでも、同じサーバーの許可されたメンバーにコピーを提供します。
+Baixar sons ao conectar	Download sounds on connection	Descargar sonidos al conectar	Télécharger les sons à la connexion	连接时下载音效	接続時にサウンドをダウンロード
+Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique no cartão para baixar e clique de novo para tocar.	Automatically download sounds to this PC, including new uploads. If you turn this off, click the card to download, then click again to play.	Descarga automáticamente los sonidos en este equipo, incluidas las nuevas subidas. Si lo desactivas, haz clic en la tarjeta para descargar y otra vez para reproducir.	Télécharge automatiquement les sons sur ce PC, y compris les nouveaux ajouts. Si vous désactivez cette option, cliquez sur la carte pour télécharger le son, puis à nouveau pour le lire.	自动将音效下载到此电脑，包括新上传的音效。关闭后，点击卡片下载，再次点击即可播放。	新しく追加されたものも含め、サウンドをこのパソコンに自動でダウンロードします。オフの場合はカードをクリックしてダウンロードし、もう一度クリックして再生します。
+Compartilhar sons em cache	Share cached sounds	Compartir sonidos en caché	Partager les sons en cache	共享缓存的音效	キャッシュしたサウンドを共有
+Fornece sons em cache a membros autorizados do mesmo servidor. Desativar mantém os seus próprios envios disponíveis.	Provide cached sounds to authorized members of the same server. Your own uploads stay available if you turn this off.	Ofrece sonidos en caché a miembros autorizados del mismo servidor. Si lo desactivas, tus propias subidas seguirán disponibles.	Fournit les sons en cache aux membres autorisés du même serveur. Vos propres envois restent disponibles si vous désactivez cette option.	向同一服务器中已获授权的成员提供缓存的音效。关闭后，你自己上传的音效仍可使用。	同じサーバーで許可されたメンバーにキャッシュ済みのサウンドを提供します。オフにしても自分がアップロードしたサウンドは引き続き利用できます。
+Usar padrão do Manga	Use Manga default	Usar valor predeterminado de Manga	Utiliser le réglage par défaut de Manga	使用 Manga 默认设置	Manga の既定値を使う
+Tentar salvar de novo	Try saving again	Volver a guardar	Réessayer d’enregistrer	重试保存	もう一度保存
+Editando…	Editing…	Editando…	Modification…	正在编辑…	編集中…
+Salvamento automático	Autosave	Guardado automático	Enregistrement automatique	自动保存	自動保存
+Ativar som	Unmute	Activar sonido	Réactiver le son	开启声音	音声をオン
+Silenciar tudo	Mute all	Silenciar todo	Tout couper	全部静音	すべてミュート
+Resolução	Resolution	Resolución	Résolution	分辨率	解像度
+Perfil	Profile	Perfil	Profil	个人资料	プロフィール
+{} FPS · Auto {kbps} kbps	{} FPS · Auto {kbps} kbps	{} FPS · Auto {kbps} kbps	{} FPS · Auto {kbps} kbit/s	{} FPS · 自动 {kbps} kbps	{} FPS · 自動 {kbps} kbps
+Envio	Sending	Envío	Envoi	发送	送信
+Reprodução	Playback	Reproducción	Lecture	播放	再生
+Taxa de vídeo	Video bitrate	Tasa de bits de vídeo	Débit vidéo	视频码率	映像ビットレート
+Codec	Codec	Códec	Codec	编解码器	コーデック
+Quadros	Frames	Fotogramas	Images	帧数	フレーム数
+Vídeo codificado	Encoded video	Vídeo codificado	Vidéo encodée	已编码视频	エンコード済み映像
+Vídeo recebido	Received video	Vídeo recibido	Vidéo reçue	已接收视频	受信した映像
+Upload P2P de vídeo	P2P video upload	Subida de vídeo P2P	Envoi vidéo P2P	P2P 视频上传	映像の P2P 送信
+Pacotes	Packages	Paquetes	Paquets	软件包	パッケージ
+Guia P2P	P2P guide	Guía P2P	Guide P2P	P2P 指南	P2P ガイド
+PARA COMEÇAR	GETTING STARTED	PARA EMPEZAR	PREMIERS PAS	入门	はじめに
+Crie um servidor ou entre com um convite. Para voltar depois, clique no servidor na barra superior.	Create a server or join with an invite. To come back later, click the server in the top bar.	Crea un servidor o entra con una invitación. Para volver después, haz clic en el servidor en la barra superior.	Créez un serveur ou rejoignez-en un sur invitation. Pour y revenir, cliquez sur le serveur dans la barre supérieure.	创建服务器或使用邀请加入。之后点击顶部栏中的服务器即可返回。	サーバーを作成するか招待で参加します。後で戻るには上部のバーでサーバーをクリックします。
+O proprietário gera um convite por amigo. Fique online até ele entrar pela primeira vez. Depois, o acesso fica salvo no PC dele.	The owner creates one invite per friend. Stay online until your friend joins for the first time. Access is then saved on their PC.	El propietario genera una invitación por amigo. Quédate en línea hasta que entre por primera vez. Después, el acceso se guarda en su equipo.	Le propriétaire crée une invitation par ami. Restez en ligne jusqu’à sa première connexion. Son accès est ensuite enregistré sur son PC.	所有者为每位朋友生成一份邀请。请保持在线，直到对方首次加入。之后，访问权限会保存在对方的电脑上。	所有者は友達 1 人につき 1 件の招待を作成します。相手が初めて参加するまでオンラインでいてください。その後、アクセス権は相手のパソコンに保存されます。
+Entre em um canal de voz e clique em Transmitir. Selecione Vídeo de teste para conferir a imagem antes de exibir o jogo.	Join a voice channel and click Share. Choose Test video to check the picture before showing your game.	Entra en un canal de voz y haz clic en Compartir. Selecciona Vídeo de prueba para comprobar la imagen antes de mostrar el juego.	Rejoignez un salon vocal et cliquez sur Partager. Sélectionnez Vidéo de test pour vérifier l’image avant de montrer votre jeu.	加入语音频道并点击“共享”。选择“测试视频”，在展示游戏前检查画面。	ボイスチャンネルに参加して「共有」をクリックします。「テスト映像」でゲームを見せる前に映り方を確認できます。
+ATALHOS COM A JANELA ATIVA	SHORTCUTS WITH THE WINDOW ACTIVE	ATAJOS CON LA VENTANA ACTIVA	RACCOURCIS DE LA FENÊTRE ACTIVE	窗口处于活动状态时的快捷键	ウィンドウがアクティブなときのショートカット
+Microfone	Microphone	Micrófono	Micro	麦克风	マイク
+Ativar ou silenciar o som	Mute or unmute audio	Activar o silenciar el sonido	Activer ou couper le son	开启声音或静音	音声のミュート切り替え
+Transmitir ou encerrar	Start or stop sharing	Compartir o detener	Démarrer ou arrêter le partage	开始或结束共享	共有を開始または終了
+Sair da chamada	Leave call	Salir de la llamada	Quitter l’appel	退出通话	通話を退出
+PV neste servidor	DMs on this server	Mensajes privados de este servidor	Messages privés sur ce serveur	此服务器的私聊	このサーバーの個別メッセージ
+Nova linha no chat	New line in chat	Nueva línea en el chat	Saut de ligne dans le chat	聊天换行	チャットで改行
+Pesquisar no chat	Search chat	Buscar en el chat	Rechercher dans le chat	搜索聊天记录	チャット内を検索
+Entrar ou sair da tela cheia	Toggle full screen	Entrar o salir de pantalla completa	Activer ou quitter le plein écran	进入或退出全屏	全画面表示の切り替え
+Volume de saída	Output volume	Volumen de salida	Volume de sortie	输出音量	出力音量
+Volume de entrada	Input volume	Volumen de entrada	Volume d’entrée	输入音量	入力音量
+0% a 200% · Clique duas vezes para voltar a 100%	0% to 200% · Double-click to reset to 100%	Del 0% al 200% · Doble clic para volver al 100%	De 0 % à 200 % · Double-cliquez pour rétablir 100 %	0% 至 200% · 双击恢复到 100%	0%～200% · ダブルクリックで 100% に戻す
+Não foi possível iniciar a operação.	Couldn’t start the operation.	No se pudo iniciar la operación.	Impossible de lancer l’opération.	无法开始操作。	操作を開始できませんでした。
+Falha ao acessar a pasta.	Couldn’t access the folder.	No se pudo acceder a la carpeta.	Impossible d’accéder au dossier.	无法访问文件夹。	フォルダーにアクセスできませんでした。
+Pasta alterada. Os dados foram conferidos e já estão em uso.	Folder changed. The data was verified and is now in use.	Carpeta cambiada. Se verificaron los datos y ya están en uso.	Dossier modifié. Les données ont été vérifiées et sont utilisées.	文件夹已更改。数据已核对，现已投入使用。	フォルダーを変更しました。データは確認済みで、すでに使用されています。
+Pasta alterada. Alguns arquivos antigos ({left}) continuam na origem.	Folder changed. Some old files ({left}) remain in the original location.	Carpeta cambiada. Quedan archivos antiguos ({left}) en la ubicación original.	Dossier modifié. Certains anciens fichiers ({left}) restent à l’emplacement d’origine.	文件夹已更改。原位置仍有 {left} 个旧文件。	フォルダーを変更しました。元の場所に古いファイルが {left} 件残っています。
+Pasta	Folder	Carpeta	Dossier	文件夹	フォルダー
+Cache	Cache	Caché	Cache	缓存	キャッシュ
+Por servidor	By server	Por servidor	Par serveur	按服务器	サーバー別
+Tentar de novo	Try again	Reintentar	Réessayer	重试	再試行
+Pasta dos servidores · Padrão	Server folder · Default	Carpeta de servidores · Predeterminada	Dossier des serveurs · Par défaut	服务器文件夹 · 默认	サーバーフォルダー · 既定
+Pasta dos servidores	Server folder	Carpeta de servidores	Dossier des serveurs	服务器文件夹	サーバーフォルダー
+Sua conta do sistema protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.	Your system account protects access rights, histories, photos and files. Manga creates a Servidores subfolder in the chosen location.	Tu cuenta del sistema protege los accesos, historiales, fotos y archivos. Manga crea la subcarpeta Servidores en la ubicación elegida.	Votre compte système protège les accès, historiques, photos et fichiers. Manga crée le sous-dossier Servidores à l’emplacement choisi.	系统账户会保护访问权限、历史记录、照片和文件。Manga 会在所选位置创建名为 Servidores 的子文件夹。	アクセス権、履歴、写真、ファイルはシステムのアカウントで保護されます。Manga は選択した場所に Servidores サブフォルダーを作成します。
+Novo local	New location	Nueva ubicación	Nouvel emplacement	新位置	新しい場所
+O Manga confere a cópia antes de remover os arquivos da origem. Mantenha a unidade conectada.	Manga verifies the copy before removing the original files. Keep the drive connected.	Manga comprueba la copia antes de eliminar los archivos de origen. Mantén la unidad conectada.	Manga vérifie la copie avant de supprimer les fichiers d’origine. Laissez le lecteur connecté.	Manga 会先核对副本再删除原文件。请保持驱动器连接。	Manga はコピーを確認してから元のファイルを削除します。ドライブは接続したままにしてください。
+Mover agora	Move now	Mover ahora	Déplacer maintenant	立即移动	今すぐ移動
+Copiando e conferindo os arquivos…	Copying and verifying files…	Copiando y comprobando archivos…	Copie et vérification des fichiers…	正在复制并核对文件…	ファイルをコピーして確認中…
+As atualizações e as métricas continuam na pasta do aplicativo.	Updates and metrics stay in the app folder.	Las actualizaciones y las métricas se quedan en la carpeta de la aplicación.	Les mises à jour et les mesures restent dans le dossier de l’application.	更新和指标数据会保留在应用文件夹中。	更新と測定値はアプリのフォルダーに残ります。
+Escolher pasta	Choose folder	Elegir carpeta	Choisir un dossier	选择文件夹	フォルダーを選択
+Teste local	Local test	Prueba local	Test local	本地测试	ローカルテスト
+Escolha o local no sistema…	Choose a location in the system dialog…	Elige una ubicación en el sistema…	Choisissez un emplacement dans le système…	请在系统对话框中选择位置…	システムの画面で場所を選択してください…
+Voltar ao padrão	Reset to default	Volver al valor predeterminado	Revenir au réglage par défaut	恢复默认值	既定に戻す
+Atualizando espaço usado…	Updating space usage…	Actualizando el espacio usado…	Calcul de l’espace utilisé…	正在更新空间用量…	使用容量を更新中…
+Cópias temporárias	Temporary copies	Copias temporales	Copies temporaires	临时副本	一時コピー
+{} de {} MiB	{} of {} MiB	{} de {} MiB	{} sur {} Mio	{} / {} MiB	{} / {} MiB
+Arquivos idênticos ocupam espaço uma única vez.	Identical files only take up space once.	Los archivos idénticos solo ocupan espacio una vez.	Les fichiers identiques n’occupent de l’espace qu’une fois.	相同文件只占用一份存储空间。	同一のファイルは 1 件分の容量だけを使用します。
+LIMITE DE ESPAÇO	STORAGE LIMIT	LÍMITE DE ESPACIO	LIMITE DE STOCKAGE	空间上限	容量の上限
+MANTER APÓS O ÚLTIMO USO	KEEP AFTER LAST USE	CONSERVAR TRAS EL ÚLTIMO USO	CONSERVER APRÈS LE DERNIER ACCÈS	上次使用后的保留时间	最終使用後の保持期間
+O Manga apaga primeiro as cópias usadas há mais tempo. Suas fotos, fundos, sons enviados, acessos e conversas ficam guardados.	Manga removes the least recently used copies first. Your photos, backgrounds, uploaded sounds, access rights and conversations are kept.	Manga borra primero las copias que llevan más tiempo sin usarse. Tus fotos, fondos, sonidos subidos, accesos y conversaciones se conservan.	Manga supprime d’abord les copies inutilisées depuis le plus longtemps. Vos photos, fonds, sons envoyés, accès et conversations sont conservés.	Manga 会优先删除最久未使用的副本。你的照片、背景、上传的音效、访问权限和会话会保留。	Manga は最後に使ってから最も時間が経ったコピーから削除します。写真、背景、アップロードしたサウンド、アクセス権、会話は保持されます。
+Preferências de cache salvas.	Cache preferences saved.	Preferencias de caché guardadas.	Préférences du cache enregistrées.	缓存偏好设置已保存。	キャッシュ設定を保存しました。
+Confirmar limpeza	Confirm cleanup	Confirmar limpieza	Confirmer le nettoyage	确认清理	削除を確定
+Cache limpo. Seus perfis e históricos foram preservados.	Cache cleared. Your profiles and histories were kept.	Caché vaciada. Se conservaron tus perfiles e historiales.	Cache vidé. Vos profils et historiques ont été conservés.	缓存已清空。个人资料和历史记录已保留。	キャッシュを消去しました。プロフィールと履歴は保持されています。
+O cache está vazio.	The cache is empty.	La caché está vacía.	Le cache est vide.	缓存为空。	キャッシュは空です。
+Limpar cache	Clear cache	Vaciar caché	Vider le cache	清空缓存	キャッシュを消去
+Espaço usado por arquivos	Space used by files	Espacio usado por los archivos	Espace utilisé par les fichiers	文件占用空间	ファイルの使用容量
+Cada linha mostra os arquivos daquele perfil. O total em disco conta somente uma cópia de cada arquivo e inclui as fotos escolhidas.	Each row shows one profile’s files. The disk total counts each file once and includes selected photos.	Cada fila muestra los archivos de un perfil. El total en disco cuenta cada archivo una sola vez e incluye las fotos elegidas.	Chaque ligne affiche les fichiers d’un profil. Le total sur disque compte chaque fichier une seule fois et inclut les photos choisies.	每行显示一个个人资料的文件。磁盘总量中每个文件仅计算一次，并包含已选择的照片。	各行にプロフィール別のファイルが表示されます。ディスクの合計容量には各ファイルを 1 回だけ数え、選択した写真も含めます。
+IMAGENS	IMAGES	IMÁGENES	IMAGES	图片	画像
+SONS	SOUNDS	SONIDOS	SONS	音效	サウンド
+OUTROS	OTHER	OTROS	AUTRES	其他	その他
+Diminuir	Decrease	Disminuir	Diminuer	减少	減らす
+Aumentar	Increase	Aumentar	Augmenter	增加	増やす
+{kbps} kbps	{kbps} kbps	{kbps} kbps	{kbps} kbit/s	{kbps} kbps	{kbps} kbps
+Aguardando estimativa de upload	Waiting for upload estimate	Esperando estimación de subida	Estimation du débit d’envoi en attente	正在等待上传速度估算	送信速度の推定待ち
+Repasse pausado para proteger a voz	Forwarding paused to protect voice quality	Reenvío en pausa para proteger la voz	Relais en pause pour préserver la voix	已暂停转发，优先保障语音质量	音声を優先して転送を一時停止中
+Retomada gradual · até {}	Resuming gradually · up to {}	Reanudación gradual · hasta {}	Reprise progressive · jusqu’à {}	正在逐步恢复 · 最高 {}	段階的に再開 · 最大 {}
+Repassando {} · até {}	Forwarding {} · up to {}	Reenviando {} · hasta {}	Relais à {} · jusqu’à {}	正在转发 {} · 最高 {}	転送中 {} · 最大 {}
+Até {} de {} disponíveis	Up to {} of {} available	Hasta {} de {} disponibles	Jusqu’à {} sur {} disponibles	上限 {}，可用 {}	上限 {}、利用可能 {}
+Repassando {}	Forwarding {}	Reenviando {}	Relais à {}	正在转发 {}	転送中 {}
+Sem teto de velocidade no PC	No speed limit on this PC	Sin límite de velocidad en este equipo	Aucune limite de débit sur ce PC	此电脑不限速	この PC に速度制限なし
+Repasse de vídeo	Video forwarding	Reenvío de vídeo	Relais vidéo	视频转发	映像の転送
+Métricas e conexão	Metrics and connection	Métricas y conexión	Mesures et connexion	指标与连接	測定値と接続
+Sem limite	Unlimited	Sin límite	Sans limite	无限制	無制限
+Upload total do PC	Total PC upload	Subida total del equipo	Débit d’envoi total du PC	电脑总上传带宽	PC 全体の送信速度
+Usar 50%	Use 50%	Usar el 50%	Utiliser 50 %	使用 50%	50% を使用
+Quando repassar vídeo	When to forward video	Cuándo reenviar vídeo	Quand relayer la vidéo	视频转发时机	映像を転送するタイミング
+Neste servidor  ·  {}	On this server  ·  {}	En este servidor  ·  {}	Sur ce serveur  ·  {}	在此服务器上  ·  {}	このサーバー  ·  {}
+Padrão para novos servidores	Default for new servers	Predeterminado para servidores nuevos	Par défaut pour les nouveaux serveurs	新服务器的默认设置	新規サーバーの既定値
+Nunca	Never	Nunca	Jamais	从不	転送しない
+Enquanto assisto	While watching	Mientras veo	En regardant	仅观看时	視聴中のみ
+Mesmo sem assistir	Even when not watching	Incluso sin verlo	Même sans regarder	即使不观看	視聴していないときも
+Você pode assistir e transmitir sua tela sem repassar vídeos de outras pessoas.	You can watch and share your screen without forwarding anyone else’s video.	Puedes ver y compartir tu pantalla sin reenviar vídeos de otras personas.	Vous pouvez regarder et partager votre écran sans relayer la vidéo des autres.	你可以观看和共享屏幕，无需转发他人的视频。	他の人の映像を転送せずに視聴や画面共有ができます。
+Você ajuda até três pessoas a ver a mesma tela. Ao parar de assistir, o repasse termina.	You help up to three people watch the same screen. Forwarding ends when you stop watching.	Ayudas a un máximo de tres personas a ver la misma pantalla. El reenvío termina cuando dejas de verla.	Vous aidez jusqu’à trois personnes à voir le même écran. Le relais cesse quand vous arrêtez de regarder.	你可以帮助最多三人观看同一屏幕。停止观看时，转发也会结束。	最大 3 人が同じ画面を視聴できるように協力します。視聴をやめると転送も終了します。
+Você pode repassar vídeo criptografado sem receber a chave para assistir.	You can forward encrypted video without receiving the viewing key.	Puedes reenviar vídeo cifrado sin recibir la clave para verlo.	Vous pouvez relayer la vidéo chiffrée sans recevoir la clé de visionnage.	你可以转发加密视频，无需获得观看密钥。	視聴用の鍵を受け取らずに、暗号化された映像を転送できます。
+Compartilha o limite do PC.	Shares the PC’s limit.	Comparte el límite del equipo.	Partage la limite du PC.	共用电脑的上限。	PC の上限を共有します。
+O PC permite até {} agora.	This PC currently allows up to {}.	El equipo permite hasta {} ahora.	Ce PC autorise actuellement jusqu’à {}.	此电脑目前允许的上限为 {}。	この PC の現在の上限は {} です。
+Limite adicional para o repasse.	Additional forwarding limit.	Límite adicional para el reenvío.	Limite supplémentaire pour le relais.	额外的转发限制。	転送に適用する追加の上限です。
+Velocidade neste servidor	Speed on this server	Velocidad en este servidor	Débit sur ce serveur	此服务器的速度	このサーバーの速度
+Velocidade por servidor	Speed per server	Velocidad por servidor	Débit par serveur	每个服务器的速度	サーバーごとの速度
+Seguir o PC	Use PC setting	Usar ajuste del equipo	Suivre le PC	跟随电脑设置	PC 設定に従う
+Usar {mbps} Mbps	Use {mbps} Mbps	Usar {mbps} Mbps	Utiliser {mbps} Mbit/s	使用 {mbps} Mbps	{mbps} Mbps を使用
+Pausado · {total} repassados	Paused · {total} forwarded	En pausa · {total} reenviados	En pause · {total} relayés	已暂停 · 已转发 {total}	一時停止中 · {total} 転送済み
+{total} repassados nesta sessão	{total} forwarded this session	{total} reenviados en esta sesión	{total} relayés pendant cette session	本次会话已转发 {total}	このセッションで {total} 転送済み
+Total de dados que você pode repassar.	Total data you can forward.	Total de datos que puedes reenviar.	Volume total de données à relayer.	你可以转发的数据总量。	転送できるデータの合計量です。
+Cota por sessão	Session quota	Cuota por sesión	Quota par session	每次会话的限额	セッションごとの上限
+Usar {}	Use {}	Usar {}	Utiliser {}	使用 {}	{} を使用
+Repasse desativado no modo isolado	Forwarding off in isolated mode	Reenvío desactivado en modo aislado	Relais désactivé en mode isolé	隔离模式下已禁用转发	隔離モードでは転送は無効
+Cada pessoa recebe o vídeo diretamente de quem transmite.	Everyone receives video directly from the person sharing.	Cada persona recibe el vídeo directamente de quien transmite.	Chacun reçoit la vidéo directement de la personne qui la diffuse.	每个人都直接从共享者接收视频。	全員が配信者から直接映像を受け取ります。
+Ao desativar, a coleta em andamento será descartada.	Turning this off will discard the current collection.	Al desactivarlo se descartará la recopilación en curso.	La désactivation supprimera la collecte en cours.	关闭后会丢弃正在采集的数据。	無効にすると収集中のデータが破棄されます。
+O histórico fica só neste PC. O proprietário não recebe os dados.	History stays on this PC. The owner doesn’t receive the data.	El historial solo se guarda en este equipo. El propietario no recibe los datos.	L’historique reste sur ce PC. Le propriétaire ne reçoit pas les données.	历史记录仅保存在此电脑上，所有者不会收到这些数据。	履歴はこのパソコンにのみ残ります。所有者にデータは送信されません。
+Métricas desativadas por padrão	Metrics off by default	Métricas desactivadas por defecto	Mesures désactivées par défaut	默认关闭指标采集	測定は既定でオフ
+Escolha em cada servidor se quer registrar a conexão neste PC.	Choose whether to log connections on this PC for each server.	Elige en cada servidor si quieres registrar la conexión en este equipo.	Pour chaque serveur, choisissez d’enregistrer ou non la connexion sur ce PC.	可为每个服务器单独选择是否在此电脑上记录连接信息。	このパソコンに接続を記録するかどうかをサーバーごとに選びます。
+Histórico de conexão	Connection history	Historial de conexión	Historique des connexions	连接历史记录	接続履歴
+Consulte as sessões salvas neste computador.	View sessions saved on this computer.	Consulta las sesiones guardadas en este equipo.	Consultez les sessions enregistrées sur cet ordinateur.	查看此电脑上保存的会话。	このパソコンに保存したセッションを確認します。
+Métricas locais	Local metrics	Métricas locales	Mesures locales	本地指标	ローカルの測定値
+Recuperar conexão	Restore connection	Recuperar conexión	Rétablir la connexion	恢复连接	接続を復旧
+Use o código de outra pessoa deste servidor para tentar se reconectar.	Use a code from another person on this server to try reconnecting.	Usa el código de otra persona de este servidor para intentar reconectarte.	Utilisez le code d’un autre membre du serveur pour tenter de vous reconnecter.	使用此服务器中其他人提供的代码尝试重连。	このサーバーの他のメンバーからもらったコードで再接続を試します。
+Volume dos avisos	Alert volume	Volumen de avisos	Volume des alertes	提示音量	通知音量
+Entrar em um canal de voz	Joining a voice channel	Entrar en un canal de voz	Rejoindre un salon vocal	加入语音频道	ボイスチャンネルに参加
+Alguém entrou no canal	Someone joined the channel	Alguien entró en el canal	Quelqu’un a rejoint le salon	有人加入频道	誰かがチャンネルに参加
+Alguém saiu do canal	Someone left the channel	Alguien salió del canal	Quelqu’un a quitté le salon	有人离开频道	誰かがチャンネルを退出
+Meu microfone foi ativado	My microphone was unmuted	Se activó mi micrófono	Mon micro a été activé	我的麦克风已开启	自分のマイクのミュート解除
+Meu microfone foi silenciado	My microphone was muted	Se silenció mi micrófono	Mon micro a été coupé	我的麦克风已静音	自分のマイクのミュート
+Início da transmissão	Screen sharing started	Inicio de la transmisión	Début du partage d’écran	开始共享屏幕	画面共有の開始
+Fim da transmissão	Screen sharing ended	Fin de la transmisión	Fin du partage d’écran	结束共享屏幕	画面共有の終了
+Mensagem privada recebida	Private message received	Mensaje privado recibido	Message privé reçu	收到私信	個別メッセージを受信
+Ouvir · {title}	Listen · {title}	Escuchar · {title}	Écouter · {title}	试听 · {title}	聴く · {title}
+NOME DE EXIBIÇÃO	DISPLAY NAME	NOMBRE VISIBLE	NOM AFFICHÉ	显示名称	表示名
+Seu apelido	Your nickname	Tu apodo	Votre pseudo	你的昵称	あなたのニックネーム
+O nome é atualizado ao pressionar Enter ou sair do campo.	Your name updates when you press Enter or leave the field.	El nombre se actualiza al pulsar Enter o salir del campo.	Le nom est mis à jour quand vous appuyez sur Entrée ou quittez le champ.	按 Enter 键或离开输入框时，名称会更新。	Enter キーを押すか入力欄を離れると名前が更新されます。
+Digite um nome válido. Seu nome anterior foi mantido.	Enter a valid name. Your previous name was kept.	Escribe un nombre válido. Se conservó tu nombre anterior.	Saisissez un nom valide. Votre nom précédent a été conservé.	请输入有效名称，原名称已保留。	有効な名前を入力してください。以前の名前を保持しました。
+AVATAR PADRÃO	DEFAULT AVATAR	AVATAR PREDETERMINADO	AVATAR PAR DÉFAUT	默认头像	既定のアバター
+CODIFICADOR H.264	H.264 ENCODER	CODIFICADOR H.264	ENCODEUR H.264	H.264 编码器	H.264 エンコーダー
+Se o codificador da placa de vídeo não iniciar, o Manga tenta usar a CPU.	If the graphics card encoder fails to start, Manga tries the CPU.	Si el codificador de la tarjeta gráfica no se inicia, Manga intenta usar la CPU.	Si l’encodeur de la carte graphique ne démarre pas, Manga essaie d’utiliser le processeur.	如果显卡编码器无法启动，Manga 会尝试使用 CPU。	グラフィックカードのエンコーダーが起動しない場合、Manga は CPU での処理を試みます。
+RESOLUÇÃO	RESOLUTION	RESOLUCIÓN	RÉSOLUTION	分辨率	解像度
+TAXA DE QUADROS	FRAME RATE	TASA DE FOTOGRAMAS	FRÉQUENCE D’IMAGES	帧率	フレームレート
+Mostrar o cursor na transmissão	Show cursor while sharing	Mostrar cursor en la transmisión	Afficher le curseur pendant le partage	共享时显示光标	共有中にカーソルを表示
+A mudança vale para a próxima seleção de tela ou janela.	The change takes effect the next time you choose a screen or window.	El cambio se aplicará la próxima vez que elijas una pantalla o ventana.	Le changement s’appliquera au prochain choix d’écran ou de fenêtre.	更改会在下次选择屏幕或窗口时生效。	次に画面またはウィンドウを選んだときから反映されます。
+Os participantes veem o ponteiro da janela ou tela compartilhada.	Participants see the pointer on the shared window or screen.	Los participantes ven el puntero en la ventana o pantalla compartida.	Les participants voient le pointeur sur la fenêtre ou l’écran partagé.	参与者可以看到共享窗口或屏幕中的指针。	共有したウィンドウや画面上のポインターが参加者に表示されます。
+Mostrar o chat na chamada	Show chat during calls	Mostrar el chat en la llamada	Afficher le chat pendant l’appel	通话时显示聊天	通話中にチャットを表示
+Exibe as mensagens ao lado do vídeo na sua janela.	Show messages next to the video in your window.	Muestra los mensajes junto al vídeo en tu ventana.	Affiche les messages à côté de la vidéo dans votre fenêtre.	在你的窗口中将消息显示在视频旁边。	自分のウィンドウで映像の横にメッセージを表示します。
+Padrão para conversas. Reduz sons do ambiente e equilibra a voz.	Default for conversations. Reduces background noise and balances your voice.	Predeterminado para conversar. Reduce el ruido ambiental y equilibra la voz.	Réglage par défaut pour les conversations. Réduit le bruit ambiant et équilibre la voix.	默认的通话设置，可减少环境噪声并平衡人声音量。	会話向けの既定設定です。周囲の雑音を抑え、声の大きさを整えます。
+Transmite o sinal do microfone sem os filtros do Manga.	Send microphone audio without Manga’s filters.	Transmite la señal del micrófono sin los filtros de Manga.	Transmet le signal du micro sans les filtres de Manga.	直接发送麦克风信号，不应用 Manga 的滤波器。	Manga のフィルターを通さずにマイクの音声を送信します。
+Escolha os filtros. O Manga lembra sua combinação ao trocar de perfil.	Choose your filters. Manga remembers your combination when you switch profiles.	Elige los filtros. Manga recuerda tu combinación al cambiar de perfil.	Choisissez les filtres. Manga mémorise votre sélection quand vous changez de profil.	选择音频滤波器。切换配置时，Manga 会记住你的组合。	フィルターを選びます。プロフィールを切り替えても、Manga は組み合わせを記憶します。
+Reduz vento, ventilador, teclas e cliques.	Reduce wind, fan, keyboard and mouse noise.	Reduce el ruido del viento, ventiladores, teclas y clics.	Réduit le bruit du vent, du ventilateur, du clavier et des clics.	减少风声、风扇声、键盘声和鼠标点击声。	風やファンの音、キー入力音、クリック音を抑えます。
+Cancelamento de eco	Echo cancellation	Cancelación de eco	Annulation de l’écho	回声消除	エコーキャンセル
+Reduz o retorno da chamada quando você usa alto-falantes.	Reduce call echo when using speakers.	Reduce el eco de la llamada al usar altavoces.	Réduit l’écho de l’appel lorsque vous utilisez des haut-parleurs.	使用扬声器时减少通话回声。	スピーカー使用時の通話の反響を抑えます。
+Ganho automático	Automatic gain	Ganancia automática	Gain automatique	自动增益	自動ゲイン
+Equilibra sua voz quando você se aproxima ou se afasta do microfone.	Keep your voice level steady as you move closer to or away from the microphone.	Equilibra tu voz cuando te acercas o alejas del micrófono.	Équilibre votre voix quand vous vous rapprochez ou vous éloignez du micro.	靠近或远离麦克风时，保持说话音量稳定。	マイクに近づいたり離れたりしても、声の大きさを一定に保ちます。
+Mudar um filtro ativa o perfil Personalizado.	Changing a filter switches to the Custom profile.	Al cambiar un filtro se activa el perfil Personalizado.	Modifier un filtre active le profil Personnalisé.	更改任一滤波器会启用“自定义”配置。	フィルターを変更すると「カスタム」プロファイルに切り替わります。
+Testar microfone	Test microphone	Probar micrófono	Tester le micro	测试麦克风	マイクをテスト
+Usar atalhos com o jogo em foco	Use shortcuts while the game has focus	Usar atajos con el juego en primer plano	Utiliser les raccourcis quand le jeu est actif	游戏处于前台时使用快捷键	ゲームがアクティブなときもショートカットを使う
+Os atalhos do jogo controlam a chamada ativa em qualquer servidor.	In-game shortcuts control the active call on any server.	Los atajos del juego controlan la llamada activa en cualquier servidor.	Les raccourcis en jeu contrôlent l’appel actif sur n’importe quel serveur.	游戏内快捷键可以控制任意服务器上正在进行的通话。	ゲーム中のショートカットはどのサーバーでも現在の通話を操作します。
+Apertar para falar	Push to talk	Pulsar para hablar	Appuyer pour parler	按键说话	プッシュトゥトーク
+Com o Manga em foco, segure a tecla para falar e solte para silenciar.	When Manga has focus, hold the key to talk and release to mute.	Con Manga en primer plano, mantén pulsada la tecla para hablar y suéltala para silenciarte.	Quand Manga est actif, maintenez la touche pour parler et relâchez-la pour couper le micro.	Manga 处于前台时，按住按键说话，松开即静音。	Manga がアクティブなとき、キーを押している間だけ話せます。離すとミュートになります。
+Segure a tecla para falar, inclusive no jogo. Solte para silenciar.	Hold the key to talk, even in a game. Release to mute.	Mantén pulsada la tecla para hablar, incluso en el juego. Suéltala para silenciarte.	Maintenez la touche pour parler, même en jeu. Relâchez-la pour couper le micro.	即使在游戏中，也可以按住按键说话，松开即静音。	ゲーム中でもキーを押している間は話せます。離すとミュートになります。
+Pausar ou retomar a tecla de fala	Pause or resume the talk key	Pausar o reanudar la tecla de voz	Suspendre ou réactiver la touche de parole	暂停或恢复发言键	発言キーを一時停止または再開
+Ligar ou desligar o microfone	Turn microphone on or off	Activar o desactivar el micrófono	Activer ou couper le micro	开启或关闭麦克风	マイクのオンとオフを切り替え
+Encerrar sua transmissão	Stop sharing your screen	Dejar de compartir la pantalla	Arrêter le partage d’écran	停止共享屏幕	画面共有を終了
+AÇÃO	ACTION	ACCIÓN	ACTION	操作	操作
+Meu perfil	My profile	Mi perfil	Mon profil	我的资料	自分のプロフィール
+Perfil de voz	Voice profile	Perfil de voz	Profil vocal	语音配置	音声プロファイル
+Saída de áudio	Audio output	Salida de audio	Sortie audio	音频输出	音声出力
+Transmissão	Screen sharing	Transmisión	Partage d’écran	屏幕共享	画面共有
+Sons e avisos	Sounds and alerts	Sonidos y avisos	Sons et alertes	声音与提醒	サウンドと通知
+Atalhos	Shortcuts	Atajos	Raccourcis	快捷键	ショートカット
+Armazenamento e dados	Storage and data	Almacenamiento y datos	Stockage et données	存储与数据	ストレージとデータ
+Rede e contribuição	Network and contribution	Red y contribución	Réseau et contribution	网络与贡献	ネットワークと協力
+CONTA	ACCOUNT	CUENTA	COMPTE	账户	アカウント
+VOZ E VÍDEO	VOICE AND VIDEO	VOZ Y VÍDEO	VOIX ET VIDÉO	语音与视频	音声と映像
+APLICATIVO	APPLICATION	APLICACIÓN	APPLICATION	应用	アプリ
+Escolha se quer mostrar a foto neste servidor. Use PNG ou JPEG de até 16 MiB.	Choose whether to show your photo on this server. Use a PNG or JPEG up to 16 MiB.	Elige si quieres mostrar tu foto en este servidor. Usa un PNG o JPEG de hasta 16 MiB.	Choisissez d’afficher ou non votre photo sur ce serveur. Utilisez un PNG ou JPEG de 16 Mio maximum.	选择是否在此服务器上显示头像。请使用不超过 16 MiB 的 PNG 或 JPEG 文件。	このサーバーで写真を表示するか選びます。16 MiB 以下の PNG または JPEG を使用してください。
+Escolha se quer mostrar a foto onde usa este perfil. Use PNG ou JPEG de até 16 MiB.	Choose whether to show your photo wherever you use this profile. Use a PNG or JPEG up to 16 MiB.	Elige si quieres mostrar la foto donde uses este perfil. Usa un PNG o JPEG de hasta 16 MiB.	Choisissez si la photo s’affiche partout où vous utilisez ce profil. Utilisez un PNG ou JPEG de 16 Mio maximum.	选择是否在使用此个人资料的所有位置显示头像。请使用不超过 16 MiB 的 PNG 或 JPEG 文件。	このプロフィールを使う場所で写真を表示するか選びます。16 MiB 以下の PNG または JPEG を使用してください。
+Escolha a entrada e ouça como sua voz vai soar.	Choose an input and listen to how you’ll sound.	Elige una entrada y escucha cómo sonará tu voz.	Choisissez une entrée et écoutez le rendu de votre voix.	选择输入设备并试听你的声音。	入力を選び、自分の声がどう聞こえるか確認します。
+Os filtros atuam só no seu microfone. O som compartilhado do jogo não muda.	Filters only affect your microphone. Shared game audio stays the same.	Los filtros solo afectan al micrófono. El audio compartido del juego no cambia.	Les filtres n’agissent que sur votre micro. Le son partagé du jeu reste inchangé.	滤波器仅作用于麦克风，不会改变共享的游戏声音。	フィルターはマイクにのみ適用されます。共有しているゲーム音は変わりません。
+Escolha onde ouvir a chamada e ajuste os volumes.	Choose where to hear the call and adjust volume levels.	Elige dónde oír la llamada y ajusta los volúmenes.	Choisissez la sortie de l’appel et réglez les volumes.	选择通话输出设备并调整各项音量。	通話を聞くデバイスを選んで音量を調整します。
+O vídeo pode pausar por um instante ao aplicar as mudanças. A voz continua.	Video may pause briefly when changes are applied. Voice continues.	El vídeo puede pausarse un instante al aplicar los cambios. La voz continúa.	La vidéo peut s’interrompre un instant lors des modifications. La voix reste active.	应用更改时视频可能会短暂停顿，语音不受影响。	変更を適用すると映像が一時的に止まることがあります。音声は途切れません。
+Defina como compartilhar a tela e acompanhar o chat.	Set how you share your screen and follow chat.	Define cómo compartir la pantalla y seguir el chat.	Définissez comment partager votre écran et suivre le chat.	设置屏幕共享和查看聊天的方式。	画面の共有方法とチャットの表示方法を設定します。
+Escolha o que ouvir neste PC. O volume da voz e do jogo permanece igual.	Choose what to hear on this PC. Voice and game volume stay the same.	Elige qué oír en este equipo. El volumen de voz y del juego no cambia.	Choisissez quoi entendre sur ce PC. Le volume de la voix et du jeu reste inchangé.	选择在此电脑上播放哪些声音。语音和游戏音量保持不变。	このパソコンで鳴らす音を選びます。音声とゲームの音量は変わりません。
+Controle a chamada sem sair do jogo.	Control your call without leaving the game.	Controla la llamada sin salir del juego.	Contrôlez l’appel sans quitter le jeu.	无需退出游戏即可控制通话。	ゲームを離れずに通話を操作します。
+Gerencie a pasta dos servidores, o cache e o espaço usado neste PC.	Manage the server folder, cache and space used on this PC.	Gestiona la carpeta de servidores, la caché y el espacio usado en este equipo.	Gérez le dossier des serveurs, le cache et l’espace utilisé sur ce PC.	管理此电脑上的服务器文件夹、缓存和空间用量。	このパソコンのサーバーフォルダー、キャッシュ、使用容量を管理します。
+O upload do PC é dividido entre os servidores. A voz tem prioridade.	Your PC’s upload bandwidth is shared across servers. Voice takes priority.	La subida del equipo se reparte entre los servidores. La voz tiene prioridad.	Le débit d’envoi du PC est réparti entre les serveurs. La voix est prioritaire.	此电脑的上传带宽由各服务器共用，语音优先。	パソコンの送信帯域をサーバー間で分け合います。音声が優先されます。
+Escolha quando baixar e instalar novas versões neste PC.	Choose when to download and install new versions on this PC.	Elige cuándo descargar e instalar versiones nuevas en este equipo.	Choisissez quand télécharger et installer les nouvelles versions sur ce PC.	选择何时在此电脑上下载和安装新版本。	このパソコンで新しいバージョンをダウンロードしてインストールするタイミングを選びます。
+Buscar ajustes	Search settings	Buscar ajustes	Rechercher un paramètre	搜索设置	設定を検索
+Configurações	Settings	Ajustes	Paramètres	设置	設定
+RESULTADOS	RESULTS	RESULTADOS	RÉSULTATS	结果	検索結果
+Nenhum resultado	No results	Sin resultados	Aucun résultat	没有结果	結果なし
+Servidor	Server	Servidor	Serveur	服务器	サーバー
+Neste computador	On this computer	En este equipo	Sur cet ordinateur	在此电脑上	このパソコン
+Padrão do aplicativo	App default	Predeterminado de Manga	Par défaut de l’application	应用默认设置	アプリの既定値
+Neste servidor	On this server	En este servidor	Sur ce serveur	在此服务器上	このサーバー
+O canal ou a transmissão mudou. Abra o seletor de novo.	The channel or screen share changed. Open the picker again.	El canal o la transmisión ha cambiado. Vuelve a abrir el selector.	Le salon ou le partage d’écran a changé. Rouvrez le sélecteur.	频道或屏幕共享已更改。请重新打开选择器。	チャンネルまたは画面共有が変わりました。選択画面を開き直してください。
+canal de voz	voice channel	canal de voz	salon vocal	语音频道	ボイスチャンネル
+Escolha o que compartilhar em {voice}.	Choose what to share in {voice}.	Elige qué compartir en {voice}.	Choisissez ce que vous voulez partager dans {voice}.	选择要在 {voice} 中共享的内容。	{voice} で共有するものを選んでください。
+O cursor mudou. Escolha a fonte de novo no sistema.	The cursor setting changed. Choose the source again in the system picker.	Cambió el ajuste del cursor. Vuelve a elegir la fuente en el sistema.	Le réglage du curseur a changé. Choisissez à nouveau la source dans le sélecteur système.	光标设置已更改。请在系统选择器中重新选择来源。	カーソルの設定が変わりました。システムの選択画面で共有元を選び直してください。
+Fonte indisponível. Restaure a janela ou escolha outra fonte.	Source unavailable. Restore the window or choose another source.	Fuente no disponible. Restaura la ventana o elige otra fuente.	Source indisponible. Restaurez la fenêtre ou choisissez une autre source.	来源不可用。请还原窗口或选择其他来源。	共有元を利用できません。ウィンドウを元に戻すか、別の共有元を選んでください。
+A prévia ainda não está disponível.	The preview isn’t available yet.	La vista previa aún no está disponible.	L’aperçu n’est pas encore disponible.	预览尚未就绪。	プレビューはまだ利用できません。
+Vídeo de teste	Test video	Vídeo de prueba	Vidéo de test	测试视频	テスト映像
+Ajusta a qualidade à sua conexão.	Adjusts quality to your connection.	Ajusta la calidad a tu conexión.	Adapte la qualité à votre connexion.	根据连接情况自动调整画质。	接続状況に合わせて画質を調整します。
+Reduz o consumo e os detalhes.	Uses less data with less detail.	Reduce el consumo y el detalle.	Moins de données et de détails.	减少流量和画面细节。	通信量と細部の描写を抑えます。
+Boa imagem, consumo moderado.	Good picture, moderate data use.	Buena imagen, consumo moderado.	Bonne image, consommation modérée.	画质良好，流量适中。	良い画質で通信量は控えめです。
+Mais nitidez e maior consumo.	Sharper picture, higher data use.	Más nitidez y mayor consumo.	Image plus nette, consommation accrue.	画面更清晰，流量更高。	より鮮明な画質で通信量が増えます。
+Quadros por segundo	Frames per second	Fotogramas por segundo	Images par seconde	每秒帧数	フレームレート
+Uso de internet	Internet usage	Uso de internet	Utilisation d’Internet	网络用量	通信量
+Teste sem áudio	Test without audio	Prueba sin audio	Test sans son	无声测试	音声なしのテスト
+O teste usa apenas um padrão de cores em movimento.	The test only shows a moving color pattern.	La prueba solo usa un patrón de colores en movimiento.	Le test utilise uniquement une mire colorée animée.	测试仅显示动态彩色图案。	テストでは動くカラーパターンのみを表示します。
+Janela sem áudio	Window without audio	Ventana sin audio	Fenêtre sans son	窗口不含音频	ウィンドウは音声なし
+Mostrar cursor	Show cursor	Mostrar cursor	Afficher le curseur	显示光标	カーソルを表示
+Som do PC	Computer audio	Audio del equipo	Son du PC	电脑声音	PC の音声
+Som do app	App audio	Audio de la aplicación	Son de l’application	应用声音	アプリの音声
+Todos verão a tela e ouvirão os outros aplicativos da saída padrão, inclusive notificações.	Everyone will see the screen and hear other apps on the default output, including notifications.	Todos verán la pantalla y oirán las demás aplicaciones de la salida predeterminada, incluidas las notificaciones.	Tout le monde verra l’écran et entendra les autres applications sur la sortie par défaut, notifications comprises.	所有人都能看到屏幕，并听到默认输出设备上其他应用的声音，包括通知音。	全員に画面が見え、既定の出力を使う他のアプリの音声が通知音も含めて聞こえます。
+Tudo nesta tela ficará visível, inclusive notificações. O som do PC também será compartilhado.	Everything on this screen will be visible, including notifications. Computer audio will also be shared.	Todo lo que haya en esta pantalla será visible, incluidas las notificaciones. También se compartirá el audio del equipo.	Tout cet écran sera visible, notifications comprises. Le son du PC sera aussi partagé.	此屏幕上的所有内容都将可见，包括通知。电脑声音也会共享。	通知を含め、この画面上のすべてが見えるようになります。PC の音声も共有されます。
+Tudo nesta tela ficará visível, inclusive notificações e outras janelas.	Everything on this screen will be visible, including notifications and other windows.	Todo lo que haya en esta pantalla será visible, incluidas las notificaciones y otras ventanas.	Tout cet écran sera visible, y compris les notifications et les autres fenêtres.	此屏幕上的所有内容都将可见，包括通知和其他窗口。	通知や他のウィンドウを含め、この画面上のすべてが見えるようになります。
+O vídeo de teste não captura sua tela nem o som do computador.	The test video doesn’t capture your screen or computer audio.	El vídeo de prueba no captura la pantalla ni el audio del equipo.	La vidéo de test ne capture ni votre écran ni le son du PC.	测试视频不会捕获你的屏幕或电脑声音。	テスト映像では画面や PC の音声を取り込みません。
+Só a janela selecionada ficará visível. O som pode incluir outras janelas do mesmo aplicativo.	Only the selected window will be visible. Audio may include other windows of the same app.	Solo se verá la ventana seleccionada. El audio puede incluir otras ventanas de la misma aplicación.	Seule la fenêtre choisie sera visible. Le son peut inclure celui d’autres fenêtres de la même application.	只有所选窗口可见。音频可能包含同一应用其他窗口的声音。	選択したウィンドウだけが表示されます。同じアプリの他のウィンドウの音声も含まれることがあります。
+Só a janela selecionada ficará visível. O áudio do aplicativo ficará de fora.	Only the selected window will be visible. App audio won’t be shared.	Solo se verá la ventana seleccionada. El audio de la aplicación no se compartirá.	Seule la fenêtre choisie sera visible. Le son de l’application ne sera pas partagé.	只有所选窗口可见。不会共享应用声音。	選択したウィンドウだけが表示されます。アプリの音声は共有されません。
+Sem áudio	No audio	Sin audio	Sans son	无音频	音声なし
+Selecione uma janela para transmitir.	Select a window to share.	Selecciona una ventana para compartir.	Sélectionnez une fenêtre à partager.	请选择要共享的窗口。	共有するウィンドウを選んでください。
+Selecione uma tela para transmitir.	Select a screen to share.	Selecciona una pantalla para compartir.	Sélectionnez un écran à partager.	请选择要共享的屏幕。	共有する画面を選んでください。
+Escolher janela	Choose window	Elegir ventana	Choisir une fenêtre	选择窗口	ウィンドウを選択
+Escolher tela	Choose screen	Elegir pantalla	Choisir un écran	选择屏幕	画面を選択
+Aplicar	Apply	Aplicar	Appliquer	应用	適用
+Iniciar teste	Start test	Iniciar prueba	Lancer le test	开始测试	テスト開始
+Transmitir	Share	Compartir	Partager	共享	共有
+Janelas	Windows	Ventanas	Fenêtres	窗口	ウィンドウ
+Telas	Screens	Pantallas	Écrans	屏幕	画面
+Atualizar fontes	Refresh sources	Actualizar fuentes	Actualiser les sources	刷新来源	共有元を更新
+Você está compartilhando a tela inteira	You’re sharing your entire screen	Estás compartiendo toda la pantalla	Vous partagez tout l’écran	你正在共享整个屏幕	画面全体を共有しています
+As outras pessoas podem ver as prévias que você abrir.	Others can see the previews you open.	Los demás pueden ver las vistas previas que abras.	Les autres peuvent voir les aperçus que vous ouvrez.	其他人可以看到你打开的预览。	開いたプレビューは他の人にも見えます。
+Ver prévias	Show previews	Ver vistas previas	Voir les aperçus	查看预览	プレビューを表示
+Nenhum resultado para a busca	No search results	Sin resultados para la búsqueda	Aucun résultat pour cette recherche	未找到搜索结果	検索結果はありません
+Nenhuma janela disponível	No windows available	No hay ventanas disponibles	Aucune fenêtre disponible	没有可用窗口	利用できるウィンドウがありません
+Nenhuma tela disponível	No screens available	No hay pantallas disponibles	Aucun écran disponible	没有可用屏幕	利用できる画面がありません
+Abra ou restaure o aplicativo e atualize a lista.	Open or restore the app and refresh the list.	Abre o restaura la aplicación y actualiza la lista.	Ouvrez ou restaurez l’application et actualisez la liste.	请打开或还原应用，然后刷新列表。	アプリを開くか元に戻し、一覧を更新してください。
+Conecte um monitor e atualize a lista.	Connect a monitor and refresh the list.	Conecta un monitor y actualiza la lista.	Branchez un moniteur et actualisez la liste.	请连接显示器并刷新列表。	モニターを接続して一覧を更新してください。
+Prévia indisponível	Preview unavailable	Vista previa no disponible	Aperçu indisponible	预览不可用	プレビューを利用できません
+Buscar app ou janela	Find app or window	Buscar app o ventana	Trouver une app ou fenêtre	搜索应用或窗口	アプリやウィンドウを検索
+Buscar aplicativo ou janela	Search for an app or window	Buscar aplicación o ventana	Rechercher une application ou une fenêtre	搜索应用或窗口	アプリやウィンドウを検索
+Padrão de cores em movimento	Moving color pattern	Patrón de colores en movimiento	Mire colorée animée	动态彩色图案	動くカラーパターン
+A fonte foi fechada. Escolha outra.	The source was closed. Choose another.	Se cerró la fuente. Elige otra.	La source a été fermée. Choisissez-en une autre.	来源已关闭，请选择其他来源。	共有元が閉じられました。別の共有元を選んでください。
+Janela	Window	Ventana	Fenêtre	窗口	ウィンドウ
+Tela	Screen	Pantalla	Écran	屏幕	画面
+A fonte foi fechada. Selecione outra para transmitir.	The source was closed. Select another to share.	Se cerró la fuente. Selecciona otra para compartir.	La source a été fermée. Choisissez-en une autre à partager.	来源已关闭，请选择其他来源进行共享。	共有元が閉じられました。別の共有元を選んでください。
+Escolha a fonte no seletor do sistema	Choose a source in the system picker	Elige la fuente en el selector del sistema	Choisissez la source dans le sélecteur système	在系统选择器中选择来源	システムの選択画面で共有元を選択
+Confira a prévia no Manga antes de transmitir.	Check the preview in Manga before sharing.	Comprueba la vista previa en Manga antes de compartir.	Vérifiez l’aperçu dans Manga avant de partager.	共享前请在 Manga 中查看预览。	共有する前に Manga でプレビューを確認してください。
+Outras pessoas poderão ver a lista e as prévias.	Others may see the list and previews.	Los demás podrán ver la lista y las vistas previas.	Les autres pourront voir la liste et les aperçus.	其他人可能会看到列表和预览。	一覧とプレビューが他の人にも見える場合があります。
+Atualizar janelas	Refresh windows	Actualizar ventanas	Actualiser les fenêtres	刷新窗口	ウィンドウを更新
+Janelas abertas	Open windows	Ventanas abiertas	Fenêtres ouvertes	已打开的窗口	開いているウィンドウ
+Confirme a janela no seletor do sistema para ver a prévia.	Confirm the window in the system picker to see a preview.	Confirma la ventana en el selector del sistema para ver la vista previa.	Confirmez la fenêtre dans le sélecteur système pour voir l’aperçu.	请在系统选择器中确认窗口以查看预览。	システムの選択画面でウィンドウを確定すると、プレビューが表示されます。
+Escolha uma janela no sistema	Choose a window in the system picker	Elige una ventana en el sistema	Choisissez une fenêtre dans le système	在系统中选择窗口	システムの画面でウィンドウを選択
+Escolha uma tela no sistema	Choose a screen in the system picker	Elige una pantalla en el sistema	Choisissez un écran dans le système	在系统中选择屏幕	システムの選択画面で画面を選択
+Confira a prévia aqui antes de transmitir.	Check the preview here before sharing.	Comprueba la vista previa aquí antes de compartir.	Vérifiez l’aperçu ici avant de partager.	共享前请在此查看预览。	共有する前にここでプレビューを確認してください。
+Adicionar janela	Add window	Añadir ventana	Ajouter une fenêtre	添加窗口	ウィンドウを追加
+Adicionar tela	Add screen	Añadir pantalla	Ajouter un écran	添加屏幕	画面を追加
+Trocar	Switch	Cambiar	Changer	切换	切り替え
+Preparando prévia…	Preparing preview…	Preparando vista previa…	Préparation de l’aperçu…	正在准备预览…	プレビューを準備中…
+Fechar esta prévia	Close this preview	Cerrar esta vista previa	Fermer cet aperçu	关闭此预览	このプレビューを閉じる
+Monitor principal	Primary display	Monitor principal	Écran principal	主显示器	メインモニター
+Monitor	Monitor	Monitor	Moniteur	显示器	モニター
+Aplicativo	Application	Aplicación	Application	应用	アプリ
+uso	use	uso	utilisation	次	回
+usos	uses	usos	utilisations	次	回
+dupla	pair	pareja	paire	对	組
+duplas	pairs	parejas	paires	对	組
+dia	day	día	jour	天	日
+dias	days	días	jours	天	日
+NO MANGA	IN MANGA	EN MANGA	DANS MANGA	在 Manga 中	Manga 内
+NO JOGO	IN GAME	EN EL JUEGO	EN JEU	在游戏中	ゲーム内
+O código é da versão antiga. Peça um código de reconexão do Manga 2.	This code is from an older version. Ask for a Manga 2 reconnection code.	Este código es de una versión anterior. Pide un código de reconexión de Manga 2.	Ce code provient d’une ancienne version. Demandez un code de reconnexion pour Manga 2.	此代码来自旧版本。请索取 Manga 2 的重连代码。	以前のバージョンのコードです。Manga 2 用の再接続コードを依頼してください。
+Botão direito para abrir {label}	Right-click for {label}	Clic derecho para abrir {label}	Clic droit pour ouvrir les {label}	右键点击打开{label}	右クリックで{label}を開く
+Ctrl + F busca ajustes. F1 na janela principal mostra os demais atalhos.	Ctrl + F searches settings. Press F1 in the main window for more shortcuts.	Ctrl + F busca ajustes. Pulsa F1 en la ventana principal para ver los demás atajos.	Ctrl + F recherche un réglage. F1 dans la fenêtre principale affiche les autres raccourcis.	按 Ctrl + F 搜索设置。在主窗口按 F1 查看其他快捷键。	Ctrl + F で設定を検索。メイン画面で F1 を押すと他のショートカットが表示されます。
+geral	general	general	général	综合	一般
+Gameplay	Gameplay	Partida	Partie	游戏	ゲーム
+Resenha	Lounge	Charla	Salon	闲聊	雑談

@@ -19,11 +19,19 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-1.20.0-x86_64.tar.gz.sha256
-./Manga-Linux-1.20.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.0-x86_64.tar.gz.sha256
+./Manga-Linux-2.0.0-x86_64/Manga
 ```
 
 To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. Updates are manual. Quit Manga before replacing the release folder.
+
+## Upgrading and using Manga 2
+
+Choose **Quit Manga** in the tray before updating. Run `bash instalar.sh` in the extracted directory to update the launcher. Use the same login and unlock the same Secret Service keyring to migrate existing profiles and memberships. All participants need a Draft 2 client. Owners create new `P2P2-` invitations and existing contacts exchange `P2PR2-` reconnection codes when needed.
+
+Servers are at the top. **Channels** and **Members** are tabs on the left. Room chat stays on the right. Press **F1** to replay the six-step introduction. Appearance settings include eight palettes and reduced motion. You can switch languages during a call. The archive includes `docs/quickstart.txt` in all six languages.
+
+Use **Privacy** to compare device codes and choose your route. A direct connection attempt can reveal your IP to peers even if traffic ultimately goes through the relay. **Relay only** keeps direct paths disabled even during a relay outage. To move memberships to another computer, first [create an encrypted recovery file](local-privacy.md) while you can still unlock the old account. Keep the password separately. Restore to an empty profile and use the recovered device identity on one computer at a time.
 
 ## Desktop services
 
@@ -57,7 +65,15 @@ ffmpeg -hide_banner -encoders | grep libx264
 cargo test --locked --lib synthetic_frame_reaches_ffmpeg -- --ignored
 ```
 
-To exercise navigation, local chat and voice with disposable peers, run a debug build in a graphical session.
+For the version 2 desktop checks, build the debug client and use a graphical session with working audio. The Python runner creates temporary profiles, starts only loopback peers, checks UI state and removes the fixtures on exit. Use `--suite navigation`, `--suite trust` or `--suite appearance` to run just one group. The latency test measures synthetic input through the decoder and receive buffer on a local call. Hardware and Internet delay are outside this measure.
+
+```sh
+cargo build --locked --bin moxim
+python3 scripts/test_desktop.py --lang en
+cargo test --locked -p moxim --lib media::audio::call_test::measure_input_to_mixer -- --ignored --exact --nocapture
+```
+
+To keep images of a navigation, local chat and voice session with disposable peers, run the debug client separately.
 
 ```sh
 test_root=$(mktemp -d)

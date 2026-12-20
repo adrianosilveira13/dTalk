@@ -1,0 +1,33 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Guia do Manga	Manga guide	Guía de Manga	Guide de Manga	Manga 指南	Manga ガイド
+Arquivos desta versão	Release files	Archivos de esta versión	Fichiers de cette version	此版本的文件	このバージョンのファイル
+Configurar atalhos	Configure shortcuts	Configurar atajos	Configurer les raccourcis	设置快捷键	ショートカットの設定
+Seu grupo em uma chamada	Get your group on a call	Tu grupo en una llamada	Réunissez votre groupe	邀请大家一起通话	みんなで通話する
+Escolha um canal de voz para começar.	Choose a voice channel to get started.	Elige un canal de voz para empezar.	Choisissez un salon vocal pour commencer.	选择一个语音频道即可开始。	まずボイスチャンネルを選びましょう。
+Sua primeira transmissão	Your first stream	Tu primera transmisión	Votre premier partage d’écran	首次直播	初めての配信
+Escolha uma janela, uma tela ou um vídeo de teste.	Choose a window, a screen or a test video.	Elige una ventana, una pantalla o un vídeo de prueba.	Choisissez une fenêtre, un écran ou une vidéo de test.	选择窗口、屏幕或测试视频。	ウィンドウ、画面、テスト動画のいずれかを選びます。
+Convide seu grupo	Invite your group	Invita a tu grupo	Invitez votre groupe	邀请你的好友	グループを招待
+Defina o acesso, a validade e o uso do convite.	Set access, expiration and usage limits for the invite.	Configura el acceso, la duración y los usos de la invitación.	Définissez l’accès, la durée et le nombre d’utilisations de l’invitation.	设置邀请的权限、有效期和使用次数。	招待の権限、有効期限、使用回数を設定します。
+Atalhos do teclado	Keyboard shortcuts	Atajos de teclado	Raccourcis clavier	键盘快捷键	キーボードショートカット
+Controle a chamada enquanto joga.	Control the call while you play.	Controla la llamada mientras juegas.	Gérez l’appel sans quitter votre jeu.	游戏时也能控制通话。	ゲーム中も通話を操作できます。
+Guia local (PT-BR)	Local guide (PT-BR)	Guía local (PT-BR)	Guide local (PT-BR)	本地指南（葡萄牙语）	ローカルガイド（ポルトガル語）
+Instalador para Windows	Windows installer	Instalador de Windows	Programme d’installation Windows	Windows 安装程序	Windows インストーラー
+Instalação para Windows 11 x64.	Install on Windows 11 x64.	Instala la aplicación en Windows 11 x64.	Pour Windows 11 x64.	适用于 Windows 11 x64。	Windows 11 x64 にインストールします。
+Aplicativo para Linux	Linux app	Aplicación para Linux	Application Linux	Linux 应用	Linux アプリ
+Pacote portátil para Linux x86-64.	Portable package for Linux x86-64.	Paquete portátil para Linux x86-64.	Archive portable pour Linux x86-64.	适用于 Linux x86-64 的便携版。	Linux x86-64 用のポータブル版です。
+Versão portátil	Portable version	Versión portátil	Version portable	便携版	ポータブル版
+Windows x64. Extraia a pasta inteira antes de abrir o aplicativo.	Windows x64. Extract the entire folder before opening the app.	Windows x64. Extrae toda la carpeta antes de abrir la aplicación.	Windows x64. Extrayez tout le dossier avant de lancer l’application.	Windows x64。请先解压整个文件夹，再打开应用。	Windows x64 版。フォルダー全体を展開してからアプリを開いてください。
+PARA DESENVOLVER	FOR DEVELOPERS	PARA DESARROLLADORES	POUR LE DÉVELOPPEMENT	开发资源	開発者向け
+Código-fonte	Source code	Código fuente	Code source	源代码	ソースコード
+Protocolo dTalk	dTalk protocol	Protocolo dTalk	Protocole dTalk	dTalk 协议	dTalk プロトコル
+Somas SHA-256	SHA-256 checksums	Sumas SHA-256	Empreintes SHA-256	SHA-256 校验和	SHA-256 チェックサム
+Não foi possível abrir o navegador padrão.	Couldn’t open your default browser.	No se pudo abrir el navegador predeterminado.	Impossible d’ouvrir le navigateur par défaut.	无法打开默认浏览器。	既定のブラウザーを開けませんでした。
+Abrir pasta local	Open local folder	Abrir carpeta local	Ouvrir le dossier local	打开本地文件夹	ローカルフォルダーを開く
+Você vai sair da voz. O restante do grupo pode continuar a chamada.	You’ll leave voice chat. The others can stay on the call.	Saldrás del chat de voz. Los demás podrán seguir en la llamada.	Vous allez quitter le salon vocal. Les autres pourront poursuivre l’appel.	你将退出语音聊天，其他人可继续通话。	ボイスチャットから退出します。他の人はそのまま通話を続けられます。
+Abrir o seletor do sistema	Open the system picker	Abrir el selector del sistema	Ouvrir le sélecteur du système	打开系统选择器	システムの選択画面を開く
+Ocultar prévia	Hide preview	Ocultar vista previa	Masquer l’aperçu	隐藏预览	プレビューを隠す
+{people} pessoa	{people} person	{people} persona	{people} personne	{people} 人	{people}人
+CPU · x264	CPU · x264	CPU · x264	CPU · x264	CPU · x264	CPU · x264
+{label}  ·  {kbps} kbps	{label}  ·  {kbps} kbps	{label}  ·  {kbps} kbps	{label}  ·  {kbps} kbit/s	{label}  ·  {kbps} kbps	{label}  ·  {kbps} kbps
+Mbps	Mbps	Mbps	Mbit/s	Mbps	Mbps
+HTTPS	HTTPS	HTTPS	HTTPS	HTTPS	HTTPS

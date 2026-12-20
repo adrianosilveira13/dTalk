@@ -9,6 +9,7 @@ use crate::platform::{
 use peer_rooms::{Command, PublicKey as KeyId, Summary};
 use std::collections::BTreeMap;
 
+mod archive;
 mod calls;
 mod connection;
 mod navigation;
@@ -16,6 +17,8 @@ mod navigation;
 mod observations;
 mod quality;
 mod reports;
+mod scale;
+mod tour;
 mod updates;
 use calls::Calls;
 use connection::Opening;
@@ -23,12 +26,16 @@ use connection::Opening;
 pub(super) enum Nav {
     Hide,
     Home,
+    Welcome,
     Select(KeyId),
     Open(Box<Request>),
+    EditRoute(Box<Request>),
+    Route(KeyId, bool),
     Retry(KeyId),
     Close(KeyId),
     Refresh,
     EraseReports,
+    Archive(privacy::Transfer),
     Preferences,
     Voice(Uid),
     Transfer(KeyId, Uid),
@@ -37,7 +44,10 @@ pub(super) enum Nav {
 }
 
 pub struct Desktop {
+    scale: scale::WindowScale,
     home: App,
+    tour: Option<onboarding::Tour>,
+    first_frame: bool,
     tray: Option<platform::Tray>,
     updates: updates::Updates,
     quality: quality::Check,
@@ -48,9 +58,11 @@ pub struct Desktop {
     recent: Option<KeyId>,
     reveal: Option<KeyId>,
     opening: Option<Opening>,
+    reroute: Option<(KeyId, bool)>,
     closing: BTreeMap<KeyId, bool>,
     calls: Calls,
     purge: Option<reports::Purge>,
+    archive: Option<archive::Running>,
     last_update: Instant,
     last_motion_check: Option<Instant>,
     last_cache_check: Instant,
@@ -66,10 +78,13 @@ impl Desktop {
             zoom,
         } = launch;
         let mut app = Self {
+            scale: scale::WindowScale::new(zoom),
             quality: quality::Check::new(&cc.egui_ctx, &dir, qa || peer.is_some()),
             updates: updates::Updates::new(&dir, qa || peer.is_some()),
             home: App::home(cc, dir, qa, zoom)?,
             tray: None,
+            tour: None,
+            first_frame: false,
             saved: Vec::new(),
             unreadable: 0,
             open: Default::default(),
@@ -77,9 +92,11 @@ impl Desktop {
             recent: None,
             reveal: None,
             opening: None,
+            reroute: None,
             closing: Default::default(),
             calls: Calls::default(),
             purge: None,
+            archive: None,
             last_update: Instant::now(),
             last_motion_check: None,
             last_cache_check: Instant::now(),
@@ -88,10 +105,17 @@ impl Desktop {
             Ok(monitor) => app.quality.monitor = Some(monitor),
             Err(_) => app
                 .home
-                .notify("Não foi possível acompanhar o upload deste PC."),
+                .notify(tr("Não foi possível acompanhar o upload deste PC.")),
         }
         #[cfg(debug_assertions)]
-        if qa && std::env::args().any(|a| a == "--test=update-default") {
+        if qa
+            && std::env::args().any(|a| {
+                matches!(
+                    a.as_str(),
+                    "--test=update-default" | "--test=p2p-update-default"
+                )
+            })
+        {
             app.updates = updates::Updates::preview(&app.home.dir);
         }
         #[cfg(debug_assertions)]
@@ -103,6 +127,14 @@ impl Desktop {
         }
         app.refresh();
         app.recent = LocalVault(app.home.dir.clone()).recent();
+        let new_install = peer.is_none()
+            && !open_audio
+            && !app.home.prefs.appearance.welcomed
+            && app.saved.is_empty()
+            && app.unreadable == 0;
+        if new_install && (!qa || std::env::args().any(|a| a == "--qa-onboarding")) {
+            app.begin_tour(true);
+        }
         if let Some(device) = peer {
             app.attach(&cc.egui_ctx, device, true)?;
         }
@@ -184,12 +216,38 @@ impl Desktop {
                 }
             }
             Nav::Home => self.focus(ctx, None),
+            Nav::Welcome => {
+                self.focus(ctx, None);
+                self.begin_tour(false);
+            }
             Nav::Select(id) => self.select(ctx, id),
             Nav::Open(request) => self.begin(ctx, *request),
+            Nav::EditRoute(request) => {
+                let only = request.choices.relay_only;
+                self.begin_route(ctx, *request, Some(only));
+            }
+            Nav::Route(key, only) => {
+                if self.call() == Some(key)
+                    || self.opening.is_some()
+                    || self.reroute.is_some()
+                    || self
+                        .open
+                        .get(&key)
+                        .is_none_or(|p| p.voice != 0 || p.on_air())
+                {
+                    self.current_mut().notify(tr(
+                        "Saia da chamada e aguarde a conexão terminar para mudar de rota.",
+                    ));
+                } else {
+                    self.reroute = Some((key, only));
+                    self.close(ctx, key);
+                }
+            }
             Nav::Retry(id) => self.retry(ctx, id),
             Nav::Close(id) => self.close(ctx, id),
             Nav::Refresh => self.refresh(),
             Nav::EraseReports => self.erase_reports(ctx),
+            Nav::Archive(task) => self.begin_archive(ctx, task),
             Nav::Preferences => {
                 let prefs = &self.current().prefs;
                 self.preferences(
@@ -197,6 +255,7 @@ impl Desktop {
                     prefs.talk,
                     prefs.forward_percent,
                     prefs.files,
+                    prefs.appearance,
                 );
             }
             Nav::Voice(room) => self.join_voice(room),
@@ -216,23 +275,31 @@ impl Desktop {
         talk: PushToTalk,
         percent: Option<u8>,
         files: platform::peers::FilePreferences,
+        appearance: appearance::Appearance,
     ) {
         self.home.upload.set_percent(percent);
         if self.home.prefs.game_keys != keys
             || self.home.prefs.talk != talk
             || self.home.prefs.forward_percent != percent
             || self.home.prefs.files != files
+            || self.home.prefs.appearance != appearance
         {
             self.home.prefs.talk = talk;
             self.home.prefs.game_keys = keys;
             self.home.prefs.forward_percent = percent;
             self.home.prefs.files = files;
+            self.home.prefs.appearance = appearance;
             self.home.save_prefs();
         }
+        self.last_motion_check = None;
         for page in self.open.values_mut() {
             page.prefs.game_keys = keys;
             page.prefs.forward_percent = percent;
             page.prefs.files = files;
+            page.prefs.appearance = appearance;
+            if let Some(base) = &mut page.media_defaults {
+                base.relay_only = self.home.prefs.relay_only;
+            }
             if page.prefs.talk != talk {
                 page.prefs.talk = talk;
                 page.apply_talk();
@@ -249,16 +316,12 @@ impl Desktop {
             page.video_panel(ui, root, true);
             return;
         }
-        page.titlebar(ui, rect(root.left(), root.top(), root.width(), 34.));
-        let body = rect(
-            root.left(),
-            root.top() + 34.,
-            root.width(),
-            root.height() - 34.,
-        );
-        let rail = !page.compact || !page.connected || page.guilds.is_empty();
-        let progress = transition(&ctx, page.scope.with("channels"), rail, 0.22);
-        let body = self.navigation(ui, body, progress, rail);
+        page.paint_wallpaper(ui, root);
+        let height = if root.height() < 680. { 48. } else { 54. };
+        let bar = page.titlebar(ui, rect(root.left(), root.top(), root.width(), height));
+        let body = Rect::from_min_max(root.left_top() + vec2(0., height), root.max);
+        let progress = transition(&ctx, page.scope.with("channels"), !page.compact, 0.19);
+        self.navigation(ui, bar, body);
         if self.active.is_none() {
             self.welcome(ui, body);
         } else {
@@ -271,7 +334,7 @@ impl Desktop {
                 page.connecting(&mut child, body);
                 ctx.request_repaint_after(Duration::from_millis(60));
             } else {
-                page.shell(&mut child, body, progress, navigation::WIDTH);
+                page.shell(&mut child, body, progress);
             }
         }
         self.current().resize(ui, root);
@@ -279,7 +342,7 @@ impl Desktop {
 
     fn update_activity(&self) -> updates::Activity {
         use updates::Activity;
-        if self.opening.is_some() {
+        if self.opening.is_some() || self.archive.is_some() || self.reroute.is_some() {
             Activity::Connecting
         } else if self
             .open
@@ -300,9 +363,11 @@ impl eframe::App for Desktop {
     fn raw_input_hook(&mut self, _: &Context, raw: &mut RawInput) {
         if self.home.qa {
             self.current_mut().checks.events(raw);
+            qa::frame();
         }
     }
     fn logic(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.scale.update(ctx);
         #[cfg(target_os = "linux")]
         {
             let talk = self.home.prefs.talk;
@@ -330,7 +395,8 @@ impl eframe::App for Desktop {
             .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
         {
             self.last_motion_check = Some(Instant::now());
-            let duration = if platform::animations_enabled() {
+            let duration = if !self.home.prefs.appearance.reduced && platform::animations_enabled()
+            {
                 0.15
             } else {
                 0.0
@@ -363,11 +429,12 @@ impl eframe::App for Desktop {
         }
         self.poll_connections(ctx);
         self.poll_purge(ctx);
+        self.poll_archive(ctx);
         self.poll_calls(ctx);
         let idle = self.update_activity() == updates::Activity::Idle;
         if self.updates.poll(idle) && !self.current().viewing_updates() {
             self.current_mut()
-                .notify("Atualização pronta. Veja Início → Atualizações.");
+                .notify(tr("Atualização pronta. Veja Início → Atualizações."));
         }
         self.quality
             .poll(ctx, self.probe_scope(), self.probe_pause());
@@ -378,21 +445,59 @@ impl eframe::App for Desktop {
     }
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let root = ui.max_rect();
+        self.home.prefs.appearance.activate(ui.ctx());
         let ctx = ui.ctx().clone();
         ctx.request_repaint_after(Duration::from_secs(1));
         if ctx.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_click()) {
             self.current_mut().last_motion = Instant::now();
         }
         bg(ui, root, 0, BODY);
+        let in_call = self.call().is_some();
+        if let Some(tray) = self.tray.as_mut() {
+            tray.update(in_call);
+        }
+        if let Some(action) = platform::next_tray_request()
+            && in_call
+            && self.current().dialog.is_none()
+            && self.tour.is_none()
+            && self.purge.is_none()
+            && self.archive.is_none()
+        {
+            self.show_call(&ctx);
+            let page = self.current_mut();
+            if page.fullscreen {
+                page.fullscreen(&ctx, false);
+            }
+            match action {
+                platform::TrayRequest::Leave => {
+                    page.dialog = Some(Dialog::Confirm(dialogs::Confirm::Leave))
+                }
+                _ => {
+                    let button = if action == platform::TrayRequest::Microphone {
+                        dialogs::AudioButton::CallMic
+                    } else {
+                        dialogs::AudioButton::CallHeadphones
+                    };
+                    page.quick_audio = None;
+                    page.audio_menu(button, root.center_bottom() - vec2(0., 50.), true);
+                }
+            }
+        }
         self.call_shortcuts(&ctx);
         self.current_mut().other_call = self.call().is_some_and(|key| Some(key) != self.active);
-        self.content(ui, root);
+        if self.tour.is_some() {
+            self.show_tour(ui, root);
+        } else {
+            self.content(ui, root);
+        }
         self.current_mut().show_quick_audio(&ctx);
-        if self.purge.is_some() {
+        if self.archive.is_some() {
+            self.archive_overlay(&ctx);
+        } else if self.purge.is_some() {
             Modal::new(Id::unique("purging-reports")).show(&ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label("Parando as coletas e apagando os registros…");
+                    ui.label(tr("Parando as coletas e apagando os registros…"));
                 });
             });
         } else {
@@ -425,6 +530,7 @@ impl eframe::App for Desktop {
 
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         self.quality.cancel();
+        self.finish_archive();
         if let Some(pending) = self.opening.take() {
             let _ = pending.job.join();
         }

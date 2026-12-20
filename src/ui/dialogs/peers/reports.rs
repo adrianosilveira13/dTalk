@@ -32,9 +32,9 @@ impl App {
                     self.notify(err.to_string());
                 } else {
                     self.notify(if count == 1 {
-                        "Uma sessão exportada.".to_owned()
+                        tr("Uma sessão exportada.").to_owned()
                     } else {
-                        format!("{count} sessões exportadas.")
+                        interpolate("{count} sessões exportadas.", &[&count])
                     });
                 }
             }
@@ -55,14 +55,14 @@ impl App {
             self.notify(e.to_string());
         } else {
             self.notify(if enabled {
-                "Coleta local ativada. Primeira amostra em 10 segundos."
+                tr("Coleta local ativada. Primeira amostra em 10 segundos.")
             } else {
-                "Coleta interrompida. O registro em andamento foi descartado."
+                tr("Coleta interrompida. O registro em andamento foi descartado.")
             });
         }
     }
 
-    pub(in crate::ui) fn peer_reports(&mut self, ui: &Ui, r: Rect, f: &mut Reports) -> bool {
+    pub(in crate::ui) fn peer_reports(&mut self, ui: &mut Ui, r: Rect, f: &mut Reports) -> bool {
         let vault = LocalVault(self.dir.clone());
         let (x, y, w) = (r.left(), r.top(), r.width());
         let offset = if self.mesh.is_some() { 0. } else { -36. };
@@ -80,7 +80,7 @@ impl App {
             pos2(x + 27., top.center().y),
             ic::CHART_LINE_UP,
             25.,
-            LILAC,
+            accent_ink(),
         );
         if let Some(c) = self.mesh.clone() {
             if button(
@@ -88,7 +88,7 @@ impl App {
                 rect(x, y + 46., 163., 36.),
                 "back-network",
                 ic::CARET_LEFT,
-                "Minha rede",
+                tr("Minha rede"),
                 Btn::Ghost,
             ) {
                 self.diagnostics_dialog();
@@ -99,20 +99,20 @@ impl App {
                 pos2(x + 180., y + 64.),
                 &fit(ui, &c.view().info.name, w - 182., BOLD, 14.),
                 14.,
-                LILAC,
+                accent_ink(),
             );
             let mut enabled = c.view().info.choices.metrics;
             strong(
                 ui,
                 pos2(x + 54., y + 132.),
-                "Salvar métricas deste servidor",
+                tr("Salvar métricas deste servidor"),
                 14.,
                 FG,
             );
             label(
                 ui,
                 pos2(x + 54., y + 160.),
-                "Desativar descarta a coleta em andamento.",
+                tr("Desativar descarta a coleta em andamento."),
                 12.6,
                 SUB,
             );
@@ -128,62 +128,42 @@ impl App {
             strong(
                 ui,
                 pos2(x + 54., y + 132.),
-                "As métricas são opcionais",
+                tr("As métricas são opcionais"),
                 14.,
                 FG,
             );
             label(
                 ui,
                 pos2(x + 54., y + 160.),
-                "Ative a coleta em Rede e contribuição nos servidores que quiser medir.",
+                tr("Ative a coleta em Rede e contribuição nos servidores que quiser medir."),
                 12.6,
                 SUB,
             );
         }
-        caption(ui, x, y + 221., "O QUE É REGISTRADO");
+        let active = self.mesh.as_ref().and_then(|c| c.view().current_recording);
+        if !f.confirm
+            && f.picker
+                .show(ui, rect(x, y + 208., w, 287.), &f.saved, active)
+        {
+            return false;
+        }
+        caption(ui, x, y + 221., tr("O QUE É REGISTRADO"));
         paragraph(
             ui,
             rect(x, y + 237., w, 55.),
-            "A cada 10 segundos, conexão, tráfego, falhas, FPS, resolução, espectadores, CPU e memória. Sem nomes, IPs, chaves, mensagens, imagens ou áudio.",
+            tr(
+                "A cada 10 segundos, conexão, tráfego, falhas, FPS, resolução, espectadores, CPU e memória. Sem nomes, IPs, chaves, mensagens, imagens ou áudio.",
+            ),
             13.,
             SUB,
         );
-        let active = self.mesh.as_ref().and_then(|c| c.view().current_recording);
-        let row = rect(x, y + 294., w, 48.);
-        bg(ui, row, 9, BODY);
-        strong(
-            ui,
-            row.left_center() + vec2(14., 0.),
-            &if f.saved.len() == 1 {
-                "1 sessão neste PC".to_owned()
-            } else {
-                format!("{} sessões neste PC", f.saved.len())
-            },
-            13.5,
-            FG,
-        );
-        if !f.confirm {
-            if active.is_some() || !f.saved.is_empty() {
-                label(
-                    ui,
-                    pos2(r.right() - 351., row.center().y),
-                    "Exportar",
-                    13.,
-                    SUB,
-                );
-            }
-            f.picker.show(
-                ui,
-                rect(r.right() - 278., y + 299., 272., 38.),
-                &f.saved,
-                active,
-            );
-        }
         if f.confirm {
             paragraph(
                 ui,
                 rect(x, y + 357., w, 65.),
-                "Apagar todas as métricas protegidas deste PC e parar a coleta nos servidores abertos? As cópias exportadas serão preservadas.",
+                tr(
+                    "Apagar todas as métricas protegidas deste PC e parar a coleta nos servidores abertos? As cópias exportadas serão preservadas.",
+                ),
                 13.,
                 GOLD,
             );
@@ -192,7 +172,7 @@ impl App {
                 rect(x, y + 454., 110., 41.),
                 "cancel-purge",
                 "",
-                "Cancelar",
+                tr("Cancelar"),
                 Btn::Ghost,
             ) {
                 f.confirm = false;
@@ -202,7 +182,7 @@ impl App {
                 rect(r.right() - 203., y + 454., 203., 41.),
                 "confirm-purge",
                 ic::TRASH,
-                "Apagar registros",
+                tr("Apagar registros"),
                 Btn::Danger,
             ) {
                 self.nav = Some(Nav::EraseReports);
@@ -212,18 +192,26 @@ impl App {
             if let Some(control) = &self.mesh
                 && control.view().info.choices.metrics
             {
-                strong(ui, pos2(x, y + 375.), "Marcar falha agora", 13.2, FG);
+                let prompt = tr("Marcar falha agora");
+                let lead = (width(ui, prompt, BOLD, 13.2) + 16.).max(161.).min(w * 0.4);
+                strong(
+                    ui,
+                    pos2(x, y + 375.),
+                    &fit(ui, prompt, lead - 10., BOLD, 13.2),
+                    13.2,
+                    FG,
+                );
                 let marks = [
-                    (Issue::Voice, "Voz", ic::MICROPHONE),
-                    (Issue::Video, "Vídeo", ic::MONITOR_PLAY),
-                    (Issue::Connection, "Conexão", ic::WIFI_HIGH),
+                    (Issue::Voice, tr("Voz"), ic::MICROPHONE),
+                    (Issue::Video, tr("Vídeo"), ic::MONITOR_PLAY),
+                    (Issue::Connection, tr("Conexão"), ic::WIFI_HIGH),
                 ];
-                let step = (w - 153.) / 3.;
+                let step = (w - lead + 8.) / 3.;
                 for (i, (issue, title, ico)) in marks.into_iter().enumerate() {
                     if button(
                         ui,
-                        rect(x + 161. + i as f32 * step, y + 357., step - 8., 36.),
-                        title,
+                        rect(x + lead + i as f32 * step, y + 357., step - 8., 36.),
+                        &format!("issue-{i}"),
                         ico,
                         title,
                         Btn::Sub,
@@ -237,9 +225,9 @@ impl App {
                     ui,
                     pos2(x, y + 420.),
                     if f.picker.scope != Scope::All {
-                        "O JSON e o CSV incluem as amostras salvas da sessão selecionada."
+                        tr("O JSON e o CSV incluem as amostras salvas da sessão selecionada.")
                     } else {
-                        "A exportação inclui medições de todos os servidores deste PC."
+                        tr("A exportação inclui medições de todos os servidores deste PC.")
                     },
                     12.6,
                     if f.picker.scope != Scope::All {
@@ -253,9 +241,13 @@ impl App {
                     ui,
                     rect(x, y + 362., w, 66.),
                     if f.picker.scope == Scope::All {
-                        "A exportação inclui medições de todos os servidores deste PC. Confira os arquivos JSON e CSV antes de compartilhar."
+                        tr(
+                            "A exportação inclui medições de todos os servidores deste PC. Confira os arquivos JSON e CSV antes de compartilhar.",
+                        )
                     } else {
-                        "Escolha a sessão pela última gravação e pelo código de seis caracteres. O JSON e o CSV são legíveis. Confira o conteúdo antes de compartilhar."
+                        tr(
+                            "Escolha a sessão pela última gravação e pelo código de seis caracteres. O JSON e o CSV são legíveis. Confira o conteúdo antes de compartilhar.",
+                        )
                     },
                     13.,
                     if f.picker.scope == Scope::All {
@@ -269,19 +261,21 @@ impl App {
                 middle(
                     ui,
                     pos2(r.center().x, y + 475.),
-                    "Exportando JSON e CSV neste PC…",
+                    tr("Exportando JSON e CSV neste PC…"),
                     BOLD,
                     14.,
-                    LILAC,
+                    accent_ink(),
                 );
                 return false;
             }
+            let clear = tr("Apagar dados");
+            let clear_width = (width(ui, clear, BOLD, 14.) + 40.).max(144.).min(w - 401.);
             if button(
                 ui,
-                rect(x, y + 454., 144., 41.),
+                rect(x, y + 454., clear_width, 41.),
                 "clear-reports",
                 ic::TRASH,
-                "Apagar dados",
+                clear,
                 Btn::Ghost,
             ) {
                 f.confirm = true;
@@ -291,7 +285,7 @@ impl App {
                 rect(r.right() - 389., y + 454., 165., 41.),
                 "review-reports",
                 ic::CHART_LINE_UP,
-                "Abrir painel",
+                tr("Abrir painel"),
                 Btn::Sub,
             ) && let Err(err) = platform::open_guide(platform::Guide::Metrics)
             {
@@ -302,14 +296,14 @@ impl App {
                 rect(r.right() - 213., y + 454., 213., 41.),
                 "export-reports",
                 ic::FILE_CSV,
-                "Exportar JSON e CSV",
+                tr("Exportar JSON e CSV"),
                 Btn::Main,
             ) {
                 let run = match &f.picker.scope {
                     Scope::One(run) => Some(run.clone()),
                     Scope::All => None,
                     Scope::Empty => {
-                        self.notify("Ainda não há medições salvas neste computador.");
+                        self.notify(tr("Ainda não há medições salvas neste computador."));
                         return false;
                     }
                 };
@@ -326,7 +320,7 @@ impl App {
                 rect(r.right() - 174., r.top(), 126., 33.),
                 "back-reports",
                 ic::CARET_LEFT,
-                "Servidores",
+                tr("Servidores"),
                 Btn::Ghost,
             )
         {

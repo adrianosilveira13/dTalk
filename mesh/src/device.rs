@@ -21,6 +21,10 @@ pub const MAX_SNAPSHOT: usize = 96 * 1024 * 1024;
 pub struct Summary {
     pub server: PublicKey,
     pub name: String,
+    /// Cache of the owner's signed icon for closed servers. Legacy index
+    /// entries and invitations show the default until a charter is verified.
+    #[serde(default)]
+    pub icon: u8,
     pub policy: Policy,
     pub owner: bool,
     pub scope: Id,
@@ -49,6 +53,7 @@ pub(crate) struct SavedProfile {
 #[derive(Clone)]
 pub(crate) struct Membership {
     pub me: Permit,
+    pub trust: crate::security::Trust,
     pub proof: Signed,
     pub directory: Directory,
     pub contacts: Contacts,
@@ -110,6 +115,7 @@ impl Membership {
         self.contacts
             .items
             .retain(|_, c| d.charter.permits(&c.permit));
+        self.trust.retain(&self.contacts);
         self.profiles
             .retain(|&k, p| visible(&self.me, d, k, p.scope));
         self.photos
@@ -132,6 +138,7 @@ impl Membership {
     pub fn fresh(me: Permit, proof: Signed, directory: Directory) -> Self {
         Self {
             me,
+            trust: Default::default(),
             proof,
             directory,
             contacts: Contacts::default(),
@@ -182,6 +189,8 @@ impl Drop for Seed {
 #[derive(Serialize, Deserialize)]
 struct Snapshot {
     format: u8,
+    #[serde(default)]
+    trust: Option<crate::security::Trust>,
     summary: Summary,
     serial: u64,
     proof: Signed,
@@ -256,6 +265,7 @@ impl RelaySet {
         let info = Summary {
             server,
             name,
+            icon: membership.directory.charter.icon,
             policy,
             owner: true,
             network: self.network(policy),
@@ -278,6 +288,7 @@ impl RelaySet {
         let info = Summary {
             server: invitation.server(),
             name: invitation.name().into(),
+            icon: 0,
             policy,
             owner: false,
             network: self.network(policy),
@@ -302,14 +313,47 @@ impl Device {
         self.key.public()
     }
 
+    /// Persist an explicit change of route before opening any sockets.
+    /// Load the saved device under the same exclusive lock used for launch.
+    /// On a failed write the old setting remains in this object. The vault
+    /// must implement atomic replacement as for any membership checkpoint.
+    pub fn set_relay_only(&mut self, enabled: bool, vault: &mut dyn Vault) -> Result<()> {
+        ensure!(
+            self.info.policy != Policy::Isolated,
+            "Um servidor de rede local exige uma conexão direta."
+        );
+        let Entry::Known(membership) = &self.entry else {
+            anyhow::bail!("Conclua a entrada antes de gravar a preferência de rede.");
+        };
+        if self.info.choices.relay_only != enabled {
+            let mut next = self.info.clone();
+            next.choices.relay_only = enabled;
+            persist(vault, &next, &self.key, membership)
+                .context("Não foi possível salvar a preferência de rede.")?;
+            self.info = next;
+        }
+        Ok(())
+    }
+
     pub fn configure(
         mut self,
         profile: Profile,
         local: LocalAddress,
-        choices: Choices,
+        mut choices: Choices,
     ) -> Result<Self> {
         check_profile(&profile)?;
+        if self.info.choices.relay_only && !choices.relay_only {
+            ensure!(
+                !choices.internet,
+                "A conexão direta exige confirmação explícita nas preferências de rede."
+            );
+            choices.relay_only = true;
+        }
         if self.info.policy == Policy::Isolated {
+            ensure!(
+                !choices.relay_only,
+                "Somente relay não permite conexões da rede local."
+            );
             local.check()?;
             if let Entry::New(invite) = &self.entry {
                 invite
@@ -336,15 +380,19 @@ impl Snapshot {
             data.len() <= MAX_SNAPSHOT,
             "Arquivo do servidor muito grande."
         );
-        let stored: Snapshot = serde_json::from_slice(data)?;
-        ensure!(stored.format == 1, "Versão incompatível.");
+        let stored: Snapshot = crate::identity::private_json(data, "Perfil inconsistente.")?;
+        ensure!(matches!(stored.format, 1 | 2), "Versão incompatível.");
         Ok(stored)
     }
 }
 
 impl RelaySet {
     fn restore_snapshot(&self, stored: Snapshot) -> Result<Device> {
-        let info = stored.summary;
+        let mut info = stored.summary;
+        ensure!(
+            !(info.policy == Policy::Isolated && info.choices.relay_only),
+            "Preferência de rede incompatível com o servidor."
+        );
         ensure!(
             info.network == self.network(info.policy),
             "Abra este servidor com a rede de retransmissão original."
@@ -364,6 +412,9 @@ impl RelaySet {
             directory.charter.permits(&me) && directory.charter.name == info.name,
             "Este acesso foi revogado."
         );
+        // The index is only a display cache. A recovered legacy or stale
+        // summary must always derive the icon from the authenticated charter.
+        info.icon = directory.charter.icon;
         ensure!(
             stored.history.len() <= MAX_ROOMS && stored.contacts.len() <= MAX_DEVICES,
             "Snapshot limits exceeded"
@@ -373,6 +424,12 @@ impl RelaySet {
             let c = card.stored(info.server, info.policy, self)?;
             contacts.remember(&me, &directory.charter, c)?;
         }
+        let trust = match (stored.format, stored.trust) {
+            (1, None) => crate::security::Trust::default(),
+            (2, Some(trust)) => trust,
+            _ => anyhow::bail!("Faltam as decisões de segurança desta identidade."),
+        };
+        trust.validate(&contacts, me.device)?;
         let mut feeds = BTreeMap::new();
         for (id, events) in stored.history {
             ensure!(events.len() <= MAX_EVENTS, "History too large");
@@ -450,7 +507,13 @@ impl RelaySet {
                 || contacts.items.contains_key(&device)
                 || board_grants.contains_key(&device)
         })?;
+        let mut tickets = stored.tickets;
+        if stored.format == 1 {
+            // Old bearer material must never be accepted on a protected v2 link.
+            tickets.revoke(0);
+        }
         let membership = Membership {
+            trust,
             board,
             board_grants,
             profiles,
@@ -468,7 +531,7 @@ impl RelaySet {
                 })
                 .collect(),
             contacts,
-            tickets: stored.tickets,
+            tickets,
             feeds,
             serial: stored.serial,
         };
@@ -502,7 +565,9 @@ pub(crate) fn persist(
 
 fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> {
     let stored = Snapshot {
-        format: 1,
+        // Clients without the local trust gate must refuse a v2 snapshot.
+        format: 2,
+        trust: Some(m.trust.clone()),
         seed: Seed::export(key),
         summary: info.clone(),
         serial: m.serial,

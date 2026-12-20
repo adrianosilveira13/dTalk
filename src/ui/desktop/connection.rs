@@ -20,7 +20,7 @@ impl Desktop {
             Err(_) => {
                 self.unreadable = self.unreadable.max(1);
                 self.current_mut()
-                    .notify("Não foi possível atualizar a lista de servidores.");
+                    .notify(tr("Não foi possível atualizar a lista de servidores."));
             }
         }
     }
@@ -34,7 +34,7 @@ impl Desktop {
         }
         if self.closing.contains_key(&id) {
             self.current_mut()
-                .notify("Salvando este servidor. Aguarde um instante.");
+                .notify(tr("Salvando este servidor. Aguarde um instante."));
         } else if let Some(page) = self.open.get(&id) {
             if page.connected || self.active != Some(id) {
                 self.focus(ctx, Some(id));
@@ -46,13 +46,18 @@ impl Desktop {
         } else {
             self.refresh();
             self.current_mut()
-                .notify("Este servidor não está mais salvo neste PC.");
+                .notify(tr("Este servidor não está mais salvo neste PC."));
         }
     }
 
     pub(super) fn begin(&mut self, ctx: &Context, request: Request) {
-        if self.opening.is_some() {
-            self.current_mut().notify("Aguarde a abertura do servidor.");
+        self.begin_route(ctx, request, None);
+    }
+
+    pub(super) fn begin_route(&mut self, ctx: &Context, request: Request, route: Option<bool>) {
+        if self.opening.is_some() || self.reroute.is_some() {
+            self.current_mut()
+                .notify(tr("Aguarde a abertura do servidor."));
             return;
         }
         let id = match &request.action {
@@ -78,7 +83,10 @@ impl Desktop {
         let task = std::thread::Builder::new()
             .name("moxim-abrir".into())
             .spawn(move || {
-                let ready = request.prepare(vault, qa);
+                let ready = match route {
+                    Some(only) => request.prepare_route(vault, qa, only),
+                    None => request.prepare(vault, qa),
+                };
                 wake.request_repaint();
                 ready
             });
@@ -92,7 +100,7 @@ impl Desktop {
             }
             Err(_) => self
                 .current_mut()
-                .notify("Não foi possível iniciar a abertura do servidor."),
+                .notify(tr("Não foi possível iniciar a abertura do servidor.")),
         }
     }
 
@@ -130,7 +138,7 @@ impl Desktop {
             .is_some_and(|control| !control.is_stopped())
         {
             self.current_mut()
-                .notify("Aguarde o encerramento da conexão.");
+                .notify(tr("Aguarde o encerramento da conexão."));
             return;
         }
         if self.active == Some(id) {
@@ -153,7 +161,7 @@ impl Desktop {
                 let outcome = task
                     .job
                     .join()
-                    .map_err(|_| anyhow::anyhow!("A abertura do servidor foi interrompida."))
+                    .map_err(|_| anyhow::anyhow!(tr("A abertura do servidor foi interrompida.")))
                     .and_then(|ready| ready)
                     .and_then(|device| self.attach(ctx, device, foreground));
                 if let Err(e) = outcome {
@@ -182,6 +190,21 @@ impl Desktop {
                 self.open.remove(&id);
             }
             self.refresh();
+        }
+        if let Some((id, only)) = self.reroute
+            && !self.open.contains_key(&id)
+            && self.opening.is_none()
+        {
+            self.reroute = None;
+            if let Some(info) = self.saved.iter().find(|info| info.server == id) {
+                let mut request = Request::saved(info);
+                request.choices.relay_only = only;
+                self.begin_route(ctx, request, Some(only));
+            } else {
+                self.current_mut().notify(tr(
+                    "Não foi possível reabrir o servidor. Confira o acesso salvo.",
+                ));
+            }
         }
         if !self.closing.is_empty() {
             ctx.request_repaint_after(Duration::from_millis(30));
@@ -222,7 +245,7 @@ impl Desktop {
                     failure = page
                         .connection_error
                         .clone()
-                        .or_else(|| Some("A entrada no servidor foi interrompida.".to_owned()));
+                        .or_else(|| Some(tr("A entrada no servidor foi interrompida.").to_owned()));
                     return false;
                 }
                 true

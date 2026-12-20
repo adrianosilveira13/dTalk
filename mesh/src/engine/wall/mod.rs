@@ -27,6 +27,9 @@ pub(super) struct Link {
     review_sent: Option<(u64, Vec<u64>)>,
     review: Option<(u64, Vec<u64>)>,
     proposed: Option<u64>,
+    // At most one cancellation in flight per authenticated owner link.
+    // On the owner this is the request waiting for the next checkpoint.
+    withdrawal: Option<u64>,
     suggestion: Option<Suggestion>,
     upload: Option<Upload>,
     last_chunk: Option<Instant>,
@@ -107,6 +110,7 @@ impl Engine<'_> {
     fn wall_link(&self, from: PublicKey) -> bool {
         let charter = &self.m.directory.charter;
         !self.ended
+            && !self.m.trust.paused(from)
             && self.wall.view.ready
             && charter.permits(&self.m.me)
             && self.peers.get(&from).is_some_and(|p| {
@@ -119,11 +123,13 @@ impl Engine<'_> {
     }
 
     fn wall_sender(&self, from: PublicKey) -> bool {
-        self.m
-            .contacts
-            .items
-            .get(&from)
-            .is_some_and(|c| self.m.directory.charter.permits(&c.permit))
+        !self.m.trust.paused(from)
+            && self
+                .m
+                .contacts
+                .items
+                .get(&from)
+                .is_some_and(|c| self.m.directory.charter.permits(&c.permit))
     }
 
     pub(super) fn wall_action(&mut self, action: Request, reply: &Reply) -> Result<()> {
@@ -138,13 +144,19 @@ impl Engine<'_> {
         );
         if let Request::Review {
             author,
-            approve: true,
-            ..
+            serial,
+            approve,
         } = &action
         {
             ensure!(
-                self.wall_sender(*author),
+                !*approve || self.wall_sender(*author),
                 "Quem enviou a foto já saiu do servidor."
+            );
+            ensure!(
+                self.peers
+                    .get(author)
+                    .is_none_or(|p| p.wall.withdrawal != Some(*serial)),
+                "Aguarde a gravação dos fundos."
             );
         }
         let next = self.wall.current.change(&self.key, action)?;
@@ -212,6 +224,32 @@ impl Engine<'_> {
                     });
                 }
             }
+            Frame::Withdraw { serial } => {
+                ensure!(
+                    self.info.owned_by(self.m.me.device)
+                        && from != owner
+                        && self.wall_sender(from)
+                        && serial > 0,
+                    "Invalid gallery withdrawal"
+                );
+                let link = &mut self.peers.get_mut(&from).unwrap().wall;
+                ensure!(
+                    link.withdrawal.is_none_or(|id| id == serial),
+                    "Overlapping gallery withdrawals"
+                );
+                link.withdrawal = Some(serial);
+                if link.suggestion.as_ref().is_some_and(|s| s.serial == serial) {
+                    link.suggestion = None;
+                }
+                if self
+                    .wall
+                    .download
+                    .as_ref()
+                    .is_some_and(|d| d.source == from && d.serial == serial)
+                {
+                    self.wall.download = None;
+                }
+            }
             Frame::Review { seen, pending } => {
                 ensure!(
                     from == owner
@@ -222,6 +260,12 @@ impl Engine<'_> {
                 );
                 let link = &mut self.peers.get_mut(&from).unwrap().wall;
                 if link.review.as_ref().is_none_or(|(last, _)| *last <= seen) {
+                    if link
+                        .withdrawal
+                        .is_some_and(|id| id <= seen && !pending.contains(&id))
+                    {
+                        link.withdrawal = None;
+                    }
                     link.review = Some((seen, pending));
                 }
             }
@@ -316,6 +360,23 @@ impl Engine<'_> {
                 next.collect();
                 return self.wall.save(next, None);
             }
+            let mut next = None;
+            let mut changed = false;
+            for (&from, peer) in &self.peers {
+                if let Some(serial) = peer.wall.withdrawal
+                    && self.wall_link(from)
+                    && self.wall_sender(from)
+                {
+                    changed |= next
+                        .get_or_insert_with(|| self.wall.current.clone())
+                        .withdraw(from, serial);
+                }
+            }
+            if let Some(next) = next
+                && changed
+            {
+                return self.wall.save(next, None);
+            }
         } else if let Some((seen, pending)) =
             self.peers.get(&owner).and_then(|p| p.wall.review.as_ref())
         {
@@ -325,9 +386,23 @@ impl Engine<'_> {
                     .pending
                     .iter()
                     .any(|s| s.serial <= *seen && !pending.contains(&s.serial))
+                || current
+                    .withdrawing
+                    .iter()
+                    .any(|id| *id <= *seen && !pending.contains(id))
             {
                 let mut next = current.clone();
                 next.acknowledge(*seen, pending);
+                return self.wall.save(next, None);
+            }
+            // Record that this serial may leave the device before sending
+            // it. A crash between sending and the owner's private receipt
+            // must not turn a pending withdrawal into a local-only delete.
+            if let Some(item) = current.next_proposal(*seen)
+                && item.serial > current.announced
+            {
+                let mut next = current.clone();
+                next.announced = item.serial;
                 return self.wall.save(next, None);
             }
         }
@@ -422,6 +497,15 @@ impl Engine<'_> {
             let review = self.wall.current.review_summary(key);
             let link = &mut self.peers.get_mut(&key).unwrap().wall;
             if link
+                .withdrawal
+                .is_some_and(|id| id <= review.0 && !review.1.contains(&id))
+            {
+                link.withdrawal = None;
+                // Send an explicit receipt even when approval or rejection
+                // beat the cancellation and this summary is a duplicate.
+                link.review_sent = None;
+            }
+            if link
                 .suggestion
                 .as_ref()
                 .is_some_and(|s| s.serial <= review.0)
@@ -438,18 +522,29 @@ impl Engine<'_> {
                     },
                 );
             }
-        } else if key == self.info.server {
+        } else if key == self.info.server && !self.wall.writing {
             let link = &mut self.peers.get_mut(&key).unwrap().wall;
-            if let Some((seen, _)) = &link.review
-                && let Some(item) = self.wall.current.pending.iter().find(|s| s.serial > *seen)
-                && link.proposed != Some(item.serial)
-            {
+            let Some((seen, pending)) = &link.review else {
+                return;
+            };
+            if link.withdrawal.is_some() {
+                return;
+            }
+            if let Some(item) = self.wall.current.next_proposal(*seen) {
+                if link.proposed == Some(item.serial) || item.serial > self.wall.current.announced {
+                    return;
+                }
                 link.proposed = Some(item.serial);
                 let frame = Frame::Propose {
                     serial: item.serial,
                     image: item.image.clone(),
                 };
                 self.wall_frame(key, frame);
+            } else if let Some(&serial) = self.wall.current.withdrawing.first()
+                && (serial > *seen || pending.contains(&serial))
+            {
+                link.withdrawal = Some(serial);
+                self.wall_frame(key, Frame::Withdraw { serial });
             }
         }
     }

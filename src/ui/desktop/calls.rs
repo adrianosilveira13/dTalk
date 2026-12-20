@@ -21,7 +21,8 @@ impl Desktop {
             return;
         };
         if self.calls.transfer.is_some() || self.open.values().any(|p| p.joining) {
-            self.current_mut().notify("Aguarde a mudança de chamada.");
+            self.current_mut()
+                .notify(tr("Aguarde a mudança de chamada."));
             return;
         }
         if let Some(from) = self.call()
@@ -30,10 +31,10 @@ impl Desktop {
             let name = self.open[&from]
                 .guild()
                 .map(|g| g.name.as_str())
-                .unwrap_or("outro servidor");
-            let message = format!(
+                .unwrap_or(tr("outro servidor"));
+            let message = interpolate(
                 "Você vai sair da chamada em {name} e encerrar sua transmissão. {}",
-                self.current().voice_entry_hint()
+                &[&name, &self.current().voice_entry_hint()],
             );
             self.current_mut().dialog = Some(Dialog::Confirm(dialogs::Confirm::Transfer {
                 from,
@@ -44,7 +45,7 @@ impl Desktop {
         }
         let page = self.current_mut();
         if !page.connected || !page.channel(room).is_some_and(|c| c.kind == Kind::Voice) {
-            page.notify("Este canal de voz está indisponível.");
+            page.notify(tr("Este canal de voz está indisponível."));
             return;
         }
         // Serialize switches too. A late reply from a prior click must not
@@ -95,6 +96,7 @@ impl Desktop {
                         self.home.prefs.talk,
                         self.home.prefs.forward_percent,
                         self.home.prefs.files,
+                        self.home.prefs.appearance,
                     );
                 }
             }
@@ -122,7 +124,7 @@ impl Desktop {
         let Some(id) = self.call() else {
             if hit(Key::M) || hit(Key::D) || hit(Key::S) || hit(Key::H) {
                 self.current_mut()
-                    .notify("Entre em um canal de voz para iniciar uma chamada.");
+                    .notify(tr("Entre em um canal de voz para iniciar uma chamada."));
             }
             return;
         };

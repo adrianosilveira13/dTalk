@@ -23,6 +23,11 @@ pub(super) struct Form {
     emoji: u8,
 }
 impl Form {
+    #[cfg(debug_assertions)]
+    pub(super) fn failed(&self) -> bool {
+        !self.error.is_empty()
+    }
+
     pub fn add(category: &str) -> Self {
         let category = if category.is_empty() {
             board_api::DEFAULT_CATEGORIES[0]
@@ -108,7 +113,7 @@ impl Form {
             });
         match job {
             Ok(job) => self.loading = Some(job),
-            Err(_) => self.error = "Não foi possível escolher o áudio.".into(),
+            Err(_) => self.error = tr("Não foi possível escolher o áudio.").into(),
         }
     }
 
@@ -118,12 +123,11 @@ impl Form {
         if !job.is_finished() {
             return;
         }
-        let result = self
-            .loading
-            .take()
-            .unwrap()
-            .join()
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("O áudio está incompleto ou danificado.")));
+        let result = self.loading.take().unwrap().join().unwrap_or_else(|_| {
+            Err(anyhow::anyhow!(tr(
+                "O áudio está incompleto ou danificado."
+            )))
+        });
         match result {
             Ok(Some(upload)) => {
                 self.error.clear();
@@ -139,7 +143,7 @@ impl Form {
             }
             Ok(None) => (),
             Err(e) => {
-                self.error = e.to_string();
+                self.error = tr(&e.to_string()).to_owned();
                 self.original = None;
                 self.frames = 0;
                 self.file.clear();
@@ -153,7 +157,7 @@ impl Form {
         let busy = self.loading.is_some();
         let empty = self.frames == 0;
         let (x, y) = (r.left(), r.top());
-        strong(ui, pos2(x, y + 10.), "Áudio", 13., SUB);
+        strong(ui, pos2(x, y + 10.), tr("Áudio"), 13., SUB);
         let file = rect(x, y + 26., r.width(), 54.);
         let mut choose = false;
         if add && !busy {
@@ -163,11 +167,11 @@ impl Form {
                 "browse-sound",
             );
             let title = if empty {
-                "Escolher do PC"
+                tr("Escolher do PC")
             } else {
-                "Trocar arquivo"
+                tr("Trocar arquivo")
             };
-            let color = if a.hovered() { FG } else { LILAC };
+            let color = if a.hovered() { FG } else { accent_ink() };
             glyph(
                 ui,
                 a.rect.left_center() + vec2(13., 0.),
@@ -195,15 +199,21 @@ impl Form {
         );
         let c = pos2(x + 28., file.center().y);
         if busy {
-            glyph(ui, c, ic::WAVEFORM, 22., LILAC);
-            strong(ui, c + vec2(26., 0.), "Preparando áudio…", 13., SUB);
+            glyph(ui, c, ic::WAVEFORM, 22., accent_ink());
+            strong(ui, c + vec2(26., 0.), tr("Preparando áudio…"), 13., SUB);
         } else if empty {
             let a = action(ui, file, "choose-sound");
             if a.hovered() {
-                border(ui, file, 10, LILAC);
+                border(ui, file, 10, accent_ink());
             }
-            glyph(ui, c, ic::FILE_AUDIO, 23., LILAC);
-            strong(ui, c + vec2(24., 0.), "Escolher arquivo de áudio", 13., FG);
+            glyph(ui, c, ic::FILE_AUDIO, 23., accent_ink());
+            strong(
+                ui,
+                c + vec2(24., 0.),
+                tr("Escolher arquivo de áudio"),
+                13.,
+                FG,
+            );
             glyph(
                 ui,
                 file.right_center() - vec2(24., 0.),
@@ -240,9 +250,9 @@ impl Form {
         let desc = if !self.error.is_empty() {
             self.error.as_str()
         } else if add {
-            "MP3, WAV ou OGG · Até 1 minuto"
+            tr("MP3, WAV ou OGG · Até 1 minuto")
         } else {
-            "A edição mantém o áudio original e a autoria."
+            tr("A edição mantém o áudio original e a autoria.")
         };
         let color = if self.error.is_empty() { MUTED } else { CORAL };
         let line = label(
@@ -266,22 +276,28 @@ impl Form {
         let library = &view.soundboard;
         let x = r.left();
         let y = r.top();
-        strong(ui, pos2(x, y + 9.), "Nome do som", 13., SUB);
+        strong(ui, pos2(x, y + 9.), tr("Nome do som"), 13., SUB);
         input(
             ui,
             rect(x, y + 25., 184., 37.),
             "sound-name",
             &mut self.labels.name,
-            "Nome",
+            tr("Nome"),
             32,
         );
         let x = x + 198.;
-        strong(ui, pos2(x, y + 9.), "Categoria", 13., SUB);
+        strong(ui, pos2(x, y + 9.), tr("Categoria"), 13., SUB);
         let field = rect(x, y + 25., r.right() - x - 43., 37.);
         let a = action(ui, field, "form-category");
         bg(ui, field, 8, BASE);
         border(ui, field, 8, if a.hovered() { DIM } else { LINE });
-        let name = fit(ui, &self.labels.category, field.width() - 37., NORMAL, 13.);
+        let name = fit(
+            ui,
+            category_label(&self.labels.category),
+            field.width() - 37.,
+            NORMAL,
+            13.,
+        );
         label(ui, field.left_center() + vec2(10., 0.), &name, 13., FG);
         glyph(
             ui,
@@ -303,13 +319,13 @@ impl Form {
         {
             self.texture = thumbnail(ui.ctx(), photo);
         }
-        strong(ui, pos2(x, y + 14.), "Ícone", 13., SUB);
+        strong(ui, pos2(x, y + 14.), tr("Ícone"), 13., SUB);
         let picture = matches!(self.labels.icon, Icon::Photo(_));
         let mut pick = false;
         let mut adjust = false;
         let tabs = rect(r.right() - 174., y - 2., 174., 32.);
         bg(ui, tabs, 8, BASE);
-        for (i, (title, symbol)) in [("Emoji", ic::SMILEY), ("Foto", ic::CAMERA)]
+        for (i, (title, symbol)) in [(tr("Emoji"), ic::SMILEY), (tr("Foto"), ic::CAMERA)]
             .into_iter()
             .enumerate()
         {
@@ -317,9 +333,9 @@ impl Form {
             let a = action(ui, tab, ("icon-type", i));
             let active = picture == (i == 1);
             if active || a.hovered() {
-                bg(ui, tab, 6, if active { SELECT } else { FIELD });
+                bg(ui, tab, 6, if active { accent_surface() } else { FIELD });
             }
-            let fg = if active { LILAC } else { SUB };
+            let fg = if active { accent_ink() } else { SUB };
             glyph(ui, tab.center() - vec2(21., 0.), symbol, 15., fg);
             middle(ui, tab.center() + vec2(10., 0.), title, BOLD, 12.5, fg);
             if a.clicked() {
@@ -347,7 +363,7 @@ impl Form {
                 rect(x + 89., y, 139., 36.),
                 "replace-icon",
                 ic::CAMERA,
-                "Trocar foto",
+                tr("Trocar foto"),
                 Btn::Sub,
             );
             adjust = button(
@@ -355,7 +371,7 @@ impl Form {
                 rect(x + 240., y, 138., 36.),
                 "crop-icon",
                 ic::CROP,
-                "Ajustar",
+                tr("Ajustar"),
                 Btn::Soft,
             );
         } else {
@@ -374,7 +390,7 @@ impl Form {
                     item,
                     7,
                     if current {
-                        SELECT
+                        accent_surface()
                     } else if a.hovered() {
                         OVER
                     } else {
@@ -382,7 +398,7 @@ impl Form {
                     },
                 );
                 if current {
-                    border(ui, item, 7, LILAC);
+                    border(ui, item, 7, accent_ink());
                 }
                 middle(ui, item.center(), icon, NORMAL, 20., FG);
                 if a.clicked() {
@@ -393,7 +409,7 @@ impl Form {
         }
         if pick || adjust {
             let title =
-                board_api::clean(&self.labels.name, 32).unwrap_or_else(|| "Novo som".into());
+                board_api::clean(&self.labels.name, 32).unwrap_or_else(|| tr("Novo som").into());
             if adjust {
                 app.edit_sound_photo(title, self.draft.clone(), self.labels.icon.pixels());
             } else {
@@ -408,7 +424,8 @@ impl Form {
             &self.labels.icon,
             if picture { self.texture.as_ref() } else { None },
         );
-        let name = board_api::clean(&self.labels.name, 32).unwrap_or_else(|| "Nome do som".into());
+        let name =
+            board_api::clean(&self.labels.name, 32).unwrap_or_else(|| tr("Nome do som").into());
         strong(
             ui,
             sample.left_center() + vec2(54., -9.),
@@ -417,9 +434,13 @@ impl Form {
             FG,
         );
         let desc = if self.frames > 0 {
-            format!("{} · {}", self.labels.category, duration(self.frames))
+            format!(
+                "{} · {}",
+                category_label(&self.labels.category),
+                duration(self.frames)
+            )
         } else {
-            self.labels.category.clone()
+            category_label(&self.labels.category).to_owned()
         };
         label(
             ui,
@@ -432,7 +453,7 @@ impl Form {
             ui,
             sample.right_center() - vec2(12., 0.),
             Align2::RIGHT_CENTER,
-            "Na biblioteca",
+            tr("Na biblioteca"),
             NORMAL,
             12.,
             SUB,
@@ -445,9 +466,9 @@ impl Board {
         let mut form = self.form.take().unwrap();
         let editing = form.editing;
         let title = if editing.is_some() {
-            "Editar som"
+            tr("Editar som")
         } else {
-            "Adicionar som"
+            tr("Adicionar som")
         };
         let limit = view.soundboard.sound_limit(view.device);
         let caption = if let Some(id) = editing {
@@ -455,7 +476,7 @@ impl Board {
         } else if let Some(reason) = &limit {
             reason.to_owned()
         } else {
-            format!("Envio de {}", view.info.profile.name)
+            interpolate("Envio de {}", &[&view.info.profile.name])
         };
         let caption = if editing.is_none() && limit.is_some() {
             caption
@@ -484,9 +505,9 @@ impl Board {
             ui,
             r,
             if editing.is_some() {
-                "Salvar alterações"
+                tr("Salvar alterações")
             } else {
-                "Adicionar som"
+                tr("Adicionar som")
             },
             if editing.is_some() {
                 ic::CHECK

@@ -23,7 +23,7 @@ pub const MAX_APPROVED: usize = 24;
 pub const MAX_PENDING: usize = 12;
 pub const MAX_SLIDES: usize = 12;
 pub const INTERVALS: [u16; 5] = [5, 10, 30, 60, 300];
-pub const PRESETS: [&str; 3] = ["manga", "aurora", "farol"];
+pub const PRESETS: [&str; 4] = ["manga", "aurora", "farol", "vale"];
 pub(crate) const CHUNK: usize = 12 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -166,7 +166,10 @@ pub struct View {
     pub images: Vec<Artwork>,
     pub display: Option<Display>,
     pub pending: Vec<Suggestion>,
-    /// Highest submission known to have been received by the owner.
+    /// Private requests awaiting the owner's durable review summary. A
+    /// submission removed before it was offered needs no acknowledgement.
+    pub withdrawing: Vec<u64>,
+    /// Highest submission or withdrawal processed by the owner.
     pub delivered: u64,
     pub(crate) pictures: HashMap<String, Picture>,
     // Only a direct owner link can calibrate presentation time. This
@@ -192,6 +195,11 @@ impl View {
 pub enum Request {
     /// A member submits privately. The owner adds files to the gallery.
     Submit(Vec<Picture>),
+    /// Withdraw this device's own pending submission. This cannot revoke
+    /// a public photo or modify another submitter's queue.
+    Withdraw {
+        serial: u64,
+    },
     /// Approve or reject the exact proposal being viewed.
     Review {
         author: PublicKey,
@@ -233,6 +241,9 @@ pub(crate) enum Frame {
     Propose {
         serial: u64,
         image: Artwork,
+    },
+    Withdraw {
+        serial: u64,
     },
     Review {
         seen: u64,

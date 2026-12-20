@@ -120,7 +120,7 @@ impl Check {
         if self.testing {
             self.pending = false;
         }
-        self.stage = "Verificando a rede local…";
+        self.stage = tr("Verificando a rede local…");
         self.job = Task::start(ctx, online).ok();
         if self.job.is_none() {
             self.failed();
@@ -129,12 +129,12 @@ impl Check {
 
     fn failed(&mut self) {
         self.job = None;
-        self.notice = Some("Teste indisponível. Tente de novo mais tarde.");
+        self.notice = Some(tr("Teste indisponível. Tente de novo mais tarde."));
     }
 
     pub fn cancel(&mut self) {
         if self.testing && self.job.take().is_some() {
-            self.notice = Some("Medição interrompida.");
+            self.notice = Some(tr("Medição interrompida."));
         }
     }
 
@@ -218,6 +218,7 @@ mod tests {
         Summary {
             server: key,
             name: String::new(),
+            icon: 0,
             policy,
             owner: true,
             scope: 0,

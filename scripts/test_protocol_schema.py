@@ -60,7 +60,13 @@ class SchemaTests(unittest.TestCase):
     def test_server_gallery_and_preview(self):
         frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "wall"]
         self.assertEqual({f["kind"] for f in frames},
-                         {"catalog", "have", "propose", "review", "get", "chunk"})
+                         {"catalog", "have", "propose", "withdraw", "review", "get", "chunk"})
+        cancel = next(f for f in frames if f["kind"] == "withdraw")
+        self.document("WallFrame", cancel)
+        for invalid in (dict(cancel, serial=0), dict(cancel, author=self.fixtures["device"]),
+                        dict(cancel, serial=-1), {"kind": "withdraw"}):
+            with self.assertRaises(ValidationError):
+                self.document("WallFrame", invalid)
         rec = next(f for f in frames if f["kind"] == "catalog")
         gallery = decode(rec["update"]["data"])
         self.document("WallGallery", gallery)

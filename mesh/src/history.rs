@@ -180,12 +180,27 @@ impl Feed {
     }
 
     pub fn merge(&mut self, event: Event, channel: &Channel, charter: &Charter) -> Result<bool> {
+        self.merge_visible(event, channel, charter, |_| true)
+    }
+
+    pub fn merge_visible(
+        &mut self,
+        event: Event,
+        channel: &Channel,
+        charter: &Charter,
+        visible: impl Fn(PublicKey) -> bool,
+    ) -> Result<bool> {
         let signer = Permit::open(&event.proof, charter.server)?;
         ensure!(
             charter.permits(&signer) && signer.allows(channel.id),
             "History grant invalid"
         );
         let note: Note = event.body.read(signer.device, "history", 7168)?;
+        if !matches!(note.change, Change::Erase)
+            && (!visible(note.author) || !visible(signer.device))
+        {
+            return Ok(false);
+        }
         ensure!(
             note.room == channel.id
                 && note.generation == channel.generation
@@ -266,10 +281,14 @@ impl Feed {
             .collect()
     }
     /// Pace catch-up traffic so old history cannot starve new voice.
-    pub fn page(&self, known: &mut HashSet<u64>) -> Vec<Event> {
+    pub fn page(&self, known: &mut HashSet<u64>, trust: &crate::security::Trust) -> Vec<Event> {
         self.posts
             .values()
             .chain(self.votes.values())
+            .filter(|r| {
+                matches!(r.note.change, Change::Erase)
+                    || (!trust.paused(r.signer) && !trust.paused(r.note.author))
+            })
             .filter(|r| known.insert(r.fingerprint))
             .take(3)
             .map(|r| r.event.clone())
@@ -286,9 +305,14 @@ impl Feed {
         })
     }
 
+    #[cfg(test)]
     pub fn messages(&self) -> Vec<Chat> {
+        self.visible_messages(&Default::default())
+    }
+    pub fn visible_messages(&self, trust: &crate::security::Trust) -> Vec<Chat> {
         self.posts
             .iter()
+            .filter(|(_, r)| !trust.paused(r.note.author))
             .filter_map(|(&(created, id), r)| {
                 let Change::Post { profile, text } = &r.note.change else {
                     return None;
@@ -301,6 +325,7 @@ impl Feed {
                         .filter(|((time, key, _), v)| {
                             *time == created
                                 && *key == id
+                                && !trust.paused(v.signer)
                                 && matches!(v.note.change,Change::Vote{mask} if mask&(1<<icon)!=0)
                         })
                         .map(|(_, v)| short_id(r.note.server, v.signer))

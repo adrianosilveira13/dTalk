@@ -1,0 +1,70 @@
+Manga 2.0.0  ·  Windows 11 x64  /  Linux x86-64
+
+English
+Quit the app from the tray before upgrading. On Windows run the installer,
+or extract the entire portable folder and open Manga.exe. On Linux extract
+the archive and run ./Manga. Use bash instalar.sh to add it to the app menu.
+Keep the original system account, keyring and profile. Upgrade the whole
+group to Manga 2. The owner must issue new P2P2- invites and stay online
+for first admission. Choose a server at the top and Channels or Members
+on the left. Joining voice turns your microphone on by default.
+Press F1 to replay the six steps. Before switching computers, open Privacy
+to create an encrypted recovery file. Keep its password separately.
+
+Português (Brasil)
+Saia do Manga pela bandeja antes de atualizar. No Windows, rode o instalador
+ou extraia a pasta inteira e abra Manga.exe. No Linux, extraia o pacote e
+rode ./Manga. Use bash instalar.sh para adicionar o aplicativo ao menu.
+Mantenha a conta do sistema, o cofre e o perfil originais. Todos precisam
+do Manga 2. O proprietário cria novos convites P2P2- e fica online durante
+a primeira entrada. Os servidores ficam no topo. Canais e Membros ficam
+à esquerda. Ao entrar na voz, o microfone liga por padrão.
+Pressione F1 para rever as seis etapas. Antes de trocar de computador,
+crie uma cópia criptografada em Privacidade e guarde a senha separadamente.
+
+Español
+Sal de Manga desde la bandeja antes de actualizar. En Windows, ejecuta el
+instalador o extrae toda la carpeta y abre Manga.exe. En Linux, extrae el
+paquete y ejecuta ./Manga. Usa bash instalar.sh para añadir Manga al menú.
+Conserva la cuenta del sistema, el almacén de claves y el perfil originales.
+Todo el grupo necesita Manga 2. El propietario crea invitaciones P2P2- nuevas
+y permanece conectado durante el primer acceso. Los servidores están arriba.
+Canales y Miembros están a la izquierda. El micrófono se activa al entrar
+en un canal de voz de forma predeterminada. Pulsa F1 para repasar los seis
+pasos. Antes de cambiar de equipo, crea una copia cifrada en Privacidad
+y guarda la contraseña por separado.
+
+Français
+Quittez Manga depuis la zone de notification avant la mise à jour. Sous
+Windows, lancez le programme d’installation ou extrayez le dossier entier
+puis ouvrez Manga.exe. Sous Linux, extrayez l’archive et lancez ./Manga.
+La commande bash instalar.sh ajoute Manga au menu des applications.
+Gardez le même compte système, le trousseau de clés et le profil. Tout le
+groupe doit utiliser Manga 2. Le propriétaire crée de nouvelles invitations
+P2P2- et reste en ligne pour la première connexion. Choisissez votre serveur
+en haut et les salons ou les membres à gauche. Le micro s’active par défaut
+quand vous entrez dans un salon vocal. F1 permet de revoir les six étapes.
+Avant de changer d’ordinateur, créez une sauvegarde chiffrée dans
+Confidentialité et conservez le mot de passe séparément.
+
+简体中文
+更新前，请从系统托盘退出 Manga。在 Windows 上运行安装程序，或完整解压
+便携版文件夹后打开 Manga.exe。在 Linux 上解压后运行 ./Manga。运行
+bash instalar.sh 可将 Manga 添加到应用菜单。请保留原系统账户、密钥环和
+个人资料。所有成员都需要升级到 Manga 2。服务器所有者需要重新创建以
+P2P2- 开头的邀请，并在新成员首次加入时保持在线。
+服务器在顶部，频道和成员在左侧。加入语音频道时，麦克风默认开启。
+按 F1 可重新查看六步指南。更换电脑前，请在隐私设置中创建加密恢复文件，
+并将密码与文件分开保管。
+
+日本語
+更新前に通知領域から Manga を終了してください。Windows ではインストーラーを
+実行するか、ポータブル版のフォルダー全体を展開して Manga.exe を開きます。
+Linux では展開後に ./Manga を実行します。bash instalar.sh でアプリメニューに
+追加できます。今までの OS アカウント、キーリング、プロフィールを維持してください。
+全員が Manga 2 を使用する必要があります。サーバーの所有者は P2P2- で始まる
+招待を新しく作成し、初回参加が完了するまでオンラインで待機してください。
+サーバーは上部で、チャンネルとメンバーは左側で選択します。ボイスチャンネルに
+参加すると、既定ではマイクがオンになります。F1 で 6 ステップのガイドを
+見直せます。PC を変更する前にプライバシー設定から暗号化した復元ファイルを
+作成し、パスワードはファイルと別に保管してください。

@@ -3,7 +3,8 @@ import {interval, issues} from "./analise.mjs";
 const $ = id => document.getElementById(id);
 const plot = $("plot"), cursor = $("cursor"), select = $("metric");
 const colors = ["lilac", "green", "pink"];
-const encoder = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
+let encoder = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
+let tr = text => text;
 const value = n => n == null ? "—" : encoder.format(n);
 const series = [
   ["Latência", "ms", ["Ida e volta p95", "Ida e volta p50"],
@@ -72,7 +73,13 @@ function ceiling(n) {
 }
 
 let rows = [], metric, x, y, indicator;
-series.forEach(([label], i) => select.add(new Option(label, String(i))));
+export function chartLanguage(translate, formatter) {
+  tr = translate;
+  encoder = formatter;
+  const current = select.value || "0";
+  select.replaceChildren(...series.map(([label], i) => new Option(tr(label), String(i))));
+  select.value = current;
+}
 select.onchange = draw;
 cursor.oninput = () => read(Number(cursor.value));
 
@@ -88,20 +95,20 @@ function read(index) {
   const parts = [text("time", time)];
   for (const [i, label] of names.entries()) {
     if (v[i] != null) shape("circle", {cx:axis, cy:y(v[i]), r:5, class:"point " + colors[i]}, undefined, indicator);
-    parts.push(text("span", label + "  " + value(v[i]) + (v[i] != null ? " " + unit : "")));
+    parts.push(text("span", tr(label) + "  " + value(v[i]) + (v[i] != null ? " " + tr(unit) : "")));
   }
-  parts.push(text("span", s.gauges.voice + " em voz"));
+  parts.push(text("span", tr("{} em voz", s.gauges.voice)));
   const video = s.gauges.video;
   if (video) {
     const role = {source:"Transmissão", viewer:"Assistindo", helper:"Repasse sem assistir"}[video.role];
-    parts.push(text("span", role + " · " + video.height + "p" + video.target_fps));
+    parts.push(text("span", tr(role) + " · " + video.height + "p" + video.target_fps));
     if (video.role === "source") {
-      const audience = video.viewers === 1 ? "1 espectador" : video.viewers + " espectadores";
-      const helpers = video.helpers === 1 ? "1 voluntário" : video.helpers + " voluntários";
+      const audience = video.viewers === 1 ? tr("1 espectador") : tr("{} espectadores", video.viewers);
+      const helpers = video.helpers === 1 ? tr("1 voluntário") : tr("{} voluntários", video.helpers);
       parts.push(text("span", audience + " · " + helpers));
     }
   }
-  if (s.issue) parts.push(text("span", "Falha marcada · " + issues[s.issue], "issue"));
+  if (s.issue) parts.push(text("span", tr("Falha marcada") + " · " + tr(issues[s.issue]), "issue"));
   $("reading").replaceChildren(...parts);
   cursor.setAttribute("aria-valuetext", parts.map(p => p.textContent).join(", "));
 }
@@ -111,10 +118,10 @@ function draw() {
   if (!rows.length || !width || !height) return;
   metric = series[Number(select.value)];
   const [, unit, names, values, note] = metric;
-  $("plotNote").textContent = note;
-  const labels = names.map((name,i) => text("span", name + " (" + unit + ")", colors[i]));
+  $("plotNote").textContent = tr(note);
+  const labels = names.map((name,i) => text("span", tr(name) + " (" + tr(unit) + ")", colors[i]));
   const marked = rows.filter(r => r.s.issue);
-  if (marked.length) labels.push(text("span", "Falha marcada", "alert"));
+  if (marked.length) labels.push(text("span", tr("Falha marcada"), "alert"));
   $("legend").replaceChildren(...labels);
   let highest = null;
   for (const row of rows) {
@@ -154,10 +161,11 @@ function draw() {
     if (path) shape("path", {d:path,class:"series " + colors[i]});
   }
   if (highest === null) {
-    shape("text", {x:width/2,y:height/2,"text-anchor":"middle",class:"empty"}, "Sem leituras neste indicador");
+    shape("text", {x:width/2,y:height/2,"text-anchor":"middle",class:"empty"}, tr("Sem leituras neste indicador"));
   }
   for (const {s} of marked) {
     const px = x(s.elapsed_ms);
+    shape("line", {x1:px, y1:14, x2:px, y2:bottom, class:"eventLine"});
     shape("path", {d:"M"+px+",4l5,5 -5,5 -5,-5z",class:"marker"});
   }
   indicator = shape("g", {});
@@ -185,13 +193,17 @@ export function timeline(samples) {
   const markers = $("markers");
   markers.replaceChildren();
   if (!rows.length) {
+    indicator = null;
     plot.replaceChildren();
     $("reading").replaceChildren();
+    $("legend").replaceChildren();
+    $("plotNote").replaceChildren();
+    cursor.removeAttribute("aria-valuetext");
     return;
   }
   for (const [index, {s}] of rows.entries()) {
     if (!s.issue) continue;
-    const button = text("button", duration(s.elapsed_ms) + " · " + issues[s.issue]);
+    const button = text("button", duration(s.elapsed_ms) + " · " + tr(issues[s.issue]));
     button.onclick = () => read(index);
     markers.append(button);
   }

@@ -2,13 +2,13 @@
 @font-face{font-family:Corpo;src:url("/forte.ttf");font-weight:700 900;font-display:swap}
 @font-face{font-family:Titulo;src:url("/titulo.ttf");font-weight:700;font-display:swap}
 :root{
-  color-scheme:dark;--bg:#111216;--panel:#1b1c23;--field:#23252f;--text:#f6f5ff;
-  --copy:#c5c5d4;--muted:#a3a3b7;--line:#343543;--violet:#bdacff;--green:#65e0bd;
+  color-scheme:dark;--bg:#090e25;--panel:#181e43;--field:#232952;--text:#f6f5ff;
+  --copy:#d5d9f7;--muted:#afb7db;--line:#383f6c;--violet:#c4adff;--green:#65e0bd;
   --coral:#ff939e;--gold:#f5c881;--blue:#87c8ff;--radius:18px;--width:1184px;
   --title:Titulo,Corpo,"Segoe UI",sans-serif;--body:Corpo,"Segoe UI",sans-serif
 }
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--body);overflow-wrap:anywhere}
+body{margin:0;background:radial-gradient(ellipse 90% 600px at 72% 0,#36297188,transparent),var(--bg);color:var(--text);font:16px/1.65 var(--body);overflow-wrap:anywhere}
 h1,h2,h3,h4,p,figure,ol,ul,dl,dd,blockquote,pre{margin:0}
 h1,h2,h3{font-family:var(--title);font-weight:700;line-height:1.12;letter-spacing:-.043em;text-wrap:balance}
 h1{font-size:clamp(2.65rem,5vw,4.25rem);letter-spacing:-.058em}
@@ -23,21 +23,21 @@ button,select,input{color:inherit;font:inherit}
 :focus-visible{outline:3px solid var(--violet);outline-offset:4px;border-radius:6px}
 [hidden]{display:none!important}
 .wrap{width:min(var(--width),92%);margin-inline:auto}
-.top{background:#14151bd9;border-bottom:1px solid var(--line)}
+.top{background:#101538e6;border-bottom:1px solid var(--line)}
 .bar,.brand,.bar nav,footer .wrap,.actions{display:flex;align-items:center}
 .bar,.brand,.bar nav{gap:24px}
 .bar{justify-content:space-between;min-height:80px}
 .brand,.bar a{text-decoration:none;color:var(--text)}
 .brand{gap:11px;font:700 27px/1 var(--title);letter-spacing:-1.1px}
 .brand img{width:37px;height:37px;border-radius:25%}
-.brand small{font:500 13px/1 var(--body);letter-spacing:0;color:var(--muted);border-left:1px solid #4b4b58;padding:4px 0 4px 16px;margin-left:5px}
+.brand small{font:500 13px/1 var(--body);letter-spacing:0;color:var(--muted);border-left:1px solid #4a507d;padding:4px 0 4px 16px;margin-left:5px}
 .bar nav a{color:var(--copy);font-size:.88rem;white-space:nowrap;padding:6px 0}
 .bar nav a[aria-current],.bar nav a:hover{color:var(--violet)}
 .bar nav a[aria-current]{font-weight:800;box-shadow:inset 0 -2px 0 #a991fa}
 .actions{gap:12px;flex-wrap:wrap}
-button,.btn,select{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 19px;background:#2b2d39;border:1px solid #414353;font-size:14px;font-weight:800;line-height:1.4;border-radius:11px;cursor:pointer;text-decoration:none;color:#faf9ff}
-button:hover,.btn:hover,select:hover{background:#373946;color:white}
-button.primary,.btn.primary{background:#7455e3;border-color:#8c72ef}
+button,.btn,select{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 19px;background:#2a315e;border:1px solid #4a507d;font-size:14px;font-weight:800;line-height:1.4;border-radius:11px;cursor:pointer;text-decoration:none;color:#faf9ff}
+button:hover,.btn:hover,select:hover{background:#383f70;color:white}
+button.primary,.btn.primary{background:#6943d4;border-color:#997dff}
 button.primary:hover,.btn.primary:hover{background:#6343d6}
 button.link{font-weight:500;background:transparent;border-color:transparent;color:var(--violet);padding-inline:4px}
 button.link:hover{text-decoration:underline;text-underline-offset:4px}

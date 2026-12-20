@@ -139,12 +139,12 @@ impl Live {
 
     pub(super) fn name(&self, target: Target) -> &str {
         match target {
-            Target::Demo => "Vídeo de teste",
+            Target::Demo => tr("Vídeo de teste"),
             Target::Monitor { handle } => {
                 if previews::monitor(handle).is_some_and(|s| s.dwFlags & 1 != 0) {
-                    "Monitor principal"
+                    tr("Monitor principal")
                 } else {
-                    "Monitor"
+                    tr("Monitor")
                 }
             }
             _ => self
@@ -152,7 +152,7 @@ impl Live {
                 .get(&target)
                 .map(|e| e.name.as_str())
                 .filter(|s| !s.is_empty())
-                .unwrap_or("Aplicativo"),
+                .unwrap_or(tr("Aplicativo")),
         }
     }
 
@@ -167,7 +167,7 @@ impl Live {
                 Target::Monitor { .. } => ic::MONITOR,
                 Target::Demo => ic::MONITOR_PLAY,
             };
-            glyph(ui, center, symbol, 22., LILAC);
+            glyph(ui, center, symbol, 22., accent_ink());
         }
     }
 

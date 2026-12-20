@@ -3,7 +3,7 @@ members = ["protocol","mesh"]
 resolver = "3"
 
 [workspace.package]
-version = "1.20.0"
+version = "2.0.0"
 edition = "2024"
 
 [workspace.dependencies]
@@ -40,8 +40,9 @@ tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
 blake3 = { version = "1", features = ["pure"] }
 parking_lot = "0.12"
 zeroize = "1"
+age = { version = "0.11", default-features = false }
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
-eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "clipboard", "default_fonts", "accesskit"] }
 # Render the local emoji font's color layers.
 epaint = { version = "0.38", default-features = false, features = ["color_fonts"] }
 egui-phosphor = { version = "0.15", features = ["regular","fill"] }
@@ -73,7 +74,7 @@ windows = { version = "0.62", features = [
 ] }
 windows-sys = { version = "0.61", features = [
     "Win32_System_LibraryLoader", "Win32_System_WindowsProgramming", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm",
-    "Win32_Foundation",
+    "Win32_Foundation", "Win32_Globalization",
     "Win32_System_Threading", "Win32_System_Registry", "Win32_Storage_FileSystem", "Win32_System_Time", "Win32_System_SystemInformation", "Win32_System_JobObjects", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_ProcessStatus", "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"
 ] }

@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "1.20.0");
+    assert.equal(version, "2.0.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -61,7 +61,8 @@ try {
       img.width === img.height && parseFloat(getComputedStyle(img).borderRadius) > 0), path);
     if (path === "/p2p") {
       const help = await $("main").innerText();
-      assert.match(help, /barra esquerda/);
+      assert.match(help, /barra superior/);
+      for (const term of ["P2P2-", "P2PR2-", "Meus envios", "Somente relay", "Identidade alterada", "Reduzir movimento", "Recuperação de acesso"]) assert.ok(help.includes(term), term);
       assert.match(help, /Desconectar servidor/);
       assert.match(help, /Esquecer neste PC/);
       assert.match(help, /Início → Atualizações/);
@@ -87,7 +88,7 @@ try {
           "fundo do canal", "Do computador", "Slides", "Escurecer",
           "Soundboard", "Volume dos efeitos", "Este som", "Prévia privada", "Pausar", "Silenciar efeitos sonoros", "Aplicar a todos",
           "Baixar sons ao conectar", "Compartilhar sons em cache", "Só quem enviou pode excluir", "Aplicar recorte", "Ajustar foto", "Adicionar foto", "Trocar foto", "Compartilhar foto", "Baixar fotos de perfil", "Compartilhar fotos em cache", "Microfone ligado", "Microfone silenciado", "Entrada em 0%", "Reduzir vento", "Limpar cache", "256 MiB", "30 dias", "Por servidor", "Ausente", "Offline",
-          "Enquanto assisto", "Upload total do PC", "Métricas e conexão", "Membros", "Ctrl + K", "rascunho", "divisória", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
+          "Enquanto assisto", "Upload total do PC", "Métricas e conexão", "Membros", "Ctrl + K", "rascunho", "abas Canais e Membros", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem privada recebida"]) {
         assert.ok(help.includes(title), title);
       }
       assert.match(help, /cartões ficam centralizados abaixo do vídeo/i);
@@ -137,7 +138,10 @@ try {
   const before = requests;
   await $("#demo").click();
   assert.equal(await $("#comparison tbody tr").count(), 3);
+  assert.ok(await $("#timeline").isVisible());
+  await $("#compare-tab").click();
   assert.ok(await $("#pair").isVisible());
+  assert.equal(await $("#pair .runCard").count(), 2);
   assert.equal(await $("#pairTable tbody tr").count(), 18);
   assert.notEqual(await $("#runA").inputValue(), await $("#runB").inputValue());
   assert.match(await $("#pairTable").innerText(), /1080p60/);
@@ -156,6 +160,8 @@ try {
   assert.notEqual(await $("#runA").inputValue(), await $("#runB").inputValue());
   await $("#pair").evaluate(el => el.scrollIntoView());
   await snapshot("comparar");
+  for (const width of [1390, 930, 412, 360, 1280]) await size(width);
+  await $("#timeline-tab").click();
   assert.equal(await $("#markers button").count(), 3);
   assert.equal(await $("#metric option").count(), 12);
   await $("#markers button").first().click();
@@ -182,6 +188,7 @@ try {
   await $("#mode").selectOption("community");
   assert.equal(await $("#comparison tbody tr").count(), 1);
   assert.ok(!await $("#pair").isVisible());
+  assert.ok(await $("#compare-tab").isDisabled());
   const csv = async (name, count) => {
     const pending = page.waitForEvent("download");
     await $("#csv").click();
@@ -198,6 +205,9 @@ try {
   await input.setInputFiles({name: "bad.json", mimeType: "application/json", buffer: Buffer.from("[")});
   await $("#status").getByText(/ler o JSON/).waitFor();
   assert.ok(await $("#demoNote").isVisible());
+  await input.setInputFiles({name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("user,comment\n1,example")});
+  await $("#status").getByText(/completo/).waitFor();
+  assert.ok(await $("#demoNote").isVisible());
   if (json) {
     await input.setInputFiles(json);
     await $("#origin").getByText(/Arquivos locais/).waitFor();
@@ -207,6 +217,7 @@ try {
     if (process.argv.includes("--trio")) {
       const trio = JSON.parse(await readFile(json, "utf8")).map(v => v.report);
       assert.equal(n, 3);
+      await $("#compare-tab").click();
       const source = trio.find(v => v.samples.some(s => s.gauges.video?.role === "source"));
       const viewer = trio.find(v => v.samples.at(-1).totals.video_displayed > 0 &&
         v.samples.at(-1).totals.handovers === 1 && v.samples.length > 1);
@@ -222,23 +233,37 @@ try {
       assert.equal(await pair.nth(1).innerText(), rendered);
       assert.equal(await pair.nth(2).innerText(), "—");
       for (const [offset,key] of ["first_frame_max_ms","decode_interval_max_ms","voice_interval_max_ms"].entries()) {
-        const times = viewer.samples.map(s => s[key]).filter(Number.isInteger);
-        const shown = times.length ? new Intl.NumberFormat("pt-BR").format(Math.max(...times)) : "—";
         const row = $("#pairTable tbody tr").nth(13 + offset).locator("td");
-        assert.equal(await row.nth(0).innerText(), "—");
-        assert.equal(await row.nth(1).innerText(), shown);
+        for (const [side, run] of [source, viewer].entries()) {
+          // Both participants may receive voice, including the video source.
+          const times = run.samples.map(s => s[key]).filter(Number.isInteger);
+          const shown = times.length ? new Intl.NumberFormat("pt-BR").format(Math.max(...times)) : "—";
+          assert.equal(await row.nth(side).innerText(), shown);
+        }
       }
       console.log("FPS de recepção no navegador e no arquivo", rendered);
     }
     await input.setInputFiles(json);
     await page.waitForFunction(() => document.querySelector("#files").files.length === 0);
     assert.equal(await $("#which option").count(), n);
+    const csvPath = process.argv.find(s => s.startsWith("--csv="))?.slice(6);
+    if (csvPath) {
+      await input.setInputFiles(csvPath);
+      await page.waitForFunction(() => document.querySelector("#files").files.length === 0);
+      assert.equal(await $("#status").textContent(), "");
+      assert.equal(await $("#which option").count(), n, "duplicate JSON and CSV samples");
+    }
     const malformed = Buffer.from('[{"name":"<img src=/outside>"}]');
     await input.setInputFiles({name: "bad.json", mimeType: "application/json", buffer: malformed});
     await $("#status").getByText(/completo/).waitFor();
     assert.equal(await $("#which option").count(), n);
     await csv("manga-comparacao.csv", await $("#comparison tbody tr").count());
     console.log("Sessões locais importadas sem duplicação", n);
+  }
+  for (const lang of ["en", "es", "fr", "zh-Hans", "ja", "pt-BR"]) {
+    await $("#report-lang").selectOption(lang);
+    assert.equal(await $("html").getAttribute("lang"), lang);
+    for (const width of [360, 930]) await size(width);
   }
   await $("#reset").click();
   assert.ok(!await $("#report").isVisible());

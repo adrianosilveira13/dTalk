@@ -4,7 +4,22 @@
 
 [Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows and Linux](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
-**Draft 1 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
+**Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
+
+## Manga 2.0.0
+
+[![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
+
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Setup-2.0.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Windows-2.0.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Linux-2.0.0-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
+
+**Upgrade the whole group before reconnecting.** Version 2 uses Draft 2 on both local and Internet connections. Existing memberships and retained history migrate on the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code to reconnect a device.
+
+- Switch servers at the top. Use **Channels** or **Members** on the left. The right side is for room chat. Press **F1** for the six-step tour, keyboard shortcuts and downloads.
+- Choose from [eight color palettes](docs/screens/appearance.png), reduce motion and switch between Brazilian Portuguese, English, Spanish, French, Simplified Chinese and Japanese during a call.
+- Open **Privacy** to compare device codes over a trusted channel. **Relay only** keeps direct connections disabled if the relay fails. A relay can observe your IP address, timing and traffic volume. See the [protocol limits](docs/protocol/conformance.md#security-boundaries).
+- Before changing computers, create a password-protected recovery file. Store the password separately. Restore into an empty profile and use that identity on one computer at a time. See [recovery and storage](docs/local-privacy.md) and [network privacy](docs/network-privacy.md) in Portuguese.
+- Click a [Soundboard tile](docs/screens/soundboard.png) to play immediately. Repeated clicks overlap. Pause all your copies of that sound with the top-left control. Use the headphones for a private preview. A participant with a verified copy can supply it while the author is away.
+- Submit a [background](docs/windows.md#voice-channel-backgrounds) to the owner. The owner approves pictures and chooses the shared image, a slideshow or individual backgrounds.
 
 ## Run a local demo
 
@@ -31,8 +46,8 @@ An owner creates a signed group of channels and admits devices by invitation. Ea
 
 | Profile | Transport | Who can help forward video? |
 | --- | --- | --- |
-| Isolated | Private IPv4, TCP and Noise | Nobody |
-| Hybrid | Iroh over QUIC with relay fallback | A consenting viewer in the same channel |
+| Isolated | Noise XX over TCP on private IPv4 | Nobody |
+| Hybrid | Noise XX over Iroh QUIC, with relay support | A consenting viewer in the same channel |
 | Community | Same as hybrid | A consenting channel member, including a non-viewer |
 
 A transport relay can forward encrypted traffic. A volunteer in a channel can help distribute video at the application level. These roles are independent. Participants may learn each other's IP addresses. A disconnected peer can only enforce a revocation after it receives the signed change. See [security boundaries](docs/protocol/conformance.md#security-boundaries).
@@ -57,51 +72,17 @@ Manga can also run natively on Linux x86-64. The experimental build targets Bazz
 
 <img src="assets/manga.png" alt="" width="68" align="right">
 
-**[Manga](docs/windows.md)** is the dTalk reference client for Windows 11 x64. It brings voice, text chat and screen sharing together in one native window. The application and bundled guide are in Brazilian Portuguese. The [English walkthrough](docs/windows.md#run-two-devices) explains the controls.
+Manga targets Windows 11 x64. See the [walkthrough and build instructions](docs/windows.md) for FFmpeg, the voice model, cross-compilation and packaging.
 
-[![Manga home screen with controls for creating a server or joining by invitation](docs/manga.png)](docs/windows.md)
+Keep the application, FFmpeg and the voice model together when using a portable copy. Joining a voice channel enables the microphone by default. Click the microphone indicator or press **Ctrl + Shift + M** to mute. Closing the window keeps the call and screen sharing active in the tray. Use **Quit Manga** there to exit.
 
-With Rust, the Windows SDK and Visual Studio C++ build tools, use a developer PowerShell at the repository root.
-
-```powershell
-cargo build --locked --release --bin moxim
-```
-
-In Manga 1.20.0, any member can submit a [server background](docs/windows.md#voice-channel-backgrounds) for approval. The owner can apply a single picture or a slideshow for everyone, or allow personal backgrounds for each channel.
-
-Click a [Soundboard](docs/windows.md#soundboard) tile to play a sound in the call. Repeated clicks overlap. Pause or resume your copies with the upper-left control and use the headphones for a private preview. A member who has a verified copy can supply it to a newcomer even while the uploader is offline.
-
-Manga turns on the microphone when you join a [voice channel](docs/windows.md). Look for **Microfone ligado** next to the participant count. Click it or press **Ctrl + Shift + M** to mute. Returning to the same call preserves your choice. Push-to-talk and deafening still take precedence.
-
-Manga lists [connected, idle and offline members](docs/windows.md#channels-and-members) in each server. Select a connected person to open a private conversation without leaving the call. Windows activity in any app keeps you online. Five minutes of inactivity changes your status to **Ausente**.
-
-Choose whether to [share your profile photo](docs/windows.md#profile-photos) with authorized peers. Only a signed reference and a small, verified thumbnail travel over the link. Authorized members can supply verified copies while the author is offline. Control automatic downloads and [cache sharing](docs/windows.md#storage-and-privacy) independently on this PC. Photos saved in 1.15.0 stay private until you opt in.
-
-[Noise isolation](docs/windows.md#microphone-noise-isolation) reduces wind rumble before voice encoding. Right-click a participant under **Membros** and turn on **Reduzir vento** to clean up that person's voice locally, even if they use an older client.
-
-The desktop app shares one [adaptive forwarding limit](docs/windows.md#personal-network-settings) across all open servers. By default, volunteers can use up to 50% of estimated available upload. Change the percentage or choose **Sem limite**. The separate session data quota also supports **Sem limite**. New memberships default to unlimited data and existing quotas stay in effect. Congestion can temporarily reduce or suspend relaying to protect the call.
-
-Use the [gallery of live window and display previews](docs/windows.md#choose-a-screen) with app icons, search and independent sound controls. Sound starts on for new window and screen shares. The channel list, chat and members slide into view using the Windows motion preference. Several people can share at once. Select one screen from the centered strip and switch without leaving the call.
-
-Closing Manga with **X** or **Alt + F4** keeps voice and sharing active in the Windows notification area. Click the tray icon to restore the window. Right-click it and choose **Sair do Manga** to quit and apply a scheduled update.
-
-**Início → Testar conexão** shows [connection estimates](docs/windows.md#connection-check). Internet-enabled profiles on unrestricted networks can run a short Cloudflare test at startup. Isolated servers use local Windows estimates only. You can turn automatic testing off in the same panel.
-
-Only the server owner can open the advanced P2P panel. Each person can set forwarding limits and manage local recording of connection metrics under [Rede e contribuição](docs/windows.md#personal-network-settings). Existing server preferences stay in effect. The [storage settings](docs/windows.md#storage-and-privacy) let you move the server directory.
-
-Manga includes eight [notification sounds](docs/windows.md#notification-sounds) for calls, microphone changes, screen sharing and private messages. Open **Configurações → Sons e avisos** to preview or disable each sound and adjust their volume. The client plays these recordings locally.
-
-For [quick audio controls](docs/windows.md#quick-audio-controls), right-click the microphone next to your profile to select a device and voice profile, adjust your level and see the outgoing signal. Right-click the headphones to select your output and adjust the volume. The central call bar also offers arrows beside both icons. Both levels start at 100% and range from 0% to 200%.
-
-Open [settings](docs/windows.md#settings) with the gear beside the headphones to customize [voice profiles](docs/windows.md#voice-profiles), echo cancellation, automatic gain and [push-to-talk](docs/windows.md#push-to-talk).
-
-Manga reduces background noise on the sending device before Opus encoding. [Compare your microphone with and without isolation](docs/windows.md#microphone-noise-isolation) using a private eight-second sample. The [Windows build and usage guide](docs/windows.md) covers the voice model, FFmpeg requirements, cross-compilation, testing and packaging.
+The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose devices, set input and output gain, test a [voice profile](docs/windows.md#voice-profiles) and configure [push-to-talk](docs/windows.md#push-to-talk). The [network and contribution settings](docs/windows.md#personal-network-settings) control forwarding limits and local metrics. See also [connection checks](docs/windows.md#connection-check) and [notification sounds](docs/windows.md#notification-sounds).
 
 ## Windows updates
 
-**Coming from 1.19.0 or earlier?** Close Manga and its guide, then run the [official 1.20.0 installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v1.20.0) manually under the same Windows account. This release changes the key used to verify update manifests. Older installations cannot verify the new channel. Keep your profile and server folders in place.
+**Installed Manga 1.20.0** can verify 2.0.0 with its existing update key. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) manually under the same Windows account. Keep your profile and server folders in place.
 
-After this one-time upgrade, the [signed updater](docs/updates.md) checks GitHub on startup and every six hours when idle. It downloads a verified release in the background and installs it on normal exit. **Início → Atualizações** (Home → Updates) keeps your existing preference. Portable copies and Linux packages require manual installation.
+The [signed updater](docs/updates.md) checks GitHub on startup and every six hours when idle. It downloads a verified release in the background and installs it on normal exit. **Home → Updates** keeps your existing preference. Portable copies and Linux packages require manual installation.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 

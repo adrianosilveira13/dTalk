@@ -39,6 +39,9 @@ def stage(binary: Path, app: Path):
     shutil.copyfile(ROOT / "docs/pt-BR/linux.md", app / "LEIA-ME.txt")
     docs = app / "docs/pt-BR"
     docs.mkdir(parents=True)
+    shutil.copyfile(ROOT / "docs/quickstart.txt", app / "docs/quickstart.txt")
+    for guide in ("local-privacy.md", "network-privacy.md"):
+        shutil.copyfile(ROOT / "docs" / guide, app / "docs" / guide)
     for page in ["linux.md", "metricas.md"]:
         shutil.copyfile(ROOT / "docs/pt-BR" / page, docs / page)
     licenses = app / "licencas"

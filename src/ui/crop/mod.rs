@@ -76,18 +76,20 @@ impl Editor {
                             .into_owned();
                         (title, files::load_photo(&file)?)
                     }
-                    Input::Current(server) => ("Foto atual".into(), vault.current_photo(server)?),
+                    Input::Current(server) => {
+                        (tr("Foto atual").into(), vault.current_photo(server)?)
+                    }
                     Input::Icon(bytes) => (
-                        "Ícone atual".into(),
+                        tr("Ícone atual").into(),
                         RgbaImage::from_raw(ICON_SIDE as u32, ICON_SIDE as u32, bytes)
-                            .ok_or_else(|| anyhow::anyhow!("Ícone inválido."))?,
+                            .ok_or_else(|| anyhow::anyhow!(tr("Ícone inválido.")))?,
                     ),
                 };
                 Ok(Some(Source::new(title, pixels)))
             });
         match job {
             Ok(job) => self.job = Some(Job::Open(job)),
-            Err(_) => self.error = "Não foi possível abrir a foto.".into(),
+            Err(_) => self.error = tr("Não foi possível abrir a foto.").into(),
         }
     }
     fn save(&mut self) {
@@ -105,7 +107,7 @@ impl Editor {
             .spawn(move || d.transform.export(&d.source, side))
         {
             Ok(job) => self.job = Some(Job::Save(job)),
-            Err(_) => self.error = "Não foi possível aplicar o recorte.".into(),
+            Err(_) => self.error = tr("Não foi possível aplicar o recorte.").into(),
         }
     }
     fn poll(&mut self, app: &mut App, dialog: &mut Dialog, ctx: &Context) -> bool {
@@ -123,8 +125,8 @@ impl Editor {
                     self.texture = None;
                 }
                 Ok(Ok(None)) => return self.draft.is_none(),
-                Ok(Err(e)) => self.error = e.to_string(),
-                Err(_) => self.error = "Não foi possível ler a imagem.".into(),
+                Ok(Err(e)) => self.error = tr(&e.to_string()).to_owned(),
+                Err(_) => self.error = tr("Não foi possível ler a imagem.").into(),
             },
             Job::Save(task) if task.is_finished() => {
                 if let Ok(pixels) = task.join() {
@@ -139,7 +141,7 @@ impl Editor {
                     }
                     return true;
                 }
-                self.error = "Não foi possível aplicar o recorte.".into();
+                self.error = tr("Não foi possível aplicar o recorte.").into();
             }
             pending => self.job = Some(pending),
         }

@@ -2,7 +2,7 @@
 # Use only test installers built by this checkout and a disposable Windows test account.
 param(
     [Parameter(Mandatory=$true)][string]$Folder,
-    [string]$From = "1.19.0",
+    [string]$From = "1.20.0",
     [switch]$Restart
 )
 $ErrorActionPreference = "Stop"
@@ -78,6 +78,9 @@ function Assert-InstalledBuild([string]$Version, [string]$Directory) {
         $Files = @("$Brand.exe", "Guia$Brand.exe", "ffmpeg.exe")
         if ([Version]$Version -ge [Version]"1.5.0") {
             $Files += @("dfn3_ll.nnef.tar", "licencas/DeepFilterNet3.txt")
+        }
+        if ([Version]$Version -ge [Version]"2.0.0") {
+            $Files += @("licencas/DroidSansFallback.txt", "Quickstart.txt")
         }
         foreach ($Name in $Files) {
             $Stream = $Zip.GetEntry("$Brand/$Name").Open()

@@ -4,6 +4,7 @@
 use super::*;
 use std::io::Write;
 mod background;
+mod desktop_v2;
 pub(super) mod gallery;
 mod invitation;
 mod navigation;
@@ -14,11 +15,30 @@ mod settings;
 mod sidebar;
 mod soundboard;
 mod wall;
+// Resolve the next input against the preceding frame. Store hit points in
+// memory only while a synthetic scenario runs. Never record text or values.
+thread_local! {
+   static TARGETS:std::cell::RefCell<HashMap<String,Pos2>>=std::cell::RefCell::new(HashMap::new());
+   static RECORDING:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
+}
+pub(super) fn frame() {
+    RECORDING.set(true);
+    TARGETS.with_borrow_mut(|all| all.clear());
+}
+pub(super) fn target(name: impl std::fmt::Debug, point: Pos2) {
+    if RECORDING.get() {
+        let key = format!("{name:?}");
+        let key = key.trim_matches('"');
+        TARGETS.with_borrow_mut(|all| all.insert(key.to_owned(), point));
+    }
+}
 #[derive(Clone, Copy, Debug)]
 enum Await {
     Ready,
     Invite,
     Three,
+    ChangedContact,
+    RelayUnavailable,
     Wall(usize, usize),
     WallEditor,
     WallGallery(usize, usize, bool),
@@ -46,15 +66,13 @@ enum Await {
 enum Step {
     Await(Await),
     Click(f32, f32),
+    Tap(&'static str),
+    Secondary(&'static str),
+    PointAt(&'static str),
     ClickSoundboard,
-    EditWall,
     ApproveWall,
     BatchImages,
     SwitchVoice,
-    Slide(f32),
-    FirstSound,
-    PauseFirstSound,
-    PreviewSound(usize),
     GuestSound(usize, &'static str),
     HelpSounds(bool),
     RightClick(f32, f32),
@@ -76,6 +94,9 @@ enum Step {
     ShareGuest,
     Whisper,
     DropGuests,
+    EndServer,
+    MismatchedContact,
+    TrayAction(platform::TrayRequest),
     Wheel(f32),
     Scroll(f32),
     Resize(f32, f32),
@@ -105,7 +126,6 @@ pub struct Checks {
     sound_guests: Vec<peer_rooms::Controller>,
     pub(super) triggers: usize,
     pub(super) sound_button: Pos2,
-    pub(super) wall_button: Pos2,
     pub(super) wall_batch: bool,
     pub(super) stage: Rect,
     pub(super) dock: Rect,
@@ -127,6 +147,19 @@ impl Checks {
             .find_map(|a| a.strip_prefix("--test=").map(String::from))
             .unwrap_or_default();
         let mut plan = match test.as_str() {
+            "p2p-privacy" => desktop_v2::privacy(),
+            "p2p-trust" => desktop_v2::trust(),
+            "p2p-identity-change" => desktop_v2::change(),
+            "p2p-relay-outage" => desktop_v2::outage(),
+            "p2p-welcome" => desktop_v2::welcome(),
+            "p2p-glass" => desktop_v2::room(),
+            "p2p-guide" => desktop_v2::guide(),
+            "p2p-tray-call" => desktop_v2::tray(),
+            "p2p-themes" => desktop_v2::themes(),
+            "p2p-theme-reset" => desktop_v2::reset_theme(),
+            "p2p-actions" => desktop_v2::actions(),
+            "p2p-profile-read" => vec![(0.65, Shot("profile-read")), (1., Close)],
+            "p2p-home-v2" => desktop_v2::home(),
             "p2p-soundboard" => soundboard::library(),
             "p2p-soundboard-saved" => soundboard::reopened(),
             "p2p-soundboard-recovery" => soundboard::recovery(),
@@ -135,8 +168,12 @@ impl Checks {
             "p2p-wall-gallery" => wall::shared(),
             "p2p-wall-member" => wall::member(),
             "p2p-screens" => screens::call(),
+            "p2p-video-controls" => screens::controls(),
             "p2p-centered" => screens::centered(),
             "p2p-personal" => network::personal(),
+            "p2p-peers-v2" => network::peers(),
+            "p2p-reports-v2" => network::reports(),
+            "p2p-relay-v2" => network::relays(),
             "p2p-personal-saved" => network::restored(),
             "p2p-upload" | "p2p-upload-saved" | "p2p-upload-reset" => network::upload(&test),
             "p2p-storage" => screens::storage(),
@@ -149,18 +186,32 @@ impl Checks {
             "p2p-sounds-saved" => settings::sounds_saved(),
             "p2p-live-edit" => settings::live(),
             "p2p-live-saved" => settings::saved(),
-            "update-default" => vec![
+            "update-default" | "p2p-update-default" => vec![
                 (0.70, Shot("updates-home")),
-                (1.15, Click(904., 84.)),
+                (1.15, Tap("desktop-updates")),
                 (1.65, Shot("updates-automatic")),
-                (2.05, Click(1102., 287.)),
+                (2.05, Tap("automatic")),
                 (2.40, Shot("manual-check")),
-                (2.85, Hit(Key::Escape)),
-                (3.30, Close),
+                (2.80, Tap("check")),
+                (3.20, Shot("updates-checking")),
+                (3.50, Tap("cancel")),
+                (3.85, Shot("updates-cancelled")),
+                (4.20, Tap("check")),
+                (4.55, Hit(Key::PageDown)),
+                (4.92, Shot("updates-downloading")),
+                (5.25, Hit(Key::PageDown)),
+                (5.62, Shot("updates-ready")),
+                (5.95, Tap("on-exit")),
+                (6.32, Shot("updates-on-exit")),
+                (6.65, Tap("on-exit")),
+                (6.98, Shot("updates-deferred")),
+                (7.32, Hit(Key::Escape)),
+                (7.68, Shot("updates-closed")),
+                (7.95, Close),
             ],
-            "update-compact" => vec![
+            "update-compact" | "p2p-update-compact" => vec![
                 (0.85, Shot("updates-small")),
-                (1.2, Click(565., 69.)),
+                (1.2, Tap("desktop-updates")),
                 (1.68, Shot("offline-build")),
                 (2.05, Close),
             ],
@@ -170,7 +221,7 @@ impl Checks {
                 steps.extend([
                     (6.0, StartDemo),
                     (8.2, Shot("tray-live")),
-                    (8.7, Click(1358., 16.)),
+                    (8.7, Tap("(\"win\", 0)")),
                     (10.1, Log("hidden")),
                     (12.0, Shot("tray-return")),
                     (13.1, Close),
@@ -180,11 +231,7 @@ impl Checks {
             "p2p-motion" => navigation::motion(),
             "p2p-gallery" => gallery::plan(),
             "p2p-quality" => network::quality(),
-            "p2p-quality-saved" => vec![
-                (0.7, Click(628., 708.)),
-                (1.2, Shot("quality-saved")),
-                (1.55, Close),
-            ],
+            "p2p-quality-saved" => network::quality_saved(),
             "p2p-nav" => navigation::create_and_switch(),
             "p2p-rail" => navigation::rail(),
             "p2p-sidebar" => sidebar::conversations(),
@@ -205,73 +252,77 @@ impl Checks {
             "p2p-small" => navigation::compact(),
             "p2p" => navigation::create_and_switch(),
             "p2p-summary" => vec![
-                (1.10, Click(294., 708.)),
-                (1.5, Click(738., 462.)),
-                (1.95, Click(882., 619.)),
-                (2.9, Close),
+                (0.7, Tap("reports")),
+                (1.05, Tap("export-scope")),
+                (1.34, Tap("report-all")),
+                (1.65, Shot("p2p-summary")),
+                (1.98, Tap("export-reports")),
+                (3.2, Close),
             ],
             "p2p-saved" => vec![
-                (1.10, Click(294., 708.)),
-                (1.50, Shot("p2p-registros")),
-                (1.80, Click(738., 462.)),
-                (2.15, Shot("p2p-todas")),
-                (2.45, Click(971., 462.)),
-                (2.79, Click(971., 462.)),
-                (3.15, Shot("p2p-anterior")),
-                (3.5, Click(882., 619.)),
-                (4.05, Shot("p2p-anterior-exportada")),
-                (4.45, Close),
+                (0.7, Tap("reports")),
+                (1.1, Shot("p2p-registros")),
+                (1.43, Tap("export-scope")),
+                (1.72, Tap("report-all")),
+                (2.01, Shot("p2p-todas")),
+                (2.33, Tap("export-scope")),
+                (2.64, Tap(r#"("saved-report", 1)"#)),
+                (3.01, Shot("p2p-anterior")),
+                (3.32, Tap("export-reports")),
+                (4.1, Shot("p2p-anterior-exportada")),
+                (4.49, Close),
             ],
             "p2p-child" => vec![
+                (0.5, Await(Await::Ready)),
                 (0.8, Shot("p2p-sala")),
                 (1.05, Log("aberto")),
-                (1.3, Click(1305., 64.)),
+                (1.3, Tap("invite-header")),
                 (1.7, Shot("p2p-convites")),
-                (1.9, Click(531., 469.)),
+                (1.9, Tap("generate-p2p")),
+                (2.22, Await(Await::Invite)),
                 (2.5, Shot("p2p-gerado")),
-                (2.75, Click(927., 246.)),
+                (2.75, Tap(r#"("peer-tabs", 2)"#)),
                 (3.15, Shot("p2p-acessos")),
-                (3.38, Click(453., 246.)),
+                (3.38, Tap(r#"("peer-tabs", 0)"#)),
                 (3.7, Shot("p2p-painel")),
-                (3.93, Click(919., 651.)),
+                (3.93, Tap("peer-network")),
                 (4.22, Shot("p2p-ajuda")),
-                (4.52, Click(1058., 423.)),
-                (4.88, Click(957., 328.)),
+                (4.52, Tap("my-reports")),
+                (4.88, Tap("toggle-metrics")),
                 (5.35, Shot("p2p-metricas")),
-                (5.83, Click(613., 554.)),
-                (7.25, Click(765., 554.)),
-                (8.65, Click(915., 554.)),
-                (16.25, Click(882., 656.)),
+                (5.83, Tap("issue-0")),
+                (7.25, Tap("issue-1")),
+                (8.65, Tap("issue-2")),
+                (16.25, Tap("export-reports")),
                 (16.74, Shot("p2p-exportar")),
-                (17.1, Click(475., 246.)),
-                (17.45, Click(1054., 485.)),
+                (17.1, Tap("back-network")),
+                (17.45, Tap("recover-member")),
                 (17.9, Shot("p2p-reconectar")),
                 (18.25, Hit(Key::Escape)),
-                (18.58, Hit(Key::Escape)),
-                (18.91, RightClick(216., 826.)),
-                (19.09, Click(207., 766.)),
-                (19.31, Click(610., 385.)),
-                (19.71, Shot("p2p-mic-troca")),
-                (20.05, Click(876., 647.)),
-                (20.4, RightClick(216., 826.)),
-                (20.58, Click(207., 766.)),
-                (20.8, Shot("p2p-mic-salvo")),
-                (21.2, Click(739., 316.)),
-                (21.64, Shot("p2p-mic-herdado")),
-                (22.0, Click(610., 385.)),
-                (22.33, Click(590., 312.)),
-                (22.7, Click(610., 385.)),
-                (23.06, Shot("p2p-saida-escolha")),
-                (23.4, Click(876., 647.)),
-                (23.79, RightClick(216., 826.)),
-                (23.97, Click(207., 766.)),
-                (24.15, Shot("p2p-mic-preservado")),
-                (24.45, Click(590., 312.)),
-                (24.87, Shot("p2p-saida-salva")),
-                (25.19, Click(739., 316.)),
-                (25.55, Shot("p2p-saida-principal")),
-                (25.92, Click(876., 647.)),
-                (26.45, Close),
+                (18.91, Secondary(r#"("profile-audio", BarMic)"#)),
+                (19.19, Tap("quick-settings")),
+                (19.49, Tap(r#"("audio-device", false, "qa-0")"#)),
+                (19.91, Shot("p2p-mic-troca")),
+                (20.26, Hit(Key::Escape)),
+                (20.61, Secondary(r#"("profile-audio", BarMic)"#)),
+                (20.91, Tap("quick-settings")),
+                (21.26, Shot("p2p-mic-salvo")),
+                (21.58, Tap(r#"("audio-device", false, "")"#)),
+                (21.93, Shot("p2p-mic-herdado")),
+                (22.27, Tap(r#"("audio-device", false, "qa-0")"#)),
+                (22.56, Tap("prefs-Output")),
+                (22.93, Tap(r#"("audio-device", true, "out-0")"#)),
+                (23.3, Shot("p2p-saida-escolha")),
+                (23.61, Hit(Key::Escape)),
+                (23.93, Secondary(r#"("profile-audio", BarMic)"#)),
+                (24.22, Tap("quick-settings")),
+                (24.55, Shot("p2p-mic-preservado")),
+                (24.88, Tap("prefs-Output")),
+                (25.24, Shot("p2p-saida-salva")),
+                (25.55, Tap(r#"("audio-device", true, "")"#)),
+                (25.91, Shot("p2p-saida-principal")),
+                (26.3, Hit(Key::Escape)),
+                (26.8, Close),
             ],
             "p2p-cross" => vec![
                 (6., Shot("before")),
@@ -282,61 +333,63 @@ impl Checks {
                 (75., Close),
             ],
             "p2p-rate" => vec![
-                (0.65, JoinVoice),
+                (0.4, Await(Await::Ready)),
+                (0.65, Tap("channel-Voice-0")),
                 (1.45, PickVideo),
-                (1.85, Click(495., 174.)),
-                (2., Click(1040., 373.)),
-                (2.28, Click(1015., 420.)),
-                (2.6, Shot("adaptive")),
-                (2.94, Click(1040., 373.)),
-                (3.13, Click(1015., 574.)),
-                (3.4, Shot("fixed")),
-                (3.7, Hit(Key::Escape)),
-                (4.0, Close),
+                (1.85, Tap(r#"("source", 2)"#)),
+                (2.13, Tap("stream-preset")),
+                (2.43, Tap(r#"("preset", 3)"#)),
+                (2.8, Shot("adaptive")),
+                (3.12, Tap("stream-preset")),
+                (3.43, Tap(r#"("preset", 2)"#)),
+                (3.8, Shot("fixed")),
+                (4.1, Hit(Key::Escape)),
+                (4.42, Close),
             ],
             "p2p-network" => vec![
                 (0.6, Shot("networks-home")),
-                (0.97, Click(458., 708.)),
+                (0.97, Tap("relays")),
                 (1.39, Shot("networks-empty")),
-                (1.72, PasteNetwork),
-                (2.13, Click(902., 661.)),
+                (1.63, Tap("private-network")),
+                (1.91, PasteNetwork),
+                (2.19, Tap("submit")),
                 (2.53, Shot("networks-check")),
-                (2.91, Click(902., 661.)),
-                (3.42, Click(458., 708.)),
+                (2.91, Tap("submit")),
+                (3.42, Tap("relays")),
                 (3.82, Shot("networks-saved")),
-                (4.15, Click(798., 663.)),
-                (4.38, Click(36., 678.)),
-                (4.65, Type("Noite de teste")),
-                (4.92, Click(475., 515.)),
-                (5.22, Click(971., 399.)),
-                (5.57, Click(964., 450.)),
+                (4.15, Hit(Key::Escape)),
+                (4.47, Tap(r#"("welcome-add", 0)"#)),
+                (4.77, Type("Noite de teste")),
+                (5.06, Tap("more-policy")),
+                (5.39, Tap("select-relay-next")),
+                (5.76, Tap("peer-relay-only")),
                 (6.1, Shot("networks-choose")),
                 (6.52, CheckNetwork),
                 (6.9, Close),
             ],
             "p2p-host" => vec![
                 (0.30, Await(Await::Ready)),
-                (0.55, JoinVoice),
+                (0.55, Tap("channel-Voice-0")),
                 (0.85, EnrollPair),
                 (1.20, Await(Await::Invite)),
                 (1.55, OpenPair),
                 (6.30, Await(Await::Receiver)),
                 (6.5, Log("group")),
                 (6.65, Shot("host-live")),
-                (6.92, Click(154., 665.)),
-                (7.27, Click(752., 650.)),
-                (7.65, Click(903., 328.)),
+                (6.92, Tap("peer-hub")),
+                (7.27, Tap("peer-routes")),
+                (7.65, Tap("survey")),
                 (8.84, Shot("host-links")),
                 (9.1, Log("before-close")),
                 (10., Close),
             ],
             "p2p-source" => vec![
                 (0.30, Await(Await::Ready)),
-                (0.65, JoinVoice),
+                (0.65, Tap("channel-Voice-0")),
                 (1.35, Await(Await::Three)),
                 (1.85, StartDemo),
                 (3.95, Await(Await::Video)),
-                (4.1, Click(408., 582.)),
+                (4.1, Tap("open-stats")),
                 (4.75, Shot("source-stats")),
                 (5.18, Hit(Key::Escape)),
                 (5.75, Log("before-drop")),
@@ -345,40 +398,55 @@ impl Checks {
                 (13.6, Log("stable")),
                 (24., Close),
             ],
-            "p2p-sink" => vec![
-                (0.34, Await(Await::Ready)),
-                (0.7, JoinVoice),
-                (5.05, Await(Await::Video)),
-                (5.4, Log("before-drop")),
-                (6., Shot("received")),
-                (6.26, Click(36., 65.)),
-                (6.72, Shot("vendo-inicio")),
-                (7.20, Await(Await::OwnerLeft)),
-                (7.91, Shot("video-em-segundo-plano")),
-                (8.23, Click(365., 346.)),
-                (8.7, Await(Await::Handover)),
-                (9.95, Log("after-drop")),
-                (11., Shot("continued")),
-                (11.25, Click(408., 582.)),
-                (11.75, Shot("viewer-stats")),
-                (12.07, Hit(Key::Escape)),
-                (12.5, Click(154., 665.)),
-                (12.9, Shot("member-network")),
-                (13.15, Click(865., 520.)),
-                (13.41, Click(865., 620.)),
-                (13.70, Click(571., 393.)),
-                (14.1, Shot("member-limit")),
-                (14.44, Click(971., 393.)),
-                (14.86, Shot("member-viewing")),
-                (15.08, Click(1080., 620.)),
-                (15.47, Shot("member-uncapped")),
-                (15.68, Log("stable")),
-                (22., Close),
-            ],
+            "p2p-sink" => {
+                let mut steps = vec![
+                    (0.34, Await(Await::Ready)),
+                    (0.7, Tap("channel-Voice-0")),
+                    (5.05, Await(Await::Video)),
+                    (5.4, Log("before-drop")),
+                    (6., Shot("received")),
+                    (6.26, Tap("desktop-home")),
+                    (6.72, Shot("vendo-inicio")),
+                    (7.20, Await(Await::OwnerLeft)),
+                    (7.91, Shot("video-em-segundo-plano")),
+                    (8.23, Tap("resume-call")),
+                    (8.7, Await(Await::Handover)),
+                    (9.95, Log("after-drop")),
+                    (11., Shot("continued")),
+                    (11.25, Tap("open-stats")),
+                    (11.75, Shot("viewer-stats")),
+                    (12.07, Hit(Key::Escape)),
+                    (12.5, Tap("peer-hub")),
+                    (12.9, Shot("member-network")),
+                ];
+                // Isolated rooms deliberately omit forwarding controls.
+                if std::env::var("MOXIM_QA_LOCAL_RELAY").as_deref() == Ok("1") {
+                    steps.extend([
+                        (13.15, Tap("rate-less")),
+                        (13.41, Tap("quota-less")),
+                        (13.70, Tap(r#"("forward-video", 0)"#)),
+                        (14.1, Shot("member-limit")),
+                        (14.44, Tap(r#"("forward-video", 1)"#)),
+                        (14.86, Shot("member-viewing")),
+                        (15.08, Tap("uncap-quota")),
+                    ]);
+                } else {
+                    steps.extend([
+                        (14.1, Shot("member-limit")),
+                        (14.86, Shot("member-viewing")),
+                    ]);
+                }
+                steps.extend([
+                    (15.47, Shot("member-uncapped")),
+                    (15.68, Log("stable")),
+                    (22., Close),
+                ]);
+                steps
+            }
             "p2p-sink-saved" => vec![
-                (0.55, Click(36., 129.)),
+                (0.55, Tap("server-1")),
                 (1.19, Await(Await::Ready)),
-                (1.44, Click(153., 762.)),
+                (1.44, Tap("peer-hub")),
                 (1.92, Shot("member-reopened")),
                 (2.18, Close),
             ],
@@ -398,7 +466,6 @@ impl Checks {
             sound_guests: vec![],
             triggers: 0,
             sound_button: Pos2::ZERO,
-            wall_button: Pos2::ZERO,
             wall_batch: false,
             stage: Rect::ZERO,
             dock: Rect::ZERO,
@@ -436,15 +503,19 @@ impl Checks {
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         let step = match step {
-            EditWall => Click(self.wall_button.x, self.wall_button.y),
-            Slide(x) => Click(self.stage.left() + 16. + x, self.stage.top() + 33.),
+            Tap(target) | Secondary(target) | PointAt(target) => {
+                let p = TARGETS
+                    .with_borrow(|all| all.get(target).copied())
+                    .unwrap_or_else(|| {
+                        panic!("QA control {target} is not visible at step {}", self.step)
+                    });
+                match step {
+                    Secondary(_) => RightClick(p.x, p.y),
+                    PointAt(_) => Hover(p.x, p.y),
+                    _ => Click(p.x, p.y),
+                }
+            }
             ClickSoundboard => Click(self.sound_button.x, self.sound_button.y),
-            FirstSound => Click(self.sound_button.x - 149., self.sound_button.y - 358.),
-            PauseFirstSound => Click(self.sound_button.x - 182., self.sound_button.y - 378.),
-            PreviewSound(index) => Click(
-                self.sound_button.x - 117. + 99.75 * (index % 4) as f32,
-                self.sound_button.y - 378. + 75. * (index / 4) as f32,
-            ),
             other => other,
         };
         match step {
@@ -595,6 +666,16 @@ impl App {
                 Await::Ready => !self.rooms.is_empty(),
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
+                Await::RelayUnavailable => {
+                    timeout = Duration::from_secs(44);
+                    self.mesh.as_ref().is_some_and(|m| {
+                        m.view().security.relay == peer_rooms::RelayStatus::Unavailable
+                    })
+                }
+                Await::ChangedContact => self
+                    .mesh
+                    .as_ref()
+                    .is_some_and(|m| !m.view().security.changes.is_empty()),
                 Await::Wall(n, i) => self.dialog.is_none() && self.wall.visible(n, i),
                 Await::WallEditor => matches!(&self.dialog,Some(Dialog::Wallpaper(e)) if e.ready()),
                 Await::WallGallery(images, pending, active) => {
@@ -802,6 +883,17 @@ impl App {
                 }
             }
             EndDemo => self.act(Action::StopOwnStream),
+            EndServer => self.mesh.as_ref().expect("QA server").shutdown(),
+            MismatchedContact => {
+                let expected = self.checks.sound_guests[0].view().device;
+                let code = self.checks.sound_guests[1].view().recovery_code().unwrap();
+                self.mesh
+                    .as_ref()
+                    .unwrap()
+                    .request(peer_rooms::Command::ReconnectDevice { expected, code })
+                    .unwrap();
+            }
+            TrayAction(action) => platform::request_tray(action),
             EndGuest => self.checks.guests[0].act(Action::StopOwnStream),
             Maximize(on) => ctx.send_viewport_cmd(ViewportCommand::Maximized(on)),
             Resize(w, h) => ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(w, h))),

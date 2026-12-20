@@ -13,11 +13,22 @@ const NIN_KEYSELECT: u32 = NIN_SELECT | NINF_KEY;
 const SHOW: u32 = WM_APP + 0x365;
 const OPEN: usize = 0x4D01;
 const QUIT: usize = 0x4D02;
+const MIC: usize = 0x4D03;
+const SOUND: usize = 0x4D04;
+const LEAVE: usize = 0x4D05;
+static IN_CALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const PROFILE: *const u16 = windows_sys::w!("Manga.Desktop.Profile");
 
-pub struct Tray(HWND);
+pub struct Tray(HWND, u8);
 
 impl Tray {
+    pub fn update(&mut self, in_call: bool) {
+        let language = moxim::i18n::language();
+        if self.1 != language && register(self.0) {
+            self.1 = language;
+        }
+        IN_CALL.store(in_call, std::sync::atomic::Ordering::Relaxed);
+    }
     pub fn hide(&self) -> bool {
         // Queue the same close action used by Alt+F4, outside the drawing pass.
         unsafe { PostMessageW(self.0, WM_SYSCOMMAND, SC_CLOSE as usize, 0) != 0 }
@@ -76,7 +87,7 @@ fn register(hwnd: HWND) -> bool {
     for (out, unit) in icon
         .szTip
         .iter_mut()
-        .zip("Manga · Clique para abrir".encode_utf16())
+        .zip(moxim::i18n::tr("Manga · Clique para abrir").encode_utf16())
     {
         *out = unit;
     }
@@ -123,9 +134,33 @@ fn menu(hwnd: HWND) {
         if popup.is_null() {
             return;
         }
-        AppendMenuW(popup, MF_STRING, OPEN, windows_sys::w!("&Abrir Manga"));
+        AppendMenuW(
+            popup,
+            MF_STRING,
+            OPEN,
+            super::wide(moxim::i18n::tr("&Abrir Manga")).as_ptr(),
+        );
+        if IN_CALL.load(std::sync::atomic::Ordering::Relaxed) {
+            for (id, title) in [
+                (MIC, "Microfone"),
+                (SOUND, "Som da chamada"),
+                (LEAVE, "Sair da chamada"),
+            ] {
+                AppendMenuW(
+                    popup,
+                    MF_STRING,
+                    id,
+                    super::wide(moxim::i18n::tr(title)).as_ptr(),
+                );
+            }
+        }
         AppendMenuW(popup, MF_SEPARATOR, 0, ptr::null());
-        AppendMenuW(popup, MF_STRING, QUIT, windows_sys::w!("&Sair do Manga"));
+        AppendMenuW(
+            popup,
+            MF_STRING,
+            QUIT,
+            super::wide(moxim::i18n::tr("&Sair do Manga")).as_ptr(),
+        );
         SetMenuDefaultItem(popup, OPEN as u32, 0);
         SetForegroundWindow(hwnd);
         TrackPopupMenu(
@@ -163,6 +198,15 @@ unsafe extern "system" fn message(
                 return 0;
             }
             WM_COMMAND if l == 0 && w == OPEN => {
+                show(hwnd);
+                return 0;
+            }
+            WM_COMMAND if l == 0 && matches!(w, MIC | SOUND | LEAVE) => {
+                super::request_tray(match w {
+                    MIC => super::TrayRequest::Microphone,
+                    SOUND => super::TrayRequest::Headphones,
+                    _ => super::TrayRequest::Leave,
+                });
                 show(hwnd);
                 return 0;
             }
@@ -214,5 +258,5 @@ pub fn install(window: &impl HasWindowHandle, dir: &Path, unattended: bool) -> O
         SetPropW(hwnd, PROFILE, ptr::without_provenance_mut(profile_tag(dir)));
         register(hwnd);
     }
-    Some(Tray(hwnd))
+    Some(Tray(hwnd, moxim::i18n::language()))
 }

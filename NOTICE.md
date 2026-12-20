@@ -7,6 +7,7 @@ Third-party components retain their own terms. The repository contains these not
 | Component | Notice |
 | --- | --- |
 | Manrope font | [Manrope](licenses/Manrope.txt) |
+| Droid Sans Fallback for CJK text | [Droid Sans Fallback](licenses/DroidSansFallback.txt) |
 | Space Grotesk font | [Space Grotesk](licenses/SpaceGrotesk.txt) |
 | Phosphor icons and Rust integration | [Phosphor](licenses/Phosphor.txt) and [egui-phosphor](licenses/egui-phosphor.txt) |
 | Standalone relay dependencies | [musl](mesh/relay/LICENSE-musl.txt) and [rustls-cert-utils](mesh/relay/LICENSE-rustls-cert-utils.txt) |

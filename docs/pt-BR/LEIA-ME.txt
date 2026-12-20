@@ -1,10 +1,29 @@
-Manga 1.20.0  •  Windows 11 x64
+Manga 2.0.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
-Para abrir o tutorial, use F1 → Guia P2P ou execute GuiaManga.exe.
+Para abrir o tutorial, use F1 → Guia P2P → Guia local (PT-BR) ou execute GuiaManga.exe.
 O aplicativo de voz, chat e transmissão é nativo. O guia usa o navegador
 apenas para os manuais e para analisar arquivos que você escolhe.
+
+MANGA 2
+Escolha o idioma e a paleta no guia inicial. Para revê-lo, pressione F1.
+Os servidores ficam na barra superior. À esquerda, alterne entre Canais
+e Membros. À direita fica o chat. Em Configurações → Aparência, você
+pode reduzir o movimento. Há instruções em seis idiomas em Quickstart.txt.
+
+Todos os participantes precisam da versão 2. O Manga mantém os acessos
+existentes. O proprietário gera novos convites P2P2- para admitir pessoas.
+Use códigos de reconexão P2PR2- e confira os oito grupos com a pessoa
+por um canal de confiança antes de aceitar uma chave diferente.
+Conexões diretas podem expor seu IP aos participantes. Em Privacidade,
+Somente relay bloqueia a conexão direta quando o relay não está disponível.
+
+Para trocar de computador, desconecte os servidores, abra Privacidade →
+Recuperação de acesso e crie uma cópia criptografada. Guarde a senha
+separada do arquivo. Restaure em um perfil sem servidores salvos. Importe
+antes a configuração de relay próprio, se houver. Use a identidade em
+um computador por vez. A cópia não anula revogações.
 
 DO MOXIM PARA O MANGA
 O Manga detecta instalações anteriores do Moxim e do Fluxo. Use a mesma
@@ -87,9 +106,9 @@ Para reduzir o movimento dos painéis, desative os efeitos de animação
 nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
-Da 1.19.0 ou anterior para a 1.20.0, instale manualmente uma vez. A chave
-de verificação mudou. Feche o guia, use Sair do Manga na bandeja e execute
-Manga-Setup-1.20.0-x64.exe na mesma conta do Windows. Mantenha a pasta
+A 1.20.0 instalada já reconhece a chave de atualizações da 2.0.0.
+Da 1.19.0 ou anterior, instale manualmente uma vez. Feche o guia, use Sair do Manga na bandeja e execute
+Manga-Setup-2.0.0-x64.exe na mesma conta do Windows. Mantenha a pasta
 do perfil e dos servidores. A nova chave vale para as próximas versões.
 Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
 O Manga consulta o GitHub ao abrir e a cada seis horas, fora das chamadas.
@@ -104,7 +123,7 @@ atualização e abre de novo.
 Versões portáteis e compilações sem chave precisam de atualização manual.
 
 COMO VOLTAR AO SEU SERVIDOR
-Na barra esquerda, passe o mouse sobre as iniciais para conferir o nome do
+Na barra superior, passe o mouse sobre as iniciais para conferir o nome do
 servidor. Clique para entrar ou use o botão direito para ver as opções.
 O Início também mostra o último servidor usado.
 Ao entrar em Gameplay, o microfone liga por padrão. Confira o aviso
@@ -122,7 +141,7 @@ PRIMEIRO SERVIDOR
    Criar e abrir. Para casas diferentes, mantenha o padrão Híbrido.
    Use Opções avançadas se quiser escolher outra política.
 3. Clique em Convidar. Escolha Servidor inteiro ou um canal e gere um
-   convite de uso único por dispositivo. Envie o código P2P1- em particular.
+   convite de uso único por dispositivo. Envie o código P2P2- em particular.
 4. O amigo usa Entrar com convite, cola o código, clica em Continuar,
    confere o grupo e o apelido e escolhe Entrar. Mantenha o servidor
    aberto até concluir a primeira entrada de cada pessoa.
@@ -142,7 +161,7 @@ UMA JANELA PARA TODOS OS GRUPOS
 • Esquecer neste PC apaga seu acesso, histórico e ajustes locais do grupo.
   Se for proprietário, você pode perder a única chave administrativa.
 • Os acessos P2P da versão 1.2.0 continuam disponíveis. Grupos que usavam
-  convites FX1 ou FX2 precisam de um novo servidor e de convites P2P1-.
+  convites FX1 ou FX2 precisam de um novo servidor e de convites P2P2-.
   O arquivo local das salas antigas fica preservado.
 
 A política fica definida na criação. Isolado restringe o tráfego à rede
@@ -182,7 +201,7 @@ opcional Mesmo sem assistir, com vídeo cifrado. No Isolado, não há repasse.
 
 Se os membros antigos não se encontrarem, abra Rede e contribuição →
 Métricas e conexão → Reconectar. No modo isolado, Reconectar já aparece
-em Rede e contribuição. Troque o código P2PR1- em particular. Revogar
+em Rede e contribuição. Troque o código P2PR2- em particular. Revogar
 um convite impede entradas futuras por ele. Para remover quem já entrou,
 use Acessos → Bloquear. A informação pode demorar a alcançar pares offline.
 
@@ -337,11 +356,9 @@ ESCOLHER E TESTAR O MICROFONE
 CONVERSAR
 • Clique em um canal de texto sem sair da voz. Enter envia e Shift+Enter
   cria outra linha. Clique em uma mensagem para responder ou reagir.
-• Arraste a divisória entre os canais e Membros ou clique nela e use ↑ e ↓.
-  Um clique duplo divide ao meio. Cada servidor guarda sua proporção.
-• Membros inclui quem está offline. A lista respeita o acesso por canal.
-  Com o proprietário na versão 1.15.0 ou posterior, você recebe também a lista de
-  quem já estava offline quando você entrou.
+• Com a aba Canais ou Membros em foco, use ← e → para trocar de aba.
+  Em Membros, busque pelo nome e confira quem está offline. A lista
+  respeita o acesso por canal.
 • Após cinco minutos sem usar o PC, seu estado muda para Ausente.
   Ao usar qualquer aplicativo, você volta a Online.
 • Clique em uma pessoa conectada em Membros para abrir um PV.

@@ -48,7 +48,7 @@ impl Selection {
             // Keep the tile just clicked in the preview. The owner's
             // remove button must never target an unrelated slide.
         } else if self.draft.scenes.len() >= MAX_SLIDES {
-            self.error = "Escolha no máximo 12 imagens para os slides.".into();
+            self.error = tr("Escolha no máximo 12 imagens para os slides.").into();
             return;
         } else {
             self.draft.scenes.push(scene.clone());
@@ -66,7 +66,7 @@ impl Selection {
                 square(r.left_center() + vec2(12., 0.), 26.),
                 "images-prev",
                 ic::CARET_LEFT,
-                "Imagens anteriores",
+                tr("Imagens anteriores"),
                 SUB,
             ) {
                 self.first = self.first.saturating_sub(4);
@@ -76,7 +76,7 @@ impl Selection {
                 square(r.right_center() - vec2(12., 0.), 26.),
                 "images-next",
                 ic::CARET_RIGHT,
-                "Próximas imagens",
+                tr("Próximas imagens"),
                 SUB,
             ) {
                 self.first = (self.first + 4).min(pages);
@@ -94,9 +94,10 @@ impl Selection {
             let selected = self.draft.scenes.iter().position(|s| s == &scene);
             let title = match scene {
                 Scene::Manga => "Manga".to_owned(),
-                Scene::Aurora => "Aurora".to_owned(),
-                Scene::Farol => "Farol".to_owned(),
-                Scene::Image(_) => format!("Imagem {}", i - 2),
+                Scene::Aurora => tr("Aurora").to_owned(),
+                Scene::Valley => tr("Vale").to_owned(),
+                Scene::Farol => tr("Farol").to_owned(),
+                Scene::Image(_) => interpolate("Imagem {}", &[&(i + 1 - Scene::PRESETS.len())]),
             };
             bg(ui, tile, 9, BODY);
             if let Some(image) = self.thumbs.get(&scene) {
@@ -111,10 +112,14 @@ impl Selection {
             bg(ui, tag, 6, Color32::from_black_alpha(172));
             middle(ui, tag.center(), &title, BOLD, 11., FG);
             if let Some(order) = selected {
-                ui.painter()
-                    .rect_stroke(tile, 9, Stroke::new(2., LILAC), StrokeKind::Inside);
+                ui.painter().rect_stroke(
+                    tile,
+                    9,
+                    Stroke::new(2., accent_ink()),
+                    StrokeKind::Inside,
+                );
                 let c = tile.right_top() + vec2(-15., 15.);
-                ui.painter().circle_filled(c, 10., VIOLET);
+                ui.painter().circle_filled(c, 10., accent_fill());
                 if self.slides {
                     middle(ui, c, &(order + 1).to_string(), HEAVY, 12., FG)
                 } else {
@@ -140,7 +145,7 @@ impl Selection {
             ui,
             rect(x, y + 78., w, 35.),
             "wall-kind",
-            &["Imagem", "Slides"],
+            &[tr("Imagem"), tr("Slides")],
             &[ic::IMAGE, ic::IMAGES],
             &mut mode,
         );
@@ -160,7 +165,7 @@ impl Selection {
             middle(
                 ui,
                 frame.center(),
-                if busy { "Carregando…" } else { absent },
+                if busy { tr("Carregando…") } else { absent },
                 BOLD,
                 13.,
                 SUB,
@@ -170,9 +175,9 @@ impl Selection {
     pub(super) fn playback(&mut self, ui: &Ui, r: Rect) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let info = if self.slides {
-            "Selecione na ordem de exibição."
+            tr("Selecione na ordem de exibição.")
         } else {
-            "A imagem cobre toda a área central do canal."
+            tr("A imagem cobre toda a área central do canal.")
         };
         label(ui, pos2(x, y + 374.), info, 12.5, SUB);
         if self.slides {
@@ -181,16 +186,16 @@ impl Selection {
                 .position(|n| *n == self.draft.seconds)
                 .unwrap_or(1);
             let title = [
-                "5 segundos",
-                "10 segundos",
-                "30 segundos",
-                "1 minuto",
-                "5 minutos",
+                tr("5 segundos"),
+                tr("10 segundos"),
+                tr("30 segundos"),
+                tr("1 minuto"),
+                tr("5 minutos"),
             ][position];
             label(
                 ui,
                 pos2(r.right() - 248., y + 374.),
-                "Trocar a cada",
+                tr("Trocar a cada"),
                 12.,
                 SUB,
             );
@@ -202,9 +207,13 @@ impl Selection {
                 INTERVALS.len(),
                 &mut position,
             );
+            #[cfg(debug_assertions)]
+            qa::target("slide-time-previous", pos2(r.right() - 148., y + 374.));
             self.draft.seconds = INTERVALS[position];
         }
         let track = rect(x + 93., y + 410., w - 153., 4.);
+        #[cfg(debug_assertions)]
+        qa::target("wall-shade", track.lerp_inside(vec2(5. / 14., 0.5)));
         let a = ui
             .interact(
                 track.expand2(vec2(9., 10.)),
@@ -221,14 +230,14 @@ impl Selection {
                 (((pos.x - track.left()) / track.width()).clamp(0., 1.) * 14.).round() as u8 * 5;
         }
         let value = self.draft.shade;
-        strong(ui, pos2(x, y + 412.), "Escurecer", 13., FG);
+        strong(ui, pos2(x, y + 412.), tr("Escurecer"), 13., FG);
         bg(ui, track, 2, rgb(0x525267));
         let end = track.left() + track.width() * f32::from(value) / 70.;
         bg(
             ui,
             rect(track.left(), track.top(), end - track.left(), 4.),
             2,
-            VIOLET,
+            accent_fill(),
         );
         ui.painter()
             .circle_filled(pos2(end, track.center().y), 6., FG);
@@ -239,7 +248,7 @@ impl Selection {
             &format!("{value}%"),
             BOLD,
             13.,
-            LILAC,
+            accent_ink(),
         );
     }
     pub(super) fn valid(&self) -> bool {

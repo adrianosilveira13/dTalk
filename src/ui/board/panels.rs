@@ -22,7 +22,7 @@ pub(super) fn header(ui: &Ui, r: Rect, title: &str, caption: &str, reserve: f32)
         square(r.right_top() + vec2(-12., 18.), 30.),
         "close-board",
         ic::X,
-        "Fechar   Esc",
+        tr("Fechar   Esc"),
         SUB,
     )
 }
@@ -35,15 +35,16 @@ pub(super) fn footer(
     enabled: bool,
 ) -> (bool, bool) {
     let y = r.bottom() - 20.;
+    let apply_width = (width(ui, title, BOLD, 14.) + 49.).clamp(176., r.width() - 106.);
     let cancel = button(
         ui,
-        rect(r.right() - 276., y - 20., 95., 40.),
+        rect(r.right() - apply_width - 100., y - 20., 95., 40.),
         "board-cancel",
         "",
-        "Cancelar",
+        tr("Cancelar"),
         Btn::Ghost,
     );
-    let area = rect(r.right() - 176., y - 20., 176., 40.);
+    let area = rect(r.right() - apply_width, y - 20., apply_width, 40.);
     let apply = if enabled {
         button(ui, area, "board-apply", icon, title, style)
     } else {
@@ -65,19 +66,19 @@ impl Board {
         let close = header(
             ui,
             r,
-            "Criar categoria",
-            "Todos os membros podem criar categorias neste servidor.",
+            tr("Criar categoria"),
+            tr("Todos os membros podem criar categorias neste servidor."),
             32.,
         );
         let form = self.creating.as_mut().unwrap();
         let (x, y) = (r.left(), r.top());
-        strong(ui, pos2(x, y + 74.), "Nome da categoria", 13., SUB);
+        strong(ui, pos2(x, y + 74.), tr("Nome da categoria"), 13., SUB);
         let field = input(
             ui,
             rect(x, y + 91., r.width(), 40.),
             "category-input",
             &mut form.name,
-            "Ex. Memes",
+            tr("Ex. Memes"),
             36,
         );
         if form.focus {
@@ -96,11 +97,11 @@ impl Board {
             && view.soundboard.has_category(s)
         {
             valid = None;
-            "Esta categoria já existe."
+            tr("Esta categoria já existe.")
         } else if !form.error.is_empty() {
             &form.error
         } else if valid.is_none() && !form.name.trim().is_empty() {
-            "Escolha outro nome para a categoria."
+            tr("Escolha outro nome para a categoria.")
         } else {
             ""
         };
@@ -114,7 +115,7 @@ impl Board {
         let (cancel, apply) = footer(
             ui,
             r,
-            "Criar categoria",
+            tr("Criar categoria"),
             ic::PLUS,
             Btn::Main,
             valid.is_some(),
@@ -144,8 +145,8 @@ impl Board {
         let close = header(
             ui,
             r,
-            "Excluir som?",
-            "Você está removendo um envio seu.",
+            tr("Excluir som?"),
+            tr("Você está removendo um envio seu."),
             38.,
         );
         let row = rect(r.left(), r.top() + 55., r.width(), 66.);
@@ -168,7 +169,11 @@ impl Board {
             row.left_center() + vec2(69., 11.),
             &fit(
                 ui,
-                &format!("{} · {}", sound.labels.category, duration(sound.frames)),
+                &format!(
+                    "{} · {}",
+                    category_label(&sound.labels.category),
+                    duration(sound.frames)
+                ),
                 row.width() - 86.,
                 NORMAL,
                 12.5,
@@ -179,11 +184,13 @@ impl Board {
         paragraph(
             ui,
             rect(r.left(), r.top() + 136., r.width(), 46.),
-            "O som sairá da biblioteca deste servidor para todos. Essa ação não pode ser desfeita.",
+            tr(
+                "O som sairá da biblioteca deste servidor para todos. Essa ação não pode ser desfeita.",
+            ),
             13.,
             SUB,
         );
-        let (cancel, remove) = footer(ui, r, "Excluir som", ic::TRASH, Btn::Danger, true);
+        let (cancel, remove) = footer(ui, r, tr("Excluir som"), ic::TRASH, Btn::Danger, true);
         if remove {
             self.submit(app, Request::Remove(sound.id), Save::Remove);
         }
@@ -197,8 +204,8 @@ impl Board {
         let close = header(
             ui,
             r,
-            "Permissões",
-            &format!("{} · Membros", view.info.name),
+            tr("Permissões"),
+            &interpolate("{} · Membros", &[&view.info.name]),
             38.,
         );
         let rules = self.rules.as_mut().unwrap();
@@ -208,30 +215,32 @@ impl Board {
         paragraph(
             ui,
             rect(r.left(), r.top() + 55., r.width(), 36.),
-            "As regras de envio e exclusão valem para todos, inclusive para o proprietário do servidor.",
+            tr(
+                "As regras de envio e exclusão valem para todos, inclusive para o proprietário do servidor.",
+            ),
             13.,
             SUB,
         );
         for (i, (symbol, title, detail)) in [
             (
                 ic::PLUS,
-                "Enviar sons e criar categorias",
-                "Qualquer membro pode adicionar áudios de até 1 minuto.",
+                tr("Enviar sons e criar categorias"),
+                tr("Qualquer membro pode adicionar áudios de até 1 minuto."),
             ),
             (
                 ic::TRASH,
-                "Excluir sons",
-                "Só quem enviou o áudio pode excluí-lo.",
+                tr("Excluir sons"),
+                tr("Só quem enviou o áudio pode excluí-lo."),
             ),
             (
                 ic::PENCIL_SIMPLE,
-                "Editar sons",
-                "Alterar o nome, o ícone ou a categoria preserva a autoria.",
+                tr("Editar sons"),
+                tr("Alterar o nome, o ícone ou a categoria preserva a autoria."),
             ),
             (
                 ic::SPEAKER_HIGH,
-                "Reproduzir na chamada",
-                "Permitir tocar efeitos no canal de voz. A prévia é sempre privada.",
+                tr("Reproduzir na chamada"),
+                tr("Permitir tocar efeitos no canal de voz. A prévia é sempre privada."),
             ),
         ]
         .into_iter()
@@ -239,16 +248,33 @@ impl Board {
         {
             let row = rect(r.left(), r.top() + 96. + i as f32 * 70., r.width(), 70.);
             if i > 0 {
-                line(ui, row.left_top(), row.right_top(), LINE);
+                line(ui, row.left_top(), row.right_top(), rim());
             }
-            glyph(ui, row.left_center() + vec2(12., 0.), symbol, 20., LILAC);
+            glyph(
+                ui,
+                row.left_center() + vec2(12., 0.),
+                symbol,
+                20.,
+                accent_ink(),
+            );
             strong(ui, row.left_top() + vec2(35., 16.), title, 13.5, FG);
+            let label = if i == 0 {
+                tr("Todos")
+            } else {
+                tr("Só o autor")
+            };
+            let label_width = width(ui, label, BOLD, 12.);
             paragraph(
                 ui,
                 rect(
                     row.left() + 35.,
                     row.top() + 28.,
-                    row.width() - if i < 2 { 133. } else { 101. },
+                    row.width()
+                        - if i < 2 {
+                            (label_width + 66.).max(133.)
+                        } else {
+                            101.
+                        },
                     38.,
                 ),
                 detail,
@@ -256,16 +282,15 @@ impl Board {
                 SUB,
             );
             if i <= 1 {
-                let label = if i == 0 { "Todos" } else { "Só o autor" };
-                let left = row.right() - width(ui, label, BOLD, 12.) - 1.;
+                let left = row.right() - label_width - 1.;
                 glyph(
                     ui,
                     pos2(left - 12., row.center().y),
                     ic::LOCK_SIMPLE,
                     13.,
-                    LILAC,
+                    accent_ink(),
                 );
-                strong(ui, pos2(left, row.center().y), label, 12., LILAC);
+                strong(ui, pos2(left, row.center().y), label, 12., accent_ink());
             } else {
                 let (key, value) = if i == 2 {
                     ("edit-sounds", &mut rules.edit)
@@ -279,7 +304,8 @@ impl Board {
             }
         }
         if owner {
-            let (cancel, apply) = footer(ui, r, "Salvar permissões", ic::CHECK, Btn::Main, true);
+            let (cancel, apply) =
+                footer(ui, r, tr("Salvar permissões"), ic::CHECK, Btn::Main, true);
             if apply {
                 let rules = *rules;
                 self.submit(app, Request::Permissions(rules), Save::Rules);
@@ -292,7 +318,7 @@ impl Board {
                     rect(r.right() - 186., r.bottom() - 40., 186., 40.),
                     "back-library",
                     ic::ARROW_LEFT,
-                    "Voltar à biblioteca",
+                    tr("Voltar à biblioteca"),
                     Btn::Sub,
                 )
         }

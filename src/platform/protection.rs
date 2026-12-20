@@ -2,7 +2,11 @@
 use anyhow::{Context, Result, ensure};
 #[cfg(windows)]
 use std::ptr;
-use std::{fs, io::Write, path::Path};
+use std::{
+    fs,
+    io::{Read, Write},
+    path::Path,
+};
 #[cfg(target_os = "linux")]
 mod keyring;
 #[cfg(target_os = "linux")]
@@ -16,6 +20,15 @@ use windows_sys::Win32::{
 };
 #[cfg(windows)]
 use zeroize::Zeroizing;
+
+/// A JSON error may echo a string or a field name from the decrypted data.
+/// Drop the cause before the error can reach a notification or a debug log.
+pub(super) fn decode_record<T: serde::de::DeserializeOwned>(
+    bytes: &[u8],
+    failure: &'static str,
+) -> Result<T> {
+    serde_json::from_slice(bytes).map_err(|_| anyhow::anyhow!(failure))
+}
 
 #[cfg(windows)]
 fn blob(data: &[u8]) -> Result<CRYPT_INTEGER_BLOB> {
@@ -80,18 +93,113 @@ pub(super) fn open(input: &[u8], purpose: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
     transform(input, purpose, false).map(Zeroizing::new)
 }
 
-pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
-    fs::create_dir_all(path.parent().context("Sem pasta local.")?)?;
-    let tmp = path.with_extension(format!("{}.tmp", moxim::core::random_id()));
+/// Open only ordinary local files. A dangling link is an error, never a
+/// missing profile. Check the opened handle as well as the directory entry.
+pub(super) fn ordinary_file(path: &Path) -> Result<fs::File> {
+    let mut options = fs::File::options();
+    options.read(true);
+    #[cfg(target_os = "linux")]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(
+        &mut options,
+        libc::O_NOFOLLOW | libc::O_NONBLOCK,
+    );
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
+        };
+        options
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+            .share_mode(FILE_SHARE_READ);
+    }
+    let file = options.open(path)?;
+    let meta = file.metadata()?;
+    ensure!(
+        meta.is_file(),
+        "O caminho não aponta para um arquivo local."
+    );
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+        ensure!(
+            meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
+            "Atalho não permitido."
+        );
+    }
+    Ok(file)
+}
+
+pub(super) fn bounded(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    let file = ordinary_file(path)?;
+    ensure!(
+        file.metadata()?.len() <= limit,
+        "Arquivo local muito grande."
+    );
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 <= limit, "Arquivo local muito grande.");
+    Ok(bytes)
+}
+
+pub(super) fn present(path: &Path) -> Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Do not silently follow a link into another application's records. A new
+/// app-owned directory is private even when the inherited umask is permissive.
+pub(super) fn directory(path: &Path, create: bool) -> Result<()> {
+    if create && !present(path)? {
+        create_directory(path, true)?;
+    }
+    let meta = fs::symlink_metadata(path)?;
+    ensure!(meta.is_dir(), "Pasta de dados inválida.");
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+        ensure!(
+            meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
+            "Atalho não permitido."
+        );
+    }
+    Ok(())
+}
+
+pub(super) fn create_directory(path: &Path, recursive: bool) -> std::io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(recursive);
+    #[cfg(target_os = "linux")]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(path)
+}
+
+pub(super) fn create_new(path: &Path) -> std::io::Result<fs::File> {
     let mut options = fs::File::options();
     #[cfg(target_os = "linux")]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let mut file = options.write(true).create_new(true).open(&tmp)?;
+    options.write(true).create_new(true).open(path)
+}
+
+pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
+    let parent = path.parent().context("Sem pasta local.")?;
+    directory(parent, true)?;
+    let tmp = path.with_extension(format!("{}.tmp", moxim::core::random_id()));
+    let mut file = create_new(&tmp)?;
     let result: Result<()> = (|| {
         file.write_all(data)?;
         file.sync_all()?;
         drop(file);
         fs::rename(&tmp, path)?;
+        // The rename is the transaction's commit point. Reporting an error
+        // after it could make the caller delete newly activated records.
+        #[cfg(target_os = "linux")]
+        let _ = fs::File::open(parent).and_then(|dir| dir.sync_all());
         Ok(())
     })();
     if result.is_err() {

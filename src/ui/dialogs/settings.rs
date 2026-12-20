@@ -9,6 +9,7 @@ use sections::Page;
 
 pub(in crate::ui) struct Preferences {
     page: Page,
+    privacy: privacy::Panel,
     visible: Option<Page>,
     changed: Instant,
     network: network::Network,
@@ -89,6 +90,20 @@ impl Preferences {
 }
 
 impl App {
+    pub(in crate::ui) fn privacy_dialog(&mut self) {
+        self.open_preferences(Page::Privacy);
+        if let Some(mesh) = &self.mesh
+            && let Some(Dialog::Preferences(form)) = &mut self.dialog
+        {
+            form.privacy.attention(&mesh.view());
+        }
+    }
+    pub(in crate::ui) fn storage_dialog(&mut self) {
+        self.open_preferences(Page::Storage);
+    }
+    pub(in crate::ui) fn keys_dialog(&mut self) {
+        self.open_preferences(Page::Keys);
+    }
     pub(in crate::ui) fn network_dialog(&mut self) {
         self.open_preferences(Page::Network);
     }
@@ -107,7 +122,7 @@ impl App {
     pub(in crate::ui) fn microphone_dialog(&mut self) {
         self.open_preferences(Page::Mic);
     }
-    pub(super) fn output_dialog(&mut self) {
+    pub(in crate::ui) fn output_dialog(&mut self) {
         self.open_preferences(Page::Output);
     }
     pub(in crate::ui) fn updates_dialog(&mut self) {
@@ -117,6 +132,15 @@ impl App {
         matches!(&self.dialog,Some(Dialog::Preferences(form)) if form.page==Page::Updates)
     }
     #[cfg(debug_assertions)]
+    pub(in crate::ui) fn privacy_screen(&self) -> Option<&'static str> {
+        if let Some(Dialog::Preferences(form)) = &self.dialog
+            && form.visible == Some(Page::Privacy)
+        {
+            return Some(form.privacy.test_screen());
+        }
+        None
+    }
+    #[cfg(debug_assertions)]
     pub(in crate::ui) fn settings_page(&self) -> Option<&'static str> {
         let Some(Dialog::Preferences(form)) = &self.dialog else {
             return None;
@@ -124,6 +148,9 @@ impl App {
         let query = search_key(&form.query);
         Some(if form.page.matches(&query) {
             match form.page {
+                Page::Privacy => "privacy",
+                Page::Appearance => "appearance",
+                Page::Language => "language",
                 Page::Profile => "profile",
                 Page::Mic => "mic",
                 Page::Voice => "voice",
@@ -143,6 +170,7 @@ impl App {
         self.folder.refresh();
         self.dialog = Some(Dialog::Preferences(Box::new(Preferences {
             page,
+            privacy: privacy::Panel::default(),
             visible: Some(page),
             changed: Instant::now(),
             network: network::Network::default(),
@@ -172,7 +200,8 @@ impl App {
         let global_changed = self.prefs.game_keys != next.game_keys
             || self.prefs.talk != next.talk
             || self.prefs.forward_percent != next.forward_percent
-            || self.prefs.files != next.files;
+            || self.prefs.files != next.files
+            || self.prefs.appearance != next.appearance;
         if profile_changed
             && let Some(mesh) = &self.mesh
             && let Err(e) = mesh.request(peer_rooms::Command::UpdateProfile(next.profile.clone()))
@@ -209,7 +238,7 @@ impl App {
             let mut next = self.prefs.clone();
             form.commit_name(&mut next);
             if form.renaming {
-                self.notify("Nome inválido. Mantivemos o anterior.");
+                self.notify(tr("Nome inválido. Mantivemos o anterior."));
             }
             self.apply_preferences(next, false);
         }
@@ -228,6 +257,9 @@ impl App {
         let visible = found.then_some(form.page);
         if form.visible != visible {
             form.visible = visible;
+            if visible != Some(Page::Privacy) {
+                form.privacy = privacy::Panel::default();
+            }
             // A category change already moves the entire page, including
             // the selected network tab and its contents.
             form.network.changed = None;
@@ -252,7 +284,7 @@ impl App {
             square(pos2(body.right() - 15., y + 40.), 32.),
             "prefs-close",
             ic::X,
-            "Fechar   Esc",
+            tr("Fechar   Esc"),
             SUB,
         );
         let footer_y = r.bottom() - 44.;
@@ -267,7 +299,7 @@ impl App {
             rect(body.right() - 120., footer_y - 20., 120., CONTROL_HEIGHT),
             "prefs-done",
             "",
-            "Fechar",
+            tr("Fechar"),
             Btn::Main,
         );
         if dismiss || close {
@@ -294,12 +326,18 @@ impl App {
         if !found {
             let ui = &mut content;
             let c = page_body.center();
-            glyph(ui, c - vec2(0., 52.), ic::MAGNIFYING_GLASS, 39., LILAC);
-            middle(ui, c, "Nenhum ajuste encontrado", HEAVY, 21., FG);
+            glyph(
+                ui,
+                c - vec2(0., 52.),
+                ic::MAGNIFYING_GLASS,
+                39.,
+                accent_ink(),
+            );
+            middle(ui, c, tr("Nenhum ajuste encontrado"), HEAVY, 21., FG);
             middle(
                 ui,
                 c + vec2(0., 32.),
-                "Tente outro termo, como microfone, volume ou vídeo.",
+                tr("Tente outro termo, como microfone, volume ou vídeo."),
                 NORMAL,
                 14.,
                 SUB,
@@ -309,7 +347,7 @@ impl App {
                 rect(c.x - 80., c.y + 65., 160., 37.),
                 "clear-filter",
                 "",
-                "Limpar busca",
+                tr("Limpar busca"),
                 Btn::Soft,
             ) {
                 form.query.clear();
@@ -320,22 +358,28 @@ impl App {
         {
             let ui = &mut content;
             let body = page_body;
+            glyph(
+                ui,
+                pos2(x + 11., y + 40.),
+                form.page.icon(),
+                24.,
+                accent_ink(),
+            );
             text(
                 ui,
-                pos2(x, y + 40.),
+                pos2(x + 33., y + 40.),
                 Align2::LEFT_CENTER,
                 form.page.title(),
                 HEAVY,
                 21.,
                 FG,
             );
-            label(
-                ui,
-                pos2(x, y + 70.),
-                form.page.hint(self.mesh.is_some(), self.on_air()),
-                13.,
-                SUB,
-            );
+            let hint = form.page.hint(self.mesh.is_some(), self.on_air());
+            if width(ui, hint, NORMAL, 13.) > body.width() {
+                paragraph(ui, rect(x, y + 55., body.width(), 36.), hint, 13., SUB);
+            } else {
+                label(ui, pos2(x, y + 70.), hint, 13., SUB);
+            }
             match form.page {
                 Page::Profile => {
                     if form.profile(ui, body, &mut next, self) {
@@ -344,11 +388,13 @@ impl App {
                 }
                 Page::Mic | Page::Output => {
                     let status = if self.other_call {
-                        Some("Para testar sua voz, use Áudio da chamada no servidor ativo.")
+                        Some(tr(
+                            "Para testar sua voz, use Áudio da chamada no servidor ativo.",
+                        ))
                     } else if self.mic() {
-                        Some("Silencie o microfone da chamada para testar sua voz.")
+                        Some(tr("Silencie o microfone da chamada para testar sua voz."))
                     } else if self.deaf() {
-                        Some("Ative o som da chamada para testar sua voz.")
+                        Some(tr("Ative o som da chamada para testar sua voz."))
                     } else {
                         None
                     };
@@ -372,7 +418,7 @@ impl App {
                         && !self.qa
                     {
                         if self.deaf() {
-                            self.notify("Ative o som da chamada para ouvir o aviso.");
+                            self.notify(tr("Ative o som da chamada para ouvir o aviso."));
                         } else if self.session.is_some() {
                             self.act(Action::PreviewSound(cue));
                         } else {
@@ -394,6 +440,9 @@ impl App {
                         }
                     }
                 }
+                Page::Privacy => form.privacy.show(self, ui, body, &mut next),
+                Page::Appearance => appearance::colors(ui, body, &mut next.appearance),
+                Page::Language => appearance::languages(ui, body, &mut next.appearance),
                 Page::Keys => pages::shortcuts(ui, body, &mut next),
                 Page::Updates => updates(ui, body),
                 Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),
@@ -403,7 +452,7 @@ impl App {
                         rect(body.right() - 211., y + 22., 165., 36.),
                         "network-check",
                         ic::GAUGE,
-                        "Testar conexão",
+                        tr("Testar conexão"),
                         Btn::Soft,
                     ) {
                         self.dialog = Some(Dialog::Quality);
@@ -414,58 +463,74 @@ impl App {
         }
         if form.page == Page::Storage {
             let w = body.width() - 138.;
-            let split = w * 0.46;
+            let split = (w - 14.) / 2.;
             for (column, row, id, title, hint, value) in [
                 (
                     0,
                     0,
                     "photo-downloads",
-                    "Baixar fotos de perfil",
-                    "Baixa automaticamente as fotos de perfil nos seus servidores neste PC.",
+                    tr("Baixar fotos de perfil"),
+                    tr("Baixa automaticamente as fotos de perfil nos seus servidores neste PC."),
                     &mut next.files.download_photos,
                 ),
                 (
                     1,
                     0,
                     "photo-redistribution",
-                    "Compartilhar fotos em cache",
-                    "Fornece cópias a membros autorizados do mesmo servidor, mesmo com o autor offline.",
+                    tr("Compartilhar fotos em cache"),
+                    tr(
+                        "Fornece cópias a membros autorizados do mesmo servidor, mesmo com o autor offline.",
+                    ),
                     &mut next.files.share_cached_photos,
                 ),
                 (
                     0,
                     1,
                     "sound-downloads",
-                    "Baixar sons ao conectar",
-                    "Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique no cartão para baixar e clique de novo para tocar.",
+                    tr("Baixar sons ao conectar"),
+                    tr(
+                        "Baixa os sons automaticamente neste PC, inclusive novos envios. Se desativar, clique no cartão para baixar e clique de novo para tocar.",
+                    ),
                     &mut next.files.download_sounds,
                 ),
                 (
                     1,
                     1,
                     "sound-redistribution",
-                    "Compartilhar sons em cache",
-                    "Fornece sons em cache a membros autorizados do mesmo servidor. Desativar mantém os seus próprios envios disponíveis.",
+                    tr("Compartilhar sons em cache"),
+                    tr(
+                        "Fornece sons em cache a membros autorizados do mesmo servidor. Desativar mantém os seus próprios envios disponíveis.",
+                    ),
                     &mut next.files.share_cached_sounds,
                 ),
             ] {
-                let (x, width) = if column == 0 {
+                let (x, column_width) = if column == 0 {
                     (body.left(), split)
                 } else {
                     (body.left() + split + 14., w - split - 14.)
                 };
                 let y = footer_y + if row == 0 { -14. } else { 16. };
-                let area = rect(x, y - 15., width - 47., 30.);
-                if tip(action(ui, area, (id, "label")), hint).clicked() {
+                let area = rect(x, y - 15., column_width - 47., 30.);
+                let label = switch_label(ui, area, (id, "label"));
+                if label.clicked() {
                     *value = !*value;
                 }
-                strong(
-                    ui,
-                    area.left_center(),
-                    &fit(ui, title, area.width(), BOLD, 13.),
-                    13.,
-                    FG,
-                );
+                label.on_hover_text(RichText::new(hint).font(font(BOLD, 12.)).color(FG));
+                if width(ui, title, BOLD, 13.) <= area.width() {
+                    strong(ui, area.left_center(), title, 13., FG);
+                } else {
+                    let mut job = egui::text::LayoutJob::simple(
+                        title.into(),
+                        font(BOLD, 12.),
+                        FG,
+                        area.width(),
+                    );
+                    job.sections[0].format.line_height = Some(13.);
+                    job.wrap.max_rows = 2;
+                    let title = ui.painter().layout_job(job);
+                    let offset = vec2(0., title.size().y / 2.);
+                    ui.painter().galley(area.left_center() - offset, title, FG);
+                }
                 switch(
                     ui,
                     rect(area.right(), area.top(), 47., area.height()),
@@ -484,7 +549,7 @@ impl App {
                 rect(body.right() - 337., footer_y - 19., 209., 38.),
                 "restore-category",
                 ic::ARROW_COUNTER_CLOCKWISE,
-                "Usar padrão do Manga",
+                tr("Usar padrão do Manga"),
                 Btn::Soft,
             )
         {
@@ -501,7 +566,7 @@ impl App {
                     rect(x, footer_y - 18., 207., 36.),
                     "prefs-retry",
                     ic::WARNING_CIRCLE,
-                    "Tentar salvar de novo",
+                    tr("Tentar salvar de novo"),
                     Btn::Sub,
                 ) {
                     self.save_prefs();
@@ -523,9 +588,9 @@ impl App {
                     ui,
                     pos2(x + 28., footer_y),
                     if pending {
-                        "Editando…"
+                        tr("Editando…")
                     } else {
-                        "Salvamento automático"
+                        tr("Salvamento automático")
                     },
                     12.5,
                     SUB,
@@ -540,20 +605,20 @@ impl App {
         slider(
             ui,
             rect(x, y + 59., w, 52.),
-            "Som do jogo",
+            tr("Som do jogo"),
             &mut next.game_volume,
         );
         slider(
             ui,
             rect(x, y + 130., w, 52.),
-            "Voz dos participantes",
+            tr("Voz dos participantes"),
             &mut next.voice_volume,
         );
         let mut isolation = next.voice.processing().isolation;
         row_switch(
             ui,
             rect(x, y + 194., w, 36.),
-            "Isolamento de ruídos",
+            tr("Isolamento de ruídos"),
             &mut isolation,
         );
         next.voice.set_isolation(isolation);
@@ -568,9 +633,9 @@ impl App {
                 ic::SPEAKER_SLASH
             },
             if self.deaf() {
-                "Ativar som"
+                tr("Ativar som")
             } else {
-                "Silenciar tudo"
+                tr("Silenciar tudo")
             },
             Btn::Sub,
         ) {
@@ -594,30 +659,39 @@ impl App {
         let status = paths::video_status(&view.links, mine);
         let items = [
             (
-                "Resolução",
+                tr("Resolução"),
                 format!("{} × {}", live.quality.width(), live.quality.height),
             ),
             (
-                "Perfil",
+                tr("Perfil"),
                 match stats.adaptive_kbps.filter(|_| mine) {
-                    Some(kbps) => format!("{} FPS · Auto {kbps} kbps", live.quality.fps),
+                    Some(kbps) => {
+                        interpolate("{} FPS · Auto {kbps} kbps", &[&live.quality.fps, &kbps])
+                    }
                     None => format!("{} FPS", live.quality.fps),
                 },
             ),
             (
-                if mine { "Envio" } else { "Reprodução" },
-                format!("{fps:.1} FPS"),
+                if mine {
+                    tr("Envio")
+                } else {
+                    tr("Reprodução")
+                },
+                moxim::i18n::decimal(format!("{fps:.1} FPS")),
             ),
-            ("Taxa de vídeo", format!("{:.2} Mbps", stats.mbps)),
             (
-                "Codec",
+                tr("Taxa de vídeo"),
+                moxim::i18n::decimal(format!("{:.2} Mbps", stats.mbps)),
+            ),
+            (
+                tr("Codec"),
                 stats
                     .codec
                     .map(|c| format!("H.264 • {}", c.label()))
                     .unwrap_or_else(|| "H.264".into()),
             ),
             (
-                "Quadros",
+                tr("Quadros"),
                 if mine {
                     stats.frames
                 } else {
@@ -627,18 +701,18 @@ impl App {
             ),
             (
                 if mine {
-                    "Vídeo codificado"
+                    tr("Vídeo codificado")
                 } else {
-                    "Vídeo recebido"
+                    tr("Vídeo recebido")
                 },
-                format!("{:.1} MB", stats.received as f64 / 1_000_000.),
+                moxim::i18n::decimal(format!("{:.1} MB", stats.received as f64 / 1_000_000.)),
             ),
             (status.rtt_label, status.rtt),
-            ("Conexão", status.route),
+            (tr("Conexão"), status.route),
         ];
         let upload = peer.as_ref().map(|view| {
             (
-                "Upload P2P de vídeo",
+                tr("Upload P2P de vídeo"),
                 paths::upload_label(view.video_upload_kbps),
             )
         });
@@ -660,95 +734,75 @@ impl App {
         label(ui, pos2(x, t + 371.), &status.note, 12., MUTED);
         false
     }
-    pub(super) fn help(&mut self, ui: &Ui, r: Rect) -> bool {
-        let (x, y, w) = (r.left(), r.top(), r.width());
-        let packages = self.dir.join("Pacotes").is_dir();
-        let offset = if packages { 284. } else { 157. };
-        if button(
-            ui,
-            rect(r.right() - offset, y, 118., 32.),
-            "tutorial",
-            ic::QUESTION,
-            "Guia P2P",
-            Btn::Soft,
-        ) && let Err(err) = platform::open_guide(platform::Guide::Setup)
-        {
-            self.notify(err.to_string());
-        }
-        if packages
-            && button(
-                ui,
-                rect(r.right() - 157., y, 118., 32.),
-                "open-packages",
-                ic::FOLDER_OPEN,
-                "Pacotes",
-                Btn::Sub,
-            )
-            && let Err(e) = platform::packages(&self.dir)
-        {
-            self.notify(e.to_string());
-        }
-        caption(ui, x, y + 64., "PARA COMEÇAR");
-        let items = [
-            (
-                ic::LINK_SIMPLE,
-                "Crie um servidor ou entre com um convite. Para voltar depois, clique nas iniciais do servidor na barra lateral.",
-            ),
-            (
-                ic::SPEAKER_HIGH,
-                "O proprietário gera um convite por amigo. Fique online até ele entrar pela primeira vez. Depois, o acesso fica salvo no PC dele.",
-            ),
-            (
-                ic::MONITOR_PLAY,
-                "Entre em um canal de voz e clique em Transmitir. Selecione Vídeo de teste para conferir a imagem antes de exibir o jogo.",
-            ),
-        ];
-        for (i, (icon, description)) in items.iter().enumerate() {
-            let top = y + 85. + i as f32 * 61.;
-            glyph(ui, pos2(x + 14., top + 13.), icon, 22., LILAC);
-            paragraph(ui, rect(x + 39., top, w - 39., 52.), description, 13.5, SUB);
-        }
-        caption(ui, x, y + 277., "ATALHOS COM A JANELA ATIVA");
-        for (i, (shortcut, desc)) in [
-            ("Ctrl + Shift + M", "Microfone"),
-            ("Ctrl + Shift + D", "Ativar ou silenciar o som"),
-            ("Ctrl + Shift + S", "Transmitir ou encerrar"),
-            ("Ctrl + Shift + H", "Sair da chamada"),
-            ("Ctrl + K", "PV neste servidor"),
-            ("Shift + Enter", "Nova linha no chat"),
-            ("Ctrl + F", "Pesquisar no chat"),
-            ("F11 / Esc", "Entrar ou sair da tela cheia"),
-        ]
-        .iter()
-        .enumerate()
-        {
-            let t = y + 305. + i as f32 * 23.;
-            label(ui, pos2(x, t), desc, 13., SUB);
-            text(
-                ui,
-                pos2(r.right(), t),
-                Align2::RIGHT_CENTER,
-                shortcut,
-                BOLD,
-                13.,
-                LILAC,
-            );
-        }
-        false
+}
+// The synthetic input driver resolves tracks against the preceding frame,
+// so the same scenario covers normal, compact and scaled windows.
+#[cfg(debug_assertions)]
+fn gain_targets(id: &str, track: Rect) {
+    for pct in [0, 25, 40, 50, 100] {
+        qa::target(
+            format!("{id}-{pct}"),
+            track
+                .left_center()
+                .lerp(track.right_center(), pct as f32 / 100.),
+        );
     }
 }
+
+// A click on the caption toggles the same control. Only the switch is
+// focusable so the row has one tab stop and one accessible action.
+fn switch_label(ui: &Ui, r: Rect, id: impl std::hash::Hash + std::fmt::Debug) -> Response {
+    #[cfg(debug_assertions)]
+    if ui.is_rect_visible(r) {
+        qa::target(&id, r.center());
+    }
+    ui.interact(r, ui.scope_id().with(id), Sense::CLICK)
+        .on_hover_cursor(CursorIcon::PointingHand)
+}
+
+// Synthetic input targets stay stable across locales. The switch itself
+// carries the localized title for screen readers.
+fn named_switch(ui: &Ui, r: Rect, _id: &str, title: &str, value: &mut bool) {
+    #[cfg(debug_assertions)]
+    if ui.is_rect_visible(r) {
+        qa::target(_id, r.center());
+    }
+    switch(ui, r, title, value);
+}
+
+pub(super) fn toggle(ui: &Ui, r: Rect, id: &str, title: &str, value: &mut bool) {
+    strong(ui, r.left_center(), title, 13.5, FG);
+    named_switch(
+        ui,
+        Rect::from_center_size(r.right_center() - vec2(20., 0.), vec2(44., 29.)),
+        id,
+        title,
+        value,
+    );
+}
+
 pub(super) fn slider(ui: &Ui, r: Rect, title: &str, value: &mut f32) -> bool {
     let v = rect(r.left() + 7., r.top() + 38., r.width() - 14., 5.);
+    #[cfg(debug_assertions)]
+    if title == tr("Volume dos avisos") {
+        gain_targets("alert-volume", v);
+    } else if title == tr("Som do jogo") {
+        gain_targets("game-volume", v);
+    } else if title == tr("Voz dos participantes") {
+        gain_targets("voice-volume", v);
+    }
     slider_range(ui, r, v, title, value, 1.)
 }
 
 pub(super) fn master_slider(ui: &Ui, r: Rect, output: bool, value: &mut f32) {
     let title = if output {
-        "Volume de saída"
+        tr("Volume de saída")
     } else {
-        "Volume de entrada"
+        tr("Volume de entrada")
     };
     let track = rect(r.left() + 5., r.top() + 30., r.width() - 10., 4.);
+    #[cfg(debug_assertions)]
+    gain_targets(if output { "output-gain" } else { "input-gain" }, track);
     slider_range(ui, r, track, title, value, 2.);
 }
 
@@ -759,6 +813,48 @@ pub(in crate::ui) fn inline_slider(ui: &Ui, r: Rect, title: &str, value: &mut u8
     let changed = slider_range(ui, r, track, title, &mut gain, 2.);
     *value = (gain * 100.).round() as u8;
     changed
+}
+
+// Expose the same percent scale as the keyboard and the visible label.
+fn accessible_gain(a: &Response, title: &str, value: &mut f32, max: f32) {
+    use egui::accesskit::{Action, ActionData};
+
+    let limit = f64::from(max * 100.);
+    let original = f64::from((*value * 100.).round());
+    let mut pct = original;
+    if a.enabled() {
+        a.ctx.input(|i| {
+            for request in i.accesskit_action_requests(a.id, Action::SetValue) {
+                if let Some(ActionData::NumericValue(n)) = request.data
+                    && n.is_finite()
+                {
+                    pct = n.round();
+                }
+            }
+            pct += i.accesskit_action_requests(a.id, Action::Increment).count() as f64;
+            pct -= i.accesskit_action_requests(a.id, Action::Decrement).count() as f64;
+        });
+        pct = pct.clamp(0., limit);
+        if pct != original {
+            *value = pct as f32 / 100.;
+        }
+    }
+    a.widget_info(|| WidgetInfo::slider(a.enabled(), pct, title));
+    a.ctx.accesskit_node_builder(a.id, |node| {
+        node.set_min_numeric_value(0.);
+        node.set_max_numeric_value(limit);
+        node.set_numeric_value_step(1.);
+        node.set_value(format!("{pct:.0}%"));
+        if a.enabled() {
+            node.add_action(Action::SetValue);
+            if pct > 0. {
+                node.add_action(Action::Decrement);
+            }
+            if pct < limit {
+                node.add_action(Action::Increment);
+            }
+        }
+    });
 }
 
 fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f32) -> bool {
@@ -806,6 +902,7 @@ fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f3
             *value = (value.clamp(0., max) * 100.).round() / 100.;
         });
     }
+    accessible_gain(&a, title, value, max);
     let pos = v.left() + *value / max * v.width();
     strong(
         ui,
@@ -821,25 +918,91 @@ fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f3
         &format!("{:.0}%", *value * 100.),
         BOLD,
         13.,
-        LILAC,
+        accent_ink(),
     );
-    bg(ui, v, 3, if max == 2. { rgb(0x505164) } else { BASE });
+    bg(
+        ui,
+        v,
+        3,
+        if max == 2. {
+            rgb(0x7776a0).gamma_multiply(0.67)
+        } else {
+            BASE
+        },
+    );
     bg(
         ui,
         rect(v.left(), v.top(), pos - v.left(), v.height()),
         3,
-        VIOLET,
+        accent(),
     );
     let center = pos2(pos, v.center().y);
     let radius = if a.hovered() || a.dragged() { 7. } else { 6. };
     ui.painter().circle_filled(
         center,
         radius + 2.,
-        if a.has_focus() { LILAC } else { BASE },
+        if a.has_focus() { accent_ink() } else { BASE },
     );
     ui.painter().circle_filled(center, radius, FG);
     if max == 2. {
-        tip(a, "0% a 200% · Clique duas vezes para voltar a 100%");
+        tip(a, tr("0% a 200% · Clique duas vezes para voltar a 100%"));
     }
     before != *value
+}
+
+#[cfg(test)]
+mod gain_tests {
+    use super::*;
+    use egui::accesskit::{Action, ActionData, ActionRequest, TreeId};
+
+    #[test]
+    fn reader_uses_percent_and_does_not_mutate_idle_or_disabled_gain() {
+        let ctx = Context::default();
+        ctx.enable_accesskit();
+        let id = Id::unique("test-gain");
+        let mut value = 0.783;
+        let mut run = |request: Option<(Action, Option<f64>)>, enabled: bool| {
+            let mut input = RawInput::default();
+            if let Some((action, number)) = request {
+                input
+                    .events
+                    .push(egui::Event::AccessKitActionRequest(ActionRequest {
+                        target_tree: TreeId::ROOT,
+                        target_node: id.accesskit_id(),
+                        action,
+                        data: number.map(ActionData::NumericValue),
+                    }));
+            }
+            let mut frame = ctx.run_ui(input, |ui| {
+                if !enabled {
+                    ui.disable();
+                }
+                let a = ui.interact(rect(4., 4., 120., 24.), id, Sense::click_and_drag());
+                accessible_gain(&a, "Gain", &mut value, 2.);
+            });
+            frame.textures_delta.clear();
+            let update = frame.platform_output.accesskit_update.unwrap();
+            let (_, node) = update
+                .nodes
+                .iter()
+                .find(|(key, _)| *key == id.accesskit_id())
+                .unwrap();
+            assert_eq!(node.role(), Role::Slider);
+            assert_eq!(node.min_numeric_value(), Some(0.));
+            assert_eq!(node.max_numeric_value(), Some(200.));
+            assert_eq!(node.numeric_value_step(), Some(1.));
+            assert_eq!(
+                node.numeric_value(),
+                Some(f64::from((value * 100.).round()))
+            );
+            value
+        };
+        assert_eq!(run(None, true), 0.783);
+        assert_eq!(run(Some((Action::SetValue, Some(137.))), true), 1.37);
+        assert_eq!(run(Some((Action::Increment, None)), true), 1.38);
+        assert_eq!(run(Some((Action::Decrement, None)), true), 1.37);
+        assert_eq!(run(Some((Action::SetValue, Some(0.))), false), 1.37);
+        assert_eq!(run(Some((Action::SetValue, Some(240.))), true), 2.);
+        assert_eq!(run(Some((Action::SetValue, Some(-10.))), true), 0.);
+    }
 }

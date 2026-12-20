@@ -17,7 +17,7 @@ fn clock(frames: usize) -> String {
 pub(super) fn duration(frames: u32) -> String {
     let ms = frames as usize * 1000 / board_api::RATE;
     if ms < 1000 {
-        format!("{} ms", ms.max(1))
+        interpolate("{} ms", &[&ms.max(1)])
     } else {
         clock(frames as usize)
     }
@@ -31,7 +31,7 @@ impl Player {
     pub fn time(&self, frames: u32) -> String {
         let at = self.position();
         let elapsed = if (frames as usize) < board_api::RATE {
-            format!("{} ms", at * 1000 / board_api::RATE)
+            interpolate("{} ms", &[&(at * 1000 / board_api::RATE)])
         } else {
             clock(at)
         };
@@ -48,7 +48,7 @@ impl Player {
     }
     pub fn toggle(&mut self, app: &mut App, id: Option<SoundId>) {
         if app.deaf() {
-            app.notify("Ative o som da chamada para ouvir a prévia.");
+            app.notify(tr("Ative o som da chamada para ouvir a prévia."));
             return;
         }
         if let Some(audio) = &self.audio {
@@ -92,9 +92,9 @@ impl Player {
                     .spawn(move || Audition::decode(&clip))
                 {
                     Ok(job) => self.decoding = Some(job),
-                    Err(_) => app.notify("Não foi possível iniciar a prévia."),
+                    Err(_) => app.notify(tr("Não foi possível iniciar a prévia.")),
                 },
-                Ok(None) => app.notify("Som indisponível."),
+                Ok(None) => app.notify(tr("Som indisponível.")),
                 Err(e) => app.notify(e.to_string()),
             }
         }
@@ -107,7 +107,7 @@ impl Player {
                     }
                     self.audio = Some(audio);
                 }
-                _ => app.notify("O áudio está incompleto ou danificado."),
+                _ => app.notify(tr("O áudio está incompleto ou danificado.")),
             }
         }
         if self.loading() || self.playing() {
@@ -119,16 +119,25 @@ impl Player {
         let a = action(ui, r, "toggle-sound");
         let playing = self.playing();
         let title = if playing {
-            "Pausar prévia"
+            tr("Pausar prévia")
         } else if self.paused() {
-            "Continuar prévia"
+            tr("Continuar prévia")
         } else {
-            "Ouvir prévia privada"
+            tr("Ouvir prévia privada")
         };
+        a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
+        if a.has_focus() {
+            ui.painter()
+                .circle_stroke(r.center(), r.width() / 2. + 2., Stroke::new(1.5, FG));
+        }
         ui.painter().circle_filled(
             r.center(),
             r.width() / 2.,
-            if a.hovered() { VIOLET_OVER } else { VIOLET },
+            if a.hovered() {
+                accent_hover()
+            } else {
+                accent_fill()
+            },
         );
         solid(
             ui,
@@ -143,6 +152,8 @@ impl Player {
     }
     pub fn waveform(&self, ui: &Ui, r: Rect, frames: u32) {
         if let Some(audio) = &self.audio {
+            #[cfg(debug_assertions)]
+            qa::target("board-seek", r.lerp_inside(vec2(0.7, 0.5)));
             let scrub = ui
                 .interact(
                     r,
@@ -156,7 +167,7 @@ impl Player {
                 audio.seek((p.x - r.left()) / r.width());
             }
             if scrub.has_focus() {
-                border(ui, r.expand(2.), 5, LILAC);
+                border(ui, r.expand(2.), 5, accent_ink());
                 ui.memory_mut(|m| {
                     m.set_focus_lock_filter(
                         scrub.id,
@@ -192,7 +203,7 @@ impl Player {
                 .map_or(0., |a| a.envelope[k * a.envelope.len() / n]);
             let h = (2. + height * 15.).min(r.height());
             let color = if pct < played {
-                LILAC
+                accent_ink()
             } else if self.audio.is_some() {
                 rgb(0x706490)
             } else {
@@ -213,13 +224,13 @@ impl Player {
     }
     pub fn status(&self) -> &'static str {
         if self.loading() {
-            "Carregando…"
+            tr("Carregando…")
         } else if self.playing() {
-            "Reproduzindo"
+            tr("Reproduzindo")
         } else if self.paused() {
-            "Pausado"
+            tr("Pausado")
         } else {
-            "Prévia privada"
+            tr("Prévia privada")
         }
     }
 }

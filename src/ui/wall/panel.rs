@@ -2,11 +2,16 @@
 //! per-channel editor. A local selection is never used as a proposed upload.
 use super::*;
 mod jobs;
+mod proposal;
 use jobs::{Change, Jobs};
+use proposal::Proposal;
 
 pub(super) struct Panel {
     tab: usize,
     pending: usize,
+    proposals: Vec<Proposal>,
+    proposal_index: usize,
+    withdrawal: Option<u64>,
     selection: Selection,
     gallery: Arc<shared::View>,
     remove: Option<String>,
@@ -31,6 +36,9 @@ impl Panel {
         Self {
             tab: 0,
             pending: 0,
+            proposals: Vec::new(),
+            proposal_index: 0,
+            withdrawal: None,
             selection: Selection::new(source, Wallpaper::default(), 0),
             gallery: Arc::default(),
             remove: None,
@@ -42,9 +50,30 @@ impl Panel {
     pub(super) fn local(&self) -> bool {
         self.tab == 2
     }
+
+    fn subtitle(ui: &Ui, r: Rect, name: &str) {
+        let offset = width(ui, tr("Fundos"), HEAVY, 21.) + 10.;
+        label(
+            ui,
+            r.left_top() + vec2(offset, 17.),
+            &fit(
+                ui,
+                &format!("·   {name}"),
+                r.width() - offset - 45.,
+                NORMAL,
+                13.,
+            ),
+            13.,
+            SUB,
+        );
+    }
     #[cfg(debug_assertions)]
     pub(super) fn has_error(&self) -> bool {
         !self.selection.error.is_empty()
+    }
+    #[cfg(debug_assertions)]
+    pub(super) fn proposed(&self) -> usize {
+        self.proposals.len()
     }
 
     /// None asks the private editor to fill in the body of the local tab.
@@ -67,18 +96,34 @@ impl Panel {
         if self.saving() {
             ui.disable();
         }
+        if !self.proposals.is_empty() {
+            if view.is_owner() {
+                // A member's confirmation must never publish directly.
+                self.proposals.clear();
+            } else {
+                self.confirm_proposal(app, ui, r, &mesh, &view.info.name);
+                return Some(false);
+            }
+        }
         let old = self.tab;
         let waiting = self.gallery.pending.len();
-        let queue = if waiting == 0 {
-            "Em análise".into()
+        let queue = if !view.is_owner() {
+            let label = tr("Meus envios");
+            if waiting == 0 {
+                label.to_owned()
+            } else {
+                format!("{label} ({waiting})")
+            }
+        } else if waiting == 0 {
+            tr("Em análise").into()
         } else {
-            format!("Em análise ({waiting})")
+            interpolate("Em análise ({waiting})", &[&waiting])
         };
         dialogs::segments(
             ui,
             rect(x, y + 36., w, 36.),
             "wall-tabs",
-            &["Servidor", &queue, "Só neste PC"],
+            &[tr("Servidor"), &queue, tr("Só neste PC")],
             &[],
             &mut self.tab,
         );
@@ -94,29 +139,23 @@ impl Panel {
         } else {
             &view.info.name
         };
-        label(
-            ui,
-            pos2(x + 85., y + 17.),
-            &fit(ui, &format!("·   {title}"), w - 130., NORMAL, 13.),
-            13.,
-            SUB,
-        );
+        Self::subtitle(ui, r, title);
         if self.local() {
             self.gallery.display.as_ref()?;
             empty(
                 ui,
                 r,
                 ic::IMAGE,
-                "O fundo do servidor está ativo",
-                "Suas escolhas neste PC continuam guardadas.",
-                "O proprietário pode liberar os fundos locais.",
+                tr("O fundo do servidor está ativo"),
+                tr("Suas escolhas neste PC continuam guardadas."),
+                tr("O proprietário pode liberar os fundos locais."),
             );
             if button(
                 ui,
                 rect(r.center().x - 93., y + 370., 186., 38.),
                 "wall-visit-server",
                 ic::IMAGES,
-                "Ver galeria",
+                tr("Ver galeria"),
                 Btn::Soft,
             ) {
                 self.tab = 0;
@@ -126,13 +165,13 @@ impl Panel {
                 ui,
                 r,
                 ic::IMAGES,
-                "Aguardando a galeria",
+                tr("Aguardando a galeria"),
                 if view.ready {
-                    "O Manga está carregando as imagens salvas."
+                    tr("O Manga está carregando as imagens salvas.")
                 } else {
-                    "Conecte-se ao servidor para ver os fundos."
+                    tr("Conecte-se ao servidor para ver os fundos.")
                 },
-                "As fotos deste PC continuam privadas.",
+                tr("As fotos deste PC continuam privadas."),
             );
         } else if self.tab == 1 {
             self.review(ui, r, &mesh, &view);
@@ -146,9 +185,11 @@ impl Panel {
 
     fn status(&self, ui: &Ui, r: Rect, hint: &str) {
         let (msg, color) = if self.saving() {
-            ("Atualizando a galeria…", LILAC)
+            (tr("Atualizando a galeria…"), accent_ink())
         } else if !self.selection.error.is_empty() {
             (self.selection.error.as_str(), CORAL)
+        } else if self.tab == 1 && !self.gallery.withdrawing.is_empty() {
+            (tr("Retirada pendente. Aguardando o proprietário."), GOLD)
         } else if !self.message.is_empty() {
             (self.message, GREEN)
         } else {
@@ -166,13 +207,13 @@ impl Panel {
     fn browse(&mut self, app: &App, ui: &Ui, r: Rect) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let mode = match &self.gallery.display {
-            None => "Fundos locais ativos".to_owned(),
+            None => tr("Fundos locais ativos").to_owned(),
             Some(display) if display.slides.len() > 1 => {
-                format!("Slides   ·   {} s", display.seconds)
+                interpolate("Slides   ·   {} s", &[&display.seconds])
             }
-            Some(_) => "Imagem fixa".to_owned(),
+            Some(_) => tr("Imagem fixa").to_owned(),
         };
-        strong(ui, pos2(x, y + 98.), "Galeria do servidor", 15., FG);
+        strong(ui, pos2(x, y + 98.), tr("Galeria do servidor"), 15., FG);
         text(
             ui,
             pos2(r.right(), y + 98.),
@@ -180,31 +221,31 @@ impl Panel {
             &mode,
             BOLD,
             12.5,
-            LILAC,
+            accent_ink(),
         );
         self.selection.preview(
             ui,
             rect(x, y + 120., w, 175.),
             false,
-            "Aguardando uma cópia online…",
+            tr("Aguardando uma cópia online…"),
         );
         self.selection.gallery(ui, rect(x, y + 307., w, 71.), false);
         label(
             ui,
             pos2(x, y + 400.),
-            "O proprietário escolhe o fundo e a ordem dos slides.",
+            tr("O proprietário escolhe o fundo e a ordem dos slides."),
             13.,
             SUB,
         );
         self.status(
             ui,
             r,
-            "Antes da aprovação, só você e o proprietário veem a foto.",
+            tr("Antes da aprovação, só você e o proprietário veem a foto."),
         );
         label(
             ui,
             pos2(x, r.bottom() - 19.),
-            "PNG, JPEG ou WebP de até 16 MiB.",
+            tr("PNG, JPEG ou WebP de até 16 MiB."),
             12.5,
             MUTED,
         );
@@ -213,10 +254,10 @@ impl Panel {
             rect(r.right() - 148., r.bottom() - 38., 148., 38.),
             "wall-propose",
             ic::PLUS,
-            "Enviar foto",
+            tr("Enviar foto"),
             Btn::Main,
         ) {
-            self.submit(app, false);
+            self.submit(app, ui.ctx(), false);
         }
     }
 
@@ -224,26 +265,32 @@ impl Panel {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let bottom = r.bottom() - 38.;
         if let Some(hash) = self.remove.clone() {
-            strong(ui, pos2(x, y + 104.), "Remover a foto para todos?", 16., FG);
+            strong(
+                ui,
+                pos2(x, y + 104.),
+                tr("Remover a foto para todos?"),
+                16.,
+                FG,
+            );
             self.photo(ui, rect(x, y + 132., w, 230.), &hash);
             label(
                 ui,
                 pos2(x, y + 395.),
-                "Ela sairá da galeria e dos slides do servidor.",
+                tr("Ela sairá da galeria e dos slides do servidor."),
                 13.,
                 SUB,
             );
             self.status(
                 ui,
                 r,
-                "Se era a última imagem, o fundo voltará ao padrão do Manga.",
+                tr("Se era a última imagem, o fundo voltará ao padrão do Manga."),
             );
             if button(
                 ui,
                 rect(r.right() - 300., bottom, 125., 38.),
                 "wall-keep",
                 "",
-                "Cancelar",
+                tr("Cancelar"),
                 Btn::Sub,
             ) {
                 self.remove = None;
@@ -254,7 +301,7 @@ impl Panel {
                 rect(r.right() - 165., bottom, 165., 38.),
                 "wall-revoke",
                 ic::TRASH,
-                "Remover foto",
+                tr("Remover foto"),
                 Btn::Danger,
             ) {
                 self.command(mesh, shared::Request::Revoke(hash), Change::Removed);
@@ -264,7 +311,7 @@ impl Panel {
         self.selection.mode(ui, r);
         let frame = rect(x, y + 121., w, 116.);
         self.selection
-            .preview(ui, frame, false, "Aguardando uma cópia online…");
+            .preview(ui, frame, false, tr("Aguardando uma cópia online…"));
         if let Scene::Image(hash) = &self.selection.preview {
             let c = frame.right_top() + vec2(-23., 23.);
             bg(ui, square(c, 32.), 10, Color32::from_black_alpha(180));
@@ -273,7 +320,7 @@ impl Panel {
                 square(c, 32.),
                 "wall-remove",
                 ic::TRASH,
-                "Remover foto para todos",
+                tr("Remover foto para todos"),
                 FG,
             ) {
                 self.remove = Some(hash.clone());
@@ -281,15 +328,14 @@ impl Panel {
             }
         }
         let count = if self.selection.slides {
-            format!(
+            interpolate(
                 "Slides   ·   {} de {MAX_SLIDES}",
-                self.selection.draft.scenes.len()
+                &[&self.selection.draft.scenes.len(), &MAX_SLIDES],
             )
         } else {
-            format!(
+            interpolate(
                 "Fotos aprovadas   ·   {} de {}",
-                self.gallery.images.len(),
-                shared::MAX_APPROVED
+                &[&self.gallery.images.len(), &shared::MAX_APPROVED],
             )
         };
         strong(ui, pos2(x, y + 260.), &count, 14., FG);
@@ -298,10 +344,10 @@ impl Panel {
             rect(r.right() - 158., y + 244., 158., 32.),
             "wall-add",
             ic::PLUS,
-            "Adicionar foto",
+            tr("Adicionar foto"),
             Btn::Soft,
         ) {
-            self.submit(app, true);
+            self.submit(app, ui.ctx(), true);
         }
         self.selection.gallery(ui, rect(x, y + 283., w, 64.), true);
         self.selection.playback(ui, r);
@@ -314,13 +360,13 @@ impl Panel {
             ui,
             r,
             if !self.selection.valid() {
-                "Escolha pelo menos duas imagens para os slides."
+                tr("Escolha pelo menos duas imagens para os slides.")
             } else if !downloaded {
-                "Aguardando uma cópia online da foto selecionada."
+                tr("Aguardando uma cópia online da foto selecionada.")
             } else if self.gallery.display.is_none() {
-                "Fundos locais ativos. Aplique para substituir em todos os canais."
+                tr("Fundos locais ativos. Aplique para substituir em todos os canais.")
             } else {
-                "O fundo se aplica a todos os canais de voz deste servidor."
+                tr("O fundo se aplica a todos os canais de voz deste servidor.")
             },
         );
         if self.gallery.display.is_some()
@@ -329,7 +375,7 @@ impl Panel {
                 rect(x, bottom, 188., 38.),
                 "wall-release",
                 ic::ARROW_COUNTER_CLOCKWISE,
-                "Usar fundos locais",
+                tr("Usar fundos locais"),
                 Btn::Ghost,
             )
         {
@@ -346,13 +392,13 @@ impl Panel {
         let apply = rect(r.right() - 187., bottom, 187., 38.);
         if !valid {
             bg(ui, apply, 9, FIELD);
-            middle(ui, apply.center(), "Aplicar a todos", BOLD, 13., MUTED);
+            middle(ui, apply.center(), tr("Aplicar a todos"), BOLD, 13., MUTED);
         } else if button(
             ui,
             apply,
             "wall-apply",
             ic::CHECK,
-            "Aplicar a todos",
+            tr("Aplicar a todos"),
             Btn::Main,
         ) {
             let draft = &self.selection.draft;
@@ -371,8 +417,16 @@ impl Panel {
     // Moderation needs a view of the entire source, including the edges that
     // might be cropped out at the owner's current window aspect ratio.
     fn photo(&self, ui: &Ui, r: Rect, hash: &str) {
+        Self::fit_photo(
+            ui,
+            r,
+            self.selection.thumbs.get(&Scene::Image(hash.to_owned())),
+        );
+    }
+
+    fn fit_photo(ui: &Ui, r: Rect, photo: Option<&TextureHandle>) {
         bg(ui, r, 11, BODY);
-        if let Some(texture) = self.selection.thumbs.get(&Scene::Image(hash.to_owned())) {
+        if let Some(texture) = photo {
             let size = texture.resolution_vec2();
             let scale = (r.width() / size.x).min(r.height() / size.y);
             art(
@@ -383,9 +437,9 @@ impl Panel {
                 full_uv(),
             );
         } else {
-            middle(ui, r.center(), "Carregando foto…", BOLD, 13., SUB);
+            middle(ui, r.center(), tr("Carregando foto…"), BOLD, 13., SUB);
         }
-        border(ui, r, 11, Color32::from_white_alpha(36));
+        border(ui, r, 11, rim());
     }
 
     fn review(&mut self, ui: &Ui, r: Rect, mesh: &peer_rooms::Controller, view: &peer_rooms::View) {
@@ -396,13 +450,13 @@ impl Panel {
                 ui,
                 r,
                 ic::SHIELD_CHECK,
-                "Nenhuma foto em análise",
+                tr("Nenhuma foto em análise"),
                 if view.is_owner() {
-                    "Novos envios dos membros aparecerão aqui."
+                    tr("Novos envios dos membros aparecerão aqui.")
                 } else {
-                    "Use Enviar foto na galeria do servidor."
+                    tr("Use Enviar foto na galeria do servidor.")
                 },
-                "Apenas o autor e o proprietário veem os envios.",
+                tr("Apenas o autor e o proprietário veem os envios."),
             );
             self.status(ui, r, "");
             if button(
@@ -410,7 +464,7 @@ impl Panel {
                 rect(r.center().x - 92., r.bottom() - 38., 184., 38.),
                 "wall-back",
                 ic::IMAGES,
-                "Ver galeria",
+                tr("Ver galeria"),
                 Btn::Soft,
             ) {
                 self.tab = 0;
@@ -422,14 +476,14 @@ impl Panel {
             ui,
             pos2(x, y + 103.),
             if view.is_owner() {
-                "Fila de aprovação"
+                tr("Fila de aprovação")
             } else {
-                "Meus envios"
+                tr("Meus envios")
             },
             15.,
             FG,
         );
-        let page = format!("{} de {n}", self.pending + 1);
+        let page = interpolate("{} de {n}", &[&(self.pending + 1), &n]);
         dialogs::cycle(
             ui,
             rect(r.right() - 142., y + 87., 142., 32.),
@@ -446,12 +500,12 @@ impl Panel {
                 .iter()
                 .find(|member| member.device == item.author)
                 .map(|member| member.profile.name.clone())
-                .unwrap_or_else(|| format!("Membro {}", &item.author.to_string()[..8]));
-            format!("Enviado por {name}")
+                .unwrap_or_else(|| interpolate("Membro {}", &[&&item.author.to_string()[..8]]));
+            interpolate("Enviado por {name}", &[&name])
         } else if item.serial > self.gallery.delivered {
-            "Aguardando conexão com o proprietário".into()
+            tr("Aguardando conexão com o proprietário").into()
         } else {
-            "Recebida pelo proprietário".into()
+            tr("Recebida pelo proprietário").into()
         };
         strong(
             ui,
@@ -460,7 +514,7 @@ impl Panel {
             14.,
             FG,
         );
-        self.status(ui, r, "Apenas o autor e o proprietário veem esta foto.");
+        self.status(ui, r, tr("Apenas o autor e o proprietário veem esta foto."));
         if view.is_owner() {
             let top = r.bottom() - 38.;
             let reject = button(
@@ -468,7 +522,7 @@ impl Panel {
                 rect(r.right() - 288., top, 131., 38.),
                 "wall-decline",
                 ic::X,
-                "Recusar",
+                tr("Recusar"),
                 Btn::Sub,
             );
             let approve = if self
@@ -481,7 +535,7 @@ impl Panel {
                     rect(r.right() - 146., top, 146., 38.),
                     "wall-approve",
                     ic::CHECK,
-                    "Aprovar",
+                    tr("Aprovar"),
                     Btn::Main,
                 )
             } else {
@@ -498,14 +552,31 @@ impl Panel {
                     Change::Reviewed(approve),
                 );
             }
-        } else {
-            label(
+        } else if item.author == view.device {
+            paragraph(
                 ui,
-                pos2(x, r.bottom() - 19.),
-                "Quando aprovada, a foto entra na galeria de todos.",
-                13.,
+                rect(x, r.bottom() - 34., w - 195., 35.),
+                tr("A retirada só vale antes da aprovação."),
+                12.5,
                 SUB,
             );
+            if button(
+                ui,
+                rect(r.right() - 181., r.bottom() - 38., 181., 38.),
+                "wall-withdraw",
+                ic::TRASH,
+                tr("Retirar envio"),
+                Btn::Danger,
+            ) {
+                // Address the signed proposal, not its page. The owner can
+                // race this request by approving a photo on a separate PC.
+                let serial = item.serial;
+                self.command(
+                    mesh,
+                    shared::Request::Withdraw { serial },
+                    Change::Withdrawn(serial),
+                );
+            }
         }
     }
 }
@@ -513,8 +584,8 @@ impl Panel {
 fn empty(ui: &Ui, r: Rect, icon: &str, title: &str, line1: &str, line2: &str) {
     let center = r.center();
     ui.painter()
-        .circle_filled(center - vec2(0., 48.), 34., SELECT);
-    glyph(ui, center - vec2(0., 48.), icon, 31., LILAC);
+        .circle_filled(center - vec2(0., 48.), 34., accent_surface());
+    glyph(ui, center - vec2(0., 48.), icon, 31., accent_ink());
     middle(ui, center + vec2(0., 17.), title, BOLD, 17., FG);
     middle(ui, center + vec2(0., 49.), line1, NORMAL, 13., SUB);
     middle(ui, center + vec2(0., 70.), line2, NORMAL, 13., SUB);

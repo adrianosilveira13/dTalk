@@ -38,7 +38,7 @@ def rust_sources():
     folders = {"assets", "src", "tests", "examples", "mesh", "protocol",
                "licenses", "scripts", "docs", "installer"}
     suffixes = {".rs", ".toml", ".txt", ".md", ".sh", ".ps1", ".nsi", ".py", ".html",
-                ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
+                ".tsv", ".nsh", ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
     data = {"installer/update-channel.json", "mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
             "mesh/relay/Cargo.lock"}
     data.update("assets/sounds/" + sound + ".mp3" for sound in (
@@ -118,6 +118,7 @@ def main():
         for name, content in voice_files.items():
             archive.writestr(f"Manga/{name}", content)
         archive.write(ROOT / "docs/pt-BR/LEIA-ME.txt", "Manga/LEIA-ME.txt")
+        archive.write(ROOT / "docs/quickstart.txt", "Manga/Quickstart.txt")
         archive.write(ROOT / "LICENSE", "Manga/licencas/dTalk-MIT.txt")
         archive.write(ff_root / "README.txt", "Manga/licencas/FFmpeg-README.txt")
         archive.write(ff_root / "LICENSE", "Manga/licencas/FFmpeg-GPL.txt")

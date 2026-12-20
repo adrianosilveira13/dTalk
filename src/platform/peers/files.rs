@@ -13,6 +13,8 @@ use std::{
 };
 
 mod photo;
+mod recovery;
+pub(super) use recovery::{RecoveryFiles, matching_object, recovery_empty};
 mod sounds;
 pub mod wall;
 pub use photo::{SIDE as PHOTO_SIDE, load_photo, pixels};
@@ -112,6 +114,21 @@ struct Index {
     gallery: Option<wall::GalleryFiles>,
 }
 
+impl Index {
+    fn valid(&self) -> bool {
+        self.cache
+            .keys()
+            .chain(self.originals.keys())
+            .all(|k| valid(k))
+            && !matches!(&self.photo, Photo::Selected(k) if !valid(k))
+            && self.gallery.as_ref().is_none_or(wall::GalleryFiles::valid)
+            && self
+                .backgrounds
+                .iter()
+                .all(|(&room, wall)| room != 0 && wall.valid())
+    }
+}
+
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -137,12 +154,7 @@ fn ordinary_dir(path: &Path) -> Result<()> {
     folder::ordinary(path, true)
 }
 fn read(path: &Path, purpose: &[u8]) -> Result<Vec<u8>> {
-    folder::ordinary(path, false)?;
-    let mut buf = Vec::new();
-    fs::File::open(path)?
-        .take((LIMIT + 1) as u64)
-        .read_to_end(&mut buf)?;
-    ensure!(buf.len() <= LIMIT, "Arquivo de mídia muito grande.");
+    let buf = crate::platform::protection::bounded(path, LIMIT as u64)?;
     Ok(open(&buf, purpose)?.to_vec())
 }
 fn index_purpose(id: &str) -> String {
@@ -216,22 +228,11 @@ impl Store {
                     .unwrap()
                     .to_str()
                     .unwrap();
-                let index: Index =
-                    serde_json::from_slice(&read(&file, index_purpose(id).as_bytes())?)?;
-                ensure!(
-                    index
-                        .cache
-                        .keys()
-                        .chain(index.originals.keys())
-                        .all(|k| valid(k))
-                        && !matches!(&index.photo, Photo::Selected(k) if !valid(k))
-                        && index.gallery.as_ref().is_none_or(wall::GalleryFiles::valid)
-                        && index
-                            .backgrounds
-                            .iter()
-                            .all(|(&room, wall)| room != 0 && wall.valid()),
-                    "Índice de mídia inválido."
-                );
+                let index: Index = super::decode_record(
+                    &read(&file, index_purpose(id).as_bytes())?,
+                    "Índice de mídia inválido.",
+                )?;
+                ensure!(index.valid(), "Índice de mídia inválido.");
                 indexes.insert(id.to_owned(), index);
             } else {
                 let key = file.file_stem().unwrap().to_str().unwrap();
@@ -493,7 +494,8 @@ impl LocalVault {
         if !path.try_exists()? {
             return Ok(Policy::default());
         }
-        serde_json::from_slice::<Policy>(&read(&path, PREFS)?)?.validate()
+        super::decode_record::<Policy>(&read(&path, PREFS)?, "Preferências de cache inválidas.")?
+            .validate()
     }
 
     pub fn photo(&self, server: Option<PublicKey>, action: PhotoChange) -> Result<Portrait> {

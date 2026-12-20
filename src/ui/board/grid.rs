@@ -1,11 +1,21 @@
 use super::*;
 use board_api::Availability;
+mod overview;
+
+#[cfg(debug_assertions)]
+fn qa_level(ui: &Ui, r: Rect, title: &str, label: &str, ratio: f32) {
+    let x = r.left() + width(ui, title, BOLD, 13.5) + 15.;
+    qa::target(
+        label,
+        pos2(egui::lerp(x..=r.right() - 55., ratio), r.center().y),
+    );
+}
 
 fn board_icon(ui: &Ui, r: Rect, id: &str, icon: &str, title: &str, color: Color32) -> bool {
     let clicked = icon_btn(ui, r, id, icon, title, color);
     let key = ui.scope_id().with(id);
     if ui.memory(|m| m.has_focus(key)) {
-        border(ui, r, 7, LILAC);
+        border(ui, r, 7, accent_ink());
     }
     clicked
 }
@@ -19,10 +29,10 @@ fn availability(view: &View, id: SoundId) -> Availability {
 
 fn availability_text(state: Availability) -> &'static str {
     match state {
-        Availability::Local => "Disponível neste PC",
-        Availability::Downloading => "Baixando…",
-        Availability::Remote => "Clique para baixar. Depois, clique de novo para tocar.",
-        Availability::Unavailable => "Indisponível. Aguardando alguém com uma cópia.",
+        Availability::Local => tr("Disponível neste PC"),
+        Availability::Downloading => tr("Baixando…"),
+        Availability::Remote => tr("Clique para baixar. Depois, clique de novo para tocar."),
+        Availability::Unavailable => tr("Indisponível. Aguardando alguém com uma cópia."),
     }
 }
 
@@ -33,8 +43,8 @@ fn location(view: &View, id: SoundId) -> String {
     };
     let name = member_name(view, peer);
     match state {
-        Availability::Downloading => format!("Baixando de {name}…"),
-        Availability::Remote => format!("Baixar de {name}"),
+        Availability::Downloading => interpolate("Baixando de {name}…", &[&name]),
+        Availability::Remote => interpolate("Baixar de {name}", &[&name]),
         _ => availability_text(state).into(),
     }
 }
@@ -43,7 +53,12 @@ fn matches_search(sound: &Sound, query: &str) -> bool {
     if query.is_empty() {
         return true;
     }
-    let fields = search_key(&format!("{} {}", sound.labels.name, sound.labels.category));
+    let fields = search_key(&format!(
+        "{} {} {}",
+        sound.labels.name,
+        sound.labels.category,
+        category_label(&sound.labels.category)
+    ));
     query.split_whitespace().all(|term| fields.contains(term))
 }
 
@@ -53,11 +68,11 @@ fn preview_rect(tile: Rect) -> Rect {
 
 fn play_reason(app: &App, view: &View) -> Option<&'static str> {
     if app.voice == 0 {
-        Some("Entre em uma chamada para tocar o som.")
+        Some(tr("Entre em uma chamada para tocar o som."))
     } else if !view.is_owner() && !view.soundboard.permissions.broadcast {
-        Some("O proprietário desativou a reprodução na chamada.")
+        Some(tr("O proprietário desativou a reprodução na chamada."))
     } else if !view.links.iter().any(|link| link.in_voice) {
-        Some("Aguarde outra pessoa entrar na chamada.")
+        Some(tr("Aguarde outra pessoa entrar na chamada."))
     } else {
         None
     }
@@ -73,13 +88,7 @@ pub(super) fn categories(
     Popup::menu(a)
         .width(width)
         .gap(5.)
-        .frame(
-            egui::Frame::NONE
-                .fill(SIDE)
-                .corner_radius(10)
-                .inner_margin(5)
-                .stroke(Stroke::new(1., rgb(0x464753))),
-        )
+        .frame(frosted_frame(11).inner_margin(5))
         .show(|ui| {
             ScrollArea::vertical().max_height(213.).show(ui, |ui| {
                 for name in choices {
@@ -87,20 +96,32 @@ pub(super) fn categories(
                     let response = action(ui, r, ("category-option", name));
                     let selected = current == name;
                     if response.hovered() || selected {
-                        bg(ui, r.shrink(1.), 6, if selected { SELECT } else { FIELD });
+                        bg(
+                            ui,
+                            r.shrink(1.),
+                            6,
+                            if selected { accent_surface() } else { FIELD },
+                        );
                     }
-                    let shortened = fit(ui, name, r.width() - 40., BOLD, 13.);
+                    let display = category_label(name);
+                    let shortened = fit(ui, display, r.width() - 40., BOLD, 13.);
                     strong(
                         ui,
                         r.left_center() + vec2(10., 0.),
                         &shortened,
                         13.,
-                        if selected { LILAC } else { FG },
+                        if selected { accent_ink() } else { FG },
                     );
                     if selected {
-                        glyph(ui, r.right_center() - vec2(19., 0.), ic::CHECK, 14., LILAC);
+                        glyph(
+                            ui,
+                            r.right_center() - vec2(19., 0.),
+                            ic::CHECK,
+                            14.,
+                            accent_ink(),
+                        );
                     }
-                    if tip(response, if shortened == *name { "" } else { name }).clicked() {
+                    if tip(response, if shortened == display { "" } else { display }).clicked() {
                         chosen = Some(name.clone());
                         ui.close();
                     }
@@ -121,9 +142,18 @@ pub(super) fn plus(ui: &Ui, r: Rect, view: &View) -> bool {
         return false;
     }
     let a = action(ui, r, "new-category");
-    bg(ui, r, 7, if a.hovered() { rgb(0x493b69) } else { SELECT });
-    glyph(ui, r.center(), ic::PLUS, 18., LILAC);
-    tip(a, "Criar categoria").clicked()
+    bg(
+        ui,
+        r,
+        7,
+        if a.hovered() {
+            accent_surface().lerp_to_gamma(accent(), 0.22)
+        } else {
+            accent_surface()
+        },
+    );
+    glyph(ui, r.center(), ic::PLUS, 18., accent_ink());
+    tip(a, tr("Criar categoria")).clicked()
 }
 
 impl Board {
@@ -150,9 +180,13 @@ impl Board {
             let a = action(ui, item, ("sound-category", i));
             let active = self.filter == tab;
             if active || a.hovered() {
-                bg(ui, item, 7, if active { SELECT } else { FIELD });
+                bg(ui, item, 7, if active { accent_surface() } else { FIELD });
             }
-            let name = if tab.is_empty() { "Todos" } else { tab };
+            let name = if tab.is_empty() {
+                tr("Todos")
+            } else {
+                category_label(tab)
+            };
             middle(
                 ui,
                 item.center(),
@@ -160,7 +194,7 @@ impl Board {
                 BOLD,
                 12.5,
                 if active {
-                    LILAC
+                    accent_ink()
                 } else if a.hovered() {
                     FG
                 } else {
@@ -181,7 +215,7 @@ impl Board {
             if let Some(value) = categories(&a, 238., choices, &self.filter) {
                 selected = Some(value);
             }
-            tip(a, "Todas as categorias");
+            tip(a, tr("Todas as categorias"));
         }
         if let Some(value) = selected {
             self.choose_category(value);
@@ -273,7 +307,8 @@ impl Board {
         // Register the smaller control last so its entire hit target, including
         // its padding, receives input in preference to the underlying card.
         let headphones = action(ui, preview, ("sound-preview", id));
-        let paused = app.effects.paused(id, view.device, app.voice);
+        let activity = app.effects.activity(id, view.device, app.voice);
+        let paused = activity.paused();
         let transport = square(r.min + vec2(14., 14.), 26.);
         let control = paused.map(|_| action(ui, transport, ("sound-pause", id)));
         // Arrow focus changes at the end of the previous pass, too late
@@ -298,7 +333,7 @@ impl Board {
             r,
             11,
             if selected {
-                SELECT
+                accent_surface()
             } else if hover {
                 OVER
             } else {
@@ -311,14 +346,16 @@ impl Board {
             11,
             if body.has_focus() {
                 FG
-            } else if recent {
+            } else if activity.playing > 0 || recent {
                 GREEN
+            } else if activity.held > 0 {
+                GOLD
             } else if selected {
-                LILAC
+                accent_ink()
             } else if hover {
                 MUTED
             } else {
-                rgb(0x3b3c47)
+                rim()
             },
         );
         if matches!(sound.labels.icon, Icon::Photo(_))
@@ -342,19 +379,19 @@ impl Board {
             FG,
         );
         let status = match state {
-            Availability::Downloading => Some((ic::ARROWS_CLOCKWISE, LILAC)),
+            Availability::Downloading => Some((ic::ARROWS_CLOCKWISE, accent_ink())),
             Availability::Remote => Some((ic::CLOUD_ARROW_DOWN, SUB)),
             Availability::Unavailable => Some((ic::WARNING_CIRCLE, GOLD)),
-            Availability::Local if recent => Some((ic::BROADCAST, GREEN)),
+            Availability::Local if recent || activity.playing > 0 => Some((ic::BROADCAST, GREEN)),
             Availability::Local => None,
         };
         let mut transport_action = None;
         if let (Some(control), Some(paused)) = (control, paused) {
             let c = transport.center();
             let help = if paused {
-                "Continuar minhas reproduções deste som na chamada"
+                tr("Continuar minhas reproduções deste som na chamada")
             } else {
-                "Pausar minhas reproduções deste som na chamada"
+                tr("Pausar minhas reproduções deste som na chamada")
             };
             control.widget_info(|| {
                 WidgetInfo::labeled(
@@ -366,7 +403,7 @@ impl Board {
             let color = if control.hovered() || control.has_focus() {
                 FG
             } else if paused {
-                LILAC
+                GOLD
             } else {
                 GREEN
             };
@@ -377,9 +414,29 @@ impl Board {
                 Stroke::new(if control.has_focus() { 2. } else { 1. }, color),
             );
             glyph(ui, c, if paused { ic::PLAY } else { ic::PAUSE }, 14., color);
+            if activity.mine > 1 {
+                let badge = rect(r.left() + 2., r.top() + 27., 24., 14.);
+                bg(ui, badge, 7, BODY);
+                let count = if activity.mine > 99 {
+                    "99+".to_owned()
+                } else {
+                    format!("{}×", activity.mine)
+                };
+                middle(
+                    ui,
+                    badge.center(),
+                    &count,
+                    BOLD,
+                    10.,
+                    if paused { GOLD } else { GREEN },
+                );
+            }
             if tip(
                 control,
-                &format!("{help}\nParticipantes com Manga 1.20 ou mais recente."),
+                &format!(
+                    "{help}\n{}",
+                    tr("Participantes com Manga 1.20 ou mais recente.")
+                ),
             )
             .clicked()
             {
@@ -399,9 +456,9 @@ impl Board {
             c,
             10.,
             if playing {
-                VIOLET
+                accent_fill()
             } else if over {
-                VIOLET_OVER
+                accent_hover()
             } else {
                 BODY
             },
@@ -411,21 +468,23 @@ impl Board {
             c,
             ic::HEADPHONES,
             14.,
-            if playing || over { FG } else { LILAC },
+            if playing || over { FG } else { accent_ink() },
         );
         if focus {
             ui.painter().circle_stroke(c, 11., Stroke::new(1.5, FG));
         }
         let hint = if playing {
-            "Pausar prévia"
+            tr("Pausar prévia")
         } else if selected && self.player.paused() {
-            "Continuar prévia privada"
+            tr("Continuar prévia privada")
         } else {
-            "Prévia privada · Só você ouve"
+            tr("Prévia privada · Só você ouve")
         };
         let name = &sound.labels.name;
         let action = match state {
-            Availability::Local => play_reason(app, view).unwrap_or("Tocar agora no canal de voz"),
+            Availability::Local => {
+                play_reason(app, view).unwrap_or(tr("Tocar agora no canal de voz"))
+            }
             _ => availability_text(state),
         };
         body.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("{action} · {name}")));
@@ -439,10 +498,11 @@ impl Board {
         let body = tip(
             body,
             &format!(
-                "{name} · {}\n{action}\n{} · {}\nBotão direito para ajustar",
+                "{name} · {}\n{action}\n{} · {}\n{}",
                 duration(sound.frames),
                 credit(view, id.author),
-                location(view, id)
+                location(view, id),
+                tr("Botão direito no cartão para ajustar o volume.")
             ),
         );
         if let Some(command) = transport_action {
@@ -471,7 +531,7 @@ impl Board {
                 square(r.right_top() + vec2(-203., 19.), 31.),
                 "find-sound",
                 ic::MAGNIFYING_GLASS,
-                "Buscar som ou categoria   Ctrl+F",
+                tr("Buscar som ou categoria   Ctrl+F"),
                 SUB,
             );
         if start {
@@ -502,7 +562,7 @@ impl Board {
                 .align(Align2::LEFT_CENTER)
                 .desired_width(field.width())
                 .char_limit(80)
-                .hint_text("Buscar som ou categoria")
+                .hint_text(tr("Buscar som ou categoria"))
                 .text_color(FG),
         );
         if start {
@@ -510,14 +570,23 @@ impl Board {
         }
         self.focus_first =
             edit.has_focus() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown));
-        border(ui, row, 9, if edit.has_focus() { VIOLET } else { LINE });
+        border(
+            ui,
+            row,
+            9,
+            if edit.has_focus() {
+                accent_fill()
+            } else {
+                LINE
+            },
+        );
         if close
             || board_icon(
                 ui,
                 square(row.right_center() - vec2(17., 0.), 28.),
                 "clear-sounds",
                 ic::X,
-                "Fechar busca   Esc",
+                tr("Fechar busca   Esc"),
                 SUB,
             )
         {
@@ -547,17 +616,17 @@ impl Board {
         if sounds.is_empty() {
             self.focus_first = false;
             let c = r.center();
-            bg(ui, square(c - vec2(0., 43.), 52.), 16, SELECT);
-            glyph(ui, c - vec2(0., 43.), ic::WAVEFORM, 29., LILAC);
+            bg(ui, square(c - vec2(0., 43.), 52.), 16, accent_surface());
+            glyph(ui, c - vec2(0., 43.), ic::WAVEFORM, 29., accent_ink());
             middle(
                 ui,
                 c + vec2(0., 9.),
                 if !query.is_empty() {
-                    "Nenhum som encontrado"
+                    tr("Nenhum som encontrado")
                 } else if key.is_empty() {
-                    "Adicione o primeiro som"
+                    tr("Adicione o primeiro som")
                 } else {
-                    "Esta categoria ainda não tem sons"
+                    tr("Esta categoria ainda não tem sons")
                 },
                 HEAVY,
                 16.,
@@ -567,9 +636,9 @@ impl Board {
                 ui,
                 c + vec2(0., 35.),
                 if query.is_empty() {
-                    "Qualquer membro pode enviar um áudio de até 1 minuto."
+                    tr("MP3, WAV ou OGG · Até 1 minuto")
                 } else {
-                    "Tente outro nome ou feche a busca para ver todos."
+                    tr("Tente outro nome ou feche a busca para ver todos.")
                 },
                 NORMAL,
                 12.5,
@@ -599,31 +668,27 @@ impl Board {
                         width - 7.,
                         height - 7.,
                     );
+                    #[cfg(debug_assertions)]
+                    if ui.clip_rect().contains(item.center()) {
+                        // QA addresses visual positions only. The network sound
+                        // ID contains a device key and must never enter traces.
+                        qa::target(format!("board-card-{i}"), item.center());
+                        qa::target(format!("board-preview-{i}"), preview_rect(item).center());
+                        if app.effects.activity(sound.id, view.device, app.voice).mine > 0 {
+                            qa::target(format!("board-pause-{i}"), item.min + vec2(14., 14.));
+                        }
+                    }
                     self.tile(app, ui, item, sound, view);
                 }
             });
         self.last_grid_focus = ui.memory(|memory| memory.focused());
     }
 
-    fn footer(&mut self, ui: &Ui, r: Rect, view: &View) {
-        line(ui, r.left_top(), r.right_top(), rgb(0x3b3c47));
+    fn footer(&mut self, app: &mut App, ui: &Ui, r: Rect, view: &View) {
+        line(ui, r.left_top(), r.right_top(), rim());
         let c = r.center() + vec2(0., 4.);
         let Some(sound) = self.selected.and_then(|id| view.soundboard.find(id)) else {
-            glyph(ui, pos2(r.left() + 14., c.y), ic::BROADCAST, 23., LILAC);
-            strong(
-                ui,
-                pos2(r.left() + 40., c.y - 10.),
-                "Clique no cartão para tocar no canal",
-                13.5,
-                FG,
-            );
-            label(
-                ui,
-                pos2(r.left() + 40., c.y + 11.),
-                "Fones para prévia privada. Pausa à esquerda do som.",
-                12.5,
-                SUB,
-            );
+            overview::show(app, ui, r, view);
             return;
         };
         let mine = sound.id.author == view.device;
@@ -635,7 +700,7 @@ impl Board {
                 square(pos2(right - 13., c.y), 30.),
                 "remove-sound",
                 ic::TRASH,
-                "Excluir meu som",
+                tr("Excluir meu som"),
                 CORAL,
             ) {
                 self.removing = true;
@@ -649,7 +714,7 @@ impl Board {
                 square(pos2(right - 13., c.y), 30.),
                 "edit-sound",
                 ic::PENCIL_SIMPLE,
-                "Editar som",
+                tr("Editar som"),
                 SUB,
             ) {
                 self.player.pause();
@@ -659,14 +724,20 @@ impl Board {
         }
         let previewing = self.player.loading() || self.player.audio.is_some();
         let active = self.last_sent.is_some_and(|(key, _)| key == sound.id);
-        let (glyph_name, color) = if previewing {
-            (ic::HEADPHONES, LILAC)
-        } else if active {
-            (ic::BROADCAST, GREEN)
+        let icon = pos2(r.left() + 19., c.y);
+        let color = if active { GREEN } else { accent_ink() };
+        if previewing {
+            self.player
+                .play_button(app, ui, square(icon, 37.), Some(sound.id));
         } else {
-            (ic::WAVEFORM, LILAC)
-        };
-        glyph(ui, pos2(r.left() + 19., c.y), glyph_name, 25., color);
+            glyph(
+                ui,
+                icon,
+                if active { ic::BROADCAST } else { ic::WAVEFORM },
+                25.,
+                color,
+            );
+        }
         let x = r.left() + 49.;
         let time = if previewing {
             self.player.time(sound.frames)
@@ -674,13 +745,13 @@ impl Board {
             duration(sound.frames)
         };
         let title = if self.player.loading() {
-            "Carregando prévia…"
+            tr("Carregando prévia…")
         } else if self.player.playing() {
-            "Prévia privada · Tocando"
+            tr("Prévia privada · Tocando")
         } else if self.player.paused() {
-            "Prévia privada · Pausada"
+            tr("Prévia privada · Pausada")
         } else if previewing {
-            "Prévia privada"
+            tr("Prévia privada")
         } else {
             &sound.labels.name
         };
@@ -711,7 +782,7 @@ impl Board {
                 .waveform(ui, rect(x, c.y - 10., right - x, 20.), sound.frames);
         } else {
             let description = if active {
-                "Enviado ao canal".to_owned()
+                tr("Enviado ao canal").to_owned()
             } else {
                 location(view, sound.id)
             };
@@ -723,7 +794,10 @@ impl Board {
                 color,
             );
         }
-        let by = credit(view, sound.id.author);
+        let mut by = credit(view, sound.id.author);
+        if previewing {
+            by = format!("{} · {by}", sound.labels.name);
+        }
         let origin = pos2(x + 18., c.y + 21.);
         glyph(
             ui,
@@ -746,10 +820,9 @@ impl Board {
         );
         tip(
             hover,
-            &format!(
+            &interpolate(
                 "{} · {} · Só quem enviou pode excluir.",
-                credit(view, sound.id.author),
-                location(view, sound.id)
+                &[&credit(view, sound.id.author), &location(view, sound.id)],
             ),
         );
     }
@@ -757,18 +830,22 @@ impl Board {
     pub(super) fn grid(&mut self, app: &mut App, ui: &mut Ui, r: Rect, view: &View) -> bool {
         let library = &view.soundboard;
         let count = library.sounds.len();
-        let caption = format!(
-            "{} · {count} {}",
-            view.info.name,
-            if count == 1 { "som" } else { "sons" }
-        );
+        let total = if count == 0 {
+            tr("Nenhum som").to_owned()
+        } else {
+            format!(
+                "{count} {}",
+                if count == 1 { tr("som") } else { tr("sons") }
+            )
+        };
+        let caption = format!("{} · {total}", view.info.name);
         let close = panels::header(ui, r, "Soundboard", &caption, 226.);
         if board_icon(
             ui,
             square(r.right_top() + vec2(-51., 19.), 31.),
             "sound-rules",
             ic::SHIELD_CHECK,
-            "Permissões",
+            tr("Permissões"),
             SUB,
         ) {
             self.player.pause();
@@ -777,20 +854,29 @@ impl Board {
         let add = rect(r.right() - 181., r.top() + 2., 108., 35.);
         if let Some(reason) = library.sound_limit(view.device) {
             bg(ui, add, 9, FIELD);
-            middle(ui, add.center(), "Limite de sons", BOLD, 12.5, SUB);
+            middle(ui, add.center(), tr("Limite de sons"), BOLD, 12.5, SUB);
             tip(
                 ui.interact(add, ui.scope_id().with("full-library"), Sense::hover()),
                 &reason,
             );
-        } else if button(ui, add, "add-sound", ic::PLUS, "Adicionar", Btn::Main) {
+        } else if button(ui, add, "add-sound", ic::PLUS, tr("Adicionar"), Btn::Main) {
             self.player = Player::default();
             self.form = Some(Form::add(&self.filter));
         }
         self.search_or_tabs(ui, r, view);
+        let master = rect(r.left(), r.top() + 96., r.width(), 22.);
+        #[cfg(debug_assertions)]
+        qa_level(
+            ui,
+            master,
+            tr("Volume dos efeitos"),
+            "board-master-71",
+            0.355,
+        );
         if dialogs::inline_slider(
             ui,
-            rect(r.left(), r.top() + 96., r.width(), 22.),
-            "Volume dos efeitos",
+            master,
+            tr("Volume dos efeitos"),
             &mut app.overrides.board.master,
         ) {
             app.save_pending = true;
@@ -801,29 +887,43 @@ impl Board {
             rect(r.left(), r.top() + 132., r.width(), r.height() - 254.),
             view,
         );
-        self.footer(ui, rect(r.left(), r.bottom() - 111., r.width(), 78.), view);
+        self.footer(
+            app,
+            ui,
+            rect(r.left(), r.bottom() - 111., r.width(), 78.),
+            view,
+        );
         let selected = self.selected.and_then(|id| library.find(id));
         if let Some(sound) = selected {
             let levels = &mut app.overrides.board;
             let mut level = levels.level(sound);
-            let y = r.bottom() - 23.;
-            if dialogs::inline_slider(
-                ui,
-                rect(r.left(), y, r.width(), 22.),
-                "Este som",
-                &mut level,
-            ) {
+            let area = rect(r.left(), r.bottom() - 23., r.width(), 22.);
+            #[cfg(debug_assertions)]
+            for (name, ratio) in [
+                ("board-level-zero", 0.),
+                ("board-level-max", 1.),
+                ("board-level-162", 0.81),
+            ] {
+                qa_level(ui, area, tr("Este som"), name, ratio);
+            }
+            if dialogs::inline_slider(ui, area, tr("Este som"), &mut level) {
                 levels.adjust(library, sound, level);
                 app.save_pending = true;
             }
             if let Some(audio) = &self.player.audio {
                 audio.set_gain(levels.gain(Some(sound)));
             }
-        } else {
+        } else if !library.sounds.is_empty() {
             label(
                 ui,
                 r.left_bottom() + vec2(40., -16.),
-                "Botão direito no cartão para ajustar o volume.",
+                &fit(
+                    ui,
+                    tr("Botão direito no cartão para ajustar o volume."),
+                    r.width() - 41.,
+                    NORMAL,
+                    12.5,
+                ),
                 12.5,
                 SUB,
             );

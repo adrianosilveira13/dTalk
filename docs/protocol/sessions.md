@@ -160,7 +160,7 @@ After receiving both earlier soundboard offers, send a `ping` with nonce `722953
 
 ## Optional server backgrounds
 
-Negotiate [the server gallery](wall.md) separately using the `dTwal001` ping on each authenticated link. Only the owner and submitter exchange private proposals. Any eligible member can relay the current owner-signed presentation and verified approved photos on this server.
+Negotiate [the server gallery](wall.md) separately using the `dTwal002` ping on each authenticated link. Only the owner and submitter exchange private proposals. Any eligible member can relay the current owner-signed presentation and verified approved photos on this server.
 
 ## Private peer discovery
 
@@ -183,7 +183,7 @@ A client MAY use existing discovery messages to display a short-lived hint about
 
 Count each unordered pair at most once. For a pair A and B, A must report B's current verified card on A's link and B must independently report A's current verified card on B's link. Ignore cards outside the snapshot and never treat advertisements as grants. Discard the result after 15 seconds, on changes to this channel's participants or links, or when a target's card changes. Never persist or export the individual results.
 
-This is advisory. Draft 1 does not bind `peers` to a request nonce. Unsolicited or delayed advertisements can contribute to the display. Reports can be misleading, absent or outdated. They cannot prove another pair's current transport path, successful media delivery or future availability. Membership and media decisions MUST NOT depend on the check.
+This is advisory. Draft 2 does not bind `peers` to a request nonce. Unsolicited or delayed advertisements can contribute to the display. Reports can be misleading, absent or outdated. They cannot prove another pair's current transport path, successful media delivery or future availability. Membership and media decisions MUST NOT depend on the check.
 
 ## Continuity and failure detection
 
@@ -195,6 +195,6 @@ The temporary coordinator is the minimum short ID among present participants in 
 
 ## Recovery without a reachable contact
 
-A member can share a current card out of band as `"P2PR1-" || b64(UTF8(JSON(Card)))`, limited to 2,048 bytes. A receiver must already possess its own permit for this server. Verify the card as a regular contact, reject self, disjoint scope, revoked access, an older counter or a different card at the same counter. Reusing the identical current card is allowed to request an immediate dial. Connect with `hello`.
+A member can share a current card out of band as `"P2PR2-" || b64(UTF8(JSON(Card)))`, limited to 2,048 bytes. A receiver must already possess its own permit for this server. Verify the card as a regular contact, reject self, disjoint scope, revoked access, an older counter or a different card at the same counter. Reusing the identical current card is allowed to request an immediate dial. Connect with `hello`.
 
 A recovery code discloses device and route metadata. Send it only in private. It has no `token` and cannot enroll a new identity. A leaked card cannot impersonate its subject without possession of the corresponding device key.

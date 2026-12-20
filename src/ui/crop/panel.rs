@@ -57,7 +57,7 @@ fn slider(ui: &Ui, r: Rect, title: &str, value: &mut i32, zoom: bool) {
         &label,
         HEAVY,
         14.,
-        LILAC,
+        accent_ink(),
     );
     bg(ui, lane, 3, BASE);
     if x > lane.left() {
@@ -65,7 +65,7 @@ fn slider(ui: &Ui, r: Rect, title: &str, value: &mut i32, zoom: bool) {
             ui,
             Rect::from_min_max(lane.min, pos2(x, lane.bottom())),
             3,
-            VIOLET,
+            accent_fill(),
         );
     }
     ui.painter().circle_filled(pos2(x, y), 8.5, BASE);
@@ -76,15 +76,15 @@ fn adjustments(ui: &Ui, r: Rect, t: &mut Transform) {
     let (x, w) = (r.left(), r.width());
     let gap = (r.height() - 256.) / 4.;
     let mut y = r.top();
-    slider(ui, rect(x, y, w, 54.), "Zoom", &mut t.zoom, true);
+    slider(ui, rect(x, y, w, 54.), tr("Zoom"), &mut t.zoom, true);
     y += 54. + gap;
-    strong(ui, pos2(x, y + 9.), "Orientação", 13., SUB);
+    strong(ui, pos2(x, y + 9.), tr("Orientação"), 13., SUB);
     let group = rect(x, y + 24., w, 40.);
     bg(ui, group, 9, BASE);
     for (i, (symbol, title)) in [
-        (ic::ARROW_COUNTER_CLOCKWISE, "Girar à esquerda"),
-        (ic::ARROW_CLOCKWISE, "Girar à direita"),
-        (ic::FLIP_HORIZONTAL, "Espelhar foto"),
+        (ic::ARROW_COUNTER_CLOCKWISE, tr("Girar à esquerda")),
+        (ic::ARROW_CLOCKWISE, tr("Girar à direita")),
+        (ic::FLIP_HORIZONTAL, tr("Espelhar foto")),
     ]
     .into_iter()
     .enumerate()
@@ -93,14 +93,14 @@ fn adjustments(ui: &Ui, r: Rect, t: &mut Transform) {
         let a = action(ui, area, ("orientation", i));
         let selected = t.flip && i == 2;
         if selected || a.hovered() {
-            bg(ui, area, 7, if selected { SELECT } else { FIELD });
+            bg(ui, area, 7, if selected { accent_surface() } else { FIELD });
         }
         glyph(
             ui,
             area.center(),
             symbol,
             19.,
-            if selected { LILAC } else { FG },
+            if selected { accent_ink() } else { FG },
         );
         if tip(a, title).clicked() {
             if i == 2 {
@@ -114,7 +114,7 @@ fn adjustments(ui: &Ui, r: Rect, t: &mut Transform) {
     slider(
         ui,
         rect(x, y, w, 50.),
-        "Brilho",
+        tr("Brilho"),
         &mut t.tone.brightness,
         false,
     );
@@ -122,7 +122,7 @@ fn adjustments(ui: &Ui, r: Rect, t: &mut Transform) {
     slider(
         ui,
         rect(x, y, w, 50.),
-        "Contraste",
+        tr("Contraste"),
         &mut t.tone.contrast,
         false,
     );
@@ -131,7 +131,7 @@ fn adjustments(ui: &Ui, r: Rect, t: &mut Transform) {
         rect(x, r.bottom() - 38., w, 38.),
         "restore-crop",
         ic::ARROW_U_UP_LEFT,
-        "Restaurar ajustes",
+        tr("Restaurar ajustes"),
         Btn::Soft,
     ) {
         *t = Transform::default();
@@ -142,13 +142,7 @@ impl Editor {
     pub(super) fn show(&mut self, app: &App, ctx: &Context) -> bool {
         let modal = Modal::new(app.scope.with("crop-photo"))
             .backdrop_color(Color32::from_black_alpha(178))
-            .frame(
-                egui::Frame::NONE
-                    .fill(PANEL)
-                    .inner_margin(24)
-                    .corner_radius(17)
-                    .stroke(Stroke::new(1., rgb(0x444550))),
-            );
+            .frame(frosted_frame(20).inner_margin(24));
         let response = modal.show(ctx, |ui| self.contents(app, ui));
         response.inner || response.should_close()
     }
@@ -165,9 +159,9 @@ impl Editor {
             pos2(x, y + 12.),
             Align2::LEFT_CENTER,
             if profile {
-                "Ajustar foto de perfil"
+                tr("Ajustar foto de perfil")
             } else {
-                "Ajustar ícone do som"
+                tr("Ajustar ícone do som")
             },
             HEAVY,
             21.,
@@ -176,7 +170,9 @@ impl Editor {
         label(
             ui,
             pos2(x, y + 40.),
-            "Arraste a foto para enquadrar. Use a roda do mouse ou o controle de zoom para ampliá-la.",
+            tr(
+                "Arraste a foto para enquadrar. Use a roda do mouse ou o controle de zoom para ampliá-la.",
+            ),
             13.5,
             SUB,
         );
@@ -185,7 +181,7 @@ impl Editor {
             square(pos2(end - 12., y + 12.), 30.),
             "close-crop",
             ic::X,
-            "Cancelar recorte   Esc",
+            tr("Cancelar recorte   Esc"),
             SUB,
         );
         let top = y + 64.;
@@ -193,13 +189,13 @@ impl Editor {
         let bottom = footer - 14.;
         let sep = end - 262.;
         let right = sep - 20.;
-        line(ui, pos2(sep, top), pos2(sep, bottom), rgb(0x393a45));
+        line(ui, pos2(sep, top), pos2(sep, bottom), rim());
         if button(
             ui,
             rect(x, top, 179., 38.),
             "crop-file",
             ic::IMAGE,
-            "Escolher foto do PC",
+            tr("Escolher foto do PC"),
             Btn::Soft,
         ) {
             self.open(app, Input::Pick);
@@ -207,7 +203,7 @@ impl Editor {
         label(
             ui,
             pos2(x + 191., top + 19.),
-            "PNG ou JPEG · Até 16 MiB",
+            tr("PNG ou JPEG · Até 16 MiB"),
             12.,
             SUB,
         );
@@ -216,7 +212,7 @@ impl Editor {
             rect(right - 112., top, 112., 38.),
             "center-crop",
             ic::CROSSHAIR,
-            "Centralizar",
+            tr("Centralizar"),
             Btn::Ghost,
         ) && let Some(d) = &mut self.draft
         {
@@ -224,10 +220,10 @@ impl Editor {
         }
         let area = rect(x, top + 51., right - x, bottom - top - 82.);
         let (tx, w) = (sep + 20., end - sep - 20.);
-        strong(ui, pos2(tx, top + 8.), "Prévia", 13., SUB);
+        strong(ui, pos2(tx, top + 8.), tr("Prévia"), 13., SUB);
         let card = rect(tx, top + 24., w, 68.);
         bg(ui, card, 12, FIELD);
-        border(ui, card, 12, rgb(0x41424d));
+        border(ui, card, 12, rim());
         let preview = square(pos2(tx + 36., card.center().y), 48.);
         bg(ui, preview, if profile { 24 } else { 12 }, BASE);
         strong(
@@ -241,9 +237,9 @@ impl Editor {
             ui,
             pos2(tx + 74., card.center().y + 11.),
             if profile {
-                "Foto de perfil"
+                tr("Foto de perfil")
             } else {
-                "Ícone do som"
+                tr("Ícone do som")
             },
             12.5,
             SUB,
@@ -260,11 +256,11 @@ impl Editor {
         self.canvas(ui, area, preview);
         let msg = pos2(x + 23., bottom - 8.);
         if self.error.is_empty() {
-            glyph(ui, msg - vec2(15., 0.), ic::LOCK_SIMPLE, 16., LILAC);
+            glyph(ui, msg - vec2(15., 0.), ic::LOCK_SIMPLE, 16., accent_ink());
             label(
                 ui,
                 msg,
-                "Só o recorte será salvo. O arquivo original será preservado.",
+                tr("Só o recorte será salvo. O arquivo original será preservado."),
                 13.,
                 SUB,
             );
@@ -278,12 +274,12 @@ impl Editor {
                 CORAL,
             );
         }
-        line(ui, pos2(x, footer), pos2(end, footer), rgb(0x393a45));
+        line(ui, pos2(x, footer), pos2(end, footer), rim());
         let fy = r.bottom() - 21.;
         if let Some(d) = &self.draft {
             let source = &d.source;
-            bg(ui, square(pos2(x + 18., fy), 36.), 10, SELECT);
-            glyph(ui, pos2(x + 18., fy), ic::IMAGE, 18., LILAC);
+            bg(ui, square(pos2(x + 18., fy), 36.), 10, accent_surface());
+            glyph(ui, pos2(x + 18., fy), ic::IMAGE, 18., accent_ink());
             strong(
                 ui,
                 pos2(x + 47., fy - 9.),
@@ -295,7 +291,7 @@ impl Editor {
             label(
                 ui,
                 pos2(x + 47., fy + 11.),
-                &format!("{width} × {height} px"),
+                &interpolate("{width} × {height} px", &[&width, &height]),
                 12.,
                 SUB,
             );
@@ -305,7 +301,7 @@ impl Editor {
             rect(end - 283., fy - 21., 98., 42.),
             "cancel-crop",
             "",
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Ghost,
         );
         let confirm = rect(end - 174., fy - 21., 174., 42.);
@@ -315,7 +311,7 @@ impl Editor {
                 confirm,
                 "apply-crop",
                 ic::CROP,
-                "Aplicar recorte",
+                tr("Aplicar recorte"),
                 Btn::Main,
             ) || ui.input(|i| i.key_pressed(Key::Enter))
             {
@@ -323,7 +319,14 @@ impl Editor {
             }
         } else {
             bg(ui, confirm, 9, FIELD);
-            middle(ui, confirm.center(), "Aplicar recorte", BOLD, 14., MUTED);
+            middle(
+                ui,
+                confirm.center(),
+                tr("Aplicar recorte"),
+                BOLD,
+                14.,
+                MUTED,
+            );
         }
         cancel || close
     }

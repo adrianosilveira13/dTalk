@@ -11,14 +11,13 @@ impl App {
         let x = r.left() + pad;
         let w = r.width() - pad * 2.;
         if side {
-            bg(ui, r, 0, SIDE);
             let y = r.top() + 29.;
             glyph(ui, pos2(x + 11., y), ic::CHAT_TEXT, 21., SUB);
             text(
                 ui,
                 pos2(x + 31., y),
                 Align2::LEFT_CENTER,
-                "Chat da sala",
+                &fit(ui, tr("Chat da sala"), r.right() - x - 110., HEAVY, 15.),
                 HEAVY,
                 15.,
                 FG,
@@ -28,7 +27,7 @@ impl App {
                 square(pos2(r.right() - 60., y), 30.),
                 "search-side",
                 ic::MAGNIFYING_GLASS,
-                "Buscar no chat   Ctrl+F",
+                tr("Buscar no chat   Ctrl+F"),
                 MUTED,
             ) {
                 self.search_focus = self.search.is_none();
@@ -43,7 +42,7 @@ impl App {
                 square(pos2(r.right() - 26., y), 30.),
                 "chat-close",
                 ic::X,
-                "Fechar chat",
+                tr("Fechar chat"),
                 MUTED,
             ) {
                 self.toggle_chat();
@@ -63,7 +62,7 @@ impl App {
                 rect(x, top, w - 37., 35.),
                 "query",
                 query,
-                "Buscar mensagens",
+                tr("Buscar mensagens"),
                 80,
             );
             if self.search_focus {
@@ -75,7 +74,7 @@ impl App {
                 square(pos2(x + w - 14., top + 17.), 30.),
                 "clear-query",
                 ic::X,
-                "Sair da busca",
+                tr("Sair da busca"),
                 MUTED,
             ) {
                 self.search = None;
@@ -100,14 +99,26 @@ impl App {
         let mut end = composer.top() - 16.;
         if self.editing.is_some() {
             end -= 25.;
-            glyph(ui, pos2(x + 9., end + 5.), ic::PENCIL_SIMPLE, 16., LILAC);
-            strong(ui, pos2(x + 23., end + 5.), "Editando mensagem", 12., LILAC);
+            glyph(
+                ui,
+                pos2(x + 9., end + 5.),
+                ic::PENCIL_SIMPLE,
+                16.,
+                accent_ink(),
+            );
+            strong(
+                ui,
+                pos2(x + 23., end + 5.),
+                tr("Editando mensagem"),
+                12.,
+                accent_ink(),
+            );
             if icon_btn(
                 ui,
                 square(pos2(x + w - 12., end + 5.), 23.),
                 "cancel-edit",
                 ic::X,
-                "Cancelar edição",
+                tr("Cancelar edição"),
                 SUB,
             ) {
                 self.cancel_edit();
@@ -118,7 +129,10 @@ impl App {
             label(
                 ui,
                 pos2(x + 4., end + 8.),
-                &format!("{} está digitando…", fit(ui, &p.name, w - 110., BOLD, 12.)),
+                &interpolate(
+                    "{} está digitando…",
+                    &[&fit(ui, &p.name, w - 110., BOLD, 12.)],
+                ),
                 12.,
                 MUTED,
             );
@@ -140,15 +154,29 @@ impl App {
             if !term.is_empty() {
                 let c = area.center();
                 glyph(ui, c - vec2(0., 29.), ic::MAGNIFYING_GLASS, 33., DIM);
-                middle(ui, c + vec2(0., 10.), "Nenhum resultado", BOLD, 15., SUB);
+                middle(
+                    ui,
+                    c + vec2(0., 10.),
+                    tr("Nenhum resultado"),
+                    BOLD,
+                    15.,
+                    SUB,
+                );
             } else if side {
                 let c = area.center() - vec2(0., 14.);
                 chat_art(ui, c - vec2(0., 31.));
-                middle(ui, c + vec2(0., 34.), "Comece a conversa", HEAVY, 16., FG);
+                middle(
+                    ui,
+                    c + vec2(0., 34.),
+                    tr("Comece a conversa"),
+                    HEAVY,
+                    16.,
+                    FG,
+                );
                 middle(
                     ui,
                     c + vec2(0., 60.),
-                    "Envie uma mensagem para a sala.",
+                    tr("Envie uma mensagem para a sala."),
                     NORMAL,
                     13.,
                     MUTED,
@@ -194,7 +222,7 @@ impl App {
                             y += 10.;
                         }
                         let shown = if m.edited {
-                            format!("{}  (editada)", m.text)
+                            interpolate("{}  (editada)", &[&m.text])
                         } else {
                             m.text.clone()
                         };
@@ -219,6 +247,15 @@ impl App {
                             bg(ui, row, 7, FIELD);
                         }
                         let hit = action(ui, row, ("msg", m.id));
+                        #[cfg(debug_assertions)]
+                        qa::target("visible-message", row.intersect(ui.clip_rect()).center());
+                        hit.widget_info(|| {
+                            WidgetInfo::labeled(
+                                Role::Button,
+                                ui.is_enabled(),
+                                format!("{} · {}", m.profile.name, m.text),
+                            )
+                        });
                         if hit.secondary_clicked() || hit.clicked() {
                             clicked = Some(m.id);
                         }
@@ -265,9 +302,9 @@ impl App {
                                 let rr = rect(px, y, 41., 23.);
                                 let hit = action(ui, rr, ("react", m.id, reply.icon));
                                 let active = reply.users.contains(&self.me);
-                                bg(ui, rr, 7, if active { SELECT } else { FIELD });
+                                bg(ui, rr, 7, if active { accent_surface() } else { FIELD });
                                 if hit.hovered() || active {
-                                    border(ui, rr, 7, if active { VIOLET } else { DIM });
+                                    border(ui, rr, 7, if active { accent_fill() } else { DIM });
                                 }
                                 solid(
                                     ui,
@@ -308,7 +345,8 @@ impl App {
     }
     fn composer(&mut self, ui: &mut Ui, r: Rect, side: bool, name: &str) {
         let y = r.center().y;
-        bg(ui, r, 12, if side { rgb(0x292a33) } else { FIELD });
+        bg(ui, r, 12, Color32::from_white_alpha(20));
+        border(ui, r, 12, rim());
         let mut show_emoji = false;
         let mut send = false;
         let em = pos2(r.right() - 58., y);
@@ -317,12 +355,14 @@ impl App {
             square(em, 28.),
             "emoji",
             ic::SMILEY,
-            "Inserir emoji",
+            tr("Inserir emoji"),
             SUB,
         ) {
             show_emoji = true;
         }
         let thread = self.thread();
+        #[cfg(debug_assertions)]
+        qa::target("composer", r.center());
         let focus = self.scope.with(("compose", thread));
         let t = rect(
             r.left() + 13.,
@@ -331,16 +371,16 @@ impl App {
             r.height() - 2.,
         );
         let hint = if let Some(p) = self.direct_profile() {
-            format!(
+            interpolate(
                 "Conversar com {}",
-                fit(ui, &p.name, t.width() - 120., NORMAL, 14.)
+                &[&fit(ui, &p.name, t.width() - 120., NORMAL, 14.)],
             )
         } else if side {
-            "Mensagem na sala".into()
+            tr("Mensagem na sala").into()
         } else {
-            format!(
+            interpolate(
                 "Conversar em #{}",
-                fit(ui, name, t.width() - 110., NORMAL, 14.)
+                &[&fit(ui, name, t.width() - 110., NORMAL, 14.)],
             )
         };
         let pressed = ui.is_enabled() && self.dialog.is_none() && ui.memory(|m|m.has_focus(focus)) && ui.input(|i|i.events.iter().any(|e|
@@ -374,7 +414,7 @@ impl App {
             response.request_focus();
         }
         let focused = response.has_focus();
-        border(ui, r, 12, if focused { VIOLET } else { rgb(0x393b47) });
+        border(ui, r, 12, if focused { accent_fill() } else { rim() });
         let valid = !draft.trim().is_empty();
         let c = pos2(r.right() - 22., y);
         let a = action(ui, square(c, 31.), "send");
@@ -383,11 +423,11 @@ impl App {
             square(c, 31.),
             9,
             if a.hovered() {
-                VIOLET_OVER
+                accent_hover()
             } else if valid {
-                VIOLET
+                accent_fill()
             } else {
-                rgb(0x483c70)
+                accent_surface()
             },
         );
         solid(
@@ -399,9 +439,13 @@ impl App {
                 ic::PAPER_PLANE_RIGHT
             },
             17.,
-            if valid || a.hovered() { FG } else { LILAC },
+            if valid || a.hovered() {
+                FG
+            } else {
+                accent_ink()
+            },
         );
-        if tip(a, "Enviar   Enter  •  Nova linha   Shift+Enter").clicked() || pressed {
+        if tip(a, tr("Enviar   Enter  •  Nova linha   Shift+Enter")).clicked() || pressed {
             send = true;
             response.request_focus();
         }
@@ -412,7 +456,7 @@ impl App {
             if draft.trim().lines().count() > 16
                 || draft.trim().chars().any(|c| c.is_control() && c != '\n')
             {
-                self.notify("Envie até 16 linhas de texto por mensagem.");
+                self.notify(tr("Envie até 16 linhas de texto por mensagem."));
                 return;
             }
             let text = std::mem::take(draft);
@@ -432,34 +476,73 @@ impl App {
         }
     }
     fn mini_video(&mut self, ui: &Ui, r: Rect) {
+        let Some(live) = self.live() else { return };
+        let mine = self.me == live.user;
+        if mine && !self.preview_on {
+            return;
+        }
         let frame = self.frame();
         let Some(f) = frame else {
             return;
         };
         self.renderer.paint(ui, r, f);
-        border(ui, r, 0, VIOLET);
+        border(ui, r, 0, accent_fill());
         shell::live_badge(ui, pos2(r.left() + 37., r.top() + 17.));
-        let a = action(ui, r, "mini-preview");
-        if a.hovered() {
-            bg(ui, r, 0, Color32::from_black_alpha(95));
-            glyph(ui, r.center(), ic::ARROWS_OUT, 28., FG);
+        let a = action(ui, r.with_max_x(r.right() - 34.), "mini-preview");
+        a.widget_info(|| {
+            WidgetInfo::labeled(Role::Button, ui.is_enabled(), tr("Voltar à chamada"))
+        });
+        if a.hovered() || a.has_focus() {
+            bg(ui, r, 0, Color32::from_black_alpha(65));
         }
+        let expand = square(r.right_top() + vec2(-52., 17.), 29.);
+        let close = square(r.right_top() + vec2(-18., 17.), 29.);
+        bg(ui, expand.union(close), 9, Color32::from_black_alpha(174));
+        glyph(ui, expand.center(), ic::ARROWS_OUT, 18., Color32::WHITE);
         if a.clicked() {
             self.choose(self.voice);
+        }
+        if icon_btn(
+            ui,
+            close,
+            "mini-close",
+            ic::X,
+            if mine {
+                tr("Ocultar prévia")
+            } else {
+                tr("Parar de assistir")
+            },
+            FG,
+        ) {
+            if mine {
+                self.preview_on = false;
+                self.act(Action::Preview(false));
+            } else {
+                self.send(Client::SelectScreen {
+                    room: self.voice,
+                    screen: None,
+                });
+            }
         }
     }
 }
 
 pub(super) fn chat_art(ui: &Ui, c: Pos2) {
     let p = ui.painter();
-    p.circle_filled(c, 47., rgb(0x272431));
-    solid(ui, c + vec2(12., 5.), ic::CHAT_CIRCLE, 59., rgb(0x644caa));
-    solid(ui, c + vec2(-10., -8.), ic::CHAT_CIRCLE, 62., rgb(0xb39aff));
+    p.circle_filled(c, 47., Color32::from_white_alpha(11));
+    solid(
+        ui,
+        c + vec2(12., 5.),
+        ic::CHAT_CIRCLE,
+        59.,
+        accent_fill().gamma_multiply(0.9),
+    );
+    solid(ui, c + vec2(-10., -8.), ic::CHAT_CIRCLE, 62., accent_ink());
     for i in -1..=1 {
-        p.circle_filled(c + vec2(-10. + i as f32 * 9., -8.), 2.7, rgb(0x513695));
+        p.circle_filled(c + vec2(-10. + i as f32 * 9., -8.), 2.7, accent_surface());
     }
-    solid(ui, c + vec2(45., -25.), ic::SPARKLE, 17., rgb(0xd0bcff));
-    solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., VIOLET_OVER);
+    solid(ui, c + vec2(45., -25.), ic::SPARKLE, 17., accent_ink());
+    solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., accent_hover());
     p.circle_filled(c + vec2(-42., -28.), 2., rgb(0xe5b7ff));
 }
 fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
@@ -484,14 +567,14 @@ fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
         label(
             ui,
             pos2(r.left(), r.top() + 115.),
-            "As mensagens vão apenas para essa pessoa.",
+            tr("As mensagens vão apenas para essa pessoa."),
             13.,
             SUB,
         );
         label(
             ui,
             pos2(r.left(), r.top() + 135.),
-            "A conversa se apaga quando um dos dois sai.",
+            tr("A conversa se apaga quando um dos dois sai."),
             13.,
             MUTED,
         );
@@ -499,10 +582,10 @@ fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
     }
     let c = pos2(r.left() + 29., r.top() + 34.);
     ui.painter().circle_filled(c, 29., FIELD);
-    glyph(ui, c, ic::HASH, 34., LILAC);
+    glyph(ui, c, ic::HASH, 34., accent_ink());
     let title = fit(
         ui,
-        &format!("Boas-vindas a #{name}!"),
+        &interpolate("Boas-vindas a #{name}!", &[&name]),
         r.width(),
         HEAVY,
         24.,
@@ -519,7 +602,7 @@ fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
     label(
         ui,
         pos2(r.left(), r.top() + 122.),
-        "Este é o início do canal de texto.",
+        tr("Este é o início do canal de texto."),
         14.,
         MUTED,
     );

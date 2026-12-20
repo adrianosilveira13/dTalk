@@ -1,0 +1,271 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Chat da sala	Room chat	Chat de la sala	Chat du salon	房间聊天	ルームチャット
+Buscar no chat   Ctrl+F	Search chat   Ctrl+F	Buscar en el chat   Ctrl+F	Rechercher dans le chat   Ctrl+F	搜索聊天   Ctrl+F	チャットを検索   Ctrl+F
+Fechar chat	Close chat	Cerrar chat	Fermer le chat	关闭聊天	チャットを閉じる
+Buscar mensagens	Search messages	Buscar mensajes	Rechercher des messages	搜索消息	メッセージを検索
+Sair da busca	Exit search	Salir de la búsqueda	Fermer la recherche	退出搜索	検索を終了
+Editando mensagem	Editing message	Editando mensaje	Modification du message	正在编辑消息	メッセージを編集中
+Cancelar edição	Cancel edit	Cancelar edición	Annuler la modification	取消编辑	編集をキャンセル
+{} está digitando…	{} is typing…	{} está escribiendo…	{} écrit…	{} 正在输入…	{} が入力中…
+Comece a conversa	Start the conversation	Inicia la conversación	Lancez la discussion	开始聊天	会話を始めましょう
+Envie uma mensagem para a sala.	Send a message to the room.	Envía un mensaje a la sala.	Envoyez un message au salon.	向房间发送消息。	ルームにメッセージを送信します。
+Inserir emoji	Insert emoji	Insertar emoji	Insérer un emoji	插入表情	絵文字を挿入
+Conversar com {}	Message {}	Escribir a {}	Écrire à {}	发消息给 {}	{} にメッセージ
+Mensagem na sala	Message the room	Mensaje en la sala	Message au salon	在房间中发消息	ルームにメッセージ
+Conversar em #{}	Message #{}	Escribir en #{}	Écrire dans #{}	在 #{} 中发消息	#{} にメッセージ
+Enviar   Enter  •  Nova linha   Shift+Enter	Send   Enter  •  New line   Shift+Enter	Enviar   Enter  •  Nueva línea   Shift+Enter	Envoyer   Entrée  •  Nouvelle ligne   Maj+Entrée	发送   Enter  •  换行   Shift+Enter	送信   Enter  •  改行   Shift+Enter
+Envie até 16 linhas de texto por mensagem.	Messages can have up to 16 lines.	Cada mensaje admite hasta 16 líneas.	Chaque message peut contenir jusqu’à 16 lignes.	每条消息最多 16 行。	メッセージは 16 行までです。
+As mensagens vão apenas para essa pessoa.	Only this person receives your messages.	Solo esta persona recibe tus mensajes.	Seule cette personne reçoit vos messages.	只有此人能收到你的消息。	メッセージはこの相手だけに届きます。
+A conversa se apaga quando um dos dois sai.	The chat clears when either of you leaves.	El chat se borra cuando uno de los dos sale.	La discussion s’efface au départ de l’un de vous.	任一方离开后会清除聊天。	どちらかが退出すると会話は消えます。
+Boas-vindas a #{name}!	Welcome to #{name}!	¡Te damos la bienvenida a #{name}!	Bienvenue dans #{name} !	欢迎来到 #{name}！	#{name} へようこそ！
+Este é o início do canal de texto.	This is the start of the text channel.	Este es el inicio del canal de texto.	C’est le début du salon textuel.	这是文字频道的起点。	ここがテキストチャンネルの始まりです。
+Não foi possível acompanhar o upload deste PC.	Could not monitor upload traffic on this PC.	No se pudo medir la subida de este equipo.	Impossible de mesurer le débit montant de ce PC.	无法监测此电脑的上传流量。	このパソコンの送信量を監視できませんでした。
+Atualização pronta. Veja Início → Atualizações.	Update ready. See Home → Updates.	Actualización lista. Ve a Inicio → Actualizaciones.	Mise à jour prête. Voir Accueil → Mises à jour.	更新已就绪。请前往首页 → 更新。	更新の準備ができました。ホーム → 更新をご覧ください。
+Parando as coletas e apagando os registros…	Stopping collection and deleting records…	Deteniendo la recopilación y eliminando registros…	Arrêt de la collecte et suppression des données…	正在停止收集并删除记录…	収集を停止し、記録を削除しています…
+Aguarde a mudança de chamada.	Wait for the call to switch.	Espera a que termine el cambio de llamada.	Attendez la fin du changement d’appel.	请等待通话切换完成。	通話の切り替えをお待ちください。
+outro servidor	another server	otro servidor	un autre serveur	另一个服务器	別のサーバー
+Você vai sair da chamada em {name} e encerrar sua transmissão. {}	You’ll leave the call on {name} and end your stream. {}	Saldrás de la llamada en {name} y finalizarás tu transmisión. {}	Vous allez quitter l’appel sur {name} et arrêter votre diffusion. {}	你将离开 {name} 的通话并停止共享。{}	{name} の通話から退出し、配信を終了します。{}
+Este canal de voz está indisponível.	This voice channel is unavailable.	Este canal de voz no está disponible.	Ce salon vocal est indisponible.	此语音频道不可用。	このボイスチャンネルは使用できません。
+Entre em um canal de voz para iniciar uma chamada.	Join a voice channel to start a call.	Entra en un canal de voz para iniciar una llamada.	Rejoignez un salon vocal pour lancer un appel.	加入语音频道以开始通话。	ボイスチャンネルに参加して通話を始めます。
+Não foi possível atualizar a lista de servidores.	Could not refresh the server list.	No se pudo actualizar la lista de servidores.	Impossible d’actualiser la liste des serveurs.	无法刷新服务器列表。	サーバー一覧を更新できませんでした。
+Salvando este servidor. Aguarde um instante.	Saving this server. Please wait.	Guardando el servidor. Espera un momento.	Enregistrement du serveur. Veuillez patienter.	正在保存此服务器，请稍候。	サーバーを保存中です。お待ちください。
+Este servidor não está mais salvo neste PC.	This server is no longer saved on this PC.	Este servidor ya no está guardado en este equipo.	Ce serveur n’est plus enregistré sur ce PC.	此电脑上已无该服务器记录。	このパソコンにサーバーは保存されていません。
+Aguarde a abertura do servidor.	Wait for the server to open.	Espera a que se abra el servidor.	Attendez l’ouverture du serveur.	请等待服务器打开。	サーバーが開くまでお待ちください。
+Não foi possível iniciar a abertura do servidor.	Could not open the server.	No se pudo abrir el servidor.	Impossible d’ouvrir le serveur.	无法打开服务器。	サーバーを開けませんでした。
+Aguarde o encerramento da conexão.	Wait for the connection to close.	Espera a que se cierre la conexión.	Attendez la fermeture de la connexion.	请等待连接关闭。	接続が終了するまでお待ちください。
+A abertura do servidor foi interrompida.	Server opening was interrupted.	Se interrumpió la apertura del servidor.	L’ouverture du serveur a été interrompue.	打开服务器时中断。	サーバーを開く処理が中断されました。
+A entrada no servidor foi interrompida.	Joining the server was interrupted.	Se interrumpió el acceso al servidor.	La connexion au serveur a été interrompue.	加入服务器时中断。	サーバーへの参加が中断されました。
+Entrar com convite	Join with invite	Entrar con invitación	Rejoindre sur invitation	通过邀请加入	招待で参加
+Abrindo servidor…	Opening server…	Abriendo servidor…	Ouverture du serveur…	正在打开服务器…	サーバーを開いています…
+Abrindo…	Opening…	Abriendo…	Ouverture…	正在打开…	開いています…
+Desconectado	Disconnected	Desconectado	Déconnecté	已断开	切断
+Ao vivo	Live	En directo	En direct	直播中	配信中
+Em chamada	In a call	En llamada	En appel	通话中	通話中
+Conectado	Connected	Conectado	Connecté	已连接	接続済み
+Seu servidor	Your server	Tu servidor	Votre serveur	你的服务器	自分のサーバー
+Salvo neste PC	Saved on this PC	Guardado en este equipo	Enregistré sur ce PC	已存到此电脑	このパソコンに保存済み
+Servidores neste PC	Servers on this PC	Servidores en este equipo	Serveurs sur ce PC	本机服务器	このパソコンのサーバー
+Atualizar servidores deste PC	Refresh local servers	Actualizar servidores locales	Actualiser les serveurs locaux	刷新本机服务器	サーバー一覧を更新
+{} acesso(s) ilegível(is) neste PC.	Unreadable memberships on this PC: {}.	Accesos ilegibles en este equipo: {}.	Accès illisibles sur ce PC : {}.	此电脑上有 {} 个无法读取的访问记录。	このパソコンで読み取れないアクセス情報が {} 件あります。
+Crie um servidor ou entre com um convite.	Create a server or join with an invite.	Crea un servidor o entra con una invitación.	Créez un serveur ou acceptez une invitation.	创建服务器或通过邀请加入。	サーバーを作るか、招待で参加します。
+Opções do servidor	Server options	Opciones del servidor	Options du serveur	服务器选项	サーバーオプション
+Voltar à chamada · {title}	Return to call · {title}	Volver a la llamada · {title}	Retour à l’appel · {title}	返回通话 · {title}	通話に戻る · {title}
+Som da chamada	Call audio	Audio de la llamada	Son de l’appel	通话音频	通話音声
+Configurações do Manga	Manga settings	Configuración de Manga	Paramètres de Manga	Manga 设置	Manga の設定
+Comece um grupo e convide amigos.	Start a group and invite friends.	Crea un grupo e invita a tus amigos.	Créez un groupe et invitez vos amis.	创建群组并邀请好友。	グループを作って友達を招待します。
+Cole o código do servidor.	Paste the server invite code.	Pega el código de invitación.	Collez le code d’invitation du serveur.	粘贴服务器邀请码。	サーバーの招待コードを貼り付けます。
+FERRAMENTAS	TOOLS	HERRAMIENTAS	OUTILS	工具	ツール
+Como usar	How to use	Cómo usar	Mode d’emploi	使用说明	使い方
+Reúna sua turma	Get your group together	Reúne a tu grupo	Réunissez vos amis	和朋友相聚	仲間を集めよう
+ÚLTIMO SERVIDOR	LAST SERVER	ÚLTIMO SERVIDOR	DERNIER SERVEUR	最近使用的服务器	前回のサーバー
+SALVO NESTE PC	SAVED ON THIS PC	GUARDADO EN ESTE EQUIPO	ENREGISTRÉ SUR CE PC	已存到此电脑	このパソコンに保存済み
+A chamada continua enquanto você navega pelos servidores.	Stay in the call while browsing other servers.	La llamada sigue activa mientras exploras otros servidores.	L’appel se poursuit pendant la navigation entre les serveurs.	浏览其他服务器时通话会继续。	他のサーバーを見ている間も通話は続きます。
+Escolha um servidor na barra superior para voltar a ele.	Select a server in the top bar to return.	Elige un servidor en la barra superior para volver.	Choisissez un serveur dans la barre du haut pour y revenir.	在顶部栏选择服务器即可返回。	上部のバーでサーバーを選ぶと戻れます。
+Crie um servidor ou entre com o convite de um amigo.	Create a server or join with a friend’s invite.	Crea un servidor o entra con la invitación de un amigo.	Créez un serveur ou acceptez l’invitation d’un ami.	创建服务器或通过好友邀请加入。	サーバーを作るか友達の招待で参加します。
+Voltar à chamada	Return to call	Volver a la llamada	Revenir à l’appel	返回通话	通話に戻る
+Personalizar perfil	Customize profile	Personalizar perfil	Personnaliser le profil	自定义个人资料	プロフィールを編集
+Aguarde a exportação e tente novamente.	Wait for the export to finish and try again.	Espera a que termine la exportación y vuelve a intentarlo.	Attendez la fin de l’exportation, puis réessayez.	请等待导出完成后重试。	書き出しが終わってから、もう一度お試しください。
+Aguarde a abertura do servidor e tente novamente.	Wait for the server to open and try again.	Espera a que se abra el servidor y vuelve a intentarlo.	Attendez l’ouverture du serveur, puis réessayez.	请等待服务器打开后重试。	サーバーが開いてから、もう一度お試しください。
+Registros protegidos apagados.	Protected logs deleted.	Registros protegidos eliminados.	Journaux protégés supprimés.	受保护的日志已删除。	保護されたログを削除しました。
+Alguns registros não puderam ser apagados. Tente novamente.	Some logs could not be deleted. Try again.	No se pudieron eliminar algunos registros. Inténtalo de nuevo.	Impossible de supprimer certains journaux. Réessayez.	部分日志无法删除。请重试。	一部のログを削除できませんでした。もう一度お試しください。
+Não foi possível parar todas as coletas. Aguarde a conexão e tente apagar os dados novamente.	Some data collection is still running. Wait for the connection and try deleting the data again.	Parte de la recopilación sigue activa. Espera a que se establezca la conexión e intenta borrar los datos otra vez.	Certaines collectes sont encore actives. Attendez la connexion et réessayez de supprimer les données.	部分采集仍在进行。请等待连接建立后再次尝试删除数据。	一部の収集を停止できませんでした。接続が完了してからデータをもう一度削除してください。
+Reconectar ao servidor	Reconnect to server	Reconectar al servidor	Se reconnecter au serveur	重新连接到服务器	サーバーに再接続
+Painel P2P	P2P dashboard	Panel P2P	Tableau de bord P2P	P2P 面板	P2P パネル
+Ajustar transmissão	Stream settings	Ajustar transmisión	Régler le partage	调整直播	配信設定
+Transmitir tela	Share screen	Compartir pantalla	Partager l’écran	共享屏幕	画面共有
+Criar canal	Create channel	Crear canal	Créer un salon	创建频道	チャンネルを作成
+Editar canal	Edit channel	Editar canal	Modifier le salon	编辑频道	チャンネルを編集
+Editar servidor	Edit server	Editar servidor	Modifier le serveur	编辑服务器	サーバーを編集
+Confirmar ação	Confirm action	Confirmar acción	Confirmer l’action	确认操作	操作を確認
+Áudio da chamada	Call audio	Audio de la llamada	Audio de l’appel	通话音频	通話音声
+Fundos	Backgrounds	Fondos	Arrière-plans	背景	背景
+Ajuda e atalhos	Help and shortcuts	Ayuda y atajos	Aide et raccourcis	帮助与快捷键	ヘルプとショートカット
+Qualidade da conexão	Connection quality	Calidad de conexión	Qualité de la connexion	连接质量	接続品質
+Estatísticas de vídeo	Video statistics	Estadísticas de vídeo	Statistiques vidéo	视频统计	映像の統計
+Mensagem	Message	Mensaje	Message	消息	メッセージ
+Copiar texto	Copy text	Copiar texto	Copier le texte	复制文本	テキストをコピー
+Responder	Reply	Responder	Répondre	回复	返信
+Editar	Edit	Editar	Modifier	编辑	編集
+Excluir mensagem	Delete message	Eliminar mensaje	Supprimer le message	删除消息	メッセージを削除
+Texto copiado.	Text copied.	Texto copiado.	Texte copié.	文本已复制。	テキストをコピーしました。
+Convidar amigos	Invite friends	Invitar amigos	Inviter des amis	邀请好友	友達を招待
+Minhas configurações	My settings	Mis ajustes	Mes paramètres	我的设置	個人設定
+Limpar chat deste canal	Clear channel chat	Borrar chat del canal	Effacer le chat du salon	清空频道聊天	チャンネルのチャットを消去
+Editar perfil	Edit profile	Editar perfil	Modifier le profil	编辑个人资料	プロフィールを編集
+Ajustar volume	Adjust volume	Ajustar volumen	Régler le volume	调节音量	音量を調整
+Canal de texto	Text channel	Canal de texto	Salon textuel	文字频道	テキストチャンネル
+Canal de voz	Voice channel	Canal de voz	Salon vocal	语音频道	ボイスチャンネル
+NOME DO CANAL	CHANNEL NAME	NOMBRE DEL CANAL	NOM DU SALON	频道名称	チャンネル名
+NOME DO SERVIDOR	SERVER NAME	NOMBRE DEL SERVIDOR	NOM DU SERVEUR	服务器名称	サーバー名
+Nome do canal	Channel name	Nombre del canal	Nom du salon	频道名称	チャンネル名
+Nome do servidor	Server name	Nombre del servidor	Nom du serveur	服务器名称	サーバー名
+ÍCONE	ICON	ICONO	ICÔNE	图标	アイコン
+Voz, transmissões e chat da chamada.	Voice, screen sharing and in-call chat.	Voz, pantalla compartida y chat de la llamada.	Voix, partage d’écran et chat de l’appel.	语音、屏幕共享和通话聊天。	音声、画面共有、通話中のチャット。
+Mensagens de texto com histórico local.	Text messages with local history.	Mensajes de texto con historial local.	Messages écrits avec historique local.	文字消息及本地历史记录。	テキストメッセージとローカル履歴。
+Excluir	Delete	Eliminar	Supprimer	删除	削除
+Salvar	Save	Guardar	Enregistrer	保存	保存
+Criar	Create	Crear	Créer	创建	作成
+Escolha um nome com até 24 caracteres.	Choose a name up to 24 characters long.	Elige un nombre de hasta 24 caracteres.	Choisissez un nom de 24 caractères maximum.	名称最多 24 个字符。	名前は24文字以内で入力してください。
+Encerre a transmissão antes de mudar de canal de voz.	Stop sharing before switching voice channels.	Deja de compartir antes de cambiar de canal de voz.	Arrêtez le partage avant de changer de salon vocal.	请先停止共享，再切换语音频道。	共有を終了してからボイスチャンネルを切り替えてください。
+Mudar de chamada?	Switch calls?	¿Cambiar de llamada?	Changer d’appel ?	切换通话？	通話を切り替えますか？
+Mudar de chamada	Switch calls	Cambiar de llamada	Changer d’appel	切换通话	通話を切り替え
+Sua transmissão atual será encerrada. {}	Your current stream will end. {}	Tu transmisión actual se detendrá. {}	Votre partage actuel va s’arrêter. {}	当前共享将结束。{}	現在の配信が終了します。{}
+Mudar de canal de voz?	Switch voice channels?	¿Cambiar de canal de voz?	Changer de salon vocal ?	切换语音频道？	ボイスチャンネルを切り替えますか？
+Mudar de canal	Switch channels	Cambiar de canal	Changer de salon	切换频道	チャンネルを切り替え
+Sair da chamada?	Leave the call?	¿Salir de la llamada?	Quitter l’appel ?	退出通话？	通話から退出しますか？
+Você está transmitindo. Sair da voz vai encerrar a transmissão e desligar o microfone.	You’re sharing your screen. Leaving the call will stop the stream and turn off your microphone.	Estás compartiendo pantalla. Salir de la llamada detendrá la transmisión y apagará el micrófono.	Vous partagez votre écran. Quitter l’appel arrêtera le partage et coupera le micro.	你正在共享屏幕。退出通话将停止共享并关闭麦克风。	画面を共有中です。通話から退出すると共有が終了し、マイクがオフになります。
+Sair da voz	Disconnect voice	Salir de voz	Quitter le vocal	退出语音	ボイスから退出
+Limpar o chat?	Clear chat?	¿Borrar el chat?	Effacer le chat ?	清空聊天？	チャットを消去しますか？
+As mensagens salvas neste canal serão apagadas para todos. Não será possível recuperar o histórico.	Saved messages in this channel will be deleted for everyone. The history cannot be recovered.	Los mensajes guardados en este canal se eliminarán para todos. No se podrá recuperar el historial.	Les messages enregistrés dans ce salon seront supprimés pour tous. L’historique ne pourra pas être récupéré.	将为所有人删除此频道中已保存的消息，且无法恢复历史记录。	全員のチャンネル履歴から保存済みメッセージが削除されます。元に戻せません。
+Limpar chat	Clear chat	Borrar chat	Effacer le chat	清空聊天	チャットを消去
+Excluir este canal?	Delete this channel?	¿Eliminar este canal?	Supprimer ce salon ?	删除此频道？	このチャンネルを削除しますか？
+O canal e o histórico de mensagens serão excluídos permanentemente.	The channel and its message history will be permanently deleted.	Se eliminarán para siempre el canal y su historial de mensajes.	Le salon et son historique de messages seront définitivement supprimés.	频道及其消息记录将被永久删除。	チャンネルとメッセージ履歴が完全に削除されます。
+Excluir canal	Delete channel	Eliminar canal	Supprimer le salon	删除频道	チャンネルを削除
+Bloquear este dispositivo?	Block this device?	¿Bloquear este dispositivo?	Bloquer cet appareil ?	屏蔽此设备？	このデバイスをブロックしますか？
+O dispositivo perderá o acesso e todos os convites atuais serão revogados. Os demais participantes continuam na chamada.	This device will lose access and all current invites will be revoked. Everyone else will stay in the call.	El dispositivo perderá el acceso y se revocarán todas las invitaciones actuales. Los demás seguirán en la llamada.	Cet appareil perdra son accès et toutes les invitations en cours seront révoquées. Les autres resteront dans l’appel.	此设备将失去访问权限，所有现有邀请将被撤销。其他人可继续通话。	このデバイスはアクセスできなくなり、既存の招待はすべて無効になります。他の参加者は通話を続けられます。
+Encerrar a transmissão?	Stop sharing?	¿Dejar de compartir?	Arrêter le partage ?	停止共享？	共有を終了しますか？
+Só a tela selecionada e o áudio dela serão encerrados para todos no canal.	Only the selected screen and its audio will stop for everyone in the channel.	Solo se detendrán la pantalla seleccionada y su audio para todos en el canal.	Seuls l’écran sélectionné et son audio s’arrêteront pour tout le salon.	将为频道内所有人停止所选屏幕及其音频的共享。其他共享不受影响。	チャンネル全員に対して、選択した画面とその音声の共有のみが終了します。
+Encerrar	Stop	Detener	Arrêter	停止	終了
+Silenciar efeitos sonoros	Mute sound effects	Silenciar efectos de sonido	Couper les effets sonores	静音音效	効果音をミュート
+Só o Soundboard desta pessoa neste PC	Only this person’s Soundboard on this PC	Solo el Soundboard de esta persona en este equipo	Uniquement le Soundboard de cette personne sur ce PC	仅在此电脑上将此人的音效板静音	このPCでこの人のサウンドボードのみ
+Anfitrião	Host	Anfitrión	Hôte	主持人	ホスト
+Anfitrião · Offline	Host · Offline	Anfitrión · Sin conexión	Hôte · Hors ligne	主持人 · 离线	ホスト · オフライン
+Convidado	Guest	Invitado	Invité	访客	ゲスト
+Convidado · Offline	Guest · Offline	Invitado · Sin conexión	Invité · Hors ligne	访客 · 离线	ゲスト · オフライン
+Fora da chamada	Not in call	Fuera de la llamada	Hors appel	未在通话中	通話外
+Som desligado	Sound off	Sonido desactivado	Son coupé	声音已关闭	サウンドオフ
+Microfone ligado	Microphone on	Micrófono activo	Micro activé	麦克风已开启	マイクオン
+Microfone desligado	Microphone off	Micrófono apagado	Micro coupé	麦克风已关闭	マイクオフ
+Ajuste seu apelido, avatar e microfone nas configurações.	Change your nickname, avatar and microphone in settings.	Cambia tu apodo, avatar y micrófono en los ajustes.	Modifiez votre pseudo, votre avatar et votre micro dans les paramètres.	在设置中调整昵称、头像和麦克风。	設定でニックネーム、アバター、マイクを変更できます。
+Editar meu perfil	Edit my profile	Editar mi perfil	Modifier mon profil	编辑我的资料	プロフィールを編集
+Volume da voz neste PC	Voice volume on this PC	Volumen de voz en este equipo	Volume de la voix sur ce PC	此电脑上的语音音量	このPCでの通話音量
+Reduzir vento	Reduce wind noise	Reducir viento	Atténuer le vent	降低风噪	風切り音を軽減
+Só nesta voz, no seu PC	Only for this voice on your PC	Solo para esta voz en tu equipo	Uniquement pour cette voix sur votre PC	仅在此电脑上对此语音生效	このPCでこの人の声のみ
+Mensagem direta	Direct message	Mensaje directo	Message privé	私信	ダイレクトメッセージ
+Bloquear dispositivo e revogar convites	Block device and revoke invites	Bloquear dispositivo y revocar invitaciones	Bloquer l’appareil et révoquer les invitations	屏蔽设备并撤销邀请	デバイスをブロックし招待を無効化
+O participante se desconectou. A conversa foi encerrada.	This member disconnected. The conversation has ended.	Este miembro se desconectó. Se cerró la conversación.	Ce membre s’est déconnecté. La conversation est terminée.	该成员已断开连接。对话已结束。	相手が切断したため、会話を終了しました。
+Conversa privada  •  {server}	Private conversation  •  {server}	Conversación privada  •  {server}	Conversation privée  •  {server}	私聊  •  {server}	プライベートチャット  •  {server}
+Pesquisar   Ctrl+F	Search   Ctrl+F	Buscar   Ctrl+F	Rechercher   Ctrl+F	搜索   Ctrl+F	検索   Ctrl+F
+Mensagens diretas	Direct messages	Mensajes directos	Messages privés	私信	ダイレクトメッセージ
+Voltar ao canal   Esc	Back to channel   Esc	Volver al canal   Esc	Retour au salon   Échap	返回频道   Esc	チャンネルに戻る   Esc
+Nenhum outro membro online	No other members online	No hay más miembros en línea	Aucun autre membre en ligne	没有其他成员在线	他のメンバーはオフラインです
+Escolha uma pessoa	Choose someone	Elige a alguien	Choisissez une personne	选择成员	相手を選択
+Para conversar, espere alguém ficar online.	Wait for someone to come online to start chatting.	Espera a que alguien se conecte para conversar.	Attendez que quelqu’un se connecte pour discuter.	请等待其他人上线后开始聊天。	誰かがオンラインになったら会話を始められます。
+Clique em um nome em Membros para iniciar um PV.	Click a name under Members to start a private chat.	Elige un nombre en Miembros para iniciar un chat privado.	Cliquez sur un nom dans Membres pour discuter en privé.	在成员列表中点击名字即可私聊。	「メンバー」で名前をクリックすると個別に会話できます。
+Buscar membros	Search members	Buscar miembros	Rechercher un membre	搜索成员	メンバーを検索
+MEMBROS  •  {}	MEMBERS  •  {}	MIEMBROS  •  {}	MEMBRES  •  {}	成员  •  {}	メンバー  •  {}
+Todos os membros deste servidor. Clique em quem está conectado para conversar.	All members of this server. Click an online member to chat.	Todos los miembros de este servidor. Elige a alguien en línea para chatear.	Tous les membres du serveur. Cliquez sur un membre en ligne pour discuter.	此服务器的所有成员。点击在线成员即可聊天。	サーバーの全メンバーです。オンラインの人をクリックすると会話できます。
+Abrir conversa não lida	Open unread chat	Abrir chat sin leer	Ouvrir la conversation non lue	打开未读对话	未読の会話を開く
+ (você)	 (you)	 (tú)	 (vous)	（你）	（自分）
+{} • {label}   •   Clique com o botão direito para ajustar os efeitos	{} • {label}   •   Right-click to adjust effects	{} • {label}   •   Clic derecho para ajustar los efectos	{} • {label}   •   Clic droit pour régler les effets	{} • {label}   •   右键调整音效	{} • {label}   •   右クリックで効果音を調整
+Ver meu perfil	View my profile	Ver mi perfil	Voir mon profil	查看我的资料	自分のプロフィールを表示
+Conversar com {}   •   Clique direito para ver o perfil e {} efeitos	Chat with {}   •   Right-click to view profile and {} effects	Hablar con {}   •   Clic derecho para ver el perfil y {} efectos	Discuter avec {}   •   Clic droit pour voir le profil et {} les effets	与 {} 聊天   •   右键查看资料并{}音效	{} とチャット   •   右クリックでプロフィールを表示して効果音を{}
+Jogador	Player	Jugador	Joueur	玩家	プレイヤー
+OpenGL indisponível.	OpenGL unavailable.	OpenGL no está disponible.	OpenGL indisponible.	OpenGL 不可用。	OpenGL が利用できません。
+Não foi possível ler as preferências deste servidor. Usando os padrões do Manga.	Couldn’t load server preferences. Using Manga defaults.	No se pudieron leer las preferencias de este servidor. Se usarán los valores predeterminados de Manga.	Impossible de lire les préférences du serveur. Les réglages par défaut de Manga seront utilisés.	无法读取服务器偏好设置。将使用 Manga 默认设置。	サーバーの設定を読み込めなかったため、Manga の既定値を使います。
+Ajustes aplicados, mas não foi possível salvá-los neste servidor.	Settings applied but couldn’t be saved for this server.	Se aplicaron los ajustes pero no se pudieron guardar en este servidor.	Paramètres appliqués, mais impossible de les enregistrer pour ce serveur.	设置已生效，但无法保存到此服务器。	設定は適用されましたが、このサーバーに保存できませんでした。
+Não foi possível salvar as preferências.	Couldn’t save preferences.	No se pudieron guardar las preferencias.	Impossible d’enregistrer les préférences.	无法保存偏好设置。	設定を保存できませんでした。
+O som e o microfone continuarão desligados.	Your speakers and microphone will stay off.	El sonido y el micrófono seguirán apagados.	Le son et le micro resteront coupés.	声音和麦克风将保持关闭。	サウンドとマイクはオフのままです。
+A tecla de fala continuará pausada.	Your talk key will stay paused.	La tecla de voz seguirá en pausa.	La touche de parole restera en pause.	发言键将保持暂停。	発言キーは一時停止のままです。
+A opção Apertar para falar continuará ativa.	Push to talk will stay on.	Pulsar para hablar seguirá activo.	Le mode Appuyer pour parler restera actif.	按键说话将保持开启。	プッシュトゥトークはオンのままです。
+Seu volume de entrada está em 0%.	Your input volume is at 0%.	Tu volumen de entrada está al 0 %.	Votre volume d’entrée est à 0 %.	输入音量为 0%。	入力音量は0%です。
+Você entrará com o microfone ligado.	You’ll join with your microphone on.	Entrarás con el micrófono activo.	Vous rejoindrez l’appel avec le micro activé.	加入时麦克风将开启。	マイクをオンにして参加します。
+Som e microfone desligados	Speakers and microphone off	Sonido y micrófono apagados	Son et micro coupés	声音和麦克风已关闭	サウンドとマイクはオフ
+Tecla de fala pausada	Talk key paused	Tecla de voz en pausa	Touche de parole en pause	发言键已暂停	発言キーを一時停止中
+Entrada em 0%	Input at 0%	Entrada al 0 %	Entrée à 0 %	输入音量 0%	入力音量 0%
+Segure {} para falar	Hold {} to talk	Mantén {} para hablar	Maintenez {} pour parler	按住 {} 说话	{} を長押しして発言
+Microfone silenciado	Microphone muted	Micrófono silenciado	Micro coupé	麦克风已静音	マイクをミュート中
+Retomar a tecla {key}   Ctrl+Shift+M	Resume talk key {key}   Ctrl+Shift+M	Reactivar la tecla {key}   Ctrl+Shift+M	Réactiver la touche {key}   Ctrl+Shift+M	恢复发言键 {key}   Ctrl+Shift+M	発言キー {key} を再開   Ctrl+Shift+M
+Segure {key} para falar · Clique para pausar   Ctrl+Shift+M	Hold {key} to talk · Click to pause   Ctrl+Shift+M	Mantén {key} para hablar · Clic para pausar   Ctrl+Shift+M	Maintenez {key} pour parler · Cliquez pour suspendre   Ctrl+Shift+M	按住 {key} 说话 · 点击暂停   Ctrl+Shift+M	{key} を長押しして発言 · クリックで一時停止   Ctrl+Shift+M
+Silenciar   Ctrl+Shift+M	Mute   Ctrl+Shift+M	Silenciar   Ctrl+Shift+M	Couper le micro   Ctrl+Shift+M	静音   Ctrl+Shift+M	ミュート   Ctrl+Shift+M
+Ativar microfone   Ctrl+Shift+M	Unmute   Ctrl+Shift+M	Activar micrófono   Ctrl+Shift+M	Activer le micro   Ctrl+Shift+M	开启麦克风   Ctrl+Shift+M	ミュートを解除   Ctrl+Shift+M
+< 1 ms	< 1 ms	< 1 ms	< 1 ms	< 1 毫秒	1 ms 未満
+{v} ms	{v} ms	{v} ms	{v} ms	{v} 毫秒	{v} ms
+Medindo…	Measuring…	Midiendo…	Mesure…	测量中…	測定中…
+Sem espectadores	No viewers	Sin espectadores	Aucun spectateur	暂无观众	視聴者なし
+{count} · verificando rotas	{count} · checking routes	{count} · comprobando rutas	{count} · vérification des routes	{count} · 正在检查路径	{count} · 経路を確認中
+Diretas {direct}  ·  Relay {relay}	Direct {direct}  ·  Relay {relay}	Directas {direct}  ·  Relay {relay}	Directes {direct}  ·  Relais {relay}	直连 {direct}  ·  中继 {relay}	直接 {direct}  ·  リレー {relay}
+Maior ida e volta	Highest round-trip time	Mayor latencia de ida y vuelta	Temps aller-retour maximal	最高往返延迟	最大往復時間
+Envios deste PC  ·  {} a espectadores  ·  {helpers} a voluntários	Sent from this PC  ·  {} to viewers  ·  {helpers} to volunteers	Envíos de este equipo  ·  {} a espectadores  ·  {helpers} a voluntarios	Envois de ce PC  ·  {} aux spectateurs  ·  {helpers} aux volontaires	此电脑发送  ·  {} 给观众  ·  {helpers} 给志愿者	このPCから送信  ·  {} 件を視聴者へ  ·  {helpers} 件を協力者へ
+Aguardando vídeo	Waiting for video	Esperando vídeo	En attente de la vidéo	等待视频	映像を待機中
+Ida e volta do vídeo	Video round-trip time	Ida y vuelta del vídeo	Aller-retour vidéo	视频往返延迟	映像の往復時間
+A latência indica o caminho até quem lhe envia o vídeo.	Latency is measured to the person sending you video.	La latencia se mide hasta la persona que te envía el vídeo.	La latence est mesurée jusqu’à la personne qui vous envoie la vidéo.	延迟反映你与视频发送者之间的路径。	映像を送っている相手までの遅延を表示します。
+Seu PC também repassa o vídeo a uma pessoa.	Your PC also forwards video to one person.	Tu equipo también reenvía el vídeo a una persona.	Votre PC relaie aussi la vidéo à une personne.	你的电脑还在向 1 人转发视频。	このPCは他の1人にも映像を転送しています。
+Seu PC também repassa o vídeo a {n} pessoas.	Your PC also forwards video to {n} people.	Tu equipo también reenvía el vídeo a {n} personas.	Votre PC relaie aussi la vidéo à {n} personnes.	你的电脑还在向 {n} 人转发视频。	このPCは他の{n}人にも映像を転送しています。
+Não foi possível ler a foto.	Couldn’t read the photo.	No se pudo leer la foto.	Impossible de lire la photo.	无法读取照片。	写真を読み込めません。
+Foto indisponível. Usando o avatar padrão.	Photo unavailable. Using the default avatar.	Foto no disponible. Se usará el avatar predeterminado.	Photo indisponible. Utilisation de l’avatar par défaut.	照片不可用。将使用默认头像。	写真を利用できないため、既定のアバターを使います。
+Foto de perfil · {e}	Profile picture · {e}	Foto de perfil · {e}	Photo de profil · {e}	个人头像 · {e}	プロフィール写真 · {e}
+Aguarde…	Please wait…	Espera…	Patientez…	请稍候…	お待ちください…
+Compartilhar foto	Share photo	Compartir foto	Partager la photo	分享照片	写真を共有
+Membros autorizados deste servidor podem receber a foto e fornecer cópias mesmo quando você estiver offline.	Authorized server members can receive and share copies of your photo even while you’re offline.	Los miembros autorizados del servidor pueden recibir la foto y compartir copias incluso cuando no estés en línea.	Les membres autorisés du serveur peuvent recevoir la photo et en partager des copies même en votre absence.	获授权的服务器成员可以接收照片，即使你离线也可以分享副本。	このサーバーで許可されたメンバーは写真を受け取り、あなたがオフラインでもコピーを提供できます。
+Vale para os servidores que usam a foto geral. Membros autorizados podem fornecer cópias mesmo quando você estiver offline.	Applies to servers that use your main photo. Authorized members can share copies even while you’re offline.	Se aplica a los servidores que usan tu foto general. Los miembros autorizados pueden compartir copias aunque estés sin conexión.	Cela concerne les serveurs qui utilisent votre photo principale. Les membres autorisés peuvent en partager des copies même en votre absence.	适用于使用主头像的服务器。即使你离线，获授权的成员也能分享副本。	共通の写真を使うサーバーに適用されます。許可されたメンバーはあなたがオフラインでもコピーを提供できます。
+Usar a foto do perfil geral	Use main profile picture	Usar foto del perfil general	Utiliser la photo du profil principal	使用主资料头像	共通プロフィールの写真を使う
+Remover foto e usar o avatar padrão	Remove photo and use default avatar	Quitar foto y usar el avatar predeterminado	Supprimer la photo et utiliser l’avatar par défaut	移除照片并使用默认头像	写真を削除して既定のアバターを使う
+Ajustar foto	Adjust photo	Ajustar foto	Ajuster la photo	调整照片	写真を調整
+Transmitindo ao vivo	Streaming live	En directo	En direct	直播中	配信中
+Ajuda e atalhos   F1	Help and shortcuts   F1	Ayuda y atajos   F1	Aide et raccourcis   F1	帮助与快捷键   F1	ヘルプとショートカット   F1
+Minimizar para a bandeja · Shift + clique para sair	Minimize to tray · Shift + click to quit	Minimizar a la bandeja · Mayús + clic para salir	Réduire dans la zone de notification · Maj + clic pour quitter	最小化到托盘 · Shift + 单击退出	トレイに最小化 · Shift + クリックで終了
+CANAIS DE VOZ	VOICE CHANNELS	CANALES DE VOZ	SALONS VOCAUX	语音频道	ボイスチャンネル
+CANAIS DE TEXTO	TEXT CHANNELS	CANALES DE TEXTO	SALONS TEXTUELS	文字频道	テキストチャンネル
+Voz conectada	Voice connected	Voz conectada	Audio connecté	语音已连接	ボイス接続中
+Desconectar da voz	Disconnect voice	Desconectar voz	Quitter le vocal	断开语音	通話から退出
+Encerrar transmissão	Stop sharing	Dejar de compartir	Arrêter le partage	停止共享	共有を終了
+Sem som	Sound off	Sin sonido	Son coupé	静音	消音
+Mic em 0%	Mic at 0%	Micro al 0 %	Micro à 0 %	麦克风 0%	マイク 0%
+Mic ligado	Mic on	Micro activo	Micro activé	麦克风开启	マイクオン
+Silenciado	Muted	Silenciado	En sourdine	已静音	ミュート中
+Em pausa	Paused	En pausa	En pause	已暂停	一時停止中
+Falando	Speaking	Hablando	Parle	正在说话	発言中
+{} · Editar perfil	{} · Edit profile	{} · Editar perfil	{} · Modifier le profil	{} · 编辑个人资料	{} · プロフィールを編集
+Configurações deste servidor	Server settings	Ajustes del servidor	Paramètres du serveur	服务器设置	サーバー設定
+Alternar lista de canais	Toggle channel list	Alternar lista de canales	Afficher ou masquer les salons	显示或隐藏频道列表	チャンネル一覧の切り替え
+Mostrar membros	Show members	Mostrar miembros	Afficher les membres	显示成员	メンバーを表示
+Abrir chat	Open chat	Abrir chat	Ouvrir le chat	打开聊天	チャットを開く
+Convidar	Invite	Invitar	Inviter	邀请	招待
+Pesquisar mensagens	Search messages	Buscar mensajes	Rechercher des messages	搜索消息	メッセージを検索
+Tela cheia   F11	Full screen   F11	Pantalla completa   F11	Plein écran   F11	全屏   F11	全画面表示   F11
+Conectando	Connecting	Conectando	Connexion	正在连接	接続中
+P2P · aguardando participantes	P2P · waiting for members	P2P · esperando participantes	P2P · en attente de participants	P2P · 等待参与者	P2P · 参加者を待機中
+P2P · conexões diretas	P2P · direct connections	P2P · conexiones directas	P2P · connexions directes	P2P · 直连	P2P · 直接接続
+P2P · via retransmissor	P2P · via relay	P2P · por relay	P2P · par relais	P2P · 通过中继	P2P · リレー経由
+P2P · rotas mistas	P2P · mixed routes	P2P · rutas mixtas	P2P · routes mixtes	P2P · 混合路径	P2P · 混合経路
+Neste PC	On this PC	En este equipo	Sur ce PC	在此电脑上	このPC
+Conectando ao servidor…	Connecting to server…	Conectando al servidor…	Connexion au serveur…	正在连接服务器…	サーバーに接続中…
+Verificando seu acesso e procurando participantes.	Checking your access and looking for members.	Comprobando tu acceso y buscando miembros.	Vérification de votre accès et recherche de membres.	正在验证访问权限并查找成员。	アクセス権を確認し、メンバーを探しています。
+Servidor desconectado	Server disconnected	Servidor desconectado	Serveur déconnecté	服务器已断开连接	サーバーから切断されました
+Não foi possível manter a conexão. Confira sua rede e tente novamente.	Couldn’t stay connected. Check your network and try again.	No se pudo mantener la conexión. Comprueba tu red e inténtalo de nuevo.	La connexion a été interrompue. Vérifiez votre réseau et réessayez.	无法保持连接。请检查网络后重试。	接続が切れました。ネットワークを確認してもう一度お試しください。
+Ir ao início	Go home	Ir al inicio	Retour à l’accueil	返回主页	ホームに戻る
+Tentar novamente	Try again	Reintentar	Réessayer	重试	再試行
+Usar outro convite	Use a different invite	Usar otra invitación	Utiliser une autre invitation	使用其他邀请	別の招待を使う
+Colar	Paste	Pegar	Coller	粘贴	貼り付け
+Ausente	Away	Ausente	Absent	离开	離席中
+Entre no canal de voz para transmitir.	Join the voice channel to share your screen.	Entra al canal de voz para compartir pantalla.	Rejoignez le salon vocal pour partager votre écran.	加入语音频道后即可共享屏幕。	ボイスチャンネルに参加して画面を共有します。
+Entrar na chamada	Join call	Unirse a la llamada	Rejoindre l’appel	加入通话	通話に参加
+Transmitir tela   Ctrl+Shift+S	Share screen   Ctrl+Shift+S	Compartir pantalla   Ctrl+Shift+S	Partager l’écran   Ctrl+Maj+S	共享屏幕   Ctrl+Shift+S	画面共有   Ctrl+Shift+S
+Volumes e isolamento de ruídos	Volume and noise isolation	Volumen y aislamiento de ruido	Volume et isolation du bruit	音量和降噪	音量とノイズ分離
+Desconectar da voz   Ctrl+Shift+H	Disconnect voice   Ctrl+Shift+H	Desconectar voz   Ctrl+Shift+H	Quitter le vocal   Ctrl+Maj+H	断开语音   Ctrl+Shift+H	通話から退出   Ctrl+Shift+H
+Prévia oculta	Preview hidden	Vista previa oculta	Aperçu masqué	预览已隐藏	プレビューは非表示です
+Aguardando vídeo…	Waiting for video…	Esperando vídeo…	En attente de la vidéo…	等待视频…	映像を待機中…
+Mostrar prévia	Show preview	Mostrar vista previa	Afficher l’aperçu	显示预览	プレビューを表示
+{name}   •   Teste de vídeo	{name}   •   Video test	{name}   •   Prueba de vídeo	{name}   •   Test vidéo	{name}   •   视频测试	{name}   •   映像テスト
+Tela de {name}	{name}’s screen	Pantalla de {name}	Écran de {name}	{name} 的屏幕	{name} の画面
+Estatísticas de transmissão	Stream statistics	Estadísticas de transmisión	Statistiques du partage	直播统计	配信の統計
+Volume	Volume	Volumen	Volume	音量	音量
+Alternar prévia	Toggle preview	Alternar vista previa	Afficher ou masquer l’aperçu	显示或隐藏预览	プレビューを切り替え
+Parar de assistir	Stop watching	Dejar de ver	Ne plus regarder	停止观看	視聴を停止
+Mudar fonte, som ou qualidade	Change source, sound or quality	Cambiar fuente, sonido o calidad	Changer la source, le son ou la qualité	更改来源、声音或画质	共有元、音声、画質を変更
+{people}  ·  {screens} ao vivo	{people}  ·  {screens} live	{people}  ·  {screens} en vivo	{people}  ·  {screens} en direct	{people}  ·  {screens} 场直播	{people}人  ·  {screens}件配信中
+1 pessoa	1 person	1 persona	1 personne	1 人	1人
+{people} pessoas	{people} people	{people} personas	{people} personnes	{people} 人	{people}人
+  ·  1 tela ao vivo	  ·  1 live screen	  ·  1 pantalla en vivo	  ·  1 écran en direct	  ·  1 个屏幕直播中	  ·  1画面を配信中
+  ·  {n} telas ao vivo	  ·  {n} live screens	  ·  {n} pantallas en vivo	  ·  {n} écrans en direct	  ·  {n} 个屏幕直播中	  ·  {n}画面を配信中
+Ajustar volume de entrada	Adjust input volume	Ajustar volumen de entrada	Régler le volume d’entrée	调节输入音量	入力音量を調整
+Cartões anteriores  ·  ←	Previous cards  ·  ←	Tarjetas anteriores  ·  ←	Cartes précédentes  ·  ←	上一组卡片  ·  ←	前のカード  ·  ←
+Próximos cartões  ·  →	Next cards  ·  →	Tarjetas siguientes  ·  →	Cartes suivantes  ·  →	下一组卡片  ·  →	次のカード  ·  →
+{}–{} de {count}	{}–{} of {count}	{}–{} de {count}	{}–{} sur {count}	{}–{}，共 {count} 项	{}–{} / {count} 件
+Minha tela	My screen	Mi pantalla	Mon écran	我的屏幕	自分の画面
+Assistindo	Watching	Viendo	En lecture	正在观看	視聴中
+Assistir	Watch	Ver	Regarder	观看	視聴
+Sua tela	Your screen	Tu pantalla	Votre écran	你的屏幕	あなたの画面
+Voltar à minha prévia	Back to my preview	Volver a mi vista previa	Retour à mon aperçu	返回我的预览	自分のプレビューに戻る
+Entre na chamada para assistir	Join the call to watch	Únete a la llamada para ver	Rejoignez l’appel pour regarder	加入通话后观看	通話に参加して視聴

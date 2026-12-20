@@ -36,36 +36,29 @@ SetFont "Segoe UI" 10
 !include "${INPUT}/manifest.nsh"
 
 Name "Manga"
-Caption "Instalar o Manga"
-UninstallCaption "Desinstalar o Manga"
+Caption "$(MangaInstallTitle)"
+UninstallCaption "$(MangaRemoveTitle)"
 BrandingText "Manga ${VERSION}  •  Windows x64"
 OutFile "${SETUP}"
 InstallDir "$LOCALAPPDATA\Programs\${ID}"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey /LANG=1046 "FileDescription" "Instalador do Manga"
-VIAddVersionKey /LANG=1046 "FileVersion" "${VERSION}"
-VIAddVersionKey /LANG=1046 "ProductName" "Manga"
-VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSION}"
-VIAddVersionKey /LANG=1046 "CompanyName" "Manga"
-VIAddVersionKey /LANG=1046 "LegalCopyright" "© 2026 Manga"
-VIAddVersionKey /LANG=1046 "OriginalFilename" "Manga-Setup-${VERSION}-x64.exe"
 !define MUI_ICON "../assets/manga.ico"
 !define MUI_UNICON "../assets/manga.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${INPUT}/painel.bmp"
 !define MUI_TEXTCOLOR "271F44"
-!define MUI_WELCOMEPAGE_TITLE "Instalar o Manga"
-!define MUI_WELCOMEPAGE_TEXT "O Manga inclui o FFmpeg e o guia. A instalação vale só para seu usuário do Windows.$\r$\n$\r$\nPor padrão, o Manga busca atualizações no GitHub e instala ao sair. Você pode mudar isso em Início → Atualizações.$\r$\n$\r$\nSe você usa o Moxim, a atualização mantém seus servidores e preferências. Antes de instalar manualmente, escolha Sair do Manga na bandeja do Windows e feche o guia."
+!define MUI_WELCOMEPAGE_TITLE "$(MangaInstallTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(MangaWelcome)"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TITLE "Tudo pronto!"
-!define MUI_FINISHPAGE_TEXT "Selecione Criar servidor ou Entrar com convite. Para voltar depois, clique no nome do servidor na barra lateral do Manga.$\r$\n$\r$\nO tutorial e o painel de métricas ficam no Guia do Manga, pelo menu Iniciar."
+!define MUI_FINISHPAGE_TITLE "$(MangaFinishTitle)"
+!define MUI_FINISHPAGE_TEXT "$(MangaFinish)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Manga.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Abrir o Manga agora"
+!define MUI_FINISHPAGE_RUN_TEXT "$(MangaRun)"
 !insertmacro MUI_PAGE_FINISH
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "O Manga será removido deste usuário do Windows. O perfil, os acessos P2P, o histórico e as métricas serão preservados.$\r$\n$\r$\nNa bandeja do Windows, escolha Sair do Manga e encerre o guia pelo botão no rodapé para continuar."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "$(MangaConfirmRemoval)"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "PortugueseBR"
+!include "locale.nsh"
 
 Var Stage
 Var Backup
@@ -79,7 +72,7 @@ Var LockRetries
   Pop $1
   ${If} $0 == 0
   ${OrIf} $1 == 183
-    MessageBox MB_ICONEXCLAMATION|MB_OK "Já existe uma instalação do Manga em andamento." /SD IDOK
+    MessageBox MB_ICONEXCLAMATION|MB_OK "$(MangaBusy)" /SD IDOK
     SetErrorLevel 1618
     Abort
   ${EndIf}
@@ -178,13 +171,13 @@ Function .onInit
       ${OrIf} $2 != '"$1\Desinstalar.exe"'
       ${OrIfNot} ${FileExists} "$1\Desinstalar.exe"
       ${OrIfNot} ${FileExists} "$1\$Migrating.exe"
-        MessageBox MB_ICONSTOP|MB_OK "O registro da instalação anterior está incompleto. Repare a instalação antes de continuar." /SD IDOK
+        MessageBox MB_ICONSTOP|MB_OK "$(MangaIncomplete)" /SD IDOK
         SetErrorLevel 1605
         Abort
       ${EndIf}
       ${If} ${FileExists} "$1\Manga.exe"
       ${OrIf} ${FileExists} "$1\GuiaManga.exe"
-        MessageBox MB_ICONSTOP|MB_OK "Mova a cópia portátil do Manga para fora da pasta da instalação anterior antes de atualizar." /SD IDOK
+        MessageBox MB_ICONSTOP|MB_OK "$(MangaPortable)" /SD IDOK
         SetErrorLevel 80
         Abort
       ${EndIf}
@@ -195,7 +188,7 @@ Function .onInit
   ${EndIf}
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
-    MessageBox MB_ICONSTOP|MB_OK "Esta versão do Manga foi criada para Windows 11 x64." /SD IDOK
+    MessageBox MB_ICONSTOP|MB_OK "$(MangaPlatform)" /SD IDOK
     SetErrorLevel 1633
     Abort
   ${EndIf}
@@ -215,7 +208,7 @@ Function un.onInit
   ${EndIf}
   ${If} $0 == ""
   ${OrIf} $0 != $INSTDIR
-    MessageBox MB_ICONSTOP|MB_OK "Abra a desinstalação pelo menu Aplicativos instalados do Windows." /SD IDOK
+    MessageBox MB_ICONSTOP|MB_OK "$(MangaRemoveFromSettings)" /SD IDOK
     SetErrorLevel 1605
     Abort
   ${EndIf}
@@ -234,7 +227,7 @@ FunctionEnd
       ; Retry only ERROR_SHARING_VIOLATION. Never bypass a denied permission.
       ${If} $1 != 32
       ${OrIf} $LockRetries == 0
-        MessageBox MB_ICONEXCLAMATION|MB_OK "Na bandeja do Windows, escolha Sair do Manga e encerre o Guia do Manga pelo botão no rodapé da página. Um arquivo ainda está em uso ou sem permissão para alteração." /SD IDOK
+        MessageBox MB_ICONEXCLAMATION|MB_OK "$(MangaLocked)" /SD IDOK
         SetErrorLevel 32
         Abort
       ${EndIf}
@@ -389,7 +382,7 @@ preparation_failed:
   StrCpy $0 "$Backup"
   Call Discard
   !insertmacro RemoveEmpty $INSTDIR
-  MessageBox MB_ICONSTOP|MB_OK "A instalação falhou. Verifique o espaço livre e se o Manga está fechado." /SD IDOK
+  MessageBox MB_ICONSTOP|MB_OK "$(MangaInstallFailed)" /SD IDOK
   SetErrorLevel 1603
   Abort
 done:
@@ -412,7 +405,7 @@ Section "Uninstall"
   SetErrorLevel 0
   Goto done
 uninstall_failed:
-  MessageBox MB_ICONSTOP|MB_OK "O Windows não conseguiu remover o Manga por completo. Escolha Sair do Manga na bandeja e tente novamente." /SD IDOK
+  MessageBox MB_ICONSTOP|MB_OK "$(MangaRemoveFailed)" /SD IDOK
   SetErrorLevel 1603
   Abort
 done:

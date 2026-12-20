@@ -20,7 +20,7 @@ fn packaged_model_reduces_broadband_white_noise_after_opus() -> Result<()> {
     transmit(0.)
 }
 
-fn transmit(smoothing: f32) -> Result<()> {
+fn isolated_call() -> Result<[peer_rooms::Node; 2]> {
     let channel = Channel::new("Talk", Kind::Voice, 0);
     let room = channel.id;
     let host = create(Policy::Isolated, vec![channel])?.start(Ephemeral)?;
@@ -39,6 +39,11 @@ fn transmit(smoothing: f32) -> Result<()> {
             deaf: false,
         },
     )?;
+    Ok(pair)
+}
+
+fn transmit(smoothing: f32) -> Result<()> {
+    let pair = isolated_call()?;
     let enabled = VoiceControl::new(Processing::DIRECT, Reference::default());
     let mut frames = Blocks::new(Some(enabled.clone()));
     let mut packets = Packets::new(0);
@@ -91,5 +96,74 @@ fn transmit(smoothing: f32) -> Result<()> {
     }
     println!("Received noise energy (off, on, off) {energy:?}");
     ensure!(energy[1] < 0.25 * energy[0].min(energy[2]));
+    Ok(())
+}
+
+/// Synthetic input through the live voice path, loopback transport, decoder and
+/// receiver jitter buffer. Physical audio devices and Internet travel time are
+/// intentionally outside this measure. Report timing, never packet contents.
+#[test]
+#[ignore = "Measure desktop scheduling with two loopback peers and synthetic PCM"]
+fn measure_input_to_mixer() -> Result<()> {
+    let pair = isolated_call()?;
+    let voice = VoiceControl::new(Processing::DIRECT, Reference::default());
+    let mut mic = Blocks::new(Some(voice));
+    let mut packets = Packets::new(0);
+    let mut track = Track::default();
+    let mut timings = Vec::new();
+    let mut next = Instant::now();
+    // Keep the encoder and output track warm between 60 ms bursts.
+    for burst in 0..=20 {
+        let mut sent = None;
+        let mut quiet = true;
+        for frame in 0..30 {
+            thread::sleep(next.saturating_duration_since(Instant::now()));
+            next += Duration::from_millis(10);
+            let tone = (5..11).contains(&frame);
+            let amplitude = if tone { 0.25 } else { 0.001 };
+            let input = std::array::from_fn::<_, FRAMES, _>(|i| {
+                let phase = i as f32 * std::f32::consts::TAU / 48.;
+                (phase.sin() * amplitude).to_le_bytes()
+            });
+            if frame == 5 && quiet {
+                sent = Some(Instant::now());
+            }
+            mic.feed(input.as_flattened(), Default::default(), |block, _| {
+                if let Some(frame) = packets.encode(block) {
+                    pair[0].tx.send(Packet::Audio(frame)).unwrap();
+                }
+            });
+            for received in pair[1].rx.try_iter() {
+                if let Packet::Audio(audio) = received {
+                    ensure!(audio.stream == 0);
+                    track.push(audio);
+                }
+            }
+            let mut output = [[0.; 2]; FRAMES];
+            track.mix(&mut output, 1.);
+            quiet = output.iter().all(|sample| sample[0].abs() < 0.04);
+            if !quiet
+                && let Some(start) = sent.take()
+                && burst > 0
+            {
+                timings.push(start.elapsed());
+            }
+        }
+    }
+    for node in pair {
+        node.control.shutdown();
+    }
+    ensure!(
+        timings.len() >= 18,
+        "Detected {} of 20 test bursts",
+        timings.len()
+    );
+    timings.sort_unstable();
+    println!(
+        "Synthetic input to mixer: {}/20 bursts, median {:.2?}, p95 {:.2?}",
+        timings.len(),
+        timings[timings.len() / 2],
+        timings[(95 * timings.len()).div_ceil(100) - 1]
+    );
     Ok(())
 }

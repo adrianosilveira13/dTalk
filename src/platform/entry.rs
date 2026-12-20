@@ -69,7 +69,7 @@ pub(super) fn exclusive(key: PublicKey) -> Result<Instance> {
         let instance = Instance::from_raw_handle(h);
         ensure!(
             !exists,
-            "Este servidor já está em uso. Volte a ele pela barra lateral."
+            "Este servidor já está em uso. Volte a ele pela barra superior."
         );
         Ok(instance)
     }
@@ -89,10 +89,30 @@ impl Request {
         }
     }
 
-    pub(crate) fn prepare(
+    pub(crate) fn prepare(self, vault: LocalVault, qa: bool) -> Result<(Device, Option<Instance>)> {
+        self.prepare_inner(vault, qa, None)
+    }
+
+    // Called only by an explicit route choice in the local UI. Deserializing
+    // a launch request or retrying a connection cannot authorize a downgrade.
+    pub(crate) fn prepare_route(
+        self,
+        vault: LocalVault,
+        qa: bool,
+        relay_only: bool,
+    ) -> Result<(Device, Option<Instance>)> {
+        ensure!(
+            matches!(&self.action, Open::Saved { .. }) && self.choices.relay_only == relay_only,
+            "Escolha uma rota para este servidor."
+        );
+        self.prepare_inner(vault, qa, Some(relay_only))
+    }
+
+    fn prepare_inner(
         self,
         mut vault: LocalVault,
         qa: bool,
+        route: Option<bool>,
     ) -> Result<(Device, Option<Instance>)> {
         vault.servers()?;
         let profile = self.profile;
@@ -116,7 +136,7 @@ impl Request {
                 }
                 ensure!(
                     !vault.exists(invite.server()),
-                    "Esse servidor já está salvo. Abra-o na barra lateral."
+                    "Esse servidor já está salvo. Abra-o na barra superior."
                 );
                 relays.join(invite, profile.clone())?
             }
@@ -124,7 +144,15 @@ impl Request {
                 if !qa {
                     lock = Some(exclusive(server)?);
                 }
-                vault.load(server, &relays)?
+                let mut saved = vault.load(server, &relays)?;
+                ensure!(
+                    saved.summary().network == self.network,
+                    "Rede incompatível com o servidor."
+                );
+                if let Some(only) = route {
+                    saved.set_relay_only(only, &mut vault)?;
+                }
+                saved
             }
         };
         let device = d.configure(profile, self.local, self.choices)?;
@@ -163,6 +191,11 @@ impl Request {
             "--test=p2p-sink"
         };
         cmd.args(["--qa", test]);
+        // Child windows in the same isolated desktop trial must use
+        // the parent's route fixture, including under Wine.
+        if env::args_os().any(|arg| arg == "--qa-no-route") {
+            cmd.arg("--qa-no-route");
+        }
         let mut child = cmd.spawn()?;
         let mut input = child.stdin.take().context("Canal privado indisponível.")?;
         input.write_all(&serde_json::to_vec(&self)?)?;

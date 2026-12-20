@@ -19,9 +19,9 @@ TEST_SETUP = "Manga-Teste-Instalador.exe"
 BINARIES = ["Manga.exe", "GuiaManga.exe", "ffmpeg.exe"]
 UNINSTALL = "Desinstalar.exe"
 # Accept only the distribution layout. Never copy from a local installation.
-DOCS = ["LEIA-ME.txt", "licencas/Rust/COPYRIGHT-library.html"]
+DOCS = ["LEIA-ME.txt", "Quickstart.txt", "licencas/Rust/COPYRIGHT-library.html"]
 DOCS += ["licencas/" + name + ".txt" for name in (
-    "FFmpeg-README", "FFmpeg-GPL", "Manrope", "Phosphor", "SpaceGrotesk",
+    "DroidSansFallback", "FFmpeg-README", "FFmpeg-GPL", "Manrope", "Phosphor", "SpaceGrotesk",
     "egui-phosphor", "dependencias", "Protocolo", "dTalk-MIT",
 )]
 DOCS += ["licencas/Rust/licenses/" + name + ".txt" for name in (

@@ -21,21 +21,43 @@ impl App {
 
     pub(in crate::ui) fn members(&mut self, ui: &mut Ui, r: Rect) {
         let members = self.roster();
-        let header = rect(r.left(), r.top(), r.width(), 30.);
+        input(
+            ui,
+            rect(r.left(), r.top(), r.width(), 32.),
+            "member-search",
+            &mut self.member_filter,
+            tr("Buscar membros"),
+            MAX_NAME,
+        );
+        let query = search_key(&self.member_filter);
+        let matches: Vec<_> = members
+            .iter()
+            .filter(|m| query.is_empty() || search_key(&m.profile.name).contains(&query))
+            .collect();
+        let header = rect(r.left(), r.top() + 35., r.width(), 28.);
         let title = text(
             ui,
             header.left_center() + vec2(10., 0.),
             Align2::LEFT_CENTER,
-            &format!("MEMBROS  •  {}", members.len()),
+            &interpolate("MEMBROS  •  {}", &[&matches.len()]),
             HEAVY,
             11.,
             MUTED,
         );
         tip(
             ui.interact(title, ui.scope_id().with("members-info"), Sense::hover()),
-            "Todos os membros deste servidor. Clique em quem está conectado para conversar.",
+            tr("Todos os membros deste servidor. Clique em quem está conectado para conversar."),
         );
         let list = Rect::from_min_max(header.left_bottom(), r.right_bottom());
+        if matches.is_empty() && !query.is_empty() {
+            paragraph(
+                ui,
+                list.shrink(8.),
+                tr("Nenhum membro encontrado."),
+                13.,
+                SUB,
+            );
+        }
         let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("server-members"));
         area.shrink_clip_rect(list);
 
@@ -53,8 +75,8 @@ impl App {
             .id_salt("roster")
             .show(&mut area, |ui| {
                 let bounds = ui.max_rect();
-                ui.set_min_height(members.len() as f32 * height);
-                for (i, person) in members.iter().enumerate() {
+                ui.set_min_height(matches.len() as f32 * height);
+                for (i, person) in matches.iter().enumerate() {
                     let row = rect(
                         bounds.left(),
                         bounds.top() + i as f32 * height,
@@ -81,7 +103,24 @@ impl App {
                         continue;
                     }
                     let a = self.member_row(ui, row, person, contact, count);
-                    if a.secondary_clicked() || person.id == self.me && a.clicked() {
+                    #[cfg(debug_assertions)]
+                    {
+                        qa::target(format!("member-{i}"), row.center());
+                        if person.id != self.me && contact.is_some() {
+                            qa::target(
+                                if person.status == Availability::Away {
+                                    "away-guest"
+                                } else {
+                                    "active-guest"
+                                },
+                                row.center(),
+                            );
+                        }
+                    }
+                    if a.secondary_clicked()
+                        || (person.id == self.me || person.status == Availability::Offline)
+                            && a.clicked()
+                    {
                         self.dialog = Some(Dialog::Person(person.id));
                     } else if a.clicked()
                         && contact.is_some()
@@ -99,7 +138,7 @@ impl App {
             let badge = header.right_center() - vec2(16., 0.);
             unread_dot(ui, badge, hidden_unread);
             let a = action(ui, square(badge, 28.), "unread-direct");
-            if tip(a, "Abrir conversa não lida").clicked() {
+            if tip(a, tr("Abrir conversa não lida")).clicked() {
                 clicked = Some(id);
             }
         }
@@ -133,7 +172,7 @@ impl App {
             .is_some_and(|time| time.elapsed() < Duration::from_secs(3));
         let hot = can_open && (a.hovered() || a.has_focus());
         let fill = if active {
-            SELECT
+            accent_surface()
         } else if hot {
             FIELD
         } else {
@@ -158,13 +197,13 @@ impl App {
                 MUTED
             },
         );
-        let suffix = if own { " (você)" } else { "" };
+        let suffix = if own { tr(" (você)") } else { "" };
         let name = format!("{}{suffix}", person.profile.name);
         let w = row.width() - 75. - if person.host { 21. } else { 0. };
         let color = if person.status == Availability::Offline {
             MUTED
         } else if active {
-            LILAC
+            accent_ink()
         } else if hot || count > 0 {
             FG
         } else {
@@ -201,10 +240,10 @@ impl App {
                     ic::CHAT_CIRCLE
                 },
                 17.,
-                LILAC,
+                accent_ink(),
             );
         } else if typing {
-            glyph(ui, end, ic::DOTS_THREE, 18., LILAC);
+            glyph(ui, end, ic::DOTS_THREE, 18., accent_ink());
         } else if self.overrides.board.muted.contains(&person.device) {
             glyph(ui, end, ic::SPEAKER_SLASH, 16., MUTED);
         }
@@ -214,24 +253,26 @@ impl App {
         } else if !can_open {
             tip(
                 a,
-                &format!(
+                &interpolate(
                     "{} • {label}   •   Clique com o botão direito para ajustar os efeitos",
-                    person.profile.name
+                    &[&person.profile.name, &label],
                 ),
             )
         } else if own {
-            tip(a, "Ver meu perfil")
+            tip(a, tr("Ver meu perfil"))
         } else {
             tip(
                 a,
-                &format!(
+                &interpolate(
                     "Conversar com {}   •   Clique direito para ver o perfil e {} efeitos",
-                    person.profile.name,
-                    if self.overrides.board.muted.contains(&person.device) {
-                        "reativar"
-                    } else {
-                        "silenciar"
-                    }
+                    &[
+                        &person.profile.name,
+                        &if self.overrides.board.muted.contains(&person.device) {
+                            tr("reativar")
+                        } else {
+                            tr("silenciar")
+                        },
+                    ],
                 ),
             )
         }

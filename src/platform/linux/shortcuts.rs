@@ -41,9 +41,12 @@ async fn listen(dispatch: &impl Fn(Action)) -> Result<()> {
     let session = portal.create_session(Default::default()).await?;
     let mut events = portal.receive_activated().await?;
     let keys = [
-        NewShortcut::new("mic", "Alternar microfone").preferred_trigger("CTRL+SHIFT+F8"),
-        NewShortcut::new("audio", "Alternar som").preferred_trigger("CTRL+SHIFT+F9"),
-        NewShortcut::new("stop", "Encerrar transmissão").preferred_trigger("CTRL+SHIFT+F10"),
+        NewShortcut::new("mic", moxim::i18n::tr("Alternar microfone"))
+            .preferred_trigger("CTRL+SHIFT+F8"),
+        NewShortcut::new("audio", moxim::i18n::tr("Alternar som"))
+            .preferred_trigger("CTRL+SHIFT+F9"),
+        NewShortcut::new("stop", moxim::i18n::tr("Encerrar transmissão"))
+            .preferred_trigger("CTRL+SHIFT+F10"),
     ];
     let binding = portal
         .bind_shortcuts(&session, &keys, None, Default::default())

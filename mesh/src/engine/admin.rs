@@ -84,6 +84,7 @@ impl Engine<'_> {
         let mut membership = self.m.clone();
         let mut info = self.info.clone();
         info.name = new.charter.name.clone();
+        info.icon = new.charter.icon;
         membership.tickets = tickets;
         membership.install(new);
         self.finish_backup();
@@ -99,10 +100,11 @@ impl Engine<'_> {
     /// Announce revocation over an already authenticated session. No private
     /// descriptors are disclosed. Detach immediately but let the last write drain.
     pub(super) fn retire(&mut self, pipe: Pipe, permit: &Permit) {
+        pipe.cut_off();
         let mut catalog = self.m.directory.export(permit);
         catalog.entries.clear();
         if let Ok(bytes) = (Op::Directory { catalog }).pack() {
-            pipe.offer(bytes);
+            pipe.retire(bytes);
         }
         if self.retiring.len() < MAX_PEOPLE {
             self.retiring.push((Instant::now(), pipe));

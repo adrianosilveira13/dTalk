@@ -1,8 +1,8 @@
 # dTalk protocol
 
-**Draft 1 · Experimental**
+**Draft 2 · Experimental**
 
-dTalk defines how independent clients exchange messages, voice and live video in small peer-to-peer groups. The Windows reference application is one implementation. A compatible application may use any language or user interface. The Rust crates, Python client and public fixtures in this repository implement the same wire format. The desktop's older FX1 and FX2 calls use a separate protocol. The dTalk name leaves all Draft 1 prefixes, signature domains, transport labels and test vectors unchanged.
+dTalk defines how independent clients exchange messages, voice and live video in small peer-to-peer groups. Manga for Windows and Linux is one implementation. A compatible application may use any language or user interface. The Rust crates, Python client and public fixtures in this repository implement the same wire format. The desktop's older FX1 and FX2 calls use a separate protocol. Draft 2 requires authenticated Noise XX over both TCP and QUIC. It uses new room invitations (`P2P2-`), reconnection codes (`P2PR2-`), transport labels and public test vectors. See [migration, local trust and privacy](../network-privacy.md).
 
 A **server** is a signed group of channels. A **device** is a signing key for exactly one server. A **member** has an owner-signed permit for all channels or one channel. A **link** is a mutually authenticated connection between two devices. The room ID in a packet designates a channel within that server. No public room list, global membership table, account service, tracker or elected media server is required.
 
@@ -18,7 +18,7 @@ The first device creates a server, picks its policy and signs a directory. The o
 6. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
 7. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.
 
-Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 37 control operations**, a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), [background approval and transfer](wall.md), a deterministic Noise exchange, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
+Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 37 control operations**, a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), [background approval and transfer](wall.md), deterministic Noise exchanges for both transports, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
 
 ## What to implement first
 
@@ -33,7 +33,7 @@ The words MUST, SHOULD and MAY express mandatory, recommended and optional behav
 | Server policy | Transport | Permitted video help |
 | --- | --- | --- |
 | `isolated` | Selected private IPv4 interface, TCP and Noise | None |
-| `hybrid` | Iroh QUIC, direct when possible, relay fallback | Watching members in the same voice channel |
+| `hybrid` | Iroh QUIC with Noise XX, direct or via relay according to local policy | Watching members in the same voice channel |
 | `community` | Same Internet transport | Watching members and consenting non-viewers in the same voice channel |
 
 Hybrid is the default server policy. The Rust library defaults to `never`. The Manga desktop client defaults to `viewing` for new choices, preserves saved settings and applies the server ceiling. A viewing volunteer can forward the [selected screen](sessions.md#optional-screen-selection) only. Local diagnostic recording starts disabled. A server policy is a ceiling. An isolated endpoint MUST NOT construct a public endpoint or perform relay discovery. If a local user disallows Internet access to an Internet server, the client MUST stay disconnected. A client MUST NOT silently switch to a more permissive transport.

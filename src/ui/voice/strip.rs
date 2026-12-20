@@ -203,17 +203,13 @@ impl App {
         let people = room.members.len();
         let screens = room.broadcasts.len();
         let title = if r.width() < 400. && screens > 0 {
-            format!("{people}  ·  {screens} ao vivo")
+            interpolate("{people}  ·  {screens} ao vivo", &[&people, &screens])
         } else {
-            let mut title = if people == 1 {
-                "1 pessoa".into()
-            } else {
-                format!("{people} pessoas")
-            };
+            let mut title = moxim::i18n::count(people, "{people} pessoa", "{people} pessoas");
             match screens {
                 0 => {}
-                1 => title.push_str("  ·  1 tela ao vivo"),
-                n => title.push_str(&format!("  ·  {n} telas ao vivo")),
+                1 => title.push_str(tr("  ·  1 tela ao vivo")),
+                n => title.push_str(&interpolate("  ·  {n} telas ao vivo", &[&n])),
             }
             title
         };
@@ -259,7 +255,7 @@ impl App {
             strong(ui, pos2(tag.left() + 26., y), &label, 12., color);
             if interactive {
                 if self.mic_volume_warning() {
-                    if tip(button, "Ajustar volume de entrada").clicked() {
+                    if tip(button, tr("Ajustar volume de entrada")).clicked() {
                         self.microphone_dialog();
                     }
                 } else if tip(button, &self.mic_tip()).clicked() {
@@ -274,14 +270,14 @@ impl App {
                     51.,
                     "strip-left",
                     ic::CARET_LEFT,
-                    "Cartões anteriores  ·  ←",
+                    tr("Cartões anteriores  ·  ←"),
                 ),
                 (
                     false,
                     15.,
                     "strip-right",
                     ic::CARET_RIGHT,
-                    "Próximos cartões  ·  →",
+                    tr("Próximos cartões  ·  →"),
                 ),
             ] {
                 let enabled = if back {
@@ -300,7 +296,10 @@ impl App {
                 }
             }
             let first = self.strip.first;
-            let range = format!("{}–{} de {count}", first + 1, (first + capacity).min(count));
+            let range = interpolate(
+                "{}–{} de {count}",
+                &[&(first + 1), &(first + capacity).min(count), &count],
+            );
             if total + GAP + width(ui, &range, BOLD, 12.) < space {
                 text(
                     ui,
@@ -343,31 +342,33 @@ impl App {
                     let Some(live) = room.broadcast(id) else {
                         continue;
                     };
+                    #[cfg(debug_assertions)]
+                    qa::target(format!("stream-{}", live.quality.height), tile.center());
                     let mine = id == self.me;
                     let active = selected == Some(id);
                     let caption = if mine {
-                        "Minha tela"
+                        tr("Minha tela")
                     } else if active {
-                        "Assistindo"
+                        tr("Assistindo")
                     } else {
-                        "Assistir"
+                        tr("Assistir")
                     };
                     let title = if mine {
-                        "Sua tela".to_string()
+                        tr("Sua tela").to_string()
                     } else {
-                        format!("Tela de {name}")
+                        interpolate("Tela de {name}", &[&name])
                     };
                     self.screen_card(ui, tile, person, (&title, caption), active, hit.hovered());
                     let hint = if mine && active {
-                        "Mudar fonte, som ou qualidade"
+                        tr("Mudar fonte, som ou qualidade")
                     } else if mine {
-                        "Voltar à minha prévia"
+                        tr("Voltar à minha prévia")
                     } else if active {
-                        "Parar de assistir"
+                        tr("Parar de assistir")
                     } else if self.voice != room.id {
-                        "Entre na chamada para assistir"
+                        tr("Entre na chamada para assistir")
                     } else {
-                        "Assistir"
+                        tr("Assistir")
                     };
                     tip(hit, &format!("{hint}  ·  {title}"));
                     if click {
@@ -385,7 +386,7 @@ impl App {
                 }
             }
             if self.strip.cursor == Some(card) {
-                border(ui, tile.expand(3.), 13, LILAC);
+                border(ui, tile.expand(3.), 13, accent_ink());
             }
         }
     }
@@ -394,9 +395,9 @@ impl App {
         let speaking = self.speaker(member.id);
         let (light, dark) = avatar_colors(member.profile.avatar);
         let fill = if speaking {
-            rgb(0x203232)
+            rgb(0x1b3d50)
         } else {
-            Color32::from_rgb(dark.r() / 5 + 24, dark.g() / 5 + 24, dark.b() / 5 + 29)
+            PANEL.lerp_to_gamma(dark, 0.19).gamma_multiply(0.68)
         };
         bg(
             ui,
@@ -482,7 +483,7 @@ impl App {
         );
         let badge = rect(r.left() + 8., r.top() + 7., 51., 16.);
         bg(ui, badge, 5, RED);
-        middle(ui, badge.center(), "AO VIVO", HEAVY, 9.5, FG);
+        middle(ui, badge.center(), tr("AO VIVO"), HEAVY, 9.5, FG);
         let (title, caption) = labels;
         let c = r.center();
         let width = width(ui, caption, HEAVY, 11.5) + 34.;
@@ -495,7 +496,7 @@ impl App {
             if active {
                 GOLD
             } else if hovered {
-                VIOLET
+                accent_fill()
             } else {
                 rgb(0x191827)
             },

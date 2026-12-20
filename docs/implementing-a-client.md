@@ -38,7 +38,7 @@ If you fork Manga, review these places before running the fork on a computer tha
 | --- | --- |
 | [Profile selection](../src/profile_path.rs) | Use your own directory. Remove the fallback that opens a previous Moxim or Fluxo profile. |
 | [Installer](../installer/moxim.nsi) and [installation check](../src/platform/updates.rs) | Choose independent product names and paths. Remove the Moxim and Fluxo upgrade paths so your installer cannot replace an existing client. |
-| [Windows resources](../assets/manga.rc), [window](../src/ui/shell.rs) and [icon](../assets/manga-source.png) | Update the product name, executable, icon and help viewer for your client. |
+| [Windows resources](../assets/manga.rc), [window](../src/ui/shell.rs) and [icon](../assets/manga.svg) | Update the product name, executable, icon and help viewer for your client. |
 | [Update channel](updates.md#set-up-a-channel) | Leave checks disabled until you have an independent repository, product ID and verification key. |
 
 Test both applications side by side with disposable profiles. Installing, upgrading and uninstalling your fork should leave the other application's files and Start menu entries intact.

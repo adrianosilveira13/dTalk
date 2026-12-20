@@ -31,10 +31,10 @@ impl AudioPanel {
 
     pub(super) fn validate(&self, current: &Settings, next: &Settings) -> Result<(), &'static str> {
         if current.microphone != next.microphone && !self.inputs.available(&next.microphone) {
-            return Err("Escolha uma entrada disponível.");
+            return Err(tr("Escolha uma entrada disponível."));
         }
         if current.output != next.output && !self.outputs.available(&next.output) {
-            return Err("Escolha uma saída disponível.");
+            return Err(tr("Escolha uma saída disponível."));
         }
         Ok(())
     }
@@ -99,20 +99,20 @@ impl DeviceList {
                 (
                     "out",
                     [
-                        "Fone de ouvido USB",
-                        "Áudio do monitor",
-                        "Alto-falantes",
-                        "Fone Bluetooth",
+                        tr("Fone de ouvido USB"),
+                        tr("Áudio do monitor"),
+                        tr("Alto-falantes"),
+                        tr("Fone Bluetooth"),
                     ],
                 )
             } else {
                 (
                     "qa",
                     [
-                        "Fone USB sem fio",
-                        "Interface de áudio digital",
-                        "Microfone da câmera",
-                        "Microfone do monitor",
+                        tr("Fone USB sem fio"),
+                        tr("Interface de áudio digital"),
+                        tr("Microfone da câmera"),
+                        tr("Microfone do monitor"),
                     ],
                 )
             };
@@ -153,7 +153,7 @@ impl DeviceList {
             }
             _ => {
                 self.list = audio::Devices::default();
-                self.error = Some("Falha ao consultar o sistema. Clique em Atualizar.".into());
+                self.error = Some(tr("Falha ao consultar o sistema. Clique em Atualizar.").into());
             }
         }
         self.loading = None;
@@ -182,15 +182,19 @@ impl DeviceList {
         let default = self
             .list
             .get("")
-            .map(|d| format!("Padrão do sistema  ·  {}", d.name))
-            .unwrap_or_else(|| "Padrão do sistema".into());
+            .map(|d| interpolate("Padrão do sistema  ·  {}", &[&d.name]))
+            .unwrap_or_else(|| tr("Padrão do sistema").into());
         let options = std::iter::once(("", default.as_str())).chain(
             self.list
                 .items
                 .iter()
                 .map(|d| (d.id.as_str(), d.name.as_str())),
         );
+        // On small HiDPI displays this list may be shorter than egui’s
+        // default 64-point viewport. The last row still needs to scroll in.
         ScrollArea::vertical()
+            .min_scrolled_height(row_height)
+            .animated(ui.ctx().global_style().animation_time > 0.)
             .auto_shrink([false, false])
             .show(&mut child, |ui| {
                 for (key, name) in options {
@@ -199,18 +203,31 @@ impl DeviceList {
                     let b = b.shrink2(vec2(0., 0.5));
                     let a = action(ui, b, ("audio-device", self.output, key));
                     let selected = key == id;
+                    a.widget_info(|| {
+                        WidgetInfo::selected(Role::RadioButton, a.enabled(), selected, name)
+                    });
+                    if a.gained_focus() {
+                        a.scroll_to_me(None);
+                    }
                     if selected {
-                        bg(ui, b, 7, SELECT);
+                        bg(ui, b, 7, accent_surface());
                         if self.reveal {
                             ui.scroll_to_rect(b, None);
                         }
                     } else if a.hovered() {
                         bg(ui, b, 7, FIELD);
                     }
+                    if a.has_focus() {
+                        border(ui, b, 7, FG);
+                    }
                     let cy = b.center().y;
-                    let color = if selected { LILAC } else { SUB };
+                    let color = if selected { accent_ink() } else { SUB };
                     let icon = if key.is_empty() {
-                        ic::WINDOWS_LOGO
+                        if cfg!(target_os = "windows") {
+                            ic::WINDOWS_LOGO
+                        } else {
+                            ic::DESKTOP
+                        }
                     } else if self.output {
                         ic::HEADPHONES
                     } else {
@@ -229,7 +246,13 @@ impl DeviceList {
                         if selected || a.hovered() { FG } else { SUB },
                     );
                     if selected {
-                        solid(ui, pos2(b.right() - 19., cy), ic::CHECK_CIRCLE, 19., LILAC);
+                        solid(
+                            ui,
+                            pos2(b.right() - 19., cy),
+                            ic::CHECK_CIRCLE,
+                            19.,
+                            accent_ink(),
+                        );
                     }
                     if tip(a, if visible == name { "" } else { name }).clicked() {
                         pick = Some(key.to_owned());
@@ -237,13 +260,13 @@ impl DeviceList {
                 }
                 if rows == 1 {
                     let msg = if self.error.is_some() {
-                        "Falha na consulta. Clique em Atualizar."
+                        tr("Falha na consulta. Clique em Atualizar.")
                     } else if self.loading.is_some() {
-                        "Procurando dispositivos…"
+                        tr("Procurando dispositivos…")
                     } else if self.output {
-                        "Nenhuma saída ativa. Conecte um fone de ouvido."
+                        tr("Nenhuma saída ativa. Conecte um fone de ouvido.")
                     } else {
-                        "Nenhuma entrada ativa. Conecte um microfone."
+                        tr("Nenhuma entrada ativa. Conecte um microfone.")
                     };
                     middle(ui, inset.center(), msg, NORMAL, 13., MUTED);
                 }
@@ -262,9 +285,9 @@ impl DeviceList {
             x,
             y + 14.,
             if self.output {
-                "DISPOSITIVO DE SAÍDA"
+                tr("DISPOSITIVO DE SAÍDA")
             } else {
-                "DISPOSITIVO DE ENTRADA"
+                tr("DISPOSITIVO DE ENTRADA")
             },
         );
         let (id, playback) = if self.output {
@@ -277,7 +300,7 @@ impl DeviceList {
             rect(r.right() - 114., y, 114., 29.),
             "mic-reload",
             ic::ARROWS_CLOCKWISE,
-            "Atualizar",
+            tr("Atualizar"),
             Btn::Ghost,
         ) {
             self.stop();
@@ -303,10 +326,11 @@ impl DeviceList {
         }
         if !self.output {
             let mut isolation = draft.voice.processing().isolation;
-            row_switch(
+            settings::toggle(
                 ui,
                 rect(x, card.bottom() + 13., w, 32.),
-                "Isolamento de ruídos",
+                "mic-isolation",
+                tr("Isolamento de ruídos"),
                 &mut isolation,
             );
             draft.voice.set_isolation(isolation);
@@ -329,15 +353,15 @@ impl DeviceList {
                 if let Some(err) = self.error.as_deref() {
                     (err, CORAL)
                 } else if self.loading.is_some() {
-                    ("Consultando o sistema…", MUTED)
+                    (tr("Consultando o sistema…"), MUTED)
                 } else if self.output {
                     (
-                        "Saída indisponível. Selecione outra ou reconecte seus fones.",
+                        tr("Saída indisponível. Selecione outra ou reconecte seus fones."),
                         GOLD,
                     )
                 } else {
                     (
-                        "Entrada indisponível. Selecione outra ou reconecte o microfone.",
+                        tr("Entrada indisponível. Selecione outra ou reconecte o microfone."),
                         GOLD,
                     )
                 }
@@ -349,7 +373,7 @@ impl DeviceList {
             label(
                 ui,
                 pos2(x, area.center().y),
-                "A voz e o som do jogo usam a saída selecionada.",
+                tr("A voz e o som do jogo usam a saída selecionada."),
                 12.3,
                 SUB,
             );
@@ -367,8 +391,8 @@ impl DeviceList {
                 &mut draft.output_volume,
             );
             for (index, (title, volume)) in [
-                ("Voz dos participantes", &mut draft.voice_volume),
-                ("Som do jogo", &mut draft.game_volume),
+                (tr("Voz dos participantes"), &mut draft.voice_volume),
+                (tr("Som do jogo"), &mut draft.game_volume),
             ]
             .into_iter()
             .enumerate()
@@ -404,10 +428,10 @@ impl DeviceList {
             None => None,
         };
         let (icon, title) = match status {
-            None => (ic::WAVEFORM, "Testar"),
-            Some((Recording, ..)) => (ic::CHECK, "Concluir"),
-            Some((Ready, ..)) => (ic::PLAY, "Ouvir"),
-            Some((Playing, ..)) => (ic::STOP, "Parar"),
+            None => (ic::WAVEFORM, tr("Testar")),
+            Some((Recording, ..)) => (ic::CHECK, tr("Concluir")),
+            Some((Ready, ..)) => (ic::PLAY, tr("Ouvir")),
+            Some((Playing, ..)) => (ic::STOP, tr("Parar")),
         };
         if button(
             ui,
@@ -441,24 +465,24 @@ impl DeviceList {
                     ui,
                     pos2(x + 123., y),
                     if isolation {
-                        "Com isolamento"
+                        tr("Com isolamento")
                     } else {
-                        "Sem isolamento"
+                        tr("Sem isolamento")
                     },
                     13.,
-                    LILAC,
+                    accent_ink(),
                 );
                 if button(
                     ui,
                     rect(r.right() - 119., r.top(), 119., r.height()),
                     "mic-discard",
                     ic::TRASH,
-                    "Descartar",
+                    tr("Descartar"),
                     Btn::Ghost,
                 ) {
                     self.stop();
                 }
-                "Alterne o isolamento para comparar a mesma gravação."
+                tr("Alterne o isolamento para comparar a mesma gravação.")
             }
             Some((phase, value, seconds)) => {
                 self.level = value.sqrt().max(self.level * 0.85);
@@ -474,7 +498,7 @@ impl DeviceList {
                         if filled { GREEN } else { rgb(0x393b46) },
                     );
                 }
-                let time = format!("{seconds:.1} s").replace('.', ",");
+                let time = moxim::i18n::decimal(format!("{seconds:.1} s"));
                 text(
                     ui,
                     pos2(r.right(), y),
@@ -485,20 +509,20 @@ impl DeviceList {
                     SUB,
                 );
                 if phase == Recording {
-                    "Fale por até 8 s. Clique em Concluir para terminar antes."
+                    tr("Fale por até 8 s. Clique em Concluir para terminar antes.")
                 } else {
-                    "Só você ouve. Alterne o isolamento para comparar."
+                    tr("Só você ouve. Alterne o isolamento para comparar.")
                 }
             }
             None => {
                 label(
                     ui,
                     pos2(x + 123., y),
-                    "Grave até 8 s para ouvir sua voz.",
+                    tr("Grave até 8 s para ouvir sua voz."),
                     13.,
                     SUB,
                 );
-                "A amostra fica na memória deste PC até você sair desta seção."
+                tr("A amostra fica na memória deste PC até você sair desta seção.")
             }
         };
         label(
@@ -549,5 +573,66 @@ mod tests {
         draft.microphone.clear();
         draft.output.clear();
         assert!(panel.validate(&current, &draft).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod keyboard_tests {
+    use super::*;
+
+    #[test]
+    fn tab_reveals_the_last_output_before_enter_selects_it() {
+        for (height, duration) in [(36., 0.), (36., 0.15), (121., 0.), (121., 0.15)] {
+            let ctx = Context::default();
+            fonts(&ctx);
+            ctx.global_style_mut(|s| s.animation_time = duration);
+            let mut devices = DeviceList::new(true, true);
+            devices.refresh();
+            let last = devices.list.items.last().unwrap();
+            let (label, key) = (last.name.clone(), last.id.clone());
+            let count = devices.list.items.len() + 1;
+            let viewport = rect(18., 32., 420., height);
+            let mut now = 0.;
+            let mut draw = |event: Option<Key>| {
+                let mut input = RawInput {
+                    time: Some(now),
+                    ..Default::default()
+                };
+                now += 0.25;
+                if let Some(key) = event {
+                    for pressed in [true, false] {
+                        input.events.push(egui::Event::Key {
+                            key,
+                            physical_key: Some(key),
+                            pressed,
+                            repeat: false,
+                            modifiers: Modifiers::NONE,
+                        });
+                    }
+                }
+                let mut selected = None;
+                let mut frame = ctx.run_ui(input, |ui| {
+                    selected = devices.options(ui, viewport, "");
+                });
+                frame.textures_delta.clear();
+                let visible = frame.shapes.iter().any(|entry| {
+                    matches!(&entry.shape, Shape::Text(text) if text.galley.text() == label &&
+                        entry.clip_rect.contains_rect(text.visual_bounding_rect()))
+                });
+                (selected, visible)
+            };
+            assert!(!draw(None).1);
+            for _ in 0..count {
+                draw(Some(Key::Tab));
+                for _ in 0..3 {
+                    draw(None);
+                }
+            }
+            assert!(
+                draw(None).1,
+                "the last output is clipped at height {height}"
+            );
+            assert_eq!(draw(Some(Key::Enter)).0, Some(key));
+        }
     }
 }

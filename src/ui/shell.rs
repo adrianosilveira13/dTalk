@@ -1,4 +1,4 @@
-mod split;
+mod layout;
 
 use super::*;
 
@@ -14,80 +14,153 @@ pub(super) fn sliding_panel(ui: &mut Ui, id: &str, panel: Rect, progress: f32, o
 }
 
 impl App {
-    pub(super) fn shell(&mut self, ui: &mut Ui, root: Rect, left_progress: f32, rail: f32) {
-        let (x, y, w, h) = (root.left(), root.top(), root.width(), root.height());
-        let t = y;
-        let ht = h;
-        let expanded_width = w - rail * (1. - left_progress);
-        let channels = if expanded_width < 1100. { 212. } else { 238. };
-        let left = channels * left_progress;
-        // Slide at full width and clip at the rail/window edge. Text and
-        // controls never rewrap as the video takes up the freed space.
-        if left > 0. {
-            let panel = rect(x + left - channels, t, channels, ht);
-            let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
-            self.sidebar(&mut side, panel);
-        }
+    pub(super) fn shell(&mut self, ui: &mut Ui, root: Rect, left_progress: f32) {
         let is_text = self
             .channel(self.focus)
             .is_some_and(|r| r.kind == Kind::Text);
-        let right_width = if is_text {
-            226.
-        } else {
-            (w * 0.233).clamp(265., 355.)
-        };
-        let show_right = if is_text {
-            self.compact && self.members_open
-        } else {
-            self.chat_open
-        };
-        let right_progress = if self.inbox.open.is_some() {
+        let direct = self.inbox.open.is_some();
+        let show_right = !direct && !is_text && self.chat_open;
+        let right_progress = if direct || is_text {
             0.
         } else {
-            transition(
-                ui.ctx(),
-                self.scope.with(("right-panel", is_text)),
-                show_right,
-                0.22,
-            )
+            transition(ui.ctx(), self.scope.with("right-panel"), show_right, 0.19)
         };
-        let right = right_width * right_progress;
-        let main = rect(x + left, t, w - left - right, ht);
-        let head = rect(main.left(), t, main.width(), 58.);
-        let body = rect(main.left(), t + 58., main.width(), ht - 58.);
-        let last = rect(root.right() - right, t, right_width, ht);
-        if self.inbox.open.is_none() {
-            self.channel_header(ui, head, is_text);
+        let layout = layout::Layout::new(root, left_progress, right_progress);
+        if left_progress > 0. {
+            let panel = layout.channels;
+            self.glass(ui, panel, 20);
+            let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
+            self.sidebar(&mut side, panel);
         }
-        if self.inbox.open.is_some() {
+        let main = layout.main;
+        let bar = if direct || is_text { 53. } else { 44. };
+        let head = main.with_max_y(main.top() + bar);
+        let body = main.with_min_y(head.bottom());
+        if direct || is_text {
+            self.glass(ui, main, 20);
+        }
+        if direct {
             self.inbox_main(ui, head, body);
-        } else if is_text {
-            self.chat(ui, body, false);
         } else {
-            self.voice_view(ui, body);
-        }
-        if right > 0. {
-            let mut side = sliding_panel(ui, "right-panel", last, right_progress, show_right);
+            self.channel_header(ui, head, is_text);
             if is_text {
-                bg(&side, last, 0, SIDE);
-                self.members(&mut side, last.shrink2(vec2(10., 14.)));
+                self.chat(ui, body, false);
             } else {
-                self.chat(&mut side, last, true);
+                self.voice_view(ui, body);
             }
         }
-        if left > 0. {
-            line(ui, pos2(main.left(), t), main.left_bottom(), LINE);
-        }
-        if right > 0. {
-            line(ui, last.left_top(), last.left_bottom(), LINE);
+        if right_progress > 0. {
+            self.glass(ui, layout.chat, 20);
+            let mut side =
+                sliding_panel(ui, "right-panel", layout.chat, right_progress, show_right);
+            self.chat(&mut side, layout.chat, true);
         }
     }
 
-    pub(super) fn titlebar(&mut self, ui: &mut Ui, r: Rect) {
-        bg(ui, r, 0, BASE);
-        let (x, y) = (r.left(), r.center().y);
+    pub(super) fn titlebar(&mut self, ui: &mut Ui, r: Rect) -> Rect {
+        self.glass(ui, r, 0);
+        line(ui, r.left_bottom(), r.right_bottom(), rim());
+        let y = r.center().y;
+        self.frame_controls(ui, r);
+        let right = r.right() - 186.;
+        let privacy = self.mesh.as_ref().map(|m| m.view().security);
+        let needs_review = privacy.as_ref().is_some_and(|s| {
+            !s.changes.is_empty()
+                || !s.failed.is_empty()
+                || s.relay == peer_rooms::RelayStatus::Unavailable
+        });
+        let (route, color) = self.route_label();
+        let (label, color) = if needs_review {
+            if privacy.as_ref().is_some_and(|s| !s.changes.is_empty()) {
+                (tr("Identidade alterada"), GOLD)
+            } else if privacy
+                .as_ref()
+                .is_some_and(|s| s.relay == peer_rooms::RelayStatus::Unavailable)
+            {
+                (tr("Relay indisponível"), GOLD)
+            } else {
+                (tr("Conexão pausada"), GOLD)
+            }
+        } else if self.on_air() {
+            (tr("Transmitindo ao vivo"), CORAL)
+        } else if self.mesh.is_some() && self.connected && !self.guilds.is_empty() {
+            (
+                tr("P2P · Conectado"),
+                if color == GOLD { GOLD } else { GREEN },
+            )
+        } else {
+            (route, color)
+        };
+        let size = width(ui, label, BOLD, 13.).min(163.);
+        let status = rect(right - size - 42., y - 17., size + 42., 34.);
+        let response = action(ui, status, "link-status");
+        if response.hovered() {
+            bg(ui, status, 10, OVER);
+        }
+        if self.mesh.is_some() && self.connected {
+            signal(ui, status.left_center() + vec2(9., 0.), color);
+        } else {
+            glyph(
+                ui,
+                status.left_center() + vec2(17., 0.),
+                if self.connected {
+                    ic::DESKTOP
+                } else {
+                    ic::WIFI_SLASH
+                },
+                18.,
+                color,
+            );
+        }
+        strong(
+            ui,
+            status.left_center() + vec2(32., 0.),
+            &fit(ui, label, size, BOLD, 13.),
+            13.,
+            FG,
+        );
+        if tip(response, route).clicked() {
+            if needs_review {
+                self.privacy_dialog();
+            } else {
+                self.dialog = Some(Dialog::Quality);
+            }
+        }
+        if icon_btn(
+            ui,
+            square(status.left_center() - vec2(20., 0.), 32.),
+            "privacy-hub",
+            if needs_review {
+                ic::WARNING
+            } else {
+                ic::SHIELD_CHECK
+            },
+            tr("Privacidade"),
+            if needs_review { GOLD } else { SUB },
+        ) {
+            self.privacy_dialog();
+        }
+        line(
+            ui,
+            pos2(right + 6., y - 13.),
+            pos2(right + 6., y + 13.),
+            rim(),
+        );
+        if icon_btn(
+            ui,
+            square(pos2(r.right() - 156., y), 27.),
+            "ajuda",
+            ic::QUESTION,
+            tr("Ajuda e atalhos   F1"),
+            MUTED,
+        ) {
+            self.dialog = Some(Dialog::Help);
+        }
+        Rect::from_min_max(r.min, pos2(status.left() - 43., r.bottom()))
+    }
+    pub(super) fn frame_controls(&mut self, ui: &Ui, r: Rect) {
         let drag = ui.interact(
-            rect(x + 2., r.top() + 3., r.width() - 180., r.height() - 3.),
+            r.shrink2(vec2(5., 3.)),
             Id::unique("titulo"),
             Sense::click_and_drag(),
         );
@@ -96,67 +169,6 @@ impl App {
             ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(!max));
         } else if drag.drag_started() {
             ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
-        }
-        text(
-            ui,
-            pos2(x + 16., y),
-            Align2::LEFT_CENTER,
-            "Manga",
-            DISPLAY,
-            16.,
-            SUB,
-        );
-        let details_x = x + 28. + width(ui, "Manga", DISPLAY, 16.);
-        if let Some(mesh) = &self.mesh {
-            let title = if mesh.view().is_owner() {
-                "P2P   •   Proprietário"
-            } else {
-                "P2P   •   Participante"
-            };
-            label(ui, pos2(details_x, y), title, 11.5, LILAC);
-        } else {
-            label(
-                ui,
-                pos2(details_x, y),
-                concat!(env!("CARGO_PKG_VERSION"), "   ·   Powered by dTalk"),
-                11.5,
-                MUTED,
-            );
-        }
-        let (status, col) = self.route_label();
-        if self.on_air() {
-            let s = "Transmitindo ao vivo";
-            let c = r.center();
-            ui.painter().circle_filled(
-                pos2(c.x - width(ui, s, BOLD, 12.) / 2. - 10., y),
-                3.5,
-                CORAL,
-            );
-            middle(ui, c, s, BOLD, 12., CORAL);
-        } else {
-            let c = r.center();
-            glyph(
-                ui,
-                pos2(c.x - width(ui, status, NORMAL, 12.) / 2. - 11., y),
-                if self.mesh.is_some() {
-                    ic::WIFI_HIGH
-                } else {
-                    ic::DESKTOP
-                },
-                14.,
-                col,
-            );
-            middle(ui, c, status, NORMAL, 12., col);
-        }
-        if icon_btn(
-            ui,
-            square(pos2(r.right() - 156., y), 27.),
-            "ajuda",
-            ic::QUESTION,
-            "Ajuda e atalhos   F1",
-            MUTED,
-        ) {
-            self.dialog = Some(Dialog::Help);
         }
         for (i, s) in [
             ic::X,
@@ -184,14 +196,25 @@ impl App {
                 if a.hovered() { FG } else { SUB },
             );
             if i == 0 {
-                if tip(a, "Minimizar para a bandeja · Shift + clique para sair").clicked() {
+                if tip(a, tr("Minimizar para a bandeja · Shift + clique para sair")).clicked() {
                     if ui.input(|i| i.modifiers.shift) {
                         ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                     } else {
                         self.nav = Some(Nav::Hide);
                     }
                 }
-            } else if a.clicked() {
+            } else if tip(
+                a,
+                if i == 2 {
+                    tr("Minimizar")
+                } else if max {
+                    tr("Restaurar janela")
+                } else {
+                    tr("Maximizar")
+                },
+            )
+            .clicked()
+            {
                 ui.ctx().send_viewport_cmd(if i == 1 {
                     ViewportCommand::Maximized(!max)
                 } else {
@@ -240,37 +263,136 @@ impl App {
         }
     }
     fn sidebar(&mut self, ui: &mut Ui, r: Rect) {
-        bg(ui, r, 0, SIDE);
-        let title = rect(r.left(), r.top(), r.width(), 58.);
-        let server = self.guild().cloned();
-        let Some(server) = server else {
+        let Some(server) = self.guild().cloned() else {
             return;
         };
-        let a = action(ui, title, "gerir-servidor");
-        if a.hovered() {
-            bg(ui, title, 0, FIELD);
-        }
-        let shown = fit(ui, &server.name, r.width() - 56., HEAVY, 16.);
-        text(
+        let title = rect(r.left() + 10., r.top() + 10., r.width() - 20., 41.);
+        bg(
             ui,
-            pos2(r.left() + 18., title.center().y),
-            Align2::LEFT_CENTER,
-            &shown,
-            HEAVY,
-            16.,
-            FG,
+            title,
+            12,
+            Color32::from_rgba_unmultiplied(8, 12, 48, 130),
         );
-        glyph(
-            ui,
-            pos2(r.right() - 23., title.center().y),
-            ic::CARET_DOWN,
-            15.,
-            SUB,
+        border(ui, title, 12, rim());
+        let half = (title.width() - 9.) / 2.;
+        let slide = transition(
+            ui.ctx(),
+            self.scope.with("members-tab"),
+            self.members_open,
+            0.15,
         );
-        if a.clicked() {
-            self.dialog = Some(Dialog::ServerMenu);
+        let active = rect(
+            title.left() + 3. + slide * (half + 3.),
+            title.top() + 3.,
+            half,
+            35.,
+        );
+        bg(ui, active, 9, accent_surface());
+        border(ui, active, 9, accent_ink().gamma_multiply(0.47));
+        for (members, name, symbol) in [
+            (false, tr("Canais"), ic::LIST_BULLETS),
+            (true, tr("Membros"), ic::USERS),
+        ] {
+            let tab = rect(
+                title.left() + 3. + (if members { half + 3. } else { 0. }),
+                title.top() + 3.,
+                half,
+                35.,
+            );
+            let a = action(
+                ui,
+                tab,
+                if members {
+                    "members-tab"
+                } else {
+                    "channels-tab"
+                },
+            );
+            tab_state(&a, name, self.members_open == members);
+            let selected = self.members_open == members;
+            // Handle delivered arrow keys using egui's keyboard target. Window
+            // activation and logical focus can arrive on different frames.
+            if ui.memory(|mem| mem.has_focus(a.id)) {
+                if a.has_focus() {
+                    border(ui, tab, 9, accent_ink());
+                }
+                ui.memory_mut(|m| {
+                    m.set_focus_lock_filter(
+                        a.id,
+                        EventFilter {
+                            horizontal_arrows: true,
+                            ..Default::default()
+                        },
+                    )
+                });
+                if ui.input_mut(|input| {
+                    input.consume_key(
+                        Modifiers::NONE,
+                        if members {
+                            Key::ArrowLeft
+                        } else {
+                            Key::ArrowRight
+                        },
+                    )
+                }) {
+                    self.members_open = !members;
+                    if members {
+                        self.close_inbox();
+                    }
+                    let next = ui.scope_id().with(if members {
+                        "channels-tab"
+                    } else {
+                        "members-tab"
+                    });
+                    ui.memory_mut(|mem| mem.request_focus(next));
+                    ui.ctx().request_repaint();
+                }
+            }
+            if a.hovered() && !selected {
+                bg(ui, tab, 9, Color32::from_white_alpha(16));
+            }
+            let color = if selected || a.hovered() { FG } else { SUB };
+            let size = if half < 104. { 12. } else { 13.5 };
+            let unread = members && self.direct_unread() > 0;
+            let full = width(ui, name, BOLD, size);
+            let icon = full + 25. + if unread { 12. } else { 0. } < half;
+            let label = fit(
+                ui,
+                name,
+                half - if icon { 26. } else { 6. } - if unread { 12. } else { 0. },
+                BOLD,
+                size,
+            );
+            let c = tab.center() - vec2(if unread { 5. } else { 0. }, 0.);
+            if icon {
+                glyph(ui, c - vec2(full * 0.5 + 4., 0.), symbol, 17., color);
+            }
+            middle(
+                ui,
+                c + vec2(if icon { 11. } else { 0. }, 0.),
+                &label,
+                BOLD,
+                size,
+                color,
+            );
+            if unread {
+                ui.painter()
+                    .circle_filled(tab.right_center() - vec2(7., 0.), 3.5, CORAL);
+            }
+            let hint = if members {
+                format!("{} · {}", name, self.roster().len())
+            } else {
+                name.to_string()
+            };
+            if tip(a.clone(), &hint).clicked() {
+                a.request_focus();
+                self.members_open = members;
+                if !members {
+                    self.close_inbox();
+                }
+                ui.ctx().request_repaint();
+            }
         }
-        line(ui, title.left_bottom(), title.right_bottom(), LINE);
         let bottom = r.bottom() - 70.;
         let panel = if self.voice == 0 { 0. } else { 95. };
         let peer_button = 52.;
@@ -282,226 +404,275 @@ impl App {
             r.width() - 20.,
             bottom - panel - peer_button - title.bottom() - inset - 4.,
         );
-        let (list, members) = self.split_sidebar(ui, list);
-        // Keep a channel in view when joining voice reduces the available
-        // space. Manual scrolling after the join must remain independent.
-        let key = ui.scope_id().with("last-channel");
-        let selection = (self.focus, self.voice, small);
-        let reveal = ui.data_mut(|data| {
-            if data.get_temp(key) == Some(selection) {
-                false
-            } else {
-                data.insert_temp(key, selection);
-                true
-            }
-        });
-        let mut child = ui.new_child(UiBuilder::new().id_salt("sidebar-list").max_rect(list));
-        child.shrink_clip_rect(list);
-        let _scroll = ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .id_salt(server.id)
-            .show(&mut child, |ui| {
-                let x = ui.max_rect().left();
-                let w = ui.max_rect().width();
-                let mut y = ui.max_rect().top();
-                for (idx, kind, section) in [
-                    (0, Kind::Text, "CANAIS DE TEXTO"),
-                    (1, Kind::Voice, "CANAIS DE VOZ"),
-                ] {
-                    if !self.admin()
-                        && !self
-                            .rooms
-                            .iter()
-                            .any(|r| r.guild == server.id && r.kind == kind)
-                    {
-                        continue;
-                    }
-                    let h = rect(x, y, w, 30.);
-                    let a = action(ui, rect(x, y, w - 35., 30.), ("section", idx));
-                    glyph(
-                        ui,
-                        pos2(x + 9., h.center().y),
-                        if self.collapsed[idx] {
-                            ic::CARET_RIGHT
-                        } else {
-                            ic::CARET_DOWN
-                        },
-                        12.,
-                        MUTED,
-                    );
-                    text(
-                        ui,
-                        pos2(x + 21., h.center().y),
-                        Align2::LEFT_CENTER,
-                        section,
-                        HEAVY,
-                        11.,
-                        if a.hovered() { FG } else { MUTED },
-                    );
-                    if a.clicked() {
-                        self.collapsed[idx] = !self.collapsed[idx];
-                    }
-                    if self.admin()
-                        && icon_btn(
-                            ui,
-                            square(pos2(x + w - 13., h.center().y), 25.),
-                            if idx == 0 { "add-text" } else { "add-voice" },
-                            ic::PLUS,
-                            "Criar canal",
-                            SUB,
-                        )
-                    {
-                        self.edit_channel(None, kind);
-                    }
-                    y += if small { 30. } else { 35. };
-                    for room in self
-                        .rooms
-                        .iter()
-                        .filter(|r| r.guild == server.id && r.kind == kind)
-                        .cloned()
-                        .collect::<Vec<_>>()
-                    {
-                        let focused = self.focus == room.id;
-                        let current = focused && self.inbox.open.is_none();
-                        if self.collapsed[idx] && !focused && room.id != self.voice {
+        if self.members_open {
+            self.members(ui, list);
+        } else {
+            // Keep a channel in view when joining voice reduces the available
+            // space. Manual scrolling after the join must remain independent.
+            let key = ui.scope_id().with("last-channel");
+            let selection = (self.focus, self.voice, small);
+            let reveal = ui.data_mut(|data| {
+                if data.get_temp(key) == Some(selection) {
+                    false
+                } else {
+                    data.insert_temp(key, selection);
+                    true
+                }
+            });
+            let mut child = ui.new_child(UiBuilder::new().id_salt("sidebar-list").max_rect(list));
+            child.shrink_clip_rect(list);
+            let _scroll = ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .id_salt(server.id)
+                .show(&mut child, |ui| {
+                    let x = ui.max_rect().left();
+                    let w = ui.max_rect().width();
+                    let mut y = ui.max_rect().top();
+                    for (idx, kind, section) in [
+                        (1, Kind::Voice, tr("CANAIS DE VOZ")),
+                        (0, Kind::Text, tr("CANAIS DE TEXTO")),
+                    ] {
+                        if !self.admin()
+                            && !self
+                                .rooms
+                                .iter()
+                                .any(|r| r.guild == server.id && r.kind == kind)
+                        {
                             continue;
                         }
-                        let row = rect(x, y, w, if small { 30. } else { 36. });
-                        if focused && reveal && !list.contains_rect(row) {
-                            ui.scroll_to_rect(row, None);
-                        }
-                        let a = action(ui, row, ("channel", room.id));
-                        let unread = self.unread.get(&room.id).copied().unwrap_or(0);
-                        let tone = if current {
-                            LILAC
-                        } else if a.hovered() || unread > 0 {
-                            FG
-                        } else {
-                            SUB
-                        };
-                        if current {
-                            bg(ui, row, 8, SELECT);
-                        } else if a.hovered() {
-                            bg(ui, row, 8, FIELD);
-                        }
-                        let cy = row.center().y;
-                        let sym = if kind == Kind::Text {
-                            ic::HASH
-                        } else {
-                            ic::SPEAKER_HIGH
-                        };
+                        let h = rect(x, y, w, 30.);
+                        let a = action(ui, rect(x, y, w - 35., 30.), ("section", idx));
                         glyph(
                             ui,
-                            pos2(x + 20., cy),
-                            sym,
-                            20.,
-                            if current { LILAC } else { MUTED },
+                            pos2(x + 9., h.center().y),
+                            if self.collapsed[idx] {
+                                ic::CARET_RIGHT
+                            } else {
+                                ic::CARET_DOWN
+                            },
+                            12.,
+                            MUTED,
                         );
-                        let right = if unread > 0 || !room.broadcasts.is_empty() {
-                            66.
-                        } else {
-                            39.
-                        };
-                        let shown = fit(ui, &room.name, w - 38. - right, BOLD, 14.);
                         text(
                             ui,
-                            pos2(x + 39., cy),
+                            pos2(x + 21., h.center().y),
                             Align2::LEFT_CENTER,
-                            &shown,
-                            if current || unread > 0 { BOLD } else { NORMAL },
-                            14.,
-                            tone,
+                            section,
+                            HEAVY,
+                            11.,
+                            if a.hovered() { FG } else { MUTED },
                         );
-                        let edit = self.admin()
-                            && a.hovered()
-                            && ui.input(|i| {
-                                i.pointer
-                                    .hover_pos()
-                                    .is_some_and(|p| p.x > row.right() - 32.)
-                            });
-                        if a.hovered() && self.admin() {
+                        if a.clicked() {
+                            self.collapsed[idx] = !self.collapsed[idx];
+                        }
+                        if self.admin()
+                            && icon_btn(
+                                ui,
+                                square(pos2(x + w - 13., h.center().y), 25.),
+                                if idx == 0 { "add-text" } else { "add-voice" },
+                                ic::PLUS,
+                                tr("Criar canal"),
+                                SUB,
+                            )
+                        {
+                            self.edit_channel(None, kind);
+                        }
+                        y += if small { 30. } else { 35. };
+                        for (index, room) in self
+                            .rooms
+                            .iter()
+                            .filter(|r| r.guild == server.id && r.kind == kind)
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .into_iter()
+                            .enumerate()
+                        {
+                            let focused = self.focus == room.id;
+                            let current = focused && self.inbox.open.is_none();
+                            if self.collapsed[idx] && !focused && room.id != self.voice {
+                                continue;
+                            }
+                            let row = rect(x, y, w, if small { 30. } else { 36. });
+                            if focused && reveal && !list.contains_rect(row) {
+                                ui.scroll_to_rect(row, None);
+                            }
+                            let a = action(ui, row, ("channel", room.id));
+                            tab_state(&a, &room.name, current);
+                            #[cfg(debug_assertions)]
+                            qa::target(format!("channel-{kind:?}-{index}"), row.center());
+                            #[cfg(not(debug_assertions))]
+                            let _ = index;
+                            let unread = self.unread.get(&room.id).copied().unwrap_or(0);
+                            let tone = if current || a.hovered() || unread > 0 {
+                                FG
+                            } else {
+                                SUB
+                            };
+                            if current {
+                                bg(ui, row, 10, accent_surface());
+                                border(ui, row, 10, rim());
+                            } else if a.hovered() {
+                                bg(ui, row, 8, FIELD);
+                            }
+                            let cy = row.center().y;
+                            let sym = if kind == Kind::Text {
+                                ic::HASH
+                            } else {
+                                ic::SPEAKER_HIGH
+                            };
                             glyph(
                                 ui,
-                                pos2(x + w - 18., cy),
-                                ic::GEAR_SIX,
-                                17.,
-                                if edit { FG } else { MUTED },
+                                pos2(x + 20., cy),
+                                sym,
+                                20.,
+                                if current { FG } else { SUB },
                             );
-                        } else if !room.broadcasts.is_empty() {
-                            live_badge(ui, pos2(row.right() - 34., cy));
-                        } else if unread > 0 {
-                            bg(ui, rect(row.right() - 30., cy - 9., 22., 18.), 9, VIOLET);
-                            middle(
+                            let right = if unread > 0 || !room.broadcasts.is_empty() {
+                                66.
+                            } else {
+                                39.
+                            };
+                            let shown = fit(ui, &room.name, w - 38. - right, BOLD, 14.);
+                            text(
                                 ui,
-                                pos2(row.right() - 19., cy),
-                                &unread.min(99).to_string(),
-                                HEAVY,
-                                10.,
-                                FG,
+                                pos2(x + 39., cy),
+                                Align2::LEFT_CENTER,
+                                &shown,
+                                if current || unread > 0 { BOLD } else { NORMAL },
+                                14.,
+                                tone,
                             );
-                        }
-                        if kind == Kind::Voice && room.id != self.voice && a.hovered() && !edit {
-                            tip(a.clone(), self.voice_entry_hint());
-                        }
-                        if (a.secondary_clicked() || a.clicked() && edit) && self.admin() {
-                            self.edit_channel(Some(room.clone()), kind);
-                        } else if a.clicked() {
-                            self.choose(room.id);
-                        }
-                        y += row.height() + 3.;
-                        for person in &room.members {
-                            let c = pos2(x + 39., y + 16.);
-                            let a = action(
-                                ui,
-                                rect(x + 20., y, w - 20., 32.),
-                                ("voice-member", person.id),
-                            );
-                            if a.hovered() {
-                                bg(ui, a.rect, 7, FIELD);
-                            }
-                            if self.speaker(person.id) {
-                                ui.painter().circle_stroke(c, 12., Stroke::new(1.8, GREEN));
-                            }
-                            self.member_avatar(ui, c, 21., person.id, person.profile.avatar);
-                            let name = fit(ui, &person.profile.name, w - 93., BOLD, 13.);
-                            label(
-                                ui,
-                                pos2(x + 58., c.y),
-                                &name,
-                                13.,
-                                if a.hovered() { FG } else { SUB },
-                            );
-                            if person.deaf || !person.mic {
+                            let edit = self.admin()
+                                && a.hovered()
+                                && ui.input(|i| {
+                                    i.pointer
+                                        .hover_pos()
+                                        .is_some_and(|p| p.x > row.right() - 32.)
+                                });
+                            if a.hovered() && self.admin() {
                                 glyph(
                                     ui,
-                                    pos2(x + w - 17., c.y),
-                                    if person.deaf {
-                                        ic::SPEAKER_SLASH
-                                    } else {
-                                        ic::MICROPHONE_SLASH
-                                    },
-                                    15.,
-                                    MUTED,
+                                    pos2(x + w - 18., cy),
+                                    ic::GEAR_SIX,
+                                    17.,
+                                    if edit { FG } else { MUTED },
+                                );
+                            } else if !room.broadcasts.is_empty() {
+                                live_badge(ui, pos2(row.right() - 34., cy));
+                            } else if unread > 0 {
+                                bg(
+                                    ui,
+                                    rect(row.right() - 30., cy - 9., 22., 18.),
+                                    9,
+                                    accent_fill(),
+                                );
+                                middle(
+                                    ui,
+                                    pos2(row.right() - 19., cy),
+                                    &unread.min(99).to_string(),
+                                    HEAVY,
+                                    10.,
+                                    FG,
+                                );
+                            } else if kind == Kind::Voice && !room.members.is_empty() {
+                                middle(
+                                    ui,
+                                    pos2(row.right() - 23., cy),
+                                    &room.members.len().to_string(),
+                                    BOLD,
+                                    12.5,
+                                    SUB,
                                 );
                             }
-                            if a.clicked() || a.secondary_clicked() {
-                                self.dialog = Some(Dialog::Person(person.id));
+                            if kind == Kind::Voice && room.id != self.voice && a.hovered() && !edit
+                            {
+                                tip(a.clone(), self.voice_entry_hint());
                             }
-                            y += 32.;
+                            if (a.secondary_clicked() || a.clicked() && edit) && self.admin() {
+                                self.edit_channel(Some(room.clone()), kind);
+                            } else if a.clicked() {
+                                self.choose(room.id);
+                            }
+                            y += row.height() + 3.;
+                            for person in &room.members {
+                                let row_h = if small { 34. } else { 42. };
+                                let c = pos2(x + 39., y + row_h / 2.);
+                                let a = action(
+                                    ui,
+                                    rect(x + 20., y, w - 20., row_h),
+                                    ("voice-member", person.id),
+                                );
+                                if a.hovered() {
+                                    bg(ui, a.rect, 7, FIELD);
+                                }
+                                if self.speaker(person.id) {
+                                    ui.painter().circle_stroke(
+                                        c,
+                                        row_h * 0.38 + 1.,
+                                        Stroke::new(1.8, GREEN),
+                                    );
+                                }
+                                self.member_avatar(
+                                    ui,
+                                    c,
+                                    row_h * 0.72,
+                                    person.id,
+                                    person.profile.avatar,
+                                );
+                                let name = fit(
+                                    ui,
+                                    &person.profile.name,
+                                    w - if person.host { 110. } else { 93. },
+                                    BOLD,
+                                    13.5,
+                                );
+                                let caption = strong(
+                                    ui,
+                                    pos2(x + 62., c.y),
+                                    &name,
+                                    13.5,
+                                    if a.hovered() { FG } else { SUB },
+                                );
+                                if person.host {
+                                    solid(
+                                        ui,
+                                        caption.right_center() + vec2(12., 0.),
+                                        ic::CROWN_SIMPLE,
+                                        15.,
+                                        GOLD,
+                                    );
+                                }
+                                if person.deaf || !person.mic {
+                                    glyph(
+                                        ui,
+                                        pos2(x + w - 17., c.y),
+                                        if person.deaf {
+                                            ic::SPEAKER_SLASH
+                                        } else {
+                                            ic::MICROPHONE_SLASH
+                                        },
+                                        15.,
+                                        MUTED,
+                                    );
+                                }
+                                if a.clicked() || a.secondary_clicked() {
+                                    self.dialog = Some(Dialog::Person(person.id));
+                                }
+                                y += row_h;
+                            }
+                            if !room.members.is_empty() {
+                                y += 5.;
+                            }
                         }
-                        if !room.members.is_empty() {
-                            y += 5.;
-                        }
+                        y += if small { 8. } else { 15. };
                     }
-                    y += if small { 8. } else { 15. };
-                }
-                ui.set_min_height((y - ui.max_rect().top()).max(10.));
-            });
-        #[cfg(debug_assertions)]
-        {
-            self.checks.channel_scroll = _scroll.state.clamped_offset().y;
+                    ui.set_min_height((y - ui.max_rect().top()).max(10.));
+                });
+            #[cfg(debug_assertions)]
+            {
+                self.checks.channel_scroll = _scroll.state.clamped_offset().y;
+            }
         }
-        self.members(ui, members);
         let buttons = rect(r.left() + 12., bottom - panel - 47., r.width() - 24., 36.);
         let owner = self.admin();
         if button(
@@ -513,7 +684,11 @@ impl App {
             } else {
                 ic::WIFI_HIGH
             },
-            if owner { "Painel P2P" } else { "Minha rede" },
+            if owner {
+                tr("Painel P2P")
+            } else {
+                tr("Minha rede")
+            },
             Btn::Soft,
         ) {
             self.peer_panel(false);
@@ -525,7 +700,6 @@ impl App {
         self.profile_bar(ui, rect(r.left(), bottom, r.width(), 70.));
     }
     fn voice_status(&mut self, ui: &Ui, r: Rect) {
-        bg(ui, r, 0, rgb(0x191a21));
         line(ui, r.left_top(), r.right_top(), LINE);
         let (x, y) = (r.left() + 15., r.top() + 20.);
         let name = self
@@ -533,7 +707,7 @@ impl App {
             .map(|r| r.name.clone())
             .unwrap_or_default();
         signal(ui, pos2(x, y), GREEN);
-        strong(ui, pos2(x + 22., y), "Voz conectada", 13., GREEN);
+        strong(ui, pos2(x + 22., y), tr("Voz conectada"), 13., GREEN);
         let latency = self
             .mesh
             .as_ref()
@@ -555,7 +729,7 @@ impl App {
             square(pos2(r.right() - 27., y + 7.), 31.),
             "leave-left",
             ic::PHONE_DISCONNECT,
-            "Desconectar da voz",
+            tr("Desconectar da voz"),
             SUB,
         ) {
             self.disconnect();
@@ -572,9 +746,9 @@ impl App {
                 ic::MONITOR_ARROW_UP
             },
             if on {
-                "Encerrar transmissão"
+                tr("Encerrar transmissão")
             } else {
-                "Transmitir tela"
+                tr("Transmitir tela")
             },
             if on { Btn::Danger } else { Btn::Sub },
         ) {
@@ -582,7 +756,6 @@ impl App {
         }
     }
     fn profile_bar(&mut self, ui: &Ui, r: Rect) {
-        bg(ui, r, 0, rgb(0x14151a));
         line(ui, r.left_top(), r.right_top(), LINE);
         let (x, y) = (r.left(), r.center().y);
         let compact = r.width() < 230.;
@@ -599,12 +772,7 @@ impl App {
             if compact { 31. } else { 35. },
             self.prefs.profile.avatar,
         );
-        let availability = status_dot(
-            ui,
-            c + vec2(12., 12.),
-            rgb(0x14151a),
-            self.availability(self.me),
-        );
+        let availability = status_dot(ui, c + vec2(12., 12.), SIDE, self.availability(self.me));
         strong(
             ui,
             pos2(left, y - 8.),
@@ -616,21 +784,21 @@ impl App {
         let (status, color) = if self.voice == 0 {
             (availability, MUTED)
         } else if self.deaf() {
-            ("Sem som", CORAL)
+            (tr("Sem som"), CORAL)
         } else if self.mic_volume_warning() {
-            ("Mic em 0%", GOLD)
+            (tr("Mic em 0%"), GOLD)
         } else if !talk.enabled {
             if self.mic() {
-                ("Mic ligado", GREEN)
+                (tr("Mic ligado"), GREEN)
             } else {
-                ("Silenciado", CORAL)
+                (tr("Silenciado"), CORAL)
             }
         } else if self.talk_paused {
-            ("Em pausa", CORAL)
+            (tr("Em pausa"), CORAL)
         } else if self.mic() {
-            ("Falando", GREEN)
+            (tr("Falando"), GREEN)
         } else {
-            (talk.key.name(), LILAC)
+            (talk.key.name(), accent_ink())
         };
         label(
             ui,
@@ -639,7 +807,12 @@ impl App {
             11.5,
             color,
         );
-        if tip(a, &format!("{} · Editar perfil", self.prefs.profile.name)).clicked() {
+        if tip(
+            a,
+            &interpolate("{} · Editar perfil", &[&self.prefs.profile.name]),
+        )
+        .clicked()
+        {
             self.settings_dialog();
         }
         if icon_btn(
@@ -647,7 +820,7 @@ impl App {
             square(pos2(r.right() - 22., y), 32.),
             "group-settings",
             ic::GEAR_SIX,
-            "Configurações deste servidor",
+            tr("Configurações deste servidor"),
             SUB,
         ) {
             self.settings_dialog();
@@ -671,32 +844,55 @@ impl App {
             return;
         };
         let y = r.center().y;
+        let invite_w = if self.admin() {
+            if r.width() < 500. { 38. } else { 118. }
+        } else {
+            0.
+        };
+        let mut right_w = invite_w + 14.;
+        if is_text || self.live().is_some() {
+            right_w += 38.;
+        }
+        if !is_text && self.mesh.is_some() {
+            right_w += 38.;
+        }
+        if (is_text && self.compact) || (!is_text && !self.chat_open) {
+            right_w += 38.;
+        }
+        let title_w = (width(ui, &channel.name, HEAVY, 15.) + 137.).min(r.width() - right_w - 12.);
+        if !is_text {
+            self.glass(ui, rect(r.left(), y - 19., title_w, 38.), 17);
+            if right_w > 14. {
+                self.glass(ui, rect(r.right() - right_w, y - 19., right_w, 38.), 17);
+            }
+        }
         if icon_btn(
             ui,
-            square(pos2(r.left() + 28., y), 30.),
+            square(pos2(r.left() + 21., y), 30.),
             "collapse-side",
             if self.compact {
                 ic::LIST
             } else {
                 ic::SIDEBAR_SIMPLE
             },
-            "Alternar lista de canais",
+            tr("Alternar lista de canais"),
             MUTED,
         ) {
             self.compact = !self.compact;
             ui.ctx().request_repaint();
         }
-        let mut right = r.right() - 18.;
+        let mut right = r.right() - 6.;
         if is_text && self.compact {
             if icon_btn(
                 ui,
                 square(pos2(right - 16., y), 32.),
                 "toggle-members",
                 ic::USERS,
-                "Mostrar membros",
+                tr("Mostrar membros"),
                 if self.members_open { FG } else { MUTED },
             ) {
-                self.members_open = !self.members_open;
+                self.compact = false;
+                self.members_open = true;
                 ui.ctx().request_repaint();
             }
             right -= 38.;
@@ -706,7 +902,7 @@ impl App {
                 square(pos2(right - 16., y), 32.),
                 "toggle-chat",
                 ic::CHAT_TEXT,
-                "Abrir chat",
+                tr("Abrir chat"),
                 SUB,
             ) {
                 self.toggle_chat();
@@ -719,17 +915,23 @@ impl App {
             right -= 38.;
         }
         if self.admin() {
-            if button(
-                ui,
-                rect(right - 113., y - 17., 113., 34.),
-                "invite-header",
-                ic::USER_PLUS,
-                "Convidar",
-                Btn::Sub,
-            ) {
+            let invite = rect(right - invite_w, y - 16., invite_w, 32.);
+            let title = tr("Convidar");
+            if if invite_w > 40. {
+                button(
+                    ui,
+                    invite,
+                    "invite-header",
+                    ic::USER_PLUS,
+                    title,
+                    Btn::Ghost,
+                )
+            } else {
+                icon_btn(ui, invite, "invite-header", ic::USER_PLUS, title, SUB)
+            } {
                 self.invite_dialog();
             }
-            right -= 122.;
+            right -= invite_w;
         }
         if is_text {
             if icon_btn(
@@ -737,7 +939,7 @@ impl App {
                 square(pos2(right - 16., y), 32.),
                 "search-main",
                 ic::MAGNIFYING_GLASS,
-                "Pesquisar mensagens",
+                tr("Pesquisar mensagens"),
                 SUB,
             ) {
                 self.search = Some(String::new());
@@ -750,7 +952,7 @@ impl App {
                 square(pos2(right - 16., y), 32.),
                 "expand-main",
                 ic::CORNERS_OUT,
-                "Tela cheia   F11",
+                tr("Tela cheia   F11"),
                 SUB,
             ) {
                 self.fullscreen(ui.ctx(), true);
@@ -761,7 +963,7 @@ impl App {
             self.wallpaper_button(ui, square(pos2(right - 16., y), 32.));
             right -= 38.;
         }
-        let x = r.left() + 63.;
+        let x = r.left() + 51.;
         glyph(
             ui,
             pos2(x, y),
@@ -769,14 +971,14 @@ impl App {
             22.,
             SUB,
         );
-        let name = fit(ui, &channel.name, (right - x - 87.).max(52.), HEAVY, 17.);
+        let name = fit(ui, &channel.name, (title_w - 137.).max(38.), HEAVY, 15.);
         let title = text(
             ui,
             pos2(x + 19., y),
             Align2::LEFT_CENTER,
             &name,
             HEAVY,
-            17.,
+            15.,
             FG,
         );
         if !is_text && title.right() + 62. < right {
@@ -791,31 +993,33 @@ impl App {
                 SUB,
             );
         }
-        line(ui, r.left_bottom(), r.right_bottom(), LINE);
+        if is_text {
+            line(ui, r.left_bottom(), r.right_bottom(), LINE);
+        }
     }
     fn route_label(&self) -> (&'static str, Color32) {
         if self.mesh.is_none() {
-            return ("Servidores neste PC", MUTED);
+            return (tr("Servidores neste PC"), MUTED);
         }
         if !self.connected {
-            return ("Desconectado", CORAL);
+            return (tr("Desconectado"), CORAL);
         }
         if self.guilds.is_empty() {
-            return ("Conectando", LILAC);
+            return (tr("Conectando"), accent_ink());
         }
         if let Some(mesh) = &self.mesh {
             let s = mesh.view();
             return if s.online < 2 {
-                ("P2P · aguardando participantes", LILAC)
+                (tr("P2P · aguardando participantes"), accent_ink())
             } else if s.gauges.relay == 0 {
-                ("P2P · conexões diretas", GREEN)
+                (tr("P2P · conexões diretas"), GREEN)
             } else if s.gauges.direct == 0 {
-                ("P2P · via retransmissor", GOLD)
+                (tr("P2P · via retransmissor"), GOLD)
             } else {
-                ("P2P · rotas mistas", GREEN)
+                (tr("P2P · rotas mistas"), GREEN)
             };
         }
-        ("Neste PC", MUTED)
+        (tr("Neste PC"), MUTED)
     }
 
     pub(super) fn connecting(&mut self, ui: &mut Ui, r: Rect) {
@@ -824,7 +1028,7 @@ impl App {
         middle(
             ui,
             c - vec2(0., 14.),
-            "Conectando ao servidor…",
+            tr("Conectando ao servidor…"),
             HEAVY,
             21.,
             FG,
@@ -832,7 +1036,7 @@ impl App {
         middle(
             ui,
             c + vec2(0., 17.),
-            "Verificando seu acesso e procurando participantes.",
+            tr("Verificando seu acesso e procurando participantes."),
             NORMAL,
             13.5,
             SUB,
@@ -842,7 +1046,7 @@ impl App {
             Rect::from_center_size(c + vec2(0., 79.), vec2(145., 40.)),
             "cancel-server",
             ic::X,
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Sub,
         ) && let Some(mesh) = &self.mesh
         {
@@ -852,19 +1056,26 @@ impl App {
 
     pub(super) fn offline(&mut self, ui: &mut Ui, r: Rect) {
         let c = r.center();
+        let panel = Rect::from_center_size(c, vec2(r.width().min(540.), 322.));
+        bg(
+            ui,
+            panel,
+            20,
+            Color32::from_rgba_unmultiplied(20, 22, 59, 242),
+        );
+        border(ui, panel, 20, rim());
         glyph(ui, c - vec2(0., 112.), ic::WIFI_SLASH, 42., CORAL);
         middle(
             ui,
             c - vec2(0., 54.),
-            "Servidor desconectado",
+            tr("Servidor desconectado"),
             HEAVY,
             22.,
             FG,
         );
-        let message = self
-            .connection_error
-            .as_deref()
-            .unwrap_or("Não foi possível manter a conexão. Confira sua rede e tente novamente.");
+        let message = self.connection_error.as_deref().unwrap_or(tr(
+            "Não foi possível manter a conexão. Confira sua rede e tente novamente.",
+        ));
         let width = 460_f32.min(r.width() - 56.);
         paragraph(
             ui,
@@ -883,7 +1094,7 @@ impl App {
             rect(c.x - 188., c.y + 80., 154., 42.),
             "return-home",
             ic::HOUSE,
-            "Ir ao início",
+            tr("Ir ao início"),
             Btn::Sub,
         ) {
             self.nav = Some(Nav::Close(key));
@@ -894,9 +1105,9 @@ impl App {
             "retry-connection",
             ic::ARROW_CLOCKWISE,
             if saved {
-                "Tentar novamente"
+                tr("Tentar novamente")
             } else {
-                "Usar outro convite"
+                tr("Usar outro convite")
             },
             Btn::Main,
         ) {
@@ -946,5 +1157,5 @@ impl App {
 }
 pub(super) fn live_badge(ui: &Ui, c: Pos2) {
     bg(ui, Rect::from_center_size(c, vec2(55., 18.)), 5, RED);
-    middle(ui, c, "AO VIVO", HEAVY, 10., FG);
+    middle(ui, c, tr("AO VIVO"), HEAVY, 10., FG);
 }

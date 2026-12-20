@@ -3,7 +3,7 @@ use super::*;
 use peer_rooms::soundboard::{Library, Sound};
 use std::collections::{BTreeMap, BTreeSet};
 
-const MAX_BYTES: u64 = 128 * 1024;
+pub(super) const MAX_BYTES: u64 = 128 * 1024;
 use moxim::{
     core::Quality,
     media::{
@@ -142,19 +142,15 @@ impl LocalVault {
 
     pub fn media_options(&self, key: PublicKey) -> Result<MediaOptions> {
         let _dir = super::folder::DIRECTORY.read_recursive();
-        let mut input = match fs::File::open(self.media_file(key)?) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                return Ok(MediaOptions::default());
-            }
-            other => other?,
-        };
-        let mut bytes = Vec::new();
-        input.by_ref().take(MAX_BYTES + 1).read_to_end(&mut bytes)?;
-        ensure!(
-            bytes.len() as u64 <= MAX_BYTES,
-            "Preferências locais de mídia muito grandes."
-        );
-        let settings: MediaOptions = serde_json::from_slice(&open(&bytes, &purpose(key))?)?;
+        let path = self.media_file(key)?;
+        if !crate::platform::protection::present(&path)? {
+            return Ok(MediaOptions::default());
+        }
+        let bytes = crate::platform::protection::bounded(&path, MAX_BYTES)?;
+        let settings: MediaOptions = super::decode_record(
+            &open(&bytes, &purpose(key))?,
+            "Preferências locais de mídia inválidas.",
+        )?;
         settings.validate()?;
         Ok(settings)
     }

@@ -1,14 +1,21 @@
 //! Each identity has a separately protected index and payload in one file.
 //! Listing servers does not require decoding their chat histories.
-use super::protection::{open, protect, replace};
+use super::protection::ordinary_file;
+use super::protection::{decode_record, open, protect, replace};
 use anyhow::{Context, Result, ensure};
 use peer_rooms::{Choices, Device, Help, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
 use std::{fs, io::Read, path::PathBuf};
 
 pub mod files;
 mod folder;
-pub use folder::{choose_backgrounds, choose_parent, choose_photo, choose_sound};
+pub use folder::{
+    choose_backgrounds, choose_backup_destination, choose_backup_source, choose_parent,
+    choose_photo, choose_sound,
+};
 mod media;
+mod profile;
+mod recovery;
+pub use recovery::RecoverySummary;
 mod relays;
 pub use media::MediaOptions;
 pub use relays::RelayInfo;
@@ -45,8 +52,8 @@ fn desktop_summary(bytes: &[u8]) -> Result<Summary> {
         help: Option<Help>,
         limit_mib: Option<u32>,
     }
-    let mut info: Summary = serde_json::from_slice(bytes)?;
-    let saved = serde_json::from_slice::<Header>(bytes)?.choices;
+    let mut info: Summary = decode_record(bytes, "Formato de servidor desconhecido.")?;
+    let saved = decode_record::<Header>(bytes, "Formato de servidor desconhecido.")?.choices;
     if saved.help.is_none() {
         info.choices.help = desktop_choices().help;
     }
@@ -107,7 +114,7 @@ impl LocalVault {
     pub fn recent(&self) -> Option<PublicKey> {
         let _dir = folder::DIRECTORY.read_recursive();
         let mut encrypted = Vec::new();
-        fs::File::open(self.last_file().ok()?)
+        ordinary_file(&self.last_file().ok()?)
             .ok()?
             .take(4097)
             .read_to_end(&mut encrypted)
@@ -150,9 +157,7 @@ impl LocalVault {
             if path.extension().is_none_or(|e| e != "fp2") || !entry.file_type()?.is_file() {
                 continue;
             }
-            let info = fs::File::open(&path)
-                .map_err(anyhow::Error::from)
-                .and_then(|mut f| Self::read_header(&mut f));
+            let info = ordinary_file(&path).and_then(|mut f| Self::read_header(&mut f));
             match info {
                 Ok(info) if path == dir.join(Self::filename(info.server)) => list.push(info),
                 _ => failed += 1,
@@ -167,14 +172,28 @@ impl LocalVault {
     }
     pub fn load(&self, server: PublicKey, relays: &peer_rooms::RelaySet) -> Result<Device> {
         let _dir = folder::DIRECTORY.read_recursive();
-        let mut f = fs::File::open(self.file(server)?).context("Servidor salvo não encontrado.")?;
+        let mut f = ordinary_file(&self.file(server)?).context("Servidor salvo não encontrado.")?;
         let header = Self::read_header(&mut f)?;
         ensure!(header.server == server, "Índice local inconsistente.");
         let mut body = vec![];
         f.take(MAX_SNAPSHOT as u64 + 65536).read_to_end(&mut body)?;
-        let d = relays.restore(&open(&body, PRIVATE)?)?;
+        let d = relays.restore(&open(&body, PRIVATE)?).map_err(|error| {
+            // A device snapshot contains profile data, history and keys. Keep
+            // useful fixed diagnostics (revocation, wrong relay) and discard
+            // parser detail and any error chain from the private payload.
+            // Keep the canonical text until the UI chooses its language.
+            let message = error.to_string();
+            if moxim::i18n::known_message(&message).is_some() {
+                anyhow::Error::msg(message)
+            } else {
+                anyhow::anyhow!("Formato de servidor desconhecido.")
+            }
+        })?;
         ensure!(
-            d.summary().server == server && d.summary().owner == header.owner,
+            d.summary().server == server
+                && d.summary().owner == header.owner
+                && d.summary().network == header.network
+                && d.summary().scope == header.scope,
             "Identidade de outra comunidade."
         );
         Ok(d)
@@ -183,7 +202,7 @@ impl LocalVault {
         let _dir = folder::DIRECTORY.read_recursive();
         let _lock = super::entry::exclusive(server)?;
         let path = self.file(server)?;
-        let mut f = fs::File::open(&path)?;
+        let mut f = ordinary_file(&path)?;
         ensure!(
             Self::read_header(&mut f)?.server == server,
             "Índice local inconsistente."
@@ -311,6 +330,46 @@ mod tests {
         Channel, Policy,
         model::{Kind, Profile},
     };
+
+    #[test]
+    fn damaged_protected_records_do_not_echo_private_fields() -> Result<()> {
+        let tmp = std::env::temp_dir().join(format!("manga-private-{}", moxim::core::random_id()));
+        let mut vault = LocalVault(tmp.clone());
+        let device = Device::create(
+            "Synthetic".into(),
+            1,
+            Policy::Isolated,
+            vec![Channel::new("Voice", Kind::Voice, 1)],
+            Profile {
+                name: "Test".into(),
+                avatar: 0,
+            },
+        )?;
+        const CANARY: &str = "sensitive-profile-identifier";
+        let invalid = serde_json::to_vec(&CANARY)?;
+        let assert_redacted = |e: anyhow::Error| {
+            assert!(!format!("{e:#}").contains(CANARY));
+            assert_eq!(e.chain().count(), 1);
+        };
+        // A type error in a valid encrypted record can quote the invalid
+        // string verbatim. Exercise the actual desktop read path.
+        assert_redacted(desktop_summary(&invalid).err().unwrap());
+        vault.store(device.summary(), &invalid)?;
+        let server = device.summary().server;
+        assert_redacted(vault.load(server, &Default::default()).err().unwrap());
+        let path = tmp.join("PastaServidores.fpl");
+        replace(&path, &protect(&invalid, b"Manga/servers/folder/1")?)?;
+        assert_redacted(vault.servers().unwrap_err());
+        fs::remove_file(path)?;
+        replace(
+            &tmp.join("Cache.mfp"),
+            &protect(&invalid, b"Manga/cache/preferences/1")?,
+        )?;
+        assert_redacted(vault.files(files::Change::Inspect).err().unwrap());
+        fs::remove_dir_all(tmp)?;
+        Ok(())
+    }
+
     #[test]
     fn only_an_absent_desktop_choice_inherits_viewing() -> Result<()> {
         let d = Device::create(

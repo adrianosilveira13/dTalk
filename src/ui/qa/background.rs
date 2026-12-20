@@ -6,6 +6,8 @@ pub(super) struct Background {
     pub(super) seconds: u32,
     hidden: Option<Instant>,
     pub(super) restored: bool,
+    #[cfg(target_os = "linux")]
+    remapped: bool,
     elapsed: Duration,
     baseline: Option<(Instant, u64)>,
     frames: u64,
@@ -63,6 +65,17 @@ impl Background {
         // Only count one continuous interval observed as minimized.
         if self.elapsed >= Duration::from_secs(u64::from(self.seconds)) {
             self.restored = !minimized;
+            // X11 activation can be denied when both QA clients deiconify.
+            // Remap this test window once, then still require a visible frame.
+            #[cfg(target_os = "linux")]
+            if minimized
+                && !self.remapped
+                && self.elapsed >= Duration::from_secs(u64::from(self.seconds) + 1)
+            {
+                self.remapped = true;
+                ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+                ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+            }
             ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
         } else if !minimized && self.hidden.is_some() {
             self.hidden = None;

@@ -3,7 +3,7 @@ use crate::{
     Invitation, LocalAddress, Policy,
     access::{Directory, Permit},
     history::Feed,
-    identity::{bytes, decode, short_id, verify},
+    identity::{bytes, decode, short_id},
     sound::Codec,
     video::Frame,
     wire::Op,
@@ -23,6 +23,7 @@ struct Vectors {
     fingerprint: u64,
     invitation: String,
     noise: Value,
+    noise_quic: Value,
     control: Vec<Value>,
     voice: String,
     video: String,
@@ -37,54 +38,70 @@ fn fixture() -> Vectors {
 #[test]
 fn known_noise_session() -> Result<()> {
     let f = fixture();
-    let make = || -> Result<_> {
-        Ok(Builder::new("Noise_NN_25519_ChaChaPoly_BLAKE2s".parse()?).prologue(b"p2p-room/1")?)
-    };
-    let mut a = make()?
-        .fixed_ephemeral_key_for_testing_only(&[5; 32])
-        .build_initiator()?;
-    let mut b = make()?
-        .fixed_ephemeral_key_for_testing_only(&[6; 32])
-        .build_responder()?;
-    let record = |name: &str| -> Result<Vec<u8>> {
-        let data = decode(f.noise[name].as_str().unwrap())?;
-        assert_eq!(
-            usize::from(u16::from_be_bytes(data[..2].try_into()?)),
-            data.len() - 2
-        );
-        Ok(data[2..].to_vec())
-    };
-    let mut buf = [0; 256];
-    let n = a.write_message(&[], &mut buf)?;
-    assert_eq!(&buf[..n], record("initiator_hello")?);
-    b.read_message(&buf[..n], &mut [])?;
-    let n = b.write_message(&[], &mut buf)?;
-    assert_eq!(&buf[..n], record("responder_hello")?);
-    a.read_message(&buf[..n], &mut [])?;
-    let hash = decode(f.noise["handshake_hash"].as_str().unwrap())?;
-    assert_eq!(a.get_handshake_hash(), hash);
-    assert_eq!(b.get_handshake_hash(), hash);
-    let mut a = a.into_transport_mode()?;
-    let mut b = b.into_transport_mode()?;
-    for (rx, label, public) in [
-        (&mut a, "responder", f.server),
-        (&mut b, "initiator", f.device),
-    ] {
-        let n = rx.read_message(&record(&format!("{label}_auth"))?, &mut buf)?;
-        assert_eq!(n, 96);
-        assert_eq!(&buf[..32], public.as_bytes());
-        verify(
-            public,
-            &format!("lan-{label}"),
-            &hash,
-            buf[32..96].try_into()?,
-        )?;
+    for (v, label, offset) in [(&f.noise, "tcp", 5u8), (&f.noise_quic, "quic", 11u8)] {
+        let prefix = format!("p2p-room/2/{label}\0");
+        let prologue = [prefix.as_bytes(), f.server.as_bytes()].concat();
+        let make = || -> Result<_> {
+            Ok(Builder::new("Noise_XX_25519_ChaChaPoly_BLAKE2s".parse()?).prologue(&prologue)?)
+        };
+        let mut a = make()?
+            .local_private_key(&[offset + 2; 32])?
+            .fixed_ephemeral_key_for_testing_only(&[offset; 32])
+            .build_initiator()?;
+        let mut b = make()?
+            .local_private_key(&[offset + 3; 32])?
+            .fixed_ephemeral_key_for_testing_only(&[offset + 1; 32])
+            .build_responder()?;
+        let bytes = |name: &str| decode(v[name].as_str().unwrap());
+        let record = |name: &str| -> Result<Vec<u8>> {
+            let data = bytes(name)?;
+            assert_eq!(
+                usize::from(u16::from_be_bytes(data[..2].try_into()?)),
+                data.len() - 2
+            );
+            Ok(data[2..].to_vec())
+        };
+        let proof = |seed: u8, name: &str| -> Result<Vec<u8>> {
+            let key = SecretKey::from_bytes(&[seed; 32]);
+            let signature = crate::identity::sign(&key, "noise-xx", &bytes(name)?);
+            Ok([key.public().as_bytes().as_slice(), &signature].concat())
+        };
+        let mut buf = [0; 2048];
+        let n = a.write_message(&[], &mut buf)?;
+        assert_eq!(&buf[..n], record("initiator_hello")?);
+        b.read_message(&buf[..n], &mut [])?;
+        let answer = proof(1, "responder_static")?;
+        let n = b.write_message(&answer, &mut buf)?;
+        assert_eq!(&buf[..n], record("responder_identity")?);
+        let mut incoming = [0; 96];
+        a.read_message(&buf[..n], &mut incoming)?;
+        assert_eq!(incoming.as_slice(), answer);
+        assert_eq!(a.get_remote_static().unwrap(), bytes("responder_static")?);
+        let finish = proof(2, "initiator_static")?;
+        let n = a.write_message(&finish, &mut buf)?;
+        assert_eq!(&buf[..n], record("initiator_identity")?);
+        b.read_message(&buf[..n], &mut incoming)?;
+        assert_eq!(incoming.as_slice(), finish);
+        assert_eq!(b.get_remote_static().unwrap(), bytes("initiator_static")?);
+        let hash = bytes("handshake_hash")?;
+        assert_eq!(a.get_handshake_hash(), hash);
+        assert_eq!(b.get_handshake_hash(), hash);
+        let b = b.into_stateless_transport_mode()?;
+        let n = b.read_message(0, &record("enroll")?, &mut buf)?;
+        assert_eq!(u32::from_be_bytes(buf[..4].try_into()?) as usize, n - 4);
+        let op = Op::unpack(&buf[4..n])?;
+        assert_eq!(op.pack()?.as_ref(), &buf[4..n]);
+        assert_eq!(serde_json::to_value(op)?, f.control[0]);
+        if label == "quic" {
+            let packet = bytes("voice")?;
+            let sequence = u64::from_be_bytes(packet[..8].try_into()?);
+            let n = b.read_message((1 << 62) + sequence, &packet[8..], &mut buf)?;
+            assert_eq!(&buf[..n], decode(&f.voice)?);
+            let n = b.read_message(2 << 62, &record("video")?, &mut buf)?;
+            assert_eq!(u32::from_be_bytes(buf[..4].try_into()?) as usize, n - 4);
+            assert_eq!(&buf[4..n], decode(&f.video)?);
+        }
     }
-    let n = b.read_message(&record("enroll")?, &mut buf)?;
-    assert_eq!(u32::from_be_bytes(buf[..4].try_into()?) as usize, n - 4);
-    let op = Op::unpack(&buf[4..n])?;
-    assert_eq!(op.pack()?.as_ref(), &buf[4..n]);
-    assert_eq!(serde_json::to_value(op)?, f.control[0]);
     Ok(())
 }
 
@@ -257,6 +274,23 @@ fn cross_language_wall_gallery() -> Result<()> {
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let [
         Op::Wall {
+            frame:
+                Frame::Propose {
+                    serial: 8,
+                    image: cancelled,
+                },
+        },
+        Op::Wall {
+            frame: Frame::Withdraw { serial: 8 },
+        },
+        Op::Wall {
+            frame:
+                Frame::Review {
+                    seen: 8,
+                    pending: cleared,
+                },
+        },
+        Op::Wall {
             frame: Frame::Propose { serial: 9, image },
         },
         Op::Wall {
@@ -300,6 +334,8 @@ fn cross_language_wall_gallery() -> Result<()> {
     else {
         panic!("Missing gallery exchange")
     };
+    assert_eq!(image, cancelled);
+    assert!(cleared.is_empty());
     assert_eq!(hash, &image.hash);
     assert_eq!(
         Picture::from_jpeg(decode(data)?.into())?.description(),

@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Run Manga's debug UI on a desktop with temporary profiles and loopback peers.
+
+Build with cargo build --locked --bin moxim first. The scenarios use synthetic
+input, microphones, users and messages. Use a desktop session with working
+graphics and audio, e.g. a nested compositor and a test PipeWire server.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = "moxim.exe" if os.name == "nt" else "moxim"
+LANGUAGES = ("pt-BR", "en", "es", "fr", "zh-Hans", "ja")
+LOOPBACK = {
+    "action": {"Create": {"name": "Orbit Club", "icon": 1, "policy": "isolated",
+                           "channels": [
+                               {"name": "general", "kind": "text", "id": 2, "icon": 0, "generation": 45},
+                               {"name": "Gameplay", "kind": "voice", "id": 3, "icon": 2, "generation": 46},
+                               {"name": "Lounge", "kind": "voice", "id": 4, "icon": 3, "generation": 47},
+                           ]}},
+    "profile": {"name": "Alex", "avatar": 0},
+    "local": {"ip": "127.0.0.1", "port": 0},
+    "choices": {"metrics": False},
+}
+
+
+class Session:
+    def __init__(self, args, root):
+        self.args = args
+        self.profile = root / "MoximStudio-QA"
+        self.profile.mkdir(parents=True)
+        self.env = dict(os.environ, LOCALAPPDATA=str(root), XDG_DATA_HOME=str(root))
+        self.rows = {}
+        self.checks = 0
+
+    def run(self, scenario, *, room=False, save=False, restore=False, extra=()):
+        cmd = [self.args.executable, "--qa", "--qa-no-route", f"--test=p2p-{scenario}", *extra]
+        cmd.append("--qa-keep-language" if restore else "--qa-lang=" + self.args.lang)
+        if room:
+            cmd.append("--p2p")
+        if save:
+            cmd.append("--qa-save-media")
+        path = self.profile / "navigation.jsonl"
+        path.unlink(missing_ok=True)
+        print(f"Playing {scenario} ...", flush=True)
+        subprocess.run(cmd, cwd=self.args.executable.parent, env=self.env,
+                       input=json.dumps(LOOPBACK).encode() if room else b"",
+                       timeout=90, check=True)
+        if (self.profile / "qa-timeout").exists():
+            raise AssertionError(f"{scenario} timed out waiting for a client")
+        self.rows = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            state = json.loads(line)
+            tag = state["tag"]
+            if tag in self.rows:
+                raise AssertionError(f"Duplicate observation {tag}")
+            self.rows[tag] = state
+
+    def expect(self, tag, **values):
+        if tag not in self.rows:
+            raise AssertionError(f"Missing {tag}")
+        row = self.rows[tag]
+        for key, expected in values.items():
+            if key not in row or row[key] != expected or type(row[key]) is not type(expected):
+                raise AssertionError(f"{tag}.{key} expected {expected!r}, received {row.get(key)!r}")
+            self.checks += 1
+
+
+def navigation(session):
+    s = session
+    s.run("welcome", extra=["--qa-onboarding"])
+    for n in range(1, 7):
+        s.expect(f"welcome-{n}", tour=True, tourStep=n, language=s.args.lang, connected=0)
+    s.expect("welcome-after", tour=False, tourStep=None, selected=False)
+    s.run("glass", room=True)
+    s.expect("glass-first", selected=True, roomCount=3, voices=0)
+    s.expect("glass-group", connected=1, memberCount=3, membersOpen=False, chatOpen=True, dockFits=True)
+    s.expect("glass-members", membersOpen=True, chatOpen=True, memberCount=3)
+    s.expect("glass-person", modal=True, membersOpen=True)
+    s.expect("glass-text", membersOpen=False, voices=1)
+    s.expect("glass-board", modal=True, voices=1)
+    s.expect("glass-compact", chatOpen=False, dockFits=True)
+    s.expect("glass-small-chat", chatOpen=True, dockFits=True)
+    s.expect("glass-home-call", selected=False, connected=1, voices=1)
+    s.expect("glass-return", selected=True, mics=1, dockFits=True)
+    s.run("actions", room=True)
+    s.expect("actions-thread", messages=1, roomCount=3)
+    s.expect("actions-search", searching=True)
+    s.expect("actions-edit", editing=True)
+    s.expect("actions-emoji", editing=True, modal=True)
+    s.expect("actions-edited", editing=False, messages=1)
+    s.expect("actions-delete-message", modal=True, messages=1)
+    s.expect("actions-kept", modal=False, messages=1)
+    s.expect("actions-erased", messages=0)
+    s.expect("actions-channel", roomCount=4)
+    s.expect("actions-delete-channel", roomCount=4, modal=True)
+    s.expect("actions-removed", roomCount=3, modal=False)
+    s.expect("actions-text-members", membersOpen=True)
+
+
+def trust(s):
+    s.run("trust", room=True)
+    s.expect("device-list", privacy="devices", memberCount=3)
+    s.expect("device-code", privacy="check", verified=0)
+    s.expect("device-trusted", verified=1, blocked=0)
+    s.expect("device-blocked", verified=0, blocked=1)
+    s.expect("privacy-isolated", relayOnly=False, privacy="route")
+    s.run("identity-change", room=True)
+    s.expect("contact-paused", identityChanges=1, verified=0)
+    s.expect("contact-alert", privacy="alert", identityChanges=1)
+    s.expect("contact-rejected", identityChanges=1, verified=0)
+    s.expect("contact-check", privacy="check", identityChanges=1)
+    s.expect("contact-accepted", identityChanges=0, verified=1, blocked=0)
+    s.run("privacy", extra=["--size=930x610"])
+    for name, screen in (("center", "center"), ("protection", "protection"), ("relay", "route"),
+                         ("local", "local"), ("recovery", "recovery"), ("backup", "backup-error"),
+                         ("restore", "restore")):
+        s.expect("privacy-" + name, settings="privacy", privacy=screen)
+    s.expect("privacy-relay", relayOnly=True)
+    s.expect("themes-green", theme=3, reducedMotion=True)
+    s.expect("languages-ja", language="ja")
+    s.expect("languages-en", language="en")
+    s.expect("home-green", theme=3, language="en", modal=False)
+
+
+def appearance(s):
+    s.run("themes", room=True, save=True)
+    for i, color in enumerate(("violet", "ocean", "ice", "emerald", "sun", "ruby", "sakura", "graphite")):
+        s.expect("theme-" + color, settings="appearance", theme=i, voices=1, connected=1)
+    s.expect("call-graphite", theme=7, reducedMotion=True, voices=1)
+    s.expect("home-graphite", theme=7, reducedMotion=True, selected=False, voices=1)
+    s.run("theme-reset", restore=True, save=True)
+    s.expect("theme-restored", language=s.args.lang, theme=7, reducedMotion=True)
+    s.expect("theme-reset", theme=0, reducedMotion=False)
+    s.run("profile-read", restore=True, save=True)
+    s.expect("profile-read", language=s.args.lang, theme=0, reducedMotion=False)
+    if (s.profile / "perfil.json").exists() or not (s.profile / "perfil.mgp").is_file():
+        raise AssertionError("Expected only the protected profile")
+
+
+def main():
+    suites = {fn.__name__: fn for fn in (navigation, trust, appearance)}
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--executable", type=Path, default=ROOT / "target" / "debug" / CLIENT)
+    args.add_argument("--lang", choices=LANGUAGES, default="en")
+    args.add_argument("--suite", choices=suites)
+    options = args.parse_args()
+    options.executable = options.executable.resolve(strict=True)
+    if options.executable.name.lower() != CLIENT or options.executable.parent.name != "debug":
+        args.error("Use the debug executable in the Cargo target directory")
+    for name, run in suites.items():
+        if options.suite and options.suite != name:
+            continue
+        with TemporaryDirectory(prefix="manga-desktop-") as out:
+            session = Session(options, Path(out))
+            run(session)
+            print(f"{name} passed {session.checks} checks ({options.lang})", flush=True)
+
+
+if __name__ == "__main__":
+    main()

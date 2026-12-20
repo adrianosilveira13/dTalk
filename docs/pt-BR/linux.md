@@ -4,12 +4,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 ## Abrir o aplicativo
 
-Baixe `Manga-Linux-1.20.0-x86_64.tar.gz` e o arquivo `.sha256` da [versão 1.20.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v1.20.0). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
+Baixe `Manga-Linux-2.0.0-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-1.20.0-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-1.20.0-x86_64.tar.gz
-./Manga-Linux-1.20.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.0-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.0.0-x86_64.tar.gz
+./Manga-Linux-2.0.0-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -17,6 +17,14 @@ tar -xzf Manga-Linux-1.20.0-x86_64.tar.gz
 Você também pode usar o aplicativo portátil. Mantenha `dfn3_ll.nnef.tar` ao lado do executável para o filtro de voz. O Manga usa PipeWire com suporte a PulseAudio, o comando `pactl` e o cofre de senhas do sistema.
 
 Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Manga** no ícone da bandeja. Um clique simples no **X** minimiza a janela e mantém a chamada. Em Wayland, você também pode reabrir o Manga pela barra de tarefas.
+
+## Atualizar a partir da 1.20.0
+
+Use **Sair do Manga** na bandeja. Instale a 2.0.0 na mesma conta e desbloqueie o cofre original. O aplicativo migra os acessos existentes. Todos no grupo precisam da versão 2. O proprietário gera novos convites `P2P2-` e deve ficar online para admitir cada pessoa pela primeira vez. Os códigos de reconexão começam com `P2PR2-`.
+
+Os servidores ficam no topo. À esquerda, alterne entre **Canais** e **Membros**. O chat da sala fica à direita. Para rever as seis etapas iniciais, pressione **F1**. Em **Configurações**, escolha o idioma ou abra **Aparência** para trocar a paleta e reduzir o movimento.
+
+Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo por um canal de confiança. Conexões diretas podem revelar seu IP. Com **Somente relay**, o Manga aguarda o retorno do relay se a rota ficar indisponível. Antes de trocar de PC, crie uma cópia criptografada em **Recuperação de acesso**. Guarde a senha separada do arquivo e restaure em um perfil vazio. Consulte `docs/local-privacy.md` na pasta do aplicativo.
 
 ## Entrar na primeira conversa
 
@@ -30,7 +38,7 @@ Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Man
 - Na chamada, abra o **Soundboard** pelo ícone de ondas. Clique no cartão para tocar. Os cliques se sobrepõem. O botão à esquerda pausa ou retoma suas repetições daquele som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
 - Para encontrar sons, use **Ctrl + F**. A nuvem permite baixar o som antes de tocar. Quem possui uma cópia e permite o compartilhamento pode repassá-la mesmo com o autor offline. O escudo permite ao proprietário controlar a reprodução e a edição.
 - Em **Armazenamento e dados**, ajuste **Baixar sons ao conectar** e **Compartilhar sons em cache**. **Limpar cache** remove as cópias temporárias e preserva seus envios.
-- Clique na imagem ao lado de **Convidar** e escolha **Servidor → Enviar foto**. Só você e o proprietário veem a proposta até a aprovação. O proprietário define a imagem fixa ou a sequência de **Slides** e usa **Aplicar a todos**.
+- Clique na imagem ao lado de **Convidar** e escolha **Servidor → Enviar foto**. Só você e o proprietário veem a proposta até a aprovação. Em **Meus envios**, você pode retirar uma proposta pendente. O proprietário define a imagem fixa ou a sequência de **Slides** e usa **Aplicar a todos**.
 
 ## Diferenças desta versão
 

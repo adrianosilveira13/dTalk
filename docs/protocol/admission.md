@@ -15,7 +15,7 @@ Offer {
   server:key, name:name, policy:"isolated"|"hybrid"|"community",
   route:Route, token:b64, expires:ms, single:boolean, scope:id
 }
-invitation = "P2P1-" || b64(UTF8(JSON(Signed<Offer>)))
+invitation = "P2P2-" || b64(UTF8(JSON(Signed<Offer>)))
 ```
 
 The invitation has a maximum length of 2,048 bytes including the prefix. The name is a display hint. The owner signs the offer with label `invite`. The token is 32 random bytes. Only the SHA-256 of those raw bytes needs to be stored on the owner. Store its scope, expiration, single-use flag, redemption count and the first redeeming key for a spent single-use token. The reference owner caps its live ledger at 40 invitations. Revocation removes a token from this ledger.
@@ -61,7 +61,7 @@ Catalog { seal:Signed<Charter>, entries:[string] }
 
 The owner serializes each Channel as a UTF-8 JSON object of at most 512 bytes and computes its SHA-256 digest. `hash` is the base64url digest. The owner signs the ordered index with label `charter`. Each `entries` element is a JSON **string containing the original channel JSON**. Hash its UTF-8 bytes after decoding the enclosing string. Do not hash the quoted outer form or reserialize the descriptor.
 
-The signed index has 1–24 unique, nonzero IDs. Each generation is a positive random `u64`. A rename keeps its generation. Clearing history replaces the generation. Channel deletion removes its reference. Never reuse a deleted channel ID. At most 256 banned keys are allowed. The owner key cannot be banned. The policy is immutable for this server.
+The signed index has 1–24 unique, nonzero IDs. Each generation is a positive random `u64`. A rename keeps its generation. Clearing history replaces the generation. Channel deletion removes its reference. Never reuse a deleted channel ID. At most 256 banned keys are allowed. The owner key cannot be banned. Reject duplicate bans and any revision that drops a previously verified ban. The policy is immutable for this server.
 
 The recipient sees the index including opaque IDs, hashes and banned keys. Send only permitted descriptor strings, up to 24. The random generation inside a hidden descriptor makes its name harder to guess from a digest. A narrowed permit can still learn metadata such as the number of channels. It receives no hidden descriptors, history or media.
 

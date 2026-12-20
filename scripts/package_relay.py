@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from notices import ROOT, command, rust_notices
 from package_client import VERSION, check_zip
 
-PACKAGE = f"dTalk-Relay-Draft-1-v{VERSION}-x64.zip"
+PACKAGE = f"dTalk-Relay-Draft-2-v{VERSION}-x64.zip"
 TARGETS = {
     "Windows-x64": ("x86_64-pc-windows-gnu", "room-relay.exe"),
     "Linux-x64": ("x86_64-unknown-linux-musl", "room-relay"),

@@ -102,7 +102,7 @@ Assert-MangaState entrar @{modal=$true}
 $Depois = @(Get-ChildItem -LiteralPath $Servidores -Filter '*.fp2' | Select-Object -ExpandProperty Name)
 if (Compare-Object $Antes $Depois) { throw 'As identidades mudaram depois de reabrir o Manga' }
 Invoke-MangaNavigation 'sidebar' '--qa-save-media'
-Assert-MangaState sidebar @{memberCount=3;remoteAway=1;channelPercent=50;directView=$false}
+Assert-MangaState sidebar @{memberCount=3;remoteAway=1;membersOpen=$false;directView=$false}
 Assert-MangaState member-profile @{modal=$true;directView=$false;memberPhotos=1;wind=0}
 Assert-MangaState wind-reduction @{modal=$true;memberPhotos=1;wind=1}
 Assert-MangaState unread-private @{privateUnread=2;directView=$false}
@@ -115,24 +115,40 @@ Assert-MangaState return-private @{active=1;memberCount=3;direct=$true;privateMe
 Assert-MangaState return-public @{directView=$false;threadDraft=$false;drafts=1}
 Assert-MangaState recent-private @{direct=$true;threadDraft=$true;privateMessages=2}
 Assert-MangaState public-text @{directView=$false;membersOpen=$false;messages=1;threadDraft=$false}
-Assert-MangaState scroll-channels @{channelsScrolled=$true;membersScrolled=$false;channelPercent=50}
-Assert-MangaState scroll-members @{channelsScrolled=$true;membersScrolled=$true;channelPercent=50}
-Assert-MangaState taller-channels @{channelPercent=65}
-Assert-MangaState sidebar-keyboard @{channelPercent=60}
+Assert-MangaState scroll-channels @{membersOpen=$false;memberCount=3}
+Assert-MangaState filtered-members @{membersOpen=$true;matches=1}
+Assert-MangaState channels-tab @{membersOpen=$false;directView=$false}
+Assert-MangaState sidebar-keyboard @{membersOpen=$true;matches=3}
+Assert-MangaState keyboard-back @{membersOpen=$false}
 Assert-MangaState before-departure @{memberCount=3;direct=$true;threadDraft=$true}
 Assert-MangaState after-departure @{memberCount=3;wind=0;memberPhotos=1;offline=2;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
 Invoke-MangaNavigation 'sidebar-saved' '--qa-save-media'
-Assert-MangaState other-split @{active=2;channelPercent=50}
-Assert-MangaState saved-split @{active=1;channelPercent=60;drafts=0;directView=$false}
-Assert-MangaState equal-split @{active=1;channelPercent=50}
+Assert-MangaState fresh-channels @{active=2;membersOpen=$false}
+Assert-MangaState other-channels @{active=1;membersOpen=$false;drafts=0;directView=$false}
+Assert-MangaState same-members @{active=2;membersOpen=$true;directView=$false}
 Invoke-MangaNavigation 'sidebar-overflow' '--qa-save-media --size=930x610'
-Assert-MangaState hidden-unread @{memberCount=7;offline=2;privateUnread=4;membersScrolled=$false;calling=1}
-Assert-MangaState revealed-unread @{memberCount=7;offline=2;privateUnread=3;membersScrolled=$true;privateMessages=1;direct=$true;calling=1}
-Assert-MangaState roster-default @{memberCount=7;offline=2;channelPercent=50;directView=$false;calling=1}
+Assert-MangaState hidden-unread @{memberCount=9;offline=2;privateUnread=6;membersScrolled=$false;calling=1}
+Assert-MangaState revealed-unread @{memberCount=9;offline=2;privateUnread=5;membersScrolled=$true;privateMessages=1;direct=$true;calling=1}
+Assert-MangaState roster-default @{memberCount=9;offline=2;membersOpen=$false;directView=$false;calling=1}
+# The updater in these isolated scenarios has no network channel or payload.
+Invoke-MangaNavigation 'update-default'
+Assert-MangaState updates-home @{modal=$false;updatePhase='automatic'}
+Assert-MangaState updates-automatic @{settings='updates';updatePhase='automatic'}
+Assert-MangaState manual-check @{settings='updates';updatePhase='manual'}
+Assert-MangaState updates-checking @{settings='updates';updatePhase='checking'}
+Assert-MangaState updates-cancelled @{settings='updates';updatePhase='manual'}
+Assert-MangaState updates-downloading @{settings='updates';updatePhase='downloading'}
+Assert-MangaState updates-ready @{settings='updates';updatePhase='ready'}
+Assert-MangaState updates-on-exit @{settings='updates';updatePhase='on-exit'}
+Assert-MangaState updates-deferred @{settings='updates';updatePhase='ready'}
+Assert-MangaState updates-closed @{modal=$false;updatePhase='ready'}
+Invoke-MangaNavigation 'update-compact' '--size=930x610'
+Assert-MangaState updates-small @{modal=$false;updatePhase='offline'}
+Assert-MangaState offline-build @{settings='updates';updatePhase='offline'}
 foreach ($Tour in @('tour', 'tour-still')) {
     $Opcoes = if ($Tour -eq 'tour') { '' } else { '--size=930x610' }
     Invoke-MangaNavigation $Tour $Opcoes
-    foreach ($Pagina in @('profile','mic','voice','output','video','sounds','keys','updates','storage','network')) {
+    foreach ($Pagina in @('profile','mic','voice','output','video','sounds','keys','updates','storage','network','privacy','appearance','language')) {
         Assert-MangaState "tour-$Pagina" @{settings=$Pagina;settingsMoved=($Tour -eq 'tour')}
         Assert-MangaState "find-$Pagina" @{settings=$Pagina;settingsMoved=($Tour -eq 'tour')}
     }
@@ -251,8 +267,9 @@ Assert-MangaState busca-audio @{settings="output"}
 Assert-MangaState busca-proximo @{settings="mic"}
 Assert-MangaState busca-anterior @{settings="output"}
 Assert-MangaState editando-ao-sair @{settings="profile";testAlias=$true}
-$Perfil = [IO.File]::ReadAllText((Join-Path $Lab "perfil.json")) | ConvertFrom-Json
-if ($Perfil.profile.name -cne 'Alex Lima QA') { throw 'Nome pendente nao persistiu ao fechar a janela' }
+if ((Test-Path (Join-Path $Lab 'perfil.json')) -or !(Test-Path (Join-Path $Lab 'perfil.mgp'))) { throw 'Perfil sem protecao' }
+Invoke-MangaNavigation 'profile-read' '--qa-save-media'
+Assert-MangaState profile-read @{nameSaved=$true}
 Invoke-MangaNavigation 'sounds' '--qa-save-media'
 Assert-MangaState sons-iniciais @{settings='sounds';sounds=8;soundVolume=50}
 Assert-MangaState sons-desligados @{sounds=0;soundVolume=25;voiceVolume=40;gameVolume=50}
@@ -591,8 +608,8 @@ function Test-MangaWalls {
     Assert-MangaState 'wall-local' @{wallKind='Imagem';wallCount=1;wallLoaded=$true}
     Assert-MangaState 'wall-restored' @{wallKind='Manga';wallCount=1;wallShade=10}
     Assert-MangaState 'wall-missing' @{wallEditor=$true;wallError=$true;wallKind='Manga'}
-    Assert-MangaState 'wall-batch' @{wallEditor=$true;wallError=$false;wallFirst=4;wallDraftCount=5}
-    Assert-MangaState 'wall-page' @{wallEditor=$true;wallFirst=0;wallDraftCount=5}
+    Assert-MangaState 'wall-batch' @{wallEditor=$true;wallError=$false;wallFirst=5;wallDraftCount=5}
+    Assert-MangaState 'wall-page' @{wallEditor=$true;wallFirst=1;wallDraftCount=5}
     Assert-MangaState 'wall-custom-slides' @{wallKind='Imagem';wallLoaded=$true;wallCount=5;wallIndex=0}
     Assert-MangaState 'wall-custom-next' @{wallKind='Imagem';wallLoaded=$true;wallCount=5;wallIndex=1}
     foreach ($Tag in @('wall-saved','wall-unaffected')) {

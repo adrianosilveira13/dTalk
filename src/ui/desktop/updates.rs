@@ -25,9 +25,11 @@ impl Activity {
     fn restart_hint(self) -> Option<&'static str> {
         match self {
             Self::Idle => None,
-            Self::Connecting => Some("Aguarde a conexão terminar para reiniciar."),
-            Self::Calling => Some("Ao reiniciar, o Manga encerrará a chamada."),
-            Self::Sharing => Some("Ao reiniciar, o Manga encerrará a chamada e a transmissão."),
+            Self::Connecting => Some(tr("Aguarde a conexão terminar para reiniciar.")),
+            Self::Calling => Some(tr("Ao reiniciar, o Manga encerrará a chamada.")),
+            Self::Sharing => Some(tr(
+                "Ao reiniciar, o Manga encerrará a chamada e a transmissão.",
+            )),
         }
     }
 }
@@ -44,6 +46,35 @@ enum State {
     Current,
     Failed,
     Ready(Box<Staged>),
+    // A preview can only describe what to paint. It owns neither a worker
+    // nor an installable payload, even when rendering the ready screen.
+    #[cfg(debug_assertions)]
+    Preview(Status<'static>),
+}
+
+#[derive(Clone, Copy)]
+enum Status<'a> {
+    Idle,
+    Checking(u8),
+    Cancelling,
+    Current,
+    Failed,
+    Ready(&'a str),
+}
+
+impl State {
+    fn status(&self) -> Status<'_> {
+        match self {
+            Self::Idle => Status::Idle,
+            Self::Checking(w) if w.cancel.load(Ordering::Relaxed) => Status::Cancelling,
+            Self::Checking(w) => Status::Checking(w.percent.load(Ordering::Relaxed)),
+            Self::Current => Status::Current,
+            Self::Failed => Status::Failed,
+            Self::Ready(staged) => Status::Ready(staged.version()),
+            #[cfg(debug_assertions)]
+            Self::Preview(status) => *status,
+        }
+    }
 }
 
 pub(super) struct Updates {
@@ -60,6 +91,24 @@ pub(super) struct Updates {
 }
 
 impl Updates {
+    #[cfg(debug_assertions)]
+    pub(super) fn phase(&self) -> &'static str {
+        if self.disabled.is_some() {
+            return "offline";
+        }
+        match self.state.status() {
+            Status::Idle if self.automatic => "automatic",
+            Status::Idle => "manual",
+            Status::Checking(0) => "checking",
+            Status::Checking(_) => "downloading",
+            Status::Cancelling => "cancelling",
+            Status::Current => "current",
+            Status::Failed => "failed",
+            Status::Ready(_) if self.on_exit => "on-exit",
+            Status::Ready(_) => "ready",
+        }
+    }
+
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
         let channel = Channel::embedded().ok().flatten();
         let disabled = if cfg!(target_os = "linux") {
@@ -111,6 +160,15 @@ impl Updates {
         if self.disabled.is_some() {
             return;
         }
+        #[cfg(debug_assertions)]
+        if let State::Preview(status) = self.state {
+            self.automatic = enabled;
+            self.on_exit = enabled && matches!(status, Status::Ready(_));
+            if !enabled {
+                self.cancel();
+            }
+            return;
+        }
         if storage::save(&self.directory.join("automatic.json"), &enabled).is_err() {
             self.error = Some("Não foi possível salvar a preferência neste PC.");
             if !enabled {
@@ -136,7 +194,12 @@ impl Updates {
     }
 
     fn start(&mut self) {
-        if self.disabled.is_some() || matches!(self.state, State::Checking(_)) {
+        if self.disabled.is_some() || self.busy() {
+            return;
+        }
+        #[cfg(debug_assertions)]
+        if matches!(self.state, State::Preview(_)) {
+            self.state = State::Preview(Status::Checking(0));
             return;
         }
         let Some(channel) = self.channel.clone() else {
@@ -170,10 +233,17 @@ impl Updates {
     }
 
     pub(super) fn busy(&self) -> bool {
-        matches!(self.state, State::Checking(_))
+        matches!(
+            self.state.status(),
+            Status::Checking(_) | Status::Cancelling
+        )
     }
 
-    fn cancel(&self) {
+    fn cancel(&mut self) {
+        #[cfg(debug_assertions)]
+        if matches!(self.state, State::Preview(Status::Checking(_))) {
+            self.state = State::Preview(Status::Idle);
+        }
         if let State::Checking(w) = &self.state {
             w.cancel.store(true, Ordering::Relaxed);
         }
@@ -215,13 +285,17 @@ impl Updates {
     }
 
     pub(super) fn button(&self, ui: &Ui, r: Rect) -> bool {
-        let ready = matches!(self.state, State::Ready(_));
+        let ready = matches!(self.state.status(), Status::Ready(_));
         button(
             ui,
             r,
             "desktop-updates",
             ic::ARROWS_CLOCKWISE,
-            if ready { "Atualizar" } else { "Atualizações" },
+            if ready {
+                tr("Atualizar")
+            } else {
+                tr("Atualizações")
+            },
             if ready { Btn::Soft } else { Btn::Ghost },
         )
     }
@@ -229,107 +303,212 @@ impl Updates {
     pub(super) fn panel(&mut self, ui: &mut Ui, r: Rect, activity: Activity) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let ctx = ui.ctx().clone();
-        glyph(ui, pos2(x + 13., y + 15.), ic::ARROWS_CLOCKWISE, 22., LILAC);
+        #[cfg(debug_assertions)]
+        if matches!(self.state, State::Preview(_))
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::PageDown))
+        {
+            self.advance_preview();
+        }
+
+        let linux = cfg!(target_os = "linux") && self.disabled.is_some();
+        let header = rect(x, y, w, 54.);
+        bg(ui, header, 12, accent_surface().gamma_multiply(0.6));
+        border(ui, header, 12, rim());
+        glyph(ui, pos2(x + 27., y + 27.), ic::PACKAGE, 23., accent_ink());
         strong(
             ui,
-            pos2(x + 37., y + 15.),
+            pos2(x + 51., y + 27.),
             &format!("Manga {CURRENT}"),
             16.,
             FG,
         );
-        text(
+        let (platform, icon) = if linux {
+            ("Linux  ·  x64", ic::LINUX_LOGO)
+        } else {
+            ("Windows  ·  x64", ic::WINDOWS_LOGO)
+        };
+        let system = text(
             ui,
-            pos2(r.right(), y + 15.),
+            pos2(r.right() - 16., y + 27.),
             Align2::RIGHT_CENTER,
-            if cfg!(target_os = "linux") {
-                "Linux  ·  x64"
-            } else {
-                "Windows  ·  x64"
-            },
+            platform,
             BOLD,
             13.,
-            MUTED,
+            SUB,
         );
+        glyph(ui, system.left_center() - vec2(17., 0.), icon, 19., SUB);
+        spoken_text(ui, system, platform);
+
+        let options = rect(x, y + 66., w, 108.);
+        bg(ui, options, 12, BODY);
+        border(ui, options, 12, rim());
         if let Some(reason) = self.disabled {
-            paragraph(ui, rect(x, y + 58., w, 90.), reason, 15., SUB);
+            glyph(
+                ui,
+                options.left_center() + vec2(28., 0.),
+                ic::INFO,
+                23.,
+                accent_ink(),
+            );
+            paragraph(
+                ui,
+                rect(x + 53., options.top() + 19., w - 72., 70.),
+                tr(reason),
+                14.,
+                SUB,
+            );
             return;
         }
-        strong(ui, pos2(x, y + 62.), "Atualizações automáticas", 15., FG);
+        glyph(
+            ui,
+            pos2(x + 26., y + 92.),
+            ic::CLOUD_ARROW_DOWN,
+            22.,
+            accent_ink(),
+        );
+        strong(
+            ui,
+            pos2(x + 49., y + 92.),
+            tr("Atualizações automáticas"),
+            15.,
+            FG,
+        );
         let mut automatic = self.automatic;
         if switch(
             ui,
-            rect(x + w - 47., y + 47., 47., 30.),
+            rect(x + w - 60., y + 77., 47., 30.),
             "automatic",
             &mut automatic,
         ) {
             self.preference(automatic);
         }
         let description = if self.automatic {
-            "O Manga busca atualizações ao abrir e a cada 6 horas. Para instalar, escolha Sair do Manga na bandeja. O GitHub recebe seu IP, sem dados das salas."
+            tr(
+                "O Manga busca atualizações ao abrir e a cada 6 horas. Para instalar, escolha Sair do Manga na bandeja. O GitHub recebe seu IP, sem dados das salas.",
+            )
         } else {
-            "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas."
+            tr(
+                "Use Verificar e baixar para buscar uma versão assinada. Você decide quando instalar. O GitHub recebe seu IP, sem dados das salas.",
+            )
         };
-        paragraph(ui, rect(x, y + 83., w, 60.), description, 13., MUTED);
-        self.status(&ctx, ui, r, activity);
+        paragraph(
+            ui,
+            rect(x + 16., y + 114., w - 32., 55.),
+            description,
+            13.,
+            SUB,
+        );
+        self.status(&ctx, ui, rect(x, y + 186., w, 147.), activity);
         if let Some(message) = self.error {
-            label(ui, pos2(x, y + 220.), message, 12.5, LILAC);
+            paragraph(ui, rect(x, y + 344., w, 40.), tr(message), 13., GOLD);
         }
     }
 
     // Exercise the installed UI in an isolated QA profile, without a download channel.
     #[cfg(debug_assertions)]
     pub(super) fn preview(dir: &std::path::Path) -> Self {
-        Self::configured(dir, None, None)
+        let mut demo = Self::configured(dir, None, None);
+        demo.automatic = true;
+        demo.state = State::Preview(Status::Idle);
+        demo
+    }
+
+    // The QA input sequence advances the worker between screenshots rather
+    // than waiting on wall-clock timers, network responses or disk writes.
+    #[cfg(debug_assertions)]
+    fn advance_preview(&mut self) {
+        if let State::Preview(status) = &mut self.state {
+            *status = match *status {
+                Status::Checking(0) => Status::Checking(64),
+                Status::Checking(_) => {
+                    self.on_exit = self.automatic;
+                    Status::Ready("2.0.1-qa")
+                }
+                _ => return,
+            };
+        }
     }
 
     fn status(&mut self, ctx: &Context, ui: &Ui, r: Rect, activity: Activity) {
-        let (x, y, w) = (r.left(), r.top(), r.width());
-        let summary = match &self.state {
-            State::Idle => "Verifique se há uma versão nova.".to_owned(),
-            State::Current => "Você já usa a versão mais recente.".into(),
-            State::Failed => {
-                "Não foi possível obter uma atualização válida. Tente novamente mais tarde.".into()
-            }
-            State::Checking(worker) => {
-                let p = worker.percent.load(Ordering::Relaxed);
-                ctx.request_repaint_after(Duration::from_millis(200));
-                if worker.cancel.load(Ordering::Relaxed) {
-                    "Cancelando…".into()
-                } else if p == 0 {
-                    "Verificando a versão…".into()
-                } else {
-                    format!("Baixando atualização · {p}%")
-                }
-            }
-            State::Ready(staged) => {
+        let (x, y, w) = (r.left() + 16., r.top() + 16., r.width() - 32.);
+        bg(ui, r, 12, BODY);
+        border(ui, r, 12, rim());
+        let state = self.state.status();
+        let (icon, tint, summary) = match state {
+            Status::Idle => (
+                ic::ARROWS_CLOCKWISE,
+                accent_ink(),
+                tr("Verifique se há uma versão nova.").to_owned(),
+            ),
+            Status::Current => (
+                ic::CHECK_CIRCLE,
+                GREEN,
+                tr("Você já usa a versão mais recente.").into(),
+            ),
+            Status::Failed => (
+                ic::WARNING_CIRCLE,
+                GOLD,
+                tr("Não foi possível obter uma atualização válida. Tente novamente mais tarde.")
+                    .into(),
+            ),
+            Status::Cancelling => (ic::ARROWS_CLOCKWISE, MUTED, tr("Cancelando…").into()),
+            Status::Checking(0) => (
+                ic::ARROWS_CLOCKWISE,
+                accent_ink(),
+                tr("Verificando a versão…").into(),
+            ),
+            Status::Checking(p) => (
+                ic::CLOUD_ARROW_DOWN,
+                accent_ink(),
+                interpolate("Baixando atualização · {p}%", &[&p]),
+            ),
+            Status::Ready(version) => {
                 let status = if self.on_exit {
-                    "Na bandeja, escolha Sair do Manga para instalar."
+                    tr("Na bandeja, escolha Sair do Manga para instalar.")
                 } else if self.attempted {
-                    "A instalação anterior não foi concluída. Feche o guia e tente de novo."
+                    tr("A instalação anterior não foi concluída. Feche o guia e tente de novo.")
                 } else {
-                    "Pronta para instalar."
+                    tr("Pronta para instalar.")
                 };
-                format!("Versão {} · {status}", staged.version())
+                (
+                    ic::CHECK_CIRCLE,
+                    GREEN,
+                    interpolate("Versão {} · {status}", &[&version, &status]),
+                )
             }
         };
-        paragraph(ui, rect(x, y + 151., w, 44.), &summary, 14., FG);
-        let right = rect(x + w - 207., y + 238., 207., 40.);
-        match &self.state {
-            State::Checking(_) => {
-                if button(ui, right, "cancel", "", "Cancelar", Btn::Sub) {
+        glyph(ui, pos2(x + 12., y + 14.), icon, 24., tint);
+        paragraph(ui, rect(x + 35., y + 4., w - 35., 42.), &summary, 14., FG);
+        let right = rect(x + w - 225., r.bottom() - 56., 225., 40.);
+        match state {
+            Status::Checking(_) | Status::Cancelling => {
+                ctx.request_repaint_after(Duration::from_millis(200));
+                if let Status::Checking(p) = state
+                    && p != 0
+                {
+                    let track = rect(x, y + 50., w, 6.);
+                    bg(ui, track, 3, FIELD);
+                    bg(
+                        ui,
+                        rect(x, track.top(), w * f32::from(p.min(100)) / 100., 6.),
+                        3,
+                        accent(),
+                    );
+                }
+                if button(ui, right, "cancel", "", tr("Cancelar"), Btn::Sub) {
                     self.cancel();
                 }
             }
-            State::Ready(_) => {
+            Status::Ready(_) => {
                 if button(
                     ui,
-                    rect(x, y + 238., 207., 40.),
+                    rect(x, right.top(), 225., 40.),
                     "on-exit",
                     "",
                     if self.on_exit {
-                        "Adiar instalação"
+                        tr("Adiar instalação")
                     } else {
-                        "Atualizar ao sair"
+                        tr("Atualizar ao sair")
                     },
                     Btn::Sub,
                 ) {
@@ -337,11 +516,22 @@ impl Updates {
                     self.error = None;
                 }
                 if let Some(hint) = activity.restart_hint() {
-                    label(ui, pos2(x, y + 202.), hint, 13., MUTED);
+                    paragraph(ui, rect(x, y + 43., w, 32.), hint, 12.5, GOLD);
                 }
                 if activity.can_restart()
-                    && button(ui, right, "restart", "", "Reiniciar e atualizar", Btn::Main)
+                    && button(
+                        ui,
+                        right,
+                        "restart",
+                        "",
+                        tr("Reiniciar e atualizar"),
+                        Btn::Main,
+                    )
                 {
+                    #[cfg(debug_assertions)]
+                    if matches!(self.state, State::Preview(_)) {
+                        return;
+                    }
                     if platform::updates::guide_available() {
                         self.restart = true;
                         ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -351,7 +541,7 @@ impl Updates {
                 }
             }
             _ => {
-                if button(ui, right, "check", "", "Verificar e baixar", Btn::Main) {
+                if button(ui, right, "check", "", tr("Verificar e baixar"), Btn::Main) {
                     self.start();
                 }
             }
@@ -369,9 +559,9 @@ impl Updates {
                 || !platform::updates::guide_available()
                 || staged.launch(self.restart).is_err())
         {
-            platform::report(
+            platform::report(tr(
                 "A atualização não foi iniciada. Feche o guia local e tente de novo em Início → Atualizações.",
-            );
+            ));
         }
     }
 }
@@ -380,6 +570,30 @@ impl Updates {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    #[cfg(debug_assertions)]
+    fn preview_exercises_the_real_controls_without_files_or_a_worker() {
+        let root = std::env::temp_dir().join(format!("dtalk-preview-{}", moxim::core::random_id()));
+        let mut ui = Updates::preview(&root);
+        assert_eq!(ui.phase(), "automatic");
+        assert!(!ui.due(true));
+        ui.preference(false);
+        ui.start();
+        assert_eq!(ui.phase(), "checking");
+        ui.cancel();
+        assert_eq!(ui.phase(), "manual");
+        ui.start();
+        ui.advance_preview();
+        assert!(matches!(ui.state.status(), Status::Checking(64)));
+        ui.advance_preview();
+        assert_eq!(ui.phase(), "ready");
+        ui.preference(true);
+        assert_eq!(ui.phase(), "on-exit");
+        ui.exit();
+        assert!(ui.channel.is_none() && !ui.restart && !root.exists());
+        assert!(matches!(ui.state, State::Preview(_)));
+    }
 
     #[test]
     fn ready_update_allows_explicit_restart_during_voice_and_screen_share() {

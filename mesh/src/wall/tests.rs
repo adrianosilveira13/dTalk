@@ -161,6 +161,130 @@ fn pending_files_are_private_and_rejection_survives_reconnection() -> Result<()>
 }
 
 #[test]
+fn withdrawal_is_author_scoped_and_cannot_revoke_a_decision() -> Result<()> {
+    let owner = SecretKey::generate();
+    let server = owner.public();
+    let sender = SecretKey::generate();
+    let author = sender.public();
+    let other = SecretKey::generate().public();
+    let image = picture(67);
+    let entry = Suggestion {
+        author,
+        serial: 10,
+        image: image.description.clone(),
+    };
+    let mut inbox = Gallery::empty(server);
+    inbox.receive(entry.clone())?;
+    inbox.receive(Suggestion {
+        author: other,
+        ..entry.clone()
+    })?;
+    inbox.insert(image.clone())?;
+    let review = |approve| Request::Review {
+        author,
+        serial: 10,
+        approve,
+    };
+    assert!(!inbox.withdraw(server, 10));
+    assert!(!inbox.withdraw(author, 0));
+    assert!(
+        inbox
+            .change(&owner, Request::Withdraw { serial: 10 })
+            .is_err()
+    );
+    let mut approved = inbox.change(&owner, review(true))?;
+    assert!(!approved.withdraw(author, 10));
+    assert_eq!(approved.catalog.images, vec![image.description.clone()]);
+    assert_eq!(approved.catalog.revision, 1);
+    let mut revoked = approved.change(&owner, Request::Revoke(image.description.hash.clone()))?;
+    assert!(!revoked.withdraw(author, 10));
+    assert_eq!(revoked.catalog.revision, 2);
+    assert!(revoked.catalog.images.is_empty());
+    let mut declined = inbox.change(&owner, review(false))?;
+    assert!(!declined.withdraw(author, 10));
+    assert!(declined.catalog.images.is_empty());
+    assert!(inbox.withdraw(author, 10));
+    assert_eq!(inbox.review_summary(author), (10, vec![]));
+    assert_eq!(inbox.review_summary(other), (10, vec![10]));
+    assert_eq!(inbox.pictures.len(), 1);
+    assert!(inbox.change(&owner, review(true)).is_err());
+    assert!(inbox.receive(entry.clone()).is_err());
+    assert!(!inbox.withdraw(author, 10));
+    assert!(inbox.withdraw(other, 10));
+    assert!(inbox.pictures.is_empty());
+    // Before the JPEG arrives, the withdrawal alone must still close the
+    // serial on disk so a previously backed up outbox cannot resurrect it.
+    assert!(inbox.withdraw(author, 11));
+    let mut inbox = Gallery::restore(server, server, inbox.snapshot(server)?)?;
+    assert!(
+        inbox
+            .receive(Suggestion {
+                serial: 11,
+                ..entry
+            })
+            .is_err()
+    );
+    assert!(inbox.pending.is_empty() && inbox.signed.is_none());
+    Ok(())
+}
+
+#[test]
+fn withdrawal_restores_a_legacy_outbox_and_never_keeps_unreferenced_bytes() -> Result<()> {
+    let server = SecretKey::generate().public();
+    let sender = SecretKey::generate();
+    let author = sender.public();
+    let first = picture(20);
+    let second = picture(170);
+    let local =
+        Gallery::empty(server).change(&sender, Request::Submit(vec![first, second.clone()]))?;
+    let a = local.pending[0].serial;
+    let b = local.pending[1].serial;
+    let request = || Request::Withdraw { serial: b };
+    // No link has been offered this file. Nothing to disclose or resend.
+    let removed = local.change(&sender, request())?;
+    assert!(removed.withdrawing.is_empty() && removed.pictures.len() == 1);
+    assert!(removed.change(&sender, request()).is_err());
+    let mut old = local.snapshot(author)?;
+    let mut value: serde_json::Value = serde_json::from_slice(&old.journal)?;
+    value.as_object_mut().unwrap().remove("announced");
+    value.as_object_mut().unwrap().remove("withdrawing");
+    old.journal = serde_json::to_vec(&value)?;
+    let imported = Gallery::restore(server, author, old)?;
+    // A pre-2.0 file has no upload marker. Reconcile conservatively.
+    let queued = imported.change(&sender, request())?;
+    assert_eq!(queued.withdrawing, vec![b]);
+    assert_eq!(queued.next_proposal(0).unwrap().serial, a);
+    assert!(queued.next_proposal(a).is_none());
+    let queued = queued.change(&sender, Request::Withdraw { serial: a })?;
+    let snapshot = queued.snapshot(author)?;
+    assert!(snapshot.images.is_empty());
+    let foreign = Gallery::restore(server, SecretKey::generate().public(), snapshot.clone())?;
+    assert!(foreign.withdrawing.is_empty() && foreign.pending.is_empty());
+    let mut queued = Gallery::restore(server, author, snapshot.clone())?;
+    assert_eq!(queued.withdrawing, [a, b]);
+    assert!(queued.acknowledge(b, &[b]));
+    assert_eq!(queued.withdrawing, [b]);
+    let mut resent = queued.change(&sender, Request::Submit(vec![second]))?;
+    assert!(resent.next_proposal(b).is_none());
+    assert!(resent.acknowledge(b, &[]));
+    assert!(resent.next_proposal(b).unwrap().serial > b);
+    for ids in [vec![0], vec![a, a], vec![b, a], vec![b + 1]] {
+        let mut bad = snapshot.clone();
+        let mut obj: serde_json::Value = serde_json::from_slice(&bad.journal)?;
+        obj["withdrawing"] = serde_json::json!(ids);
+        bad.journal = serde_json::to_vec(&obj)?;
+        assert!(Gallery::restore(server, author, bad).is_err());
+    }
+    assert!(
+        serde_json::from_value::<Frame>(serde_json::json!({
+            "kind":"withdraw", "serial":a, "author":author
+        }))
+        .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn invalid_sizes_images_and_bogus_slides_are_rejected() {
     assert!(Picture::from_jpeg(vec![0; MAX_IMAGE + 1].into()).is_err());
     assert!(Picture::from_jpeg(vec![0xff, 0xd8, 0xff, 0xd9].into()).is_err());

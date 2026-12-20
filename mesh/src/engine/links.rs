@@ -17,6 +17,15 @@ impl Engine<'_> {
         let Some(p) = self.peers.get_mut(&peer) else {
             return false;
         };
+        let charter = &self.m.directory.charter;
+        if self.ended
+            || self.m.trust.paused(peer)
+            || !charter.permits(&self.m.me)
+            || !charter.permits(&p.permit)
+            || !self.m.me.overlaps(&p.permit)
+        {
+            return false;
+        }
         let size = bytes.len() as u64;
         let control = bytes[0] == 0;
         let audio = bytes[0] == 1;
@@ -40,7 +49,12 @@ impl Engine<'_> {
         }
     }
     pub(super) fn open(&mut self, pipe: Pipe) {
-        if self.pending.len() >= MAX_PEOPLE * 2 || pipe.peer == self.key.public() {
+        if self.pending.len() >= MAX_PEOPLE * 2
+            || pipe.peer == self.key.public()
+            || self.m.trust.paused(pipe.peer)
+            || self.ended
+            || self.relay_status == crate::RelayStatus::Unavailable
+        {
             return;
         }
         if pipe.outgoing {
@@ -90,6 +104,10 @@ impl Engine<'_> {
 
     fn pending_op(&mut self, mut pending: Pending, op: Op) -> Result<()> {
         let pipe = &pending.pipe;
+        ensure!(
+            !self.m.trust.paused(pipe.peer) && !self.ended,
+            "Device paused"
+        );
         let card = match op {
             Op::Enroll { token } if !pipe.outgoing && !pending.enrolled => {
                 let grant = self.enroll(pipe.peer, &token).unwrap_or(Op::Refuse);
@@ -177,7 +195,9 @@ impl Engine<'_> {
             thread: Default::default(),
             audio: Default::default(),
         };
-        if self.peers.insert(key, peer).is_some() {
+        self.protection_failures.remove(&key);
+        if let Some(old) = self.peers.insert(key, peer) {
+            old.pipe.cut_off();
             self.sound_link_replaced(key);
         } else {
             self.meter.totals.opens += 1;
@@ -222,23 +242,24 @@ impl Engine<'_> {
         Ok(())
     }
 
-    pub(super) fn reconnect(&mut self, code: &str) -> Result<()> {
-        let contact = Card::from_code(code)
-            .and_then(|card| {
-                card.verify(
-                    self.info.server,
-                    self.info.policy,
-                    self.info.local,
-                    None,
-                    &self.network.relays,
-                )
-            })
+    pub(super) fn reconnect(&mut self, expected: Option<PublicKey>, code: &str) -> Result<()> {
+        let contact = Card::from_code(code)?
+            .verify(
+                self.info.server,
+                self.info.policy,
+                self.info.local,
+                None,
+                &self.network.relays,
+            )
             .context("Confira o código e se ele pertence a este servidor.")?;
         let key = contact.permit.device;
         ensure!(
             key != self.key.public(),
             "Use o código de outro participante."
         );
+        if let Some(expected) = expected {
+            self.confirmable_contact(expected)?;
+        }
         if let Some(old) = self.m.contacts.items.get(&key) {
             ensure!(
                 contact.counter > old.counter || contact.card == old.card,
@@ -247,6 +268,15 @@ impl Engine<'_> {
         }
         self.remember(contact)
             .context("Os dispositivos precisam ter acesso a um canal em comum.")?;
+        if let Some(expected) = expected
+            && expected != key
+        {
+            self.pause_device(key, Some(expected))?;
+            bail!(
+                "O código pertence a outro dispositivo. Confira a identidade antes de continuar."
+            );
+        }
+        ensure!(!self.m.trust.paused(key), "Este dispositivo está pausado.");
         self.retry.remove(&key);
         if self.dirty {
             self.save()?;
@@ -351,6 +381,7 @@ impl Engine<'_> {
         let Some(removed) = self.peers.remove(&key) else {
             return;
         };
+        removed.pipe.cut_off();
         let was_coordinator = self.peer_id(key) == self.coordinator;
         self.meter.totals.departures += 1;
         self.retry.remove(&key);
@@ -404,12 +435,23 @@ impl Engine<'_> {
                     r.in_flight = None;
                 }
             }
+            Event::ProtectionFailed(peer) => {
+                if let Some(r) = self.retry.get_mut(&peer) {
+                    r.in_flight = None;
+                }
+                self.protection_failed(peer);
+            }
+            Event::Relay(available) => self.relay_availability(available),
             Event::Path {
                 id,
                 relay,
                 sent,
                 lost,
             } => {
+                if self.info.choices.relay_only && !relay {
+                    self.relay_availability(false);
+                    bail!("Rota direta recusada. A preferência por relay foi mantida.");
+                }
                 if let Some(p) = self.find_link(id).and_then(|k| self.peers.get_mut(&k)) {
                     self.meter.totals.quic_sent += sent.saturating_sub(p.stats.0);
                     self.meter.totals.quic_lost += lost.saturating_sub(p.stats.1);
@@ -478,9 +520,13 @@ impl Engine<'_> {
         // New addresses and overdue retries must get a turn even when the
         // first eight cached addresses all time out on every attempt.
         let mut candidates = Vec::new();
-        if slots > 0 && self.peers.len() < MAX_PEOPLE - 1 {
+        if slots > 0
+            && self.peers.len() < MAX_PEOPLE - 1
+            && self.relay_status != crate::RelayStatus::Unavailable
+        {
             for (key, contact) in &self.m.contacts.items {
-                if self.peers.contains_key(key)
+                if self.m.trust.paused(*key)
+                    || self.peers.contains_key(key)
                     || self.pending.values().any(|p| p.pipe.peer == *key)
                 {
                     continue;

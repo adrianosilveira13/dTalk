@@ -27,6 +27,11 @@ impl Engine<'_> {
         // One chunk per link per tick. Round-robin across links and never
         // spend more than two chunks in a tick on gallery transfers.
         let in_call = self.presence.room != 0;
+        if self.wall.writing && self.wall.reply.is_some() {
+            // Don't keep sending a private or revoked image while its local
+            // removal is being committed. Recheck eligibility on completion.
+            return;
+        }
         if in_call
             && self
                 .wall

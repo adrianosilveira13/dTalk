@@ -1,4 +1,4 @@
-"""Reproduce the public, deliberately deterministic draft 1 conformance data.
+"""Reproduce the public, deliberately deterministic draft 2 conformance data.
 
 These fixed test seeds, timestamps, nonces and keys are never valid for real use.
 Run with --write to refresh the fixture after a deliberate wire version change.
@@ -14,7 +14,8 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 from noise.connection import Keypair, NoiseConnection
-from wire import check, decode, encode, message, pack, sign
+from wire import check, decode, encode, message, pack, sign, device_proof
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
 TARGET = Path(__file__).resolve().parents[2] / "mesh/tests/vectors.json"
 # One synthetic black 1280x720 H.264 IDR, FLV configuration and 10 ms mono tone.
@@ -49,44 +50,55 @@ def prefix(raw):
     return int.from_bytes(digest(raw)[:8], "big")
 
 
-def noise_fixture(owner, guest, enroll):
+def noise_fixture(owner, guest, enroll, quic=False, voice=None, video=None):
+    server = owner.public_key().public_bytes_raw()
+    domain = b"p2p-room/2/quic\0" if quic else b"p2p-room/2/tcp\0"
+
     def channel(client, value):
-        conn = NoiseConnection.from_name(b"Noise_NN_25519_ChaChaPoly_BLAKE2s")
+        static = X25519PrivateKey.from_private_bytes(repeated(value + 2))
+        conn = NoiseConnection.from_name(b"Noise_XX_25519_ChaChaPoly_BLAKE2s")
         if client:
             conn.set_as_initiator()
         else:
             conn.set_as_responder()
-        conn.set_prologue(b"p2p-room/1")
+        conn.set_prologue(domain + server)
+        conn.set_keypair_from_private_bytes(Keypair.STATIC, static.private_bytes_raw())
         conn.set_keypair_from_private_bytes(Keypair.EPHEMERAL, repeated(value))
         with warnings.catch_warnings():
-            # The library warns about test-only ephemeral keys.
+            # Fixed keys are only for these public interoperability vectors.
             warnings.simplefilter("ignore", UserWarning)
             conn.start_handshake()
-        return conn
+        return conn, static
 
     def record(raw):
         return encode(len(raw).to_bytes(2, "big") + raw)
 
-    a, b = channel(True, 5), channel(False, 6)
+    a, first_key = channel(True, 11 if quic else 5)
+    b, second_key = channel(False, 12 if quic else 6)
     hello = a.write_message()
-    b.read_message(hello)
-    answer = b.write_message()
-    a.read_message(answer)
+    check(not b.read_message(hello))
+    answer = b.write_message(device_proof(owner, second_key))
+    check(a.read_message(answer) == device_proof(owner, second_key))
+    finish = a.write_message(device_proof(guest, first_key))
+    check(b.read_message(finish) == device_proof(guest, first_key))
     h = a.get_handshake_hash()
     check(h == b.get_handshake_hash())
-
-    def auth(key, role):
-        return key.public_key().public_bytes_raw() + key.sign(message("lan-" + role, h))
-
-    first = b.encrypt(auth(owner, "responder"))
-    second = a.encrypt(auth(guest, "initiator"))
     payload = b"\x00" + pack(enroll)
     frame = a.encrypt(len(payload).to_bytes(4, "big") + payload)
-    return dict(
-        initiator_hello=record(hello), responder_hello=record(answer),
-        handshake_hash=encode(h), responder_auth=record(first),
-        initiator_auth=record(second), enroll=record(frame),
+    result = dict(
+        initiator_hello=record(hello), responder_identity=record(answer),
+        initiator_identity=record(finish), handshake_hash=encode(h),
+        initiator_static=encode(first_key.public_key().public_bytes_raw()),
+        responder_static=encode(second_key.public_key().public_bytes_raw()),
+        enroll=record(frame),
     )
+    if quic:
+        seq = 11
+        a.noise_protocol.cipher_state_encrypt.set_nonce((1 << 62) + seq)
+        result["voice"] = encode(seq.to_bytes(8, "big") + a.encrypt(voice))
+        a.noise_protocol.cipher_state_encrypt.set_nonce(2 << 62)
+        result["video"] = record(a.encrypt(len(video).to_bytes(4, "big") + video))
+    return result
 
 
 def vectors():
@@ -100,7 +112,7 @@ def vectors():
     secret = repeated(4)
     offer = dict(server=server, name="Arcade", policy="isolated", route=server_addr,
                  token=encode(repeated(3)), expires=0, single=True, scope=room)
-    invite = "P2P1-" + encode(pack(sign(owner, "invite", offer)))
+    invite = "P2P2-" + encode(pack(sign(owner, "invite", offer)))
 
     def card(key, address, scope):
         subject = dict(server=server, device=key.public_key().public_bytes_raw().hex())
@@ -205,7 +217,10 @@ def vectors():
     gallery = dict(server=server, revision=1, images=[image],
                    display=dict(slides=[image["hash"], "aurora"], seconds=30, since=clock, shade=10))
     controls += [
-        dict(t="ping", nonce=int.from_bytes(b"dTwal001", "big")),
+        dict(t="ping", nonce=int.from_bytes(b"dTwal002", "big")),
+        dict(t="wall", frame=dict(kind="propose", serial=8, image=image)),
+        dict(t="wall", frame=dict(kind="withdraw", serial=8)),
+        dict(t="wall", frame=dict(kind="review", seen=8, pending=[])),
         dict(t="wall", frame=dict(kind="propose", serial=9, image=image)),
         dict(t="wall", frame=dict(kind="get", request=47, hash=image["hash"], serial=9)),
         dict(t="wall", frame=dict(kind="chunk", request=47, offset=0, data=jpg)),
@@ -221,10 +236,12 @@ def vectors():
     packet = header + ChaCha20Poly1305(secret).encrypt(iv, clear, header)
     signed = guest.sign(message("video", digest(bytes.fromhex(server) + packet)))
     return dict(
-        draft=1, warning="Public test keys. Never deploy or reuse.",
+        draft=2, warning="Public test keys. Never deploy or reuse.",
         server=server, device=device, short_id=user, message_id=mid,
         fingerprint=fingerprint, invitation=invite,
-        noise=noise_fixture(owner, guest, enroll), control=controls,
+        noise=noise_fixture(owner, guest, enroll),
+        noise_quic=noise_fixture(owner, guest, enroll, True, voice, packet + signed),
+        control=controls,
         voice=encode(voice), video=encode(packet + signed),
         flv_init=INIT, flv_frame=PICTURE,
     )
@@ -238,4 +255,4 @@ if __name__ == "__main__":
     if args.write:
         TARGET.write_bytes(raw)
     check(TARGET.read_bytes() == raw)
-    print("OK: identical draft 1 test vectors")
+    print("OK: identical draft 2 test vectors")

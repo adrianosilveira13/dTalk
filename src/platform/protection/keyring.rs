@@ -39,7 +39,11 @@ pub(in crate::platform) fn init(dir: &Path, qa: bool) -> Result<()> {
     }
     ensure!(!qa, "Perfil de teste indisponível.");
     let marker = dir.join(".cofre");
-    let existing = marker.try_exists()?;
+    let existing = present(&marker)?;
+    ensure!(
+        existing || !crate::platform::peers::LocalVault(dir.to_path_buf()).has_protected_data()?,
+        "O perfil protegido não tem referência ao cofre. Use uma cópia de recuperação em outro perfil."
+    );
     PROFILE
         .set(marker)
         .map_err(|_| anyhow::anyhow!("Perfil já iniciado."))?;
@@ -50,20 +54,28 @@ pub(in crate::platform) fn init(dir: &Path, qa: bool) -> Result<()> {
 }
 
 async fn lookup(marker: &Path, create: bool) -> Result<LessSafeKey> {
-    let existing = marker.try_exists()?;
+    let existing = present(marker)?;
     ensure!(existing || create, "Referência do cofre ausente.");
     let id = if existing {
         ensure!(
             fs::symlink_metadata(marker)?.is_file() && fs::metadata(marker)?.len() == 32,
             "Referência do cofre inválida."
         );
-        let id = fs::read_to_string(marker)?;
+        let id = String::from_utf8(bounded(marker, 32)?)
+            .map_err(|_| anyhow::anyhow!("Referência do cofre inválida."))?;
         ensure!(
             id.bytes().all(|b| b.is_ascii_hexdigit()),
             "Referência do cofre inválida."
         );
         id
     } else {
+        // The marker can disappear between startup and the first write.
+        // Refuse a replacement key before contacting or unlocking the vault.
+        let dir = marker.parent().context("Perfil indisponível.")?;
+        ensure!(
+            !crate::platform::peers::LocalVault(dir.to_path_buf()).has_protected_data()?,
+            "Referência do cofre ausente."
+        );
         format!("{:032x}", u128::from_le_bytes(random()?))
     };
     let service = SecretService::connect(EncryptionType::Dh).await?;
@@ -73,6 +85,10 @@ async fn lookup(marker: &Path, create: bool) -> Result<LessSafeKey> {
     ]);
     let secret = if existing {
         let results = service.search_items(attributes).await?;
+        ensure!(
+            results.unlocked.len() + results.locked.len() <= 1,
+            "O cofre tem mais de uma chave para o perfil."
+        );
         let item = if let Some(item) = results.unlocked.first() {
             item
         } else {
@@ -133,7 +149,11 @@ fn key(create: bool) -> Result<&'static LessSafeKey> {
     })
     .join()
     .map_err(|_| anyhow::anyhow!("Falha ao consultar o cofre."))?
-    .context("Desbloqueie o cofre de senhas do Linux para acessar os servidores do Manga.")?;
+    .map_err(|_| {
+        anyhow::anyhow!(
+            "Desbloqueie o cofre de senhas do Linux para acessar os servidores do Manga."
+        )
+    })?;
     Ok(KEY.get_or_init(|| loaded))
 }
 
@@ -219,6 +239,16 @@ mod tests {
             )
             .map_err(|_| anyhow::anyhow!("Could not reopen fixture"))?;
         assert_eq!(plain, b"local test profile");
+        let reference = std::fs::read(&marker)?;
+        std::fs::write(root.join("perfil.mgp"), b"synthetic encrypted profile")?;
+        std::fs::remove_file(&marker)?;
+        assert!(runtime.block_on(lookup(&marker, true)).is_err());
+        assert!(!present(&marker)?);
+        std::fs::write(&marker, b"00000000000000000000000000000000")?;
+        assert!(runtime.block_on(lookup(&marker, true)).is_err());
+        assert_eq!(std::fs::read(&marker)?, b"00000000000000000000000000000000");
+        std::fs::write(&marker, &reference)?;
+        runtime.block_on(lookup(&marker, false))?;
         std::fs::remove_dir_all(root)?;
         Ok(())
     }

@@ -14,9 +14,9 @@ pub(super) use setup::Setup;
 
 pub(super) fn mode(policy: Policy) -> &'static str {
     match policy {
-        Policy::Isolated => "Isolado",
-        Policy::Hybrid => "Híbrido",
-        Policy::Community => "Comunitário",
+        Policy::Isolated => tr("Isolado"),
+        Policy::Hybrid => tr("Híbrido"),
+        Policy::Community => tr("Comunitário"),
     }
 }
 
@@ -64,12 +64,12 @@ impl App {
         let key = info.server;
         let name = &info.name;
         let role = if info.owner {
-            "Proprietário"
+            tr("Proprietário")
         } else {
-            "Participante"
+            tr("Participante")
         };
         let connection = if info.network.is_some() {
-            "Relay próprio"
+            tr("Relay próprio")
         } else {
             mode(info.policy)
         };
@@ -87,7 +87,7 @@ impl App {
                 ic::SHIELD_CHECK
             },
             23.,
-            LILAC,
+            accent_ink(),
         );
         strong(
             ui,
@@ -98,17 +98,21 @@ impl App {
         );
         label(ui, pos2(x + 58., y + 105.), &detail, 12., SUB);
         if f.remove {
-            strong(ui, pos2(x, y + 162.), "Esquecer neste PC?", 17., CORAL);
+            strong(ui, pos2(x, y + 162.), tr("Esquecer neste PC?"), 17., CORAL);
             let warning = if info.owner {
-                "Você perderá a chave de proprietário, o histórico e o acesso. Ninguém poderá recuperar sua permissão de administrador."
+                tr(
+                    "Você perderá a chave de proprietário, o histórico e o acesso. Ninguém poderá recuperar sua permissão de administrador.",
+                )
             } else {
-                "Seu acesso e o histórico deste servidor serão apagados deste PC. Para voltar, você precisará de um novo convite."
+                tr(
+                    "Seu acesso e o histórico deste servidor serão apagados deste PC. Para voltar, você precisará de um novo convite.",
+                )
             };
             paragraph(ui, rect(x, y + 182., w, 65.), warning, 13.5, SUB);
             strong(
                 ui,
                 pos2(x, y + 256.),
-                "Digite o nome do servidor para confirmar",
+                tr("Digite o nome do servidor para confirmar"),
                 13.,
                 FG,
             );
@@ -125,7 +129,7 @@ impl App {
                 rect(x, y + 347., 120., 40.),
                 "keep-local",
                 "",
-                "Voltar",
+                tr("Voltar"),
                 Btn::Ghost,
             ) {
                 f.remove = false;
@@ -135,17 +139,17 @@ impl App {
                 rect(r.right() - 161., y + 347., 161., 40.),
                 "forget-local",
                 ic::TRASH,
-                "Esquecer",
+                tr("Esquecer"),
                 Btn::Danger,
             ) {
                 if &f.confirmation != name {
-                    self.notify("Digite o nome exatamente como aparece.");
+                    self.notify(tr("Digite o nome exatamente como aparece."));
                     return false;
                 }
                 match LocalVault(self.dir.clone()).forget(key) {
                     Ok(()) => {
                         self.nav = Some(Nav::Refresh);
-                        self.notify("Servidor esquecido neste PC.");
+                        self.notify(tr("Servidor esquecido neste PC."));
                         return true;
                     }
                     Err(e) => self.notify(e.to_string()),
@@ -158,7 +162,7 @@ impl App {
             rect(x, y + 155., w, 45.),
             "open-saved",
             ic::ARROW_RIGHT,
-            "Abrir servidor",
+            tr("Abrir servidor"),
             Btn::Main,
         ) {
             self.nav = Some(Nav::Select(key));
@@ -166,15 +170,19 @@ impl App {
         }
         if f.connected {
             let explanation = if f.calling {
-                "Desconectar encerra sua chamada e qualquer transmissão neste servidor. Ele continua salvo na barra lateral."
+                tr(
+                    "Desconectar encerra sua chamada e qualquer transmissão neste servidor. Ele continua salvo na barra superior.",
+                )
             } else {
-                "Este servidor está aberto. Você pode desconectá-lo e voltar pela barra lateral. Seu acesso será mantido."
+                tr(
+                    "Este servidor está aberto. Você pode desconectá-lo e voltar pela barra superior. Seu acesso será mantido.",
+                )
             };
             paragraph(ui, rect(x, y + 226., w, 72.), explanation, 14., SUB);
             label(
                 ui,
                 pos2(x, y + 310.),
-                "Para mudar a rede ou esquecer o servidor, desconecte primeiro.",
+                tr("Para mudar a rede ou esquecer o servidor, desconecte primeiro."),
                 12.5,
                 MUTED,
             );
@@ -184,9 +192,9 @@ impl App {
                 "disconnect-server",
                 ic::SIGN_OUT,
                 if f.calling {
-                    "Sair da chamada e desconectar"
+                    tr("Sair da chamada e desconectar")
                 } else {
-                    "Desconectar servidor"
+                    tr("Desconectar servidor")
                 },
                 Btn::Sub,
             ) {
@@ -199,7 +207,7 @@ impl App {
                 rect(x, y + 210., w, 45.),
                 "server-network",
                 ic::FADERS,
-                "Ajustar conexão e apelido",
+                tr("Ajustar conexão e apelido"),
                 Btn::Sub,
             ) {
                 self.reopen_peer(info.clone());
@@ -208,7 +216,9 @@ impl App {
             paragraph(
                 ui,
                 rect(x, y + 279., w, 52.),
-                "O acesso fica salvo para este usuário. Só esqueça o servidor se quiser remover o acesso deste PC.",
+                tr(
+                    "O acesso fica salvo para este usuário. Só esqueça o servidor se quiser remover o acesso deste PC.",
+                ),
                 13.,
                 MUTED,
             );
@@ -217,7 +227,7 @@ impl App {
                 rect(x, y + 347., w, 40.),
                 "forget",
                 ic::TRASH,
-                "Esquecer neste PC",
+                tr("Esquecer neste PC"),
                 Btn::Ghost,
             ) {
                 f.remove = true;

@@ -6,7 +6,7 @@ impl Engine<'_> {
             .m
             .feeds
             .get(&self.focus)
-            .map(Feed::messages)
+            .map(|feed| feed.visible_messages(&self.m.trust))
             .unwrap_or_default();
         self.app.emit(Server::History {
             room: self.focus,
@@ -176,6 +176,8 @@ impl Engine<'_> {
             .watch(watching, self.meter.recording.is_some(), sampled_at);
         let pressure = self.source_pressure(sampled_at);
         let roster = self.roster();
+        let security = self.security_view();
+        let library = self.board.visible_library(&self.m);
         let g = &mut self.meter.gauges;
         g.peers = links.len() as u32;
         g.direct = links
@@ -190,7 +192,10 @@ impl Engine<'_> {
             links.iter().filter(|l| l.in_voice).count() as u32 + u32::from(self.presence.room != 0);
         let mut view = self.app.view.lock().unwrap_or_else(|e| e.into_inner());
         view.ready = true;
-        view.soundboard = self.m.board.view.clone();
+        if view.security.as_ref() != &security {
+            view.security = Arc::new(security);
+        }
+        view.soundboard = library;
         view.sound_status = self.board.status.clone();
         view.sound_sources = self.board.sources.clone();
         view.download_sounds = self.board.downloads;
@@ -504,10 +509,25 @@ impl Engine<'_> {
         {
             return Ok(());
         }
+        let access_removed = new.charter.banned != old.charter.banned
+            || old
+                .charter
+                .channels
+                .iter()
+                .any(|c| !new.charter.channels.iter().any(|next| c.id == next.id));
         self.info.name = new.charter.name.clone();
+        self.info.icon = new.charter.icon;
         self.m.install(new);
         self.dirty = true;
         self.directory_changed();
+        if access_removed && let Err(error) = self.save() {
+            // Never continue exchanging content with a stale durable policy.
+            // The normal shutdown path will attempt one last checkpoint.
+            self.ended = true;
+            self.app
+                .error("O acesso mudou e a gravação falhou. A conexão foi encerrada.");
+            return Err(error);
+        }
         Ok(())
     }
 
@@ -515,6 +535,12 @@ impl Engine<'_> {
         self.prune_photos();
         let d = &self.m.directory;
         if !d.charter.permits(&self.m.me) {
+            for peer in self.peers.values() {
+                peer.pipe.cut_off();
+            }
+            self.peers.clear();
+            self.pending.clear();
+            self.distribution = Default::default();
             self.app.error("O proprietário revogou seu acesso.");
             self.app.emit(Server::Denied {
                 message: "O proprietário revogou seu acesso.".into(),
@@ -523,6 +549,8 @@ impl Engine<'_> {
         }
         self.retry
             .retain(|key, _| self.m.contacts.items.contains_key(key));
+        self.protection_failures
+            .retain(|key| self.m.contacts.items.contains_key(key));
         let removed: Vec<_> = self
             .peers
             .iter()

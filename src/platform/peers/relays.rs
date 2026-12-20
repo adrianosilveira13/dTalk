@@ -1,11 +1,11 @@
 //! Transport profiles require an explicit local choice.
 //! Server invitations never carry relay tokens or certificates.
 use super::{LocalVault, open, protect, replace};
+use crate::platform::protection::{bounded, directory, present};
 use anyhow::{Context, Result, ensure};
 use peer_rooms::{Invitation, RelayCredential};
 use std::{
     fs,
-    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -33,20 +33,13 @@ impl LocalVault {
             .join(format!("{}.frl", blake3::hash(id.as_bytes()).to_hex()))
     }
     fn read_network(&self, file: &Path) -> Result<RelayCredential> {
-        ensure!(
-            file.symlink_metadata()?.is_file(),
-            "Perfil de rede inválido."
-        );
-        let mut sealed = Vec::new();
-        fs::File::open(file)?
-            .take(MAX_BYTES + 1)
-            .read_to_end(&mut sealed)?;
-        ensure!(
-            sealed.len() as u64 <= MAX_BYTES,
-            "Perfil de rede muito grande."
-        );
+        directory(&self.0.join("Redes"), false)?;
+        let sealed = bounded(file, MAX_BYTES)?;
         let code = open(&sealed, PURPOSE)?;
-        let relay = RelayCredential::parse(std::str::from_utf8(&code)?)?;
+        let relay = std::str::from_utf8(&code)
+            .ok()
+            .and_then(|text| RelayCredential::parse(text).ok())
+            .context("Perfil de rede inválido.")?;
         ensure!(
             file == self.network_file(relay.id()),
             "Identificador de rede divergente."
@@ -59,9 +52,10 @@ impl LocalVault {
     }
     pub fn relays(&self) -> Result<(Vec<RelayInfo>, usize)> {
         let folder = self.0.join("Redes");
-        if !folder.try_exists()? {
+        if !present(&folder)? {
             return Ok((vec![], 0));
         }
+        directory(&folder, false)?;
         let mut list = vec![];
         let mut unreadable = 0;
         for file in fs::read_dir(folder)? {
@@ -91,6 +85,7 @@ impl LocalVault {
         )
     }
     pub fn remove_relay(&self, id: &str) -> Result<()> {
+        directory(&self.0.join("Redes"), false)?;
         fs::remove_file(self.network_file(id)).context("Não foi possível remover o código local.")
     }
 

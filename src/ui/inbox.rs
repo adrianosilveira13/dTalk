@@ -123,7 +123,9 @@ impl App {
             if matches!(self.dialog, Some(Dialog::Message(_) | Dialog::Emoji)) {
                 self.dialog = None;
             }
-            self.notify("O participante se desconectou. A conversa foi encerrada.");
+            self.notify(tr(
+                "O participante se desconectou. A conversa foi encerrada.",
+            ));
         }
     }
     pub(super) fn receive_direct(&mut self, peer: Uid, update: DirectUpdate) {
@@ -175,6 +177,8 @@ impl App {
         self.inbox.focus_input = next != 0 && self.search.is_none();
         self.inbox.open = Some(next);
         self.compact = false;
+        self.members_open = true;
+        self.member_filter.clear();
         if let Some(c) = self.inbox.contacts.get_mut(&next) {
             c.unread = 0;
         }
@@ -233,7 +237,7 @@ impl App {
                 pos2(x + 57., y + 11.),
                 &fit(
                     ui,
-                    &format!("Conversa privada  •  {server}"),
+                    &interpolate("Conversa privada  •  {server}", &[&server]),
                     header.width() - 205.,
                     NORMAL,
                     12.,
@@ -246,7 +250,7 @@ impl App {
                 square(header.right_center() - vec2(65., 0.), 32.),
                 "dm-search",
                 ic::MAGNIFYING_GLASS,
-                "Pesquisar   Ctrl+F",
+                tr("Pesquisar   Ctrl+F"),
                 SUB,
             ) {
                 self.search = Some(String::new());
@@ -254,7 +258,7 @@ impl App {
             }
         } else {
             glyph(ui, pos2(x + 7., y), ic::CHATS_CIRCLE, 22., SUB);
-            strong(ui, pos2(x + 30., y), "Mensagens diretas", 16., FG);
+            strong(ui, pos2(x + 30., y), tr("Mensagens diretas"), 16., FG);
         }
         line(ui, header.left_bottom(), header.right_bottom(), LINE);
         if icon_btn(
@@ -262,7 +266,7 @@ impl App {
             square(header.right_center() - vec2(27., 0.), 32.),
             "dm-close",
             ic::X,
-            "Voltar ao canal   Esc",
+            tr("Voltar ao canal   Esc"),
             SUB,
         ) {
             self.close_inbox();
@@ -278,9 +282,9 @@ impl App {
                 ui,
                 c + vec2(0., 29.),
                 if empty {
-                    "Nenhum outro membro online"
+                    tr("Nenhum outro membro online")
                 } else {
-                    "Escolha uma pessoa"
+                    tr("Escolha uma pessoa")
                 },
                 HEAVY,
                 21.,
@@ -290,9 +294,9 @@ impl App {
                 ui,
                 c + vec2(0., 62.),
                 if empty {
-                    "Para conversar, espere alguém ficar online."
+                    tr("Para conversar, espere alguém ficar online.")
                 } else {
-                    "Clique em um nome em Membros para iniciar um PV."
+                    tr("Clique em um nome em Membros para iniciar um PV.")
                 },
                 NORMAL,
                 14.,
@@ -305,7 +309,7 @@ impl App {
                     Rect::from_center_size(c + vec2(0., 118.), vec2(182., 40.)),
                     "dm-invite",
                     ic::USER_PLUS,
-                    "Convidar amigos",
+                    tr("Convidar amigos"),
                     Btn::Main,
                 )
             {

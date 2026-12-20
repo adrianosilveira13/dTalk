@@ -71,7 +71,7 @@ def schema():
         "PhotoUpdate": obj(server=key, device=key, version=seq,
                            photo=choice({"const": "removed"}, obj(png=digest))),
         "WallFile": obj(hash=digest, size=number(1024 * 1024, 1)),
-        "WallDisplay": obj(slides=array(choice(digest, {"enum": ["manga", "aurora", "farol"]}), 12, 1),
+        "WallDisplay": obj(slides=array(choice(digest, {"enum": ["manga", "aurora", "farol", "vale"]}), 12, 1),
                            seconds={"enum": [5, 10, 30, 60, 300]}, since=seq, shade=number(70)),
         "WallGallery": obj(server=key, revision=seq, images=array(ref("WallFile"), 24),
                            display=choice(ref("WallDisplay"), null)),
@@ -79,6 +79,7 @@ def schema():
             obj(kind={"const": "catalog"}, update=document(8192)),
             obj(kind={"const": "have"}, revision=seq, available=number(2**24 - 1)),
             obj(kind={"const": "propose"}, serial=seq, image=ref("WallFile")),
+            obj(kind={"const": "withdraw"}, serial=seq),
             obj(kind={"const": "review"}, seen=number(u64), pending=array(seq, 12)),
             obj(kind={"const": "get"}, request=seq, hash=digest, serial=number(u64)),
             obj(kind={"const": "chunk"}, request=seq, offset=number(1024 * 1024 - 1),
@@ -158,7 +159,7 @@ def schema():
     ]
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "dTalk Draft 1 control object",
+        "title": "dTalk Draft 2 control object",
         "description": ("Structural checks only. Apply the specification's byte lengths, "
                         "canonical encodings, cryptographic checks and authorization separately."),
         "$defs": definitions,

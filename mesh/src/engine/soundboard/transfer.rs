@@ -4,6 +4,10 @@ use super::*;
 
 impl Engine<'_> {
     pub(super) fn fetch_sound(&mut self, id: Id, purpose: Fetch) -> Result<()> {
+        ensure!(
+            !self.m.trust.paused(id.author),
+            "O autor deste som está bloqueado."
+        );
         let track = self
             .m
             .board
@@ -65,9 +69,9 @@ impl Engine<'_> {
             d.recovery = Some(Recovery::ReadingDisk(key));
         }
     }
-    pub(super) fn check_preview(&mut self) {
+    pub(in crate::engine) fn check_preview(&mut self) {
         let Some(d) = &self.board.preview else { return };
-        if self.m.board.view.find(d.id).is_none() {
+        if self.m.trust.paused(d.id.author) || self.m.board.view.find(d.id).is_none() {
             self.missing();
         } else if let Some(from) = d.source {
             if d.last.elapsed() > WAIT || !self.source_ready(d.id, from) {

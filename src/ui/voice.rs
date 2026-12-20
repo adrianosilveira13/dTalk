@@ -7,7 +7,7 @@ impl App {
         if self.on_air() {
             self.act(Action::StopOwnStream);
         } else if self.voice == 0 {
-            self.notify("Entre no canal de voz para transmitir.");
+            self.notify(tr("Entre no canal de voz para transmitir."));
         } else {
             self.show_picker();
         }
@@ -65,7 +65,7 @@ impl App {
             Rect::from_center_size(center, vec2(208., 42.)),
             "join-v",
             ic::PHONE,
-            "Entrar na chamada",
+            tr("Entrar na chamada"),
             Btn::Main,
         ) {
             self.choose(self.focus);
@@ -100,9 +100,9 @@ impl App {
                     ic::HEADPHONES
                 },
                 if deaf {
-                    "Ativar som   Ctrl+Shift+D"
+                    tr("Ativar som   Ctrl+Shift+D")
                 } else {
-                    "Ensurdecer   Ctrl+Shift+D"
+                    tr("Ensurdecer   Ctrl+Shift+D")
                 },
             ),
             (
@@ -113,14 +113,18 @@ impl App {
                     ic::MONITOR_ARROW_UP
                 },
                 if live {
-                    "Encerrar transmissão"
+                    tr("Encerrar transmissão")
                 } else {
-                    "Transmitir tela   Ctrl+Shift+S"
+                    tr("Transmitir tela   Ctrl+Shift+S")
                 },
             ),
             (5, ic::WAVEFORM, "Soundboard"),
-            (3, ic::FADERS, "Volumes e isolamento de ruídos"),
-            (4, ic::PHONE_DISCONNECT, "Desconectar da voz   Ctrl+Shift+H"),
+            (3, ic::FADERS, tr("Volumes e isolamento de ruídos")),
+            (
+                4,
+                ic::PHONE_DISCONNECT,
+                tr("Desconectar da voz   Ctrl+Shift+H"),
+            ),
         ] {
             if i == 5 && !board {
                 continue;
@@ -153,7 +157,7 @@ impl App {
                 RED
             } else if i == 2 && live || i == 5 && matches!(self.dialog, Some(Dialog::Soundboard(_)))
             {
-                VIOLET
+                accent_fill()
             } else if active {
                 rgb(0x3b2932)
             } else {
@@ -229,12 +233,12 @@ impl App {
             played = true;
         } else {
             let title = if mine && !available {
-                "Prévia oculta"
+                tr("Prévia oculta")
             } else {
-                "Aguardando vídeo…"
+                tr("Aguardando vídeo…")
             };
             let c = r.center();
-            glyph(ui, c - vec2(0., 45.), ic::BROADCAST, 38., LILAC);
+            glyph(ui, c - vec2(0., 45.), ic::BROADCAST, 38., accent_ink());
             middle(ui, c, title, HEAVY, 21., FG);
             if !available
                 && button(
@@ -242,7 +246,7 @@ impl App {
                     rect(c.x - 85., c.y + 33., 170., 38.),
                     "show-player",
                     ic::PLAY,
-                    "Mostrar prévia",
+                    tr("Mostrar prévia"),
                     Btn::Main,
                 )
             {
@@ -278,9 +282,9 @@ impl App {
         let label = if mine && !self.picker_label.is_empty() {
             self.picker_label.clone()
         } else if live.demo {
-            format!("{name}   •   Teste de vídeo")
+            interpolate("{name}   •   Teste de vídeo", &[&name])
         } else {
-            format!("Tela de {name}")
+            interpolate("Tela de {name}", &[&name])
         };
         strong(
             ui,
@@ -311,17 +315,17 @@ impl App {
             self.stats.decoded
         };
         let info = if r.width() > 520. {
-            format!(
+            moxim::i18n::decimal(format!(
                 "{}p   ·   {:.0} FPS   ·   {:.1} Mbps",
                 live.quality.height, fps, self.stats.mbps
-            )
+            ))
         } else {
             format!("{}p  ·  {:.0} FPS", live.quality.height, fps)
         };
         let end = strong(ui, pos2(x, y), &info, 12., FG);
         if tip(
             action(ui, end.expand(5.), "open-stats"),
-            "Estatísticas de transmissão",
+            tr("Estatísticas de transmissão"),
         )
         .clicked()
         {
@@ -337,7 +341,7 @@ impl App {
             } else {
                 ic::CORNERS_OUT
             },
-            "Tela cheia   F11",
+            tr("Tela cheia   F11"),
             FG,
         ) {
             self.fullscreen(ui.ctx(), !full);
@@ -352,7 +356,7 @@ impl App {
             } else {
                 ic::SPEAKER_HIGH
             },
-            "Volume",
+            tr("Volume"),
             FG,
         ) {
             self.dialog = Some(Dialog::Volume);
@@ -364,7 +368,7 @@ impl App {
                 square(pos2(x, y), 33.),
                 "preview",
                 if available { ic::EYE_SLASH } else { ic::EYE },
-                "Alternar prévia",
+                tr("Alternar prévia"),
                 FG,
             ) {
                 self.preview_on = !self.preview_on;
@@ -378,7 +382,7 @@ impl App {
                     rect(x - 142., y - 16., 158., 32.),
                     "stop-watching",
                     ic::EYE_SLASH,
-                    "Parar de assistir",
+                    tr("Parar de assistir"),
                     Btn::Sub,
                 );
                 x -= 167.;
@@ -389,7 +393,7 @@ impl App {
                     square(pos2(x, y), 33.),
                     "stop-watching",
                     ic::EYE_SLASH,
-                    "Parar de assistir",
+                    tr("Parar de assistir"),
                     FG,
                 );
                 x -= 41.;
@@ -408,7 +412,7 @@ impl App {
                 square(pos2(x, y), 33.),
                 "change-stream",
                 ic::GEAR_SIX,
-                "Mudar fonte, som ou qualidade",
+                tr("Mudar fonte, som ou qualidade"),
                 FG,
             ) {
                 self.show_picker();
@@ -421,7 +425,7 @@ impl App {
                 square(pos2(x, y), 33.),
                 "end-live",
                 ic::STOP_CIRCLE,
-                "Encerrar transmissão",
+                tr("Encerrar transmissão"),
                 CORAL,
             )
         {

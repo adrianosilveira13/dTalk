@@ -1,14 +1,16 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra esquerda. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
+**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra superior. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
 
-![Ao reabrir o Manga, os dois servidores continuam na barra esquerda. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
+![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 1.20.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-**Quem usa a 1.19.0 ou anterior precisa instalar a 1.20.0 manualmente uma vez.** A chave que verifica as atualizações mudou. Feche o guia, use **Sair do Manga** na bandeja e execute **Manga-Setup-1.20.0-x64.exe** na mesma conta do Windows. Mantenha o perfil e a pasta dos servidores. O instalador reconhece também o Moxim e o Fluxo. Abra **Manga** pelo menu Iniciar.
+**Quem usa a versão 1.20.0 instalada pode atualizar pelo aplicativo.** O Manga 2.0.0 usa a mesma chave de verificação. Para a 1.19.0 ou anterior, encerre o aplicativo pela bandeja e abra o [instalador atual](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha a pasta do perfil e a dos servidores.
+
+**Atualizem o grupo inteiro.** O Manga 2 usa o protocolo dTalk Draft 2. Seus acessos existentes e o histórico retido ficam disponíveis depois da migração. O proprietário precisa gerar novos convites `P2P2-`. Para reconectar um dispositivo, peça um código `P2PR2-` recente. Os códigos de acesso à rede de um relay particular continuam começando com `P2PN1-`.
 
 1. Na primeira instalação, obtenha o instalador de uma fonte confiável. Confira a origem e a soma SHA-256 antes de executar o arquivo. Feche qualquer versão anterior, instale e abra **Manga** pelo menu Iniciar. O pacote inclui o FFmpeg e o guia. Em [Arquivos desta versão](https://github.com/adrianosilveira13/dTalk-releases/releases/latest), você pode localizar um instalador já salvo neste PC.
 2. Na instalação oficial, as **atualizações automáticas vêm ativadas por padrão**. Quem já escolheu o modo manual continua nele. Para mudar, abra **Início → Atualizações**. A consulta ao GitHub revela seu IP. O atualizador não envia dados das salas.
@@ -19,6 +21,20 @@ Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para co
 Versões antigas sem o atualizador precisam de uma instalação manual inicial. Compilações sem chave e cópias portáteis também precisam de atualização manual. No pacote portátil, extraia a pasta inteira e mantenha `Manga.exe`, `GuiaManga.exe`, `ffmpeg.exe` e `dfn3_ll.nnef.tar` juntos. Deixe o arquivo `.tar` fechado. A assinatura das atualizações é independente da assinatura Authenticode do Windows.
 
 **O endereço deste guia funciona só neste computador.** Seu amigo abre o próprio **Guia do Manga** no menu Iniciar. Para participar, precisa do aplicativo e do convite. Nunca envie a pasta de dados, o perfil ou as chaves do servidor.
+
+### Primeira abertura, idioma e tema
+
+A primeira abertura apresenta um guia em seis etapas. Você pode voltar, pular ou revê-lo em **F1 → Rever boas-vindas**. Quem já tem perfil abre diretamente o aplicativo. Em **Configurações → Idioma**, escolha português do Brasil, inglês, espanhol, francês, chinês simplificado ou japonês. Nomes dos membros, arquivos e mensagens continuam no idioma original.
+
+Em **Aparência**, escolha uma das oito paletas. A mudança aparece na hora, inclusive na chamada. **Reduzir movimento** desliga as transições e **Restaurar padrão** volta ao tema violeta. O Manga também respeita a preferência de movimento do sistema.
+
+### Privacidade e troca de computador
+
+Abra o escudo da barra superior. Em **Chaves do dispositivo**, compare os oito grupos do código por outro canal de confiança. Se surgir **Identidade alterada**, deixe a conexão pausada até confirmar a nova chave com a pessoa. Bloquear no seu PC protege seu acesso local. Só o proprietário revoga o acesso ao servidor para todo o grupo.
+
+Em **Conexão e IP**, até uma tentativa de conexão direta pode revelar seu endereço aos participantes, mesmo quando a rota final usa um relay. **Somente relay** impede uma rota direta durante a indisponibilidade do relay. O operador ainda pode observar o IP da conexão, os horários e o volume de tráfego. Em uma rede isolada, as conexões usam endereços locais. Se o servidor não abrir em modo Somente relay, use **Tentar novamente** quando o relay estiver disponível.
+
+Para migrar, feche os servidores e crie uma **cópia criptografada** em **Privacidade → Recuperação de acesso**. Guarde o arquivo `.manga.age` e a senha em lugares separados. No destino, use um perfil sem servidores salvos. Importe antes a configuração de um relay próprio, se houver. Restaure o arquivo, confira o histórico e use essa identidade em um computador por vez. Para um segundo dispositivo independente, peça um convite novo. Uma cópia de recuperação não desfaz revogações.
 
 ### Feche a janela sem sair da chamada
 
@@ -41,9 +57,9 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 
 ## 2. Crie um servidor
 
-1. Clique no **+** na barra esquerda ou em **Criar servidor** no Início.
+1. Clique no **+** na barra superior ou em **Criar servidor** no Início.
 2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
-3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra esquerda. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
+3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra superior. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
 4. Abra **Gameplay**. Quando aparecer **Microfone ligado** em verde, sua voz já pode ser ouvida. Para silenciar, clique nesse aviso, no ícone do microfone ou pressione **Ctrl + Shift + M**.
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](guide/criar.png)
@@ -54,7 +70,7 @@ Se aparecer **Microfone silenciado** em vermelho, clique no aviso para voltar a 
 
 Ler o chat ou abrir um servidor não liga o microfone. Se você silenciar e voltar à mesma chamada, ele continua silenciado. Ao sair e entrar de novo ou trocar de canal de voz, o microfone volta a ligar por padrão. O Manga respeita **Apertar para falar**, o som da chamada desligado e o teste privado do microfone.
 
-Você pode abrir outro servidor sem sair da chamada. Na barra esquerda, clique no telefone verde ou no ícone de transmissão para voltar à chamada. Logo abaixo ficam os controles de microfone e som e o botão de sair. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
+Você pode abrir outro servidor sem sair da chamada. Para voltar, use o aviso da chamada em andamento. Ele também reúne os controles de áudio e saída. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
 
 ### Escolha o fundo do canal de voz
 
@@ -78,6 +94,8 @@ Para retirar uma foto aprovada, abra a prévia dela, clique na lixeira e confirm
 **Para manter fundos particulares**, o proprietário pode escolher **Usar fundos locais**. Essa opção recupera as escolhas anteriores de cada pessoa. Nenhum fundo antigo é enviado automaticamente.
 
 Em **Só neste PC**, use **Do computador** para escolher imagens particulares por servidor e canal. Selecione **Imagem** ou **Slides** e clique em **Aplicar**. **Cancelar** descarta a edição. Para voltar à paisagem original, use **Restaurar padrão** e **Aplicar**. Nos slides particulares, use as setas no canto superior esquerdo da imagem para avançar ou voltar. A troca pausa enquanto você assiste a uma transmissão.
+
+Em **Meus envios**, você pode retirar uma foto que aguarda aprovação e reenviá-la depois. Se o proprietário já aprovou a foto, ele controla a exibição e a remoção.
 
 ### Monte a biblioteca de sons do servidor
 
@@ -107,25 +125,25 @@ Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir**. O **So
 
 Para editar o som de outra pessoa, o autor precisa estar conectado e ter acesso a um canal em comum com você. Para baixar, outro membro autorizado pode fornecer uma cópia verificada mesmo com o autor offline. Se o som estiver **Indisponível**, aguarde alguém com uma cópia entrar. O Manga mantém a prévia fora da voz e da captura de **Som do PC**.
 
-Para usar pausa coletiva das suas repetições, sobreposição e repasse a quem nunca conheceu o autor, atualizem todos para a **1.20.0**. A 1.19.0 tem reprodução e repasse básicos. A 1.18.0 permite prévias e downloads diretos do autor.
+Cada clique no cartão dispara uma cópia. Somente o ícone dos fones toca uma prévia privada. O botão de pausa controla todas as suas repetições daquele som e mantém as de outras pessoas.
 
 ### Converse em particular no servidor
 
-A parte de cima da barra lateral reúne os canais de texto e voz. Embaixo, **Membros** mostra o total e os nomes de todos os membros, inclusive quem está **Offline**. Quem entrou com acesso a um só canal vê as pessoas que têm acesso a esse canal. Para ver também quem já estava offline na primeira entrada, atualize o Manga do proprietário para a versão 1.15.0 ou posterior. Sem contato com o proprietário, o Manga conserva a última lista conhecida.
+À esquerda, use as abas **Canais** e **Membros**. A primeira mostra os canais de voz e de texto. A segunda permite buscar pessoas pelo nome e consultar quem está **Offline**. Quem tem acesso a um único canal vê os membros daquele canal. À direita fica o chat da sala.
 
 Após cinco minutos sem atividade no PC, seu estado muda de **Online** para **Ausente**. Usar o teclado ou o mouse em qualquer aplicativo faz você voltar a **Online** em até um segundo. O Manga funciona assim também na bandeja. Os outros membros recebem apenas a mudança de estado. O canal de voz mantém os controles de áudio.
 
-Cada lista tem sua própria rolagem. Arraste a divisória ou clique nela e use **↑** e **↓**. Um clique duplo volta à divisão ao meio. O Manga lembra a proporção de cada servidor neste PC.
+Com uma aba em foco, use **←** e **→** para alternar entre canais e membros. A busca de membros e o contador de mensagens privadas ajudam a localizar conversas.
 
 Clique no nome de uma pessoa conectada em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
 
-![PV com Caio na Equipe Norte, uma mensagem de Nina ainda por ler e a chamada em Gameplay ativa.](guide/conversa.png)
+![Mensagem privada com Nina e um aviso de conversa ainda por ler, com a chamada em Gameplay ativa.](guide/conversa.png)
 
 O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conversa com mensagens novas ou a mais recente neste servidor. Se ainda não houver conversa, escolha alguém na lista. Cada servidor tem seus próprios membros e PVs. As duas pessoas precisam estar conectadas. A conversa e o rascunho ficam na memória e desaparecem quando uma delas se desconecta.
 
 ### Encontre um ajuste e escolha onde ele vale
 
-Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use o seu avatar no canto inferior esquerdo. Na barra lateral, escolha **Meu perfil**, **Microfone**, **Perfil de voz**, **Saída de áudio**, **Transmissão**, **Sons e avisos**, **Atalhos**, **Atualizações**, **Armazenamento e dados** ou **Rede e contribuição**.
+Dentro de um servidor, clique na engrenagem ao lado do fone para abrir **Configurações**. No Início, use a engrenagem ao lado do perfil. As 13 páginas incluem **Privacidade**, **Aparência** e **Idioma**.
 
 ![Em Meu perfil, a foto de Alex aparece ao lado de Trocar foto e da lixeira. Abaixo, há oito avatares padrão.](guide/configuracoes.png)
 
@@ -245,7 +263,7 @@ O **Painel P2P** é exclusivo do proprietário. O Manga reconhece a chave do dis
 
 1. Dentro do servidor, clique em **Convidar** ou abra **Painel P2P → Convites**. Em **Acesso**, escolha **Servidor inteiro** ou apenas **Gameplay**.
 2. Deixe a validade em **1 hora** e **Uso único, para um dispositivo** ligado. Clique em **Gerar convite** e depois **Copiar convite**.
-3. Envie o código iniciado por `P2P1-` a apenas uma pessoa. Gere outro para a próxima. Fique online até que cada uma conclua a primeira entrada.
+3. Envie o código iniciado por `P2P2-` a apenas uma pessoa. Gere outro para a próxima. Fique online até que cada uma conclua a primeira entrada.
 4. O amigo clica na seta verde abaixo do **+** ou escolhe **Entrar com convite** no Início, cola o código com **Ctrl + V** e clica em **Continuar**. Ele confere o nome do grupo, escolhe o apelido e pode revisar os detalhes em **Opções avançadas**. Se tiver dúvida, comparem a chave pública completa por outro canal confiável.
 5. O amigo clica em **Entrar** e depois em **Gameplay**. Assim que a entrada é autorizada, o servidor fica salvo na barra dele. Enquanto aparece **Conectando…**, clicar no ícone retoma a tela de entrada. É possível cancelar nessa tela.
 
@@ -291,7 +309,7 @@ Abra o jogo e mantenha a janela restaurada. Entre no canal de voz e clique em **
 - Em **Telas**, escolha um monitor pela prévia. **Tudo o que aparecer nele ficará visível, inclusive notificações.** O **Som do PC** começa ligado e inclui os sons do sistema e dos outros aplicativos. O áudio do próprio Manga fica de fora.
 - Para transmitir em silêncio, desligue o som antes de confirmar. A Galeria mantém sua escolha separadamente para janelas e telas enquanto estiver aberta. O microfone da chamada tem controle próprio. **Vídeo de teste** usa um padrão em movimento sem enviar áudio ou capturar sua área de trabalho.
 
-![Galeria do Manga com quatro janelas de exemplo, busca por aplicativo e controles de qualidade e som.](guide/qualidade.png)
+![Painel de transmissão do Windows com vídeo de teste, seleção de resolução, taxa de quadros e uso de internet.](guide/qualidade.png)
 
 Comece com **1080p a 60 FPS**. Em **Uso de internet**, escolha **Automático** para reduzir a qualidade se faltar upload. **Economizar dados** usa menos internet. **Equilibrado** combina nitidez e consumo moderado. **Mais detalhes** prioriza a nitidez. Para ver a meta em Mbps por cópia, passe o mouse sobre uma opção.
 
@@ -317,7 +335,7 @@ Use **F11** para ampliar, **Esc** para voltar e **Ctrl + Shift + S** para abrir 
 | **Híbrido** | Internet, com rotas diretas e apoio do Iroh | Espectadores que optarem por ajudar |
 | **Comunitário** | Internet, com o mesmo transporte do Híbrido | Também aceita voluntários do canal que estejam sem assistir |
 
-Para criar um segundo grupo, clique no **+** da barra esquerda. Abra **Opções avançadas** se quiser escolher outra política. Quando estiver dentro de um servidor, pode copiar a estrutura dos canais dele. Cada grupo tem chaves, conversas e permissões próprias. Os membros de um grupo não recebem a lista dos demais.
+Para criar um segundo grupo, clique no **+** da barra superior. Abra **Opções avançadas** se quiser escolher outra política. Quando estiver dentro de um servidor, pode copiar a estrutura dos canais dele. Cada grupo tem chaves, conversas e permissões próprias. Os membros de um grupo não recebem a lista dos demais.
 
 **Isolado** é indicado para uma LAN em que os computadores conseguem se alcançar diretamente. Selecione o adaptador certo em cada PC. A opção **Somente neste PC** limita a conexão ao próprio computador. Uma rede virtual pode depender de serviços próprios. Alterar a política de um servidor existente exige criar outro e convidar os membros novamente.
 
@@ -359,19 +377,19 @@ Mesmo em **Sem limite**, a voz tem prioridade. Se a rede ficar congestionada, o 
 
 ## Volte sem outro convite
 
-Entre com o mesmo usuário do Windows e clique nas iniciais do servidor na barra esquerda. Passe o mouse sobre cada ícone para conferir o nome, o estado e o início do ID. O ID ajuda a distinguir grupos com nomes iguais. Use o botão direito no ícone para abrir as opções do servidor.
+Entre com o mesmo usuário do Windows e clique nas iniciais do servidor na barra superior. Passe o mouse sobre cada ícone para conferir o nome, o estado e o início do ID. O ID ajuda a distinguir grupos com nomes iguais. Use o botão direito no ícone para abrir as opções do servidor.
 
 - **Início** mantém as conexões abertas, inclusive a chamada.
 - **Desconectar servidor** encerra a conexão com aquele grupo e mantém o acesso salvo.
 - **X** mantém a sessão na bandeja. **Sair do Manga** encerra todas as conexões nesse PC. Ao reabrir, clique nas iniciais do servidor e depois no canal de voz.
 - **Esquecer neste PC** remove o acesso local após confirmação. Use essa opção apenas se quiser excluir o acesso. Quem tem a única chave do proprietário pode perder a administração para sempre.
 
-Se o grupo não aparecer, clique na seta circular na parte inferior da barra esquerda e confira o usuário do Windows. A lista mostra os acessos P2P protegidos neste perfil. Grupos da versão antiga que usavam FX1 ou FX2 precisam de um novo servidor e de novos convites. A atualização preserva o arquivo antigo no disco.
+Se o grupo não aparecer, abra a lista de servidores no topo e confira a conta do Windows. O Manga mostra os acessos protegidos deste perfil. Grupos antigos de FX1 ou FX2 precisam de um novo servidor e de novos convites.
 
 Se todos estavam offline e os endereços mudaram, duas pessoas já autorizadas podem restabelecer o contato.
 
 1. Ambas abrem o mesmo servidor salvo, mesmo que apareçam sozinhas.
-2. Uma abre **Configurações → Rede e contribuição → Métricas e conexão → Reconectar → Copiar código de reconexão** e envia o código `P2PR1-` em particular.
+2. Uma abre **Configurações → Rede e contribuição → Métricas e conexão → Reconectar → Copiar código de reconexão** e envia o código `P2PR2-` em particular.
 3. No modo isolado, **Reconectar** fica direto em **Rede e contribuição**. A outra pessoa abre **Reconectar** no mesmo servidor, cola o código e clica em **Reconectar**. As duas precisam ter pelo menos um canal em comum.
 4. Confiram a lista de participantes. Depois de conectado, o grupo atualiza os contatos que cada pessoa pode conhecer.
 
@@ -418,7 +436,7 @@ As fotos e o cache acompanham a pasta dos servidores. As preferências gerais, a
 
 | Sintoma | O que verificar |
 | --- | --- |
-| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Manga atual e envie um convite `P2P1-`. |
+| Recebi um código FX1 ou FX2 | Peça a quem criou o grupo que crie um servidor no Manga atual e envie um convite `P2P2-`. |
 | Convite vencido ou já utilizado | Se já entrou neste PC, abra o servidor salvo. Para outro dispositivo, peça um novo convite. Confira o relógio do Windows. |
 | Só aparece uma pessoa | Verifique se todos abriram a mesma identidade de servidor e se têm um canal em comum. Tente um código de reconexão recente. |
 | A chamada usa relay | A rota direta pode estar bloqueada pelo roteador, CGNAT ou pela rede. Teste uma qualidade menor. A velocidade do retransmissor público varia. |

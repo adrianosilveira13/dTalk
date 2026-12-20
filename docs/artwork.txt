@@ -1,7 +1,9 @@
 Manga artwork
 
-The original 1254 by 1254 image supplied for Manga 1.11.0 is in assets/manga-source.png. It shows a glowing mango with a green leaf and a ring of stars against a night sky. In the app and guide, the rounded corners are applied at display time. To reproduce the checked-in PNG and Windows icon, run node scripts/render_icon.mjs with sharp 0.35.6 available. The ICO contains 16, 24, 32, 48, 64, 128 and 256 pixel images for Windows and the installer.
+The version 2 mark in assets/manga.svg is a white speech bubble in the shape of a mango on a violet tile. Render it with node scripts/render_icon.mjs and sharp 0.35.6. The ICO contains 16, 24, 32, 48, 64, 128 and 256 pixel images for Windows and the installer. The new default wallpaper in assets/sky.png was generated for Manga from the approved desktop concept. Its 1672 by 941 image is used behind the window and glass panels.
 
-The screenshots in docs/manga.png and docs/pt-BR/guide were captured from Manga with disposable test profiles, synthetic video and a loopback relay configuration.
+The original 1254 by 1254 image supplied for Manga 1.11.0 is in assets/manga-source.png. It shows a glowing mango with a green leaf and a ring of stars against a night sky.
 
-The wallpaper in assets/vale.png was supplied for Manga 1.11.0. The 1672 by 941 PNG shows a glowing mango above the valley and a traveler on the hillside. The application frames the original image for the call, Home and profile views without modifying the file.
+The screenshots in docs/manga.png, docs/screens and docs/pt-BR/guide were captured from Manga with disposable test profiles, synthetic video and a loopback relay configuration.
+
+The wallpaper in assets/vale.png was supplied for Manga 1.11.0. The 1672 by 941 PNG shows a glowing mango above the valley and a traveler on the hillside. It remains available in the wallpaper gallery.

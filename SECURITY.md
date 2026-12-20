@@ -1,6 +1,6 @@
 # Security policy
 
-dTalk Draft 1 is experimental. The protocol has not received an independent security audit. Review the [security boundaries](docs/protocol/conformance.md#security-boundaries) before deploying it.
+dTalk Draft 2 is experimental. The protocol has not received an independent security audit. Review the [security boundaries](docs/protocol/conformance.md#security-boundaries) before deploying it.
 
 ## Report a vulnerability
 

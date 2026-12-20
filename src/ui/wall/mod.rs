@@ -185,9 +185,10 @@ impl Deck {
     pub(super) fn record(&self, state: &mut serde_json::Value) {
         state["wallKind"] = match self.wall.scenes[self.index] {
             Scene::Manga => "Manga",
-            Scene::Farol => "Farol",
-            Scene::Aurora => "Aurora",
-            Scene::Image(_) => "Imagem",
+            Scene::Valley => tr("Vale"),
+            Scene::Farol => tr("Farol"),
+            Scene::Aurora => tr("Aurora"),
+            Scene::Image(_) => tr("Imagem"),
         }
         .into();
         state["wallCount"] = self.wall.scenes.len().into();
@@ -245,7 +246,7 @@ impl Deck {
             self.ready = true;
             let loaded = job
                 .join()
-                .map_err(|_| anyhow::anyhow!("Falha ao carregar o fundo."))?;
+                .map_err(|_| anyhow::anyhow!(tr("Falha ao carregar o fundo.")))?;
             if let Some(wall) = loaded.settings {
                 self.wall = wall;
             }
@@ -285,7 +286,9 @@ impl Deck {
                     self.previous = None;
                     self.displayed = None;
                     self.saved = None;
-                    anyhow::bail!("Imagem indisponível. Escolha outro fundo para este canal.");
+                    anyhow::bail!(tr(
+                        "Imagem indisponível. Escolha outro fundo para este canal."
+                    ));
                 }
                 ctx.request_repaint();
             } else if self.loading.is_none() {
@@ -333,7 +336,7 @@ impl Deck {
                 middle(
                     ui,
                     pill.center() + vec2(12., 0.),
-                    "Fundo salvo",
+                    tr("Fundo salvo"),
                     BOLD,
                     13.,
                     FG,
@@ -363,7 +366,7 @@ impl Deck {
             square(c + vec2(19., 0.), 29.),
             "wall-prev",
             ic::CARET_LEFT,
-            "Imagem anterior",
+            tr("Imagem anterior"),
             FG,
         ) {
             self.change((i + n - 1) % n);
@@ -373,15 +376,15 @@ impl Deck {
             square(c + vec2(106., 0.), 29.),
             "wall-next",
             ic::CARET_RIGHT,
-            "Próxima imagem",
+            tr("Próxima imagem"),
             FG,
         ) {
             self.change((i + 1) % n);
         }
         let (symbol, hint) = if self.paused {
-            (ic::PLAY, "Continuar slides")
+            (ic::PLAY, tr("Continuar slides"))
         } else {
-            (ic::PAUSE, "Pausar slides")
+            (ic::PAUSE, tr("Pausar slides"))
         };
         if icon_btn(
             ui,
@@ -397,7 +400,7 @@ impl Deck {
 }
 
 impl App {
-    pub(super) fn wallpaper_button(&mut self, ui: &Ui, r: Rect) {
+    fn sync_wallpaper(&mut self, ui: &Ui) {
         let Some(mesh) = &self.mesh else { return };
         let view = mesh.view();
         let source = Source {
@@ -411,12 +414,14 @@ impl App {
             .sync(ui.ctx(), source, view.gallery.clone())
             .is_err()
         {
-            self.notify("Falha ao abrir o fundo do canal.");
+            self.notify(tr("Falha ao abrir o fundo do canal."));
         }
-        #[cfg(debug_assertions)]
-        {
-            self.checks.wall_button = r.center();
-        }
+    }
+    pub(super) fn wallpaper_button(&mut self, ui: &Ui, r: Rect) {
+        let Some(mesh) = &self.mesh else {
+            return;
+        };
+        let view = mesh.view();
         let pending = view.is_owner() && !view.gallery.pending.is_empty();
         let clicked = icon_btn(
             ui,
@@ -424,19 +429,19 @@ impl App {
             "channel-background",
             ic::IMAGE,
             if pending {
-                "Fundos · Fotos em análise"
+                tr("Fundos · Fotos em análise")
             } else {
-                "Fundos do servidor e deste PC"
+                tr("Fundos do servidor e deste PC")
             },
             SUB,
         );
         if pending {
             ui.painter()
-                .circle_filled(r.right_top() + vec2(-5., 5.), 4., LILAC);
+                .circle_filled(r.right_top() + vec2(-5., 5.), 4., accent_ink());
         }
         if clicked {
             if !self.wall.ready {
-                self.notify("Carregando o fundo do canal…");
+                self.notify(tr("Carregando o fundo do canal…"));
                 return;
             }
             self.wall.saved = None;
@@ -452,12 +457,19 @@ impl App {
         }
     }
 
-    pub(super) fn backdrop(&mut self, ui: &Ui, stage: Rect, card: Rect, live: bool) {
-        let visible = !live && !matches!(self.dialog, Some(Dialog::Wallpaper(_)));
+    pub(super) fn paint_wallpaper(&mut self, ui: &Ui, stage: Rect) {
+        if self.connected && self.focus != 0 {
+            self.sync_wallpaper(ui);
+        }
+        let visible = self.live().is_none() && !matches!(self.dialog, Some(Dialog::Wallpaper(_)));
         if let Err(e) = self.wall.poll(ui.ctx(), visible) {
             self.notify(e.to_string());
         }
-        self.wall.draw(ui, stage, card, &self.art);
+        self.wall.draw(ui, stage, &self.art);
+    }
+
+    pub(super) fn backdrop(&mut self, ui: &Ui, stage: Rect, card: Rect, live: bool) {
+        self.glass(ui, card, 20);
         if !live {
             self.wall.controls(ui, stage);
         }

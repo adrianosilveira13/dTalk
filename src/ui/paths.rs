@@ -1,12 +1,13 @@
 //! Live route labels for this process. Do not merge Iroh relay paths with
 //! volunteers who have a forwarding assignment in the video tree.
+use moxim::i18n::{interpolate, tr};
 use peer_rooms::{LinkInfo, PathKind, VideoEdge};
 
 pub(super) fn ping_label(ms: Option<u32>) -> String {
     match ms {
         None => "—".to_owned(),
-        Some(0) => "< 1 ms".to_owned(),
-        Some(v) => format!("{v} ms"),
+        Some(0) => tr("< 1 ms").to_owned(),
+        Some(v) => interpolate("{v} ms", &[&v]),
     }
 }
 
@@ -22,8 +23,8 @@ pub(super) fn call_latency(links: &[LinkInfo]) -> String {
 
 pub(super) fn upload_label(kbps: Option<u32>) -> String {
     kbps.map_or_else(
-        || "Medindo…".to_owned(),
-        |value| format!("{:.2} Mbps", f64::from(value) / 1000.),
+        || tr("Medindo…").to_owned(),
+        |value| moxim::i18n::decimal(format!("{:.2} Mbps", f64::from(value) / 1000.)),
     )
 }
 
@@ -45,19 +46,19 @@ pub(super) fn video_status(links: &[LinkInfo], mine: bool) -> VideoStatus {
         let direct = sends.clone().filter(|l| l.path == PathKind::Direct).count();
         let helpers = sends.clone().filter(|l| l.video == Some(ToHelper)).count();
         let route = if count == 0 {
-            "Sem espectadores".into()
+            tr("Sem espectadores").into()
         } else if relay + direct < count {
-            format!("{count} · verificando rotas")
+            interpolate("{count} · verificando rotas", &[&count])
         } else {
-            format!("Diretas {direct}  ·  Relay {relay}")
+            interpolate("Diretas {direct}  ·  Relay {relay}", &[&direct, &relay])
         };
         return VideoStatus {
             route,
-            rtt_label: "Maior ida e volta",
+            rtt_label: tr("Maior ida e volta"),
             rtt: ping_label(sends.filter_map(|l| l.rtt_ms).max()),
-            note: format!(
+            note: interpolate(
                 "Envios deste PC  ·  {} a espectadores  ·  {helpers} a voluntários",
-                count - helpers
+                &[&(count - helpers), &helpers],
             ),
         };
     }
@@ -65,29 +66,29 @@ pub(super) fn video_status(links: &[LinkInfo], mine: bool) -> VideoStatus {
         .iter()
         .find(|l| matches!(l.video, Some(FromSource | FromHelper)));
     let route = match upstream {
-        None => "Aguardando vídeo".into(),
+        None => tr("Aguardando vídeo").into(),
         Some(l) => {
             let from = if l.video == Some(FromSource) {
-                "Origem"
+                tr("Origem")
             } else {
-                "Voluntário"
+                tr("Voluntário")
             };
             let path = match l.path {
-                PathKind::Direct => "Direta",
-                PathKind::Relay => "Relay",
-                PathKind::Pending => "Verificando…",
+                PathKind::Direct => tr("Direta"),
+                PathKind::Relay => tr("Relay"),
+                PathKind::Pending => tr("Verificando…"),
             };
             format!("{from}  ·  {path}")
         }
     };
     VideoStatus {
         route,
-        rtt_label: "Ida e volta do vídeo",
+        rtt_label: tr("Ida e volta do vídeo"),
         rtt: ping_label(upstream.and_then(|l| l.rtt_ms)),
         note: match sends.count() {
-            0 => "A latência indica o caminho até quem lhe envia o vídeo.".into(),
-            1 => "Seu PC também repassa o vídeo a uma pessoa.".into(),
-            n => format!("Seu PC também repassa o vídeo a {n} pessoas."),
+            0 => tr("A latência indica o caminho até quem lhe envia o vídeo.").into(),
+            1 => tr("Seu PC também repassa o vídeo a uma pessoa.").into(),
+            n => interpolate("Seu PC também repassa o vídeo a {n} pessoas.", &[&n]),
         },
     }
 }

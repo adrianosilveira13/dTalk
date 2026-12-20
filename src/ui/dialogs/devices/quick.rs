@@ -1,5 +1,5 @@
 //! The two bars share one popover per server. Only the live capture worker
-//! provides levels. Opening a menu just enumerates Windows device metadata.
+//! provides levels. Opening a menu just enumerates device metadata.
 use super::*;
 use audio::VoiceMode;
 
@@ -27,11 +27,20 @@ enum View {
 pub(in crate::ui) struct QuickAudio {
     button: AudioButton,
     anchor: Option<Pos2>,
+    opener: Option<Id>,
+    focus_next: Option<&'static str>,
     just_opened: bool,
     devices: DeviceList,
     view: View,
     level: f32,
     sampled: Instant,
+}
+
+fn menu_button(ui: &Ui, a: &Response, title: &str) {
+    a.widget_info(|| WidgetInfo::labeled(Role::Button, a.enabled(), title));
+    if a.has_focus() {
+        border(ui, a.rect, 7, FG);
+    }
 }
 
 impl App {
@@ -53,7 +62,7 @@ impl App {
                 area,
                 8,
                 if selected {
-                    SELECT
+                    accent_surface()
                 } else {
                     OVER.gamma_multiply(hover)
                 },
@@ -64,13 +73,13 @@ impl App {
                 (
                     ic::SPEAKER_SLASH,
                     true,
-                    "Ativar som   Ctrl+Shift+D".to_owned(),
+                    tr("Ativar som   Ctrl+Shift+D").to_owned(),
                 )
             } else {
                 (
                     ic::HEADPHONES,
                     false,
-                    "Ensurdecer   Ctrl+Shift+D".to_owned(),
+                    tr("Ensurdecer   Ctrl+Shift+D").to_owned(),
                 )
             }
         } else {
@@ -87,7 +96,7 @@ impl App {
         let color = if muted {
             CORAL
         } else if selected {
-            LILAC
+            accent_ink()
         } else {
             SUB
         };
@@ -102,11 +111,14 @@ impl App {
             || (response.has_focus()
                 && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10)));
         let label = if button.output() {
-            "opções de saída"
+            tr("opções de saída")
         } else {
-            "opções do microfone"
+            tr("opções do microfone")
         };
-        let hint = format!("{hint}\nBotão direito para abrir {label}");
+        let help = interpolate("Botão direito para abrir {label}", &[&label]);
+        let hint = format!("{hint}\n{help}");
+        menu_button(ui, &response, &hint);
+        let opener = response.id;
         if tip(response, &hint).clicked() && !menu {
             if button.output() {
                 self.toggle_deaf();
@@ -115,6 +127,7 @@ impl App {
             }
         }
         self.audio_menu(button, area.center(), menu);
+        self.audio_opener(button, opener);
     }
 
     pub(in crate::ui) fn audio_arrow(
@@ -130,7 +143,7 @@ impl App {
             .is_some_and(|q| q.button == button);
         let a = action(ui, area, ("quick-audio", button));
         if selected || a.hovered() {
-            bg(ui, area, 7, if selected { SELECT } else { OVER });
+            bg(ui, area, 7, if selected { accent_surface() } else { OVER });
         }
         glyph(
             ui,
@@ -141,17 +154,30 @@ impl App {
                 ic::CARET_UP
             },
             15.,
-            if a.hovered() { FG } else { LILAC },
+            if a.hovered() { FG } else { accent_ink() },
         );
         let title = if button.output() {
-            "Opções de saída de áudio"
+            tr("Opções de saída de áudio")
         } else {
-            "Opções do microfone"
+            tr("Opções do microfone")
         };
+        menu_button(ui, &a, title);
+        ui.ctx()
+            .accesskit_node_builder(a.id, |node| node.set_expanded(selected));
+        let opener = a.id;
         self.audio_menu(button, area.center(), tip(a, title).clicked() || secondary);
+        self.audio_opener(button, opener);
     }
 
-    fn audio_menu(&mut self, button: AudioButton, anchor: Pos2, toggle: bool) {
+    fn audio_opener(&mut self, button: AudioButton, id: Id) {
+        if let Some(q) = &mut self.quick_audio
+            && q.button == button
+        {
+            q.opener = Some(id);
+        }
+    }
+
+    pub(in crate::ui) fn audio_menu(&mut self, button: AudioButton, anchor: Pos2, toggle: bool) {
         if toggle && self.dialog.is_none() {
             let selected = self
                 .quick_audio
@@ -165,6 +191,8 @@ impl App {
                 Box::new(QuickAudio {
                     button,
                     anchor: None,
+                    opener: None,
+                    focus_next: None,
                     just_opened: true,
                     devices: DeviceList::new(self.qa, button.output()),
                     view: View::Main,
@@ -192,9 +220,17 @@ impl App {
         };
         if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             if q.view == View::Main {
+                if let Some(id) = q.opener {
+                    ctx.memory_mut(|m| m.request_focus(id));
+                }
                 self.flush_prefs();
                 return;
             }
+            q.focus_next = Some(if q.view == View::Profiles {
+                "quick-profile"
+            } else {
+                "quick-device"
+            });
             q.view = View::Main;
         }
         let output = q.button.output();
@@ -223,7 +259,23 @@ impl App {
             .max(bounds.min)
             .min(bounds.max - size);
         let mut next = self.prefs.clone();
-        let menu = Area::new(self.scope.with(("quick-audio", q.button)))
+        let area = self.scope.with(("quick-audio", q.button));
+        let activate = ctx.input(|i| {
+            i.key_pressed(Key::Enter) || i.key_pressed(Key::Space) || i.key_pressed(Key::F10)
+        });
+        let tabbing_in = ctx.input(|i| i.key_pressed(Key::Tab))
+            && ctx
+                .memory(|m| m.focused())
+                .and_then(|id| ctx.read_response(id))
+                .is_none_or(|response| response.layer_id.id != area);
+        if (q.just_opened && activate) || tabbing_in {
+            q.focus_next = Some(if q.view == View::Main {
+                "quick-device"
+            } else {
+                "quick-back"
+            });
+        }
+        let menu = Area::new(area)
             .order(Order::Foreground)
             .fixed_pos(pos)
             .movable(false)
@@ -231,20 +283,33 @@ impl App {
             .constrain(false)
             .show(ctx, |ui| {
                 let (r, _) = ui.allocate_exact_size(size, Sense::hover());
-                bg(
-                    ui,
-                    r.translate(vec2(0., 4.)).expand(3.),
-                    13,
-                    Color32::from_black_alpha(40),
-                );
-                bg(ui, r, 10, rgb(0x27272f));
-                border(ui, r, 10, rgb(0x43434e));
-                match q.view {
-                    View::Main => return q.main(ui, r, &mut next),
-                    View::Devices => q.devices(ui, r, &mut next),
-                    View::Profiles => q.profiles(ui, r, &mut next.voice),
+                self.glass(ui, r, 10);
+                bg(ui, r, 10, PANEL.gamma_multiply(0.54));
+                border(ui, r, 10, accent_ink().gamma_multiply(0.35));
+                let previous = q.view;
+                let settings = match q.view {
+                    View::Main => q.main(ui, r, &mut next),
+                    View::Devices => {
+                        q.devices(ui, r, &mut next);
+                        false
+                    }
+                    View::Profiles => {
+                        q.profiles(ui, r, &mut next.voice);
+                        false
+                    }
+                };
+                if let Some(target) = q.focus_next.take() {
+                    let id = ui.scope_id().with(target);
+                    ui.memory_mut(|m| m.request_focus(id));
                 }
-                false
+                if previous != q.view && activate {
+                    q.focus_next = Some(match previous {
+                        View::Main => "quick-back",
+                        View::Devices => "quick-device",
+                        View::Profiles => "quick-profile",
+                    });
+                }
+                settings
             });
         let down = ctx.input(|i| i.pointer.primary_down());
         self.apply_preferences(next, down);
@@ -265,17 +330,20 @@ impl App {
 
 fn mode_label(mode: VoiceMode) -> &'static str {
     match mode {
-        VoiceMode::Focused => "Voz focada",
-        VoiceMode::Direct => "Entrada direta",
-        VoiceMode::Custom => "Personalizado",
+        VoiceMode::Focused => tr("Voz focada"),
+        VoiceMode::Direct => tr("Entrada direta"),
+        VoiceMode::Custom => tr("Personalizado"),
     }
 }
 
-fn row(ui: &Ui, r: Rect, title: &str, value: &str) -> bool {
-    let a = action(ui, r, title);
+fn row(ui: &Ui, r: Rect, id: &str, title: &str, value: &str) -> bool {
+    let a = action(ui, r, id);
     if a.hovered() {
-        bg(ui, r, 7, rgb(0x353540));
+        bg(ui, r, 7, OVER);
     }
+    menu_button(ui, &a, title);
+    ui.ctx()
+        .accesskit_node_builder(a.id, |node| node.set_description(value));
     let x = r.left() + 9.;
     strong(ui, pos2(x, r.top() + 14.), title, 13.5, FG);
     let mut job =
@@ -316,17 +384,23 @@ impl QuickAudio {
             &prefs.microphone
         };
         let subtitle = match self.devices.list.get(id) {
-            Some(d) if id.is_empty() => format!("Padrão do sistema ({})", d.name),
+            Some(d) if id.is_empty() => interpolate("Padrão do sistema ({})", &[&d.name]),
             Some(d) => d.name.clone(),
-            None if self.devices.loading.is_some() => "Consultando o sistema…".into(),
-            None => "Indisponível · Escolha outro dispositivo".into(),
+            None if self.devices.loading.is_some() => tr("Consultando o sistema…").into(),
+            None => tr("Indisponível · Escolha outro dispositivo").into(),
         };
         let title = if output {
-            "Dispositivo de saída"
+            tr("Dispositivo de saída")
         } else {
-            "Dispositivo de entrada"
+            tr("Dispositivo de entrada")
         };
-        if row(ui, rect(x + 7., y + 7., w - 14., 62.), title, &subtitle) {
+        if row(
+            ui,
+            rect(x + 7., y + 7., w - 14., 62.),
+            "quick-device",
+            title,
+            &subtitle,
+        ) {
             self.devices.reveal = true;
             self.view = View::Devices;
         }
@@ -334,7 +408,8 @@ impl QuickAudio {
             && row(
                 ui,
                 rect(x + 7., y + 69., w - 14., 48.),
-                "Perfil de entrada",
+                "quick-profile",
+                tr("Perfil de entrada"),
                 mode_label(prefs.voice.mode),
             )
         {
@@ -345,7 +420,7 @@ impl QuickAudio {
             ui,
             pos2(x + 10., divider),
             pos2(r.right() - 10., divider),
-            rgb(0x393943),
+            rim(),
         );
         let volume = if output {
             &mut prefs.output_volume
@@ -359,25 +434,27 @@ impl QuickAudio {
             volume,
         );
         if !output {
-            strong(ui, pos2(x + 16., y + 198.), "Nível de entrada", 13.5, FG);
+            strong(
+                ui,
+                pos2(x + 16., y + 198.),
+                tr("Nível de entrada"),
+                13.5,
+                FG,
+            );
             self.meter(ui, rect(x + 16., y + 216., w - 32., 23.));
         }
         let top = r.bottom() - 44.;
-        line(
-            ui,
-            pos2(x + 10., top),
-            pos2(r.right() - 10., top),
-            rgb(0x393943),
-        );
+        line(ui, pos2(x + 10., top), pos2(r.right() - 10., top), rim());
         let a = action(ui, rect(x + 7., top + 4., w - 14., 35.), "quick-settings");
         if a.hovered() {
             bg(ui, a.rect, 7, OVER);
         }
+        menu_button(ui, &a, tr("Configurações de voz"));
         solid(ui, pos2(x + 24., top + 22.), ic::GEAR_SIX, 17., FG);
         strong(
             ui,
             pos2(x + 40., top + 22.),
-            "Configurações de voz",
+            tr("Configurações de voz"),
             13.5,
             FG,
         );
@@ -391,7 +468,7 @@ impl QuickAudio {
             let y = r.bottom();
             let h = 8. + 15. * (i as f32 / 19.);
             let color = if self.level <= i as f32 / 20. {
-                rgb(0x474751)
+                accent_ink().gamma_multiply(0.25)
             } else if i >= 19 {
                 CORAL
             } else if i >= 16 {
@@ -421,12 +498,15 @@ impl QuickAudio {
         if a.hovered() {
             bg(ui, a.rect, 7, OVER);
         }
+        menu_button(ui, &a, tr("Voltar"));
+        ui.ctx()
+            .accesskit_node_builder(a.id, |node| node.set_description(title));
         glyph(
             ui,
             pos2(r.left() + 23., r.top() + 24.),
             ic::CARET_LEFT,
             16.,
-            LILAC,
+            accent_ink(),
         );
         strong(ui, pos2(r.left() + 41., r.top() + 24.), title, 13.5, FG);
         if a.clicked() {
@@ -440,9 +520,9 @@ impl QuickAudio {
             ui,
             r,
             if output {
-                "Dispositivo de saída"
+                tr("Dispositivo de saída")
             } else {
-                "Dispositivo de entrada"
+                tr("Dispositivo de entrada")
             },
         );
         if icon_btn(
@@ -450,7 +530,7 @@ impl QuickAudio {
             square(pos2(r.right() - 24., r.top() + 24.), 30.),
             "quick-refresh",
             ic::ARROWS_CLOCKWISE,
-            "Atualizar",
+            tr("Atualizar"),
             SUB,
         ) {
             self.devices.refresh();
@@ -472,7 +552,7 @@ impl QuickAudio {
     }
 
     fn profiles(&mut self, ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) {
-        self.back(ui, r, "Perfil de entrada");
+        self.back(ui, r, tr("Perfil de entrada"));
         for (idx, mode) in [VoiceMode::Focused, VoiceMode::Direct, VoiceMode::Custom]
             .into_iter()
             .enumerate()
@@ -484,18 +564,24 @@ impl QuickAudio {
                 r.width() - 16.,
                 41.,
             );
-            let a = action(ui, b, title);
+            let a = action(ui, b, ("quick-mode", idx));
+            a.widget_info(|| {
+                WidgetInfo::selected(Role::RadioButton, a.enabled(), profile.mode == mode, title)
+            });
             if profile.mode == mode {
-                bg(ui, b, 7, SELECT);
+                bg(ui, b, 7, accent_surface());
                 solid(
                     ui,
                     pos2(b.right() - 21., b.center().y),
                     ic::CHECK_CIRCLE,
                     18.,
-                    LILAC,
+                    accent_ink(),
                 );
             } else if a.hovered() {
                 bg(ui, b, 7, OVER);
+            }
+            if a.has_focus() {
+                border(ui, b, 7, FG);
             }
             strong(ui, pos2(b.left() + 12., b.center().y), title, 13.5, FG);
             if a.clicked() {

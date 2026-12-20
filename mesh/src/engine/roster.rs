@@ -79,15 +79,18 @@ impl Engine<'_> {
                 host: key == self.info.server,
                 profile: self.display_profile(&key),
                 photo: self.member_photo(key),
-                status: self
-                    .direct_status(&key)
-                    .or_else(|| {
-                        announced?
-                            .iter()
-                            .find(|m| m.device == key)
-                            .map(|m| m.status)
-                    })
-                    .unwrap_or(Availability::Offline),
+                status: if self.m.trust.paused(key) {
+                    Availability::Offline
+                } else {
+                    self.direct_status(&key)
+                        .or_else(|| {
+                            announced?
+                                .iter()
+                                .find(|m| m.device == key)
+                                .map(|m| m.status)
+                        })
+                        .unwrap_or(Availability::Offline)
+                },
             });
         }
         let mut rows: Vec<_> = members.into_values().collect();

@@ -2,6 +2,7 @@ use super::*;
 use crate::platform::Network;
 mod devices;
 pub(super) use devices::quick::{AudioButton, QuickAudio};
+mod guide;
 mod invites;
 mod manage;
 mod peers;
@@ -19,6 +20,10 @@ pub(super) enum Confirm {
     Leave,
     Clear,
     DeleteRoom(Uid),
+    DeleteMessage {
+        thread: Thread,
+        id: u64,
+    },
     Kick(Uid),
     StopGuest(Screen),
 }
@@ -43,6 +48,8 @@ pub(super) enum Dialog {
     Volume,
     Person(Uid),
     Help,
+    Guide,
+    Packages,
     Stats,
     Quality,
     Emoji,
@@ -66,30 +73,30 @@ impl Dialog {
     fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
             Self::Soundboard(_) => unreachable!(),
-            Self::PeerReports(_) => ("peer-reports", "Métricas locais", 606., 500.),
-            Self::PeerRecovery(_) => ("peer-recover", "Reconectar ao servidor", 606., 500.),
-            Self::PeerLive(_) => ("peer-live", "Painel P2P", 606., 500.),
-            Self::PeerPanel(_) => ("peers", "Opções do servidor", 456., 390.),
-            Self::PeerRelays(_) => ("peer-relays", "Relay próprio", 606., 500.),
+            Self::PeerReports(_) => ("peer-reports", tr("Métricas locais"), 606., 500.),
+            Self::PeerRecovery(_) => ("peer-recover", tr("Reconectar ao servidor"), 606., 500.),
+            Self::PeerLive(_) => ("peer-live", tr("Painel P2P"), 606., 500.),
+            Self::PeerPanel(_) => ("peers", tr("Opções do servidor"), 456., 390.),
+            Self::PeerRelays(_) => ("peer-relays", tr("Relay próprio"), 606., 500.),
             Self::PeerSetup(s) => ("peer-setup", s.title(), 606., s.height()),
-            Self::ServerMenu => ("server", "Servidor", 352., 310.),
+            Self::ServerMenu => ("server", tr("Servidor"), 352., 310.),
             Self::Share(f) => (
                 "share",
                 if f.replace.is_some() {
-                    "Ajustar transmissão"
+                    tr("Ajustar transmissão")
                 } else {
-                    "Transmitir tela"
+                    tr("Transmitir tela")
                 },
                 950.,
                 690.,
             ),
-            Self::Join { .. } => ("join", "Entrar com convite", 458., 268.),
+            Self::Join { .. } => ("join", tr("Entrar com convite"), 458., 268.),
             Self::Create(e) if e.kind.is_some() => (
                 "channel",
                 if e.id.is_none() {
-                    "Criar canal"
+                    tr("Criar canal")
                 } else {
-                    "Editar canal"
+                    tr("Editar canal")
                 },
                 424.,
                 if e.id.is_none() { 296. } else { 244. },
@@ -97,23 +104,25 @@ impl Dialog {
             Self::Create(e) => (
                 "guild",
                 if e.id.is_none() {
-                    "Criar servidor"
+                    tr("Criar servidor")
                 } else {
-                    "Editar servidor"
+                    tr("Editar servidor")
                 },
                 424.,
                 300.,
             ),
-            Self::Confirm(_) => ("confirm", "Confirmar ação", 426., 192.),
-            Self::Preferences(_) => ("prefs", "Configurações", 998., 658.),
-            Self::Volume => ("volume", "Áudio da chamada", 386., 298.),
-            Self::Wallpaper(_) => ("wallpaper", "Fundos", 468., 506.),
-            Self::Person(_) => ("person", "Participante", 345., 420.),
-            Self::Help => ("help", "Ajuda e atalhos", 507., 478.),
-            Self::Quality => ("quality", "Qualidade da conexão", 620., 436.),
-            Self::Stats => ("stats", "Estatísticas de vídeo", 424., 393.),
-            Self::Emoji => ("emoji", "Inserir emoji", 382., 228.),
-            Self::Message(_) => ("message", "Mensagem", 343., 294.),
+            Self::Confirm(_) => ("confirm", tr("Confirmar ação"), 456., 220.),
+            Self::Preferences(_) => ("prefs", tr("Configurações"), 998., 658.),
+            Self::Volume => ("volume", tr("Áudio da chamada"), 386., 298.),
+            Self::Wallpaper(_) => ("wallpaper", tr("Fundos"), 468., 506.),
+            Self::Person(_) => ("person", tr("Participante"), 345., 420.),
+            Self::Help => ("help", tr("Ajuda e atalhos"), 642., 432.),
+            Self::Guide => ("guide", tr("Guia do Manga"), 672., 458.),
+            Self::Packages => ("packages", tr("Arquivos desta versão"), 672., 444.),
+            Self::Quality => ("quality", tr("Qualidade da conexão"), 620., 436.),
+            Self::Stats => ("stats", tr("Estatísticas de vídeo"), 424., 393.),
+            Self::Emoji => ("emoji", tr("Inserir emoji"), 382., 228.),
+            Self::Message(_) => ("message", tr("Mensagem"), 343., 294.),
         }
     }
 }
@@ -146,21 +155,15 @@ impl App {
         }
         let (key, title, w, h) = match &dialog {
             Dialog::Person(id) if self.person(*id).is_none() => {
-                ("offline-member", "Participante", 345., 202.)
+                ("offline-member", tr("Participante"), 345., 202.)
             }
             _ => dialog.frame(),
         };
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
         let modal = Modal::new(self.scope.with(("dialog", key)))
-            .backdrop_color(Color32::from_black_alpha(165))
-            .frame(
-                egui::Frame::NONE
-                    .fill(PANEL)
-                    .corner_radius(17)
-                    .inner_margin(if panel { 0 } else { PANEL_INSET as i8 })
-                    .stroke(Stroke::new(1., rgb(0x41424d))),
-            );
+            .backdrop_color(Color32::from_rgba_unmultiplied(4, 6, 29, 148))
+            .frame(frosted_frame(20).inner_margin(if panel { 0 } else { PANEL_INSET as i8 }));
         let response = modal.show(ctx, |ui| {
             if let Dialog::Preferences(form) = &mut dialog {
                 let size = vec2(w, h).min(ctx.content_rect().size() - vec2(40., 40.));
@@ -189,7 +192,7 @@ impl App {
                 square(pos2(r.right() - 12., y + 16.), 29.),
                 "close-modal",
                 ic::X,
-                "Fechar   Esc",
+                tr("Fechar   Esc"),
                 SUB,
             ) {
                 close = true;
@@ -220,6 +223,8 @@ impl App {
                 }
                 Dialog::Stats => self.video_stats(ui, r),
                 Dialog::Help => self.help(ui, r),
+                Dialog::Guide => self.guide(ui, r),
+                Dialog::Packages => self.packages_dialog(ui, r),
                 Dialog::Emoji => self.emojis(ui, r),
                 Dialog::Message(id) => self.message_menu(ui, r, *id),
             };
@@ -247,10 +252,18 @@ impl App {
                 r.top() + 68. + (i / 8) as f32 * 44.,
             );
             let a = action(ui, square(c, 40.), ("em", i));
+            a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), *s));
             if a.hovered() {
                 bg(ui, a.rect, 8, OVER);
             }
-            middle(ui, c, s, NORMAL, 22., if a.hovered() { FG } else { LILAC });
+            middle(
+                ui,
+                c,
+                s,
+                NORMAL,
+                22.,
+                if a.hovered() { FG } else { accent_ink() },
+            );
             if a.clicked() {
                 let draft = self.drafts.entry(self.thread()).or_default();
                 if draft.chars().count() < MAX_TEXT {
@@ -299,16 +312,18 @@ impl App {
         }
         let mut y = t + 130.;
         for (i, ico, title) in [
-            (0, ic::COPY, "Copiar texto"),
-            (1, ic::ARROW_BEND_UP_LEFT, "Responder"),
-            (2, ic::PENCIL_SIMPLE, "Editar"),
-            (3, ic::TRASH, "Excluir mensagem"),
+            (0, ic::COPY, tr("Copiar texto")),
+            (1, ic::ARROW_BEND_UP_LEFT, tr("Responder")),
+            (2, ic::PENCIL_SIMPLE, tr("Editar")),
+            (3, ic::TRASH, tr("Excluir mensagem")),
         ] {
             if (i == 2 || i == 3 && (!self.admin() || self.inbox.open.is_some()))
                 && m.author != self.me
             {
                 continue;
             }
+            #[cfg(debug_assertions)]
+            qa::target(format!("message-action-{i}"), pos2(x + w / 2., y + 18.5));
             if menu_row(
                 ui,
                 rect(x, y, w, 37.),
@@ -319,7 +334,7 @@ impl App {
                 match i {
                     0 => {
                         ui.ctx().copy_text(m.text.clone());
-                        self.notify("Texto copiado.");
+                        self.notify(tr("Texto copiado."));
                     }
                     1 | 2 => {
                         if i == 2 {
@@ -337,7 +352,12 @@ impl App {
                             mem.request_focus(self.scope.with(("compose", self.thread())))
                         });
                     }
-                    _ => self.chat_action(DirectAction::Remove { id }),
+                    _ => {
+                        self.dialog = Some(Dialog::Confirm(Confirm::DeleteMessage {
+                            thread: self.thread(),
+                            id,
+                        }))
+                    }
                 }
                 return true;
             }
@@ -349,6 +369,7 @@ impl App {
 
 fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
     let a = action(ui, r, ("menu", title));
+    a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
     if a.hovered() {
         bg(ui, r, 8, OVER);
     }
@@ -422,11 +443,13 @@ pub(super) fn segments(
         let amount = transition(ui.ctx(), a.id.with("selected"), *active == i, 0.16);
         let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
         let base = BASE.lerp_to_gamma(FIELD, hover);
-        bg(ui, b, 7, base.lerp_to_gamma(SELECT, amount));
+        bg(ui, b, 7, base.lerp_to_gamma(accent_surface(), amount));
         if amount > 0. {
             border(ui, b, 7, rgb(0x634e8b).gamma_multiply(amount));
         }
-        let color = SUB.lerp_to_gamma(FG, hover).lerp_to_gamma(LILAC, amount);
+        let color = SUB
+            .lerp_to_gamma(FG, hover)
+            .lerp_to_gamma(accent_ink(), amount);
         let mut center = b.center();
         if let Some(icon) = icons.get(i) {
             glyph(
@@ -458,7 +481,7 @@ fn footer(ui: &Ui, r: Rect, ok: &str) -> (bool, bool) {
         rect(x - 110., y, 99., 39.),
         "cancel",
         "",
-        "Cancelar",
+        tr("Cancelar"),
         Btn::Ghost,
     );
     let submit = button(ui, rect(x, y, 145., 39.), "submit", "", ok, Btn::Main);
@@ -469,6 +492,12 @@ pub(super) fn cycle(ui: &Ui, r: Rect, id: &str, name: &str, n: usize, active: &m
     border(ui, r, 9, LINE);
     let c = r.center();
     let a = action(ui, r, ("cycle", id));
+    a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
+    #[cfg(debug_assertions)]
+    if ui.is_rect_visible(r) {
+        qa::target(format!("{id}-prev"), r.left_center() + vec2(16., 0.));
+        qa::target(format!("{id}-next"), r.right_center() - vec2(16., 0.));
+    }
     let col = if a.hovered() { FG } else { SUB };
     glyph(ui, pos2(r.left() + 18., c.y), ic::CARET_LEFT, 15., col);
     glyph(ui, pos2(r.right() - 18., c.y), ic::CARET_RIGHT, 15., col);

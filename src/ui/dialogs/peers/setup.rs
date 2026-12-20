@@ -15,6 +15,7 @@ pub(crate) struct Setup {
     profile: Profile,
     policy: Policy,
     choices: Choices,
+    saved_route: Option<bool>,
     scope: Uid,
     local: LocalAddress,
     networks: Vec<Network>,
@@ -39,15 +40,15 @@ impl Setup {
     }
     pub(in crate::ui) fn title(&self) -> &'static str {
         match self.origin {
-            Origin::Create => "Criar servidor",
-            Origin::Join(..) => "Entrar no servidor",
-            Origin::Saved(_) => "Conexão e apelido",
+            Origin::Create => tr("Criar servidor"),
+            Origin::Join(..) => tr("Entrar no servidor"),
+            Origin::Saved(_) => tr("Conexão e apelido"),
         }
     }
     fn new(profile: Profile, choices: Choices, qa: bool) -> Self {
         let mut networks = if qa { vec![] } else { platform::interfaces() };
         networks.push(Network {
-            name: "Somente neste PC".into(),
+            name: tr("Somente neste PC").into(),
             ip: "127.0.0.1".into(),
         });
         Self {
@@ -56,6 +57,7 @@ impl Setup {
             profile,
             policy: Policy::Hybrid,
             choices,
+            saved_route: None,
             scope: 0,
             local: LocalAddress::default(),
             networks,
@@ -75,9 +77,9 @@ impl Setup {
             x,
             y + 130.,
             if creating {
-                "COMO VOCÊS VÃO SE CONECTAR"
+                tr("COMO VOCÊS VÃO SE CONECTAR")
             } else {
-                "CONEXÃO ESCOLHIDA PELO PROPRIETÁRIO"
+                tr("CONEXÃO ESCOLHIDA PELO PROPRIETÁRIO")
             },
         );
         let each = (w - 16.) / 3.;
@@ -97,7 +99,7 @@ impl Setup {
                 None
             };
             let fg = if selected {
-                LILAC
+                accent_ink()
             } else if creating {
                 SUB
             } else {
@@ -108,7 +110,7 @@ impl Setup {
                 b,
                 9,
                 if selected {
-                    SELECT
+                    accent_surface()
                 } else if hit.as_ref().is_some_and(|a| a.hovered()) {
                     OVER
                 } else {
@@ -116,7 +118,7 @@ impl Setup {
                 },
             );
             if selected {
-                border(ui, b, 9, VIOLET);
+                border(ui, b, 9, accent_fill());
             }
             let text = mode(kind);
             let offset = width(ui, text, BOLD, 14.) / 2.;
@@ -129,8 +131,8 @@ impl Setup {
         if self.policy != Policy::Isolated && !self.relays.is_empty() {
             let row = rect(x, y + 199., w, 40.);
             let name = match self.relay.checked_sub(1).and_then(|i| self.relays.get(i)) {
-                Some(own) => format!("Relay próprio  ·  {}  ·  {}", own.url, &own.id[..8]),
-                None => "Relays públicos do Iroh".to_owned(),
+                Some(own) => interpolate("Relay próprio  ·  {}  ·  {}", &[&own.url, &&own.id[..8]]),
+                None => tr("Relays públicos do Iroh").to_owned(),
             };
             if creating {
                 cycle(
@@ -142,28 +144,28 @@ impl Setup {
                     &mut self.relay,
                 );
             } else {
-                bg(ui, row, 8, SELECT);
+                bg(ui, row, 8, accent_surface());
                 middle(
                     ui,
                     row.center(),
                     &fit(ui, &name, row.width() - 22., BOLD, 13.),
                     BOLD,
                     13.,
-                    LILAC,
+                    accent_ink(),
                 );
             }
             return;
         }
         let detail = match self.policy {
-            Policy::Isolated => {
-                "Só na rede privada selecionada, sem serviços externos. Cada espectador recebe o vídeo diretamente de quem transmite."
-            }
-            Policy::Hybrid => {
-                "Internet com conexão direta ou relay cifrado. Controle o repasse de vídeo em Configurações → Rede e contribuição."
-            }
-            Policy::Community => {
-                "Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores."
-            }
+            Policy::Isolated => tr(
+                "Só na rede privada selecionada, sem serviços externos. Cada espectador recebe o vídeo diretamente de quem transmite.",
+            ),
+            Policy::Hybrid => tr(
+                "Internet com conexão direta ou relay cifrado. Controle o repasse de vídeo em Configurações → Rede e contribuição.",
+            ),
+            Policy::Community => tr(
+                "Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores.",
+            ),
         };
         paragraph(ui, rect(x, y + 202., w, 50.), detail, 13., SUB);
     }
@@ -183,10 +185,10 @@ impl App {
             Ok((relays, failed)) => {
                 f.relays = relays;
                 if failed > 0 {
-                    self.notify("Confira os códigos ilegíveis em Relay próprio.");
+                    self.notify(tr("Confira os códigos ilegíveis em Relay próprio."));
                 }
             }
-            Err(_) => self.notify("Não foi possível listar os relays próprios."),
+            Err(_) => self.notify(tr("Não foi possível listar os relays próprios.")),
         }
         self.dialog = Some(Dialog::PeerSetup(Box::new(f)));
     }
@@ -203,7 +205,7 @@ impl App {
                 self.nav = Some(Nav::Select(info.server));
                 return Ok(());
             }
-            anyhow::bail!("Já há uma cópia protegida deste servidor neste PC.");
+            anyhow::bail!(tr("Já há uma cópia protegida deste servidor neste PC."));
         }
         let mut f = Setup::new(profile, self.new_server_choices(), self.qa);
         if let Some(own) = relay {
@@ -229,12 +231,13 @@ impl App {
                 }
                 Err(_) => {
                     self.peer_panel(false);
-                    self.notify("Importe o código da rede original em Relay próprio.");
+                    self.notify(tr("Importe o código da rede original em Relay próprio."));
                     return;
                 }
             }
         }
         f.advanced = true;
+        f.saved_route = Some(info.choices.relay_only);
         f.origin = Origin::Saved(info.server);
         f.name = info.name;
         f.scope = info.scope;
@@ -253,7 +256,7 @@ impl App {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let creating = matches!(f.origin, Origin::Create);
         let saved = matches!(f.origin, Origin::Saved(_));
-        caption(ui, x, y + 53., "SERVIDOR");
+        caption(ui, x, y + 53., tr("SERVIDOR"));
         let split = w * 0.54;
         if creating {
             let field = input(
@@ -261,7 +264,7 @@ impl App {
                 rect(x, y + 69., split - 12., 40.),
                 "new-peer",
                 &mut f.name,
-                "Ex. Equipe da noite",
+                tr("Ex. Equipe da noite"),
                 MAX_NAME,
             );
             if f.focus {
@@ -286,23 +289,29 @@ impl App {
                 FG,
             );
         }
-        caption(ui, x + split, y + 53., "SEU NOME NESTE SERVIDOR");
+        caption(ui, x + split, y + 53., tr("SEU NOME NESTE SERVIDOR"));
         input(
             ui,
             rect(x + split, y + 69., w - split, 40.),
             "peer-profile",
             &mut f.profile.name,
-            "Apelido",
+            tr("Apelido"),
             MAX_NAME,
         );
         if !f.advanced {
             let box_area = rect(x, y + 133., w, 85.);
             bg(ui, box_area, 11, rgb(0x2b263d));
-            glyph(ui, pos2(x + 24., y + 157.), ic::SHARE_NETWORK, 21., LILAC);
+            glyph(
+                ui,
+                pos2(x + 24., y + 157.),
+                ic::SHARE_NETWORK,
+                21.,
+                accent_ink(),
+            );
             strong(
                 ui,
                 pos2(x + 46., y + 157.),
-                "Internet   ·   Modo híbrido",
+                tr("Internet   ·   Modo híbrido"),
                 14.,
                 FG,
             );
@@ -310,9 +319,13 @@ impl App {
                 ui,
                 rect(x + 46., y + 174., w - 60., 42.),
                 if f.choices.help == peer_rooms::Help::Never {
-                    "Pares podem ver seu IP. O relay transporta dados cifrados. O repasse de vídeo está desativado nas suas configurações."
+                    tr(
+                        "Pares podem ver seu IP. O relay transporta dados cifrados. O repasse de vídeo está desativado nas suas configurações.",
+                    )
                 } else {
-                    "Pares podem ver seu IP. O relay transporta dados cifrados. Você só ajuda a repassar a tela que assiste. Ajuste em Rede e contribuição."
+                    tr(
+                        "Pares podem ver seu IP. O relay transporta dados cifrados. Você só ajuda a repassar a tela que assiste. Ajuste em Rede e contribuição.",
+                    )
                 },
                 13.,
                 SUB,
@@ -322,14 +335,14 @@ impl App {
                 rect(x, y + 232., 246., 38.),
                 "more-policy",
                 ic::FADERS,
-                "Opções avançadas",
+                tr("Opções avançadas"),
                 Btn::Sub,
             ) {
                 f.advanced = true;
                 return false;
             }
             if !creating && let Origin::Join(_, key) = &f.origin {
-                let label_text = format!("ID do servidor   {}", &key.to_string()[..12]);
+                let label_text = interpolate("ID do servidor   {}", &[&&key.to_string()[..12]]);
                 text(
                     ui,
                     pos2(r.right(), y + 251.),
@@ -361,7 +374,7 @@ impl App {
                     pos2(x + 18., row.center().y),
                     ic::SHIELD_CHECK,
                     17.,
-                    LILAC,
+                    accent_ink(),
                 );
                 switch(
                     ui,
@@ -369,14 +382,14 @@ impl App {
                     "peer-relay-only",
                     &mut f.choices.relay_only,
                 );
-                strong(ui, pos2(x + 34., row.center().y), "Só relay", 13.5, FG);
+                strong(ui, pos2(x + 34., row.center().y), tr("Só relay"), 13.5, FG);
                 label(
                     ui,
                     pos2(x + 108., row.center().y),
                     if f.choices.relay_only {
-                        "Sem conexão direta. O relay vê seu IP e pode limitar o vídeo."
+                        tr("Sem conexão direta. O relay vê seu IP e pode limitar o vídeo.")
                     } else {
-                        "Pares podem ver seu IP em conexões diretas."
+                        tr("Só tentar a conexão direta já pode revelar seu IP.")
                     },
                     12.6,
                     SUB,
@@ -387,19 +400,21 @@ impl App {
                     row_switch(
                         ui,
                         rect(x, y + 300., w, 32.),
-                        "Copiar os canais do servidor aberto",
+                        tr("Copiar os canais do servidor aberto"),
                         &mut f.copy_channels,
                     );
                 } else {
-                    strong(ui, pos2(x, y + 316.), "Canais iniciais", 13.5, FG);
+                    strong(ui, pos2(x, y + 316.), tr("Canais iniciais"), 13.5, FG);
                 }
                 label(
                     ui,
                     pos2(x, y + 342.),
                     if f.copy_channels {
-                        "Serão copiados os nomes, tipos e ícones dos canais. O histórico fica aqui."
+                        tr(
+                            "Serão copiados os nomes, tipos e ícones dos canais. O histórico fica aqui.",
+                        )
                     } else {
-                        "Você começa com geral, Gameplay e Resenha. Edite os canais depois."
+                        tr("Você começa com geral, Gameplay e Resenha. Edite os canais depois.")
                     },
                     12.5,
                     MUTED,
@@ -413,20 +428,17 @@ impl App {
                     ui,
                     pos2(x, y + 315.),
                     if f.scope == 0 {
-                        "Acesso a todos os canais"
+                        tr("Acesso a todos os canais")
                     } else {
-                        "Acesso a um canal"
+                        tr("Acesso a um canal")
                     },
                     13.5,
                     FG,
                 );
                 let key = key.to_string();
-                let short = format!(
+                let short = interpolate(
                     "Identidade    {}  {}  {}  {}",
-                    &key[..4],
-                    &key[4..8],
-                    &key[8..12],
-                    &key[12..16]
+                    &[&&key[..4], &&key[4..8], &&key[8..12], &&key[12..16]],
                 );
                 label(ui, pos2(x, y + 341.), &short, 12.6, MUTED);
                 if button(
@@ -434,18 +446,18 @@ impl App {
                     rect(r.right() - 144., y + 305., 144., 36.),
                     "copy-public",
                     ic::COPY,
-                    "Copiar chave",
+                    tr("Copiar chave"),
                     Btn::Sub,
                 ) {
                     ui.ctx().copy_text(key);
-                    self.notify("Chave pública copiada.");
+                    self.notify(tr("Chave pública copiada."));
                 }
             }
             line(ui, pos2(x, y + 364.), pos2(x + w, y + 364.), LINE);
             row_switch(
                 ui,
                 rect(x, y + 373., w, 32.),
-                "Salvar métricas de qualidade neste PC",
+                tr("Salvar métricas de qualidade neste PC"),
                 &mut f.choices.metrics,
             );
             label(
@@ -453,23 +465,23 @@ impl App {
                 pos2(x, y + 416.),
                 if !saved && f.policy != Policy::Isolated {
                     if f.choices.help == peer_rooms::Help::Never {
-                        "Repasse de vídeo desativado. Ajuste em Rede e contribuição."
+                        tr("Repasse de vídeo desativado. Ajuste em Rede e contribuição.")
                     } else {
-                        "Você só repassa a tela que assiste. Ajuste em Rede e contribuição."
+                        tr("Você só repassa a tela que assiste. Ajuste em Rede e contribuição.")
                     }
                 } else {
-                    "Sem gravação de voz, imagem ou mensagens. O envio é manual."
+                    tr("Sem gravação de voz, imagem ou mensagens. O envio é manual.")
                 },
                 12.5,
                 MUTED,
             );
         }
         let action = if creating {
-            "Criar e abrir"
+            tr("Criar e abrir")
         } else if saved {
-            "Abrir servidor"
+            tr("Abrir servidor")
         } else {
-            "Entrar"
+            tr("Entrar")
         };
         let (cancel, submit) = footer(ui, r, action);
         if cancel {
@@ -477,14 +489,14 @@ impl App {
         }
         if submit {
             let Some(nickname) = clean_name(&f.profile.name) else {
-                self.notify("Escolha seu apelido.");
+                self.notify(tr("Escolha seu apelido."));
                 return false;
             };
             f.profile.name = nickname;
             let launch = match &f.origin {
                 Origin::Create => {
                     let Some(name) = clean_name(&f.name) else {
-                        self.notify("Escolha o nome do servidor.");
+                        self.notify(tr("Escolha o nome do servidor."));
                         return false;
                     };
                     let channels = if f.copy_channels {
@@ -496,9 +508,11 @@ impl App {
                             .collect()
                     } else {
                         vec![
-                            Channel::new("geral", Kind::Text, 0),
-                            Channel::new("Gameplay", Kind::Voice, 2),
-                            Channel::new("Resenha", Kind::Voice, 4),
+                            // Only seed a new server in its creator's current language.
+                            // Saved channel names and copies stay identical for all peers.
+                            Channel::new(tr("geral"), Kind::Text, 0),
+                            Channel::new(tr("Gameplay"), Kind::Voice, 2),
+                            Channel::new(tr("Resenha"), Kind::Voice, 4),
                         ]
                     };
                     Open::Create {
@@ -517,7 +531,7 @@ impl App {
             };
             if f.policy == Policy::Isolated {
                 let Ok(ip) = f.networks[f.adapter].ip.parse() else {
-                    self.notify("Escolha uma rede local.");
+                    self.notify(tr("Escolha uma rede local."));
                     return false;
                 };
                 f.local.ip = ip;
@@ -531,7 +545,15 @@ impl App {
                 local: f.local,
                 choices: f.choices,
             };
-            self.nav = Some(Nav::Open(Box::new(request)));
+            self.nav = Some(
+                if f.saved_route
+                    .is_some_and(|before| before != f.choices.relay_only)
+                {
+                    Nav::EditRoute(Box::new(request))
+                } else {
+                    Nav::Open(Box::new(request))
+                },
+            );
             return true;
         }
         false

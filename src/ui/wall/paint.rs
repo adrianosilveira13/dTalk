@@ -18,7 +18,7 @@ impl std::ops::Deref for Picture {
 
 pub(super) fn upload(ctx: &Context, pixels: &RgbaImage) -> TextureHandle {
     ctx.load_texture(
-        "Fundo do canal",
+        tr("Fundo do canal"),
         ColorImage::from_rgba_unmultiplied(
             [pixels.width() as usize, pixels.height() as usize],
             pixels.as_raw(),
@@ -28,7 +28,8 @@ pub(super) fn upload(ctx: &Context, pixels: &RgbaImage) -> TextureHandle {
 }
 fn focus(scene: &Scene) -> Pos2 {
     match scene {
-        Scene::Manga => pos2(0.66, 0.42),
+        Scene::Manga => pos2(0.55, 0.39),
+        Scene::Valley => pos2(0.66, 0.42),
         Scene::Aurora => pos2(0.70, 0.40),
         Scene::Farol => pos2(0.59, 0.40),
         Scene::Image(_) => pos2(0.5, 0.5),
@@ -65,10 +66,10 @@ impl Picture {
             focus: focus(scene),
         }
     }
-    fn paint(&self, ui: &Ui, stage: Rect, card: Option<Rect>, opacity: f32) {
+    fn paint(&self, ui: &Ui, stage: Rect, card: Option<(Rect, u8)>, opacity: f32) {
         let uv = crop(self.full.aspect_ratio(), stage, self.focus);
-        let (image, target, uv, round) = if let Some(r) = card {
-            (&self.soft, r, portion(uv, stage, r), 20)
+        let (image, target, uv, round) = if let Some((r, radius)) = card {
+            (&self.soft, r, portion(uv, stage, r), radius)
         } else {
             (&self.full, stage, uv, 0)
         };
@@ -95,58 +96,83 @@ fn dim(shade: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(4, 4, 14, (shade as f32 * 2.55).round() as u8)
 }
 
+// All panel samples are in window coordinates. Only the current wallpaper
+// and, during a slide transition, the outgoing wallpaper contribute pixels.
 impl Deck {
-    pub(super) fn draw(&mut self, ui: &Ui, stage: Rect, card: Rect, fallback: &Picture) {
-        let ctx = ui.ctx();
-        let shown = self.displayed.as_ref().unwrap_or(fallback);
-        let elapsed = self.started.elapsed().as_secs_f32();
-        let progress = if ctx.global_style().animation_time > 0. {
-            (elapsed / 0.7).min(1.)
-        } else {
-            1.
-        };
-        let blend = progress * progress * (3. - 2. * progress);
-        if progress >= 1. && self.previous.take().is_some() {
-            ctx.request_repaint();
+    fn fade(&self, ui: &Ui) -> f32 {
+        if self.previous.is_none() || ui.ctx().global_style().animation_time == 0. {
+            return 1.;
         }
-        let draw = |part| {
-            if let Some(last) = &self.previous {
-                last.paint(ui, stage, part, 1.);
-                shown.paint(ui, stage, part, blend);
-                ctx.request_repaint_after(Duration::from_millis(16));
-            } else {
-                shown.paint(ui, stage, part, 1.);
-            }
-        };
-        draw(None);
+        let t = (self.started.elapsed().as_secs_f32() / 0.25).min(1.);
+        t * t * (3. - 2. * t)
+    }
+
+    fn paint(&self, ui: &Ui, stage: Rect, panel: Option<(Rect, u8)>, fallback: &Picture) {
+        let active = self.displayed.as_ref().unwrap_or(fallback);
+        if let Some(last) = &self.previous {
+            last.paint(ui, stage, panel, 1.);
+        }
+        active.paint(ui, stage, panel, self.fade(ui));
+    }
+
+    pub(super) fn draw(&mut self, ui: &Ui, stage: Rect, fallback: &Picture) {
+        if self.fade(ui) >= 1. {
+            self.previous = None;
+        } else {
+            ui.ctx().request_repaint();
+        }
+        self.paint(ui, stage, None, fallback);
         bg(ui, stage, 0, dim(self.wall.shade));
-        let bottom = Rect::from_min_max(
-            pos2(stage.left(), stage.top() + stage.height() * 0.42),
-            stage.max,
+        let band = stage.height() * 0.28;
+        let tint = Color32::from_rgba_unmultiplied(6, 10, 42, 62);
+        gradient(
+            ui,
+            rect(stage.left(), stage.top(), stage.width(), band),
+            tint,
+            CLEAR,
+            true,
         );
         gradient(
             ui,
-            bottom,
+            rect(stage.left(), stage.bottom() - band, stage.width(), band),
             CLEAR,
-            Color32::from_rgba_unmultiplied(4, 4, 22, 86),
+            tint,
             true,
         );
+    }
+}
+
+impl App {
+    pub(in crate::ui) fn glass(&self, ui: &Ui, r: Rect, radius: u8) {
+        if !ui.is_rect_visible(r) {
+            return;
+        }
         let shadow = epaint::Shadow {
-            offset: [0, 10],
-            blur: 36,
+            offset: [0, 7],
+            blur: 23,
             spread: 0,
-            color: Color32::from_black_alpha(115),
+            color: Color32::from_rgba_unmultiplied(6, 7, 32, 88),
         };
-        ui.painter().add(shadow.as_shape(card, 20));
-        draw(Some(card));
-        bg(ui, card, 20, dim(self.wall.shade));
+        if radius > 0 {
+            ui.painter().add(shadow.as_shape(r, radius));
+        }
+        self.wall
+            .paint(ui, ui.ctx().content_rect(), Some((r, radius)), &self.art);
+        let hue = rgb(0x16183d).lerp_to_gamma(accent(), 0.055);
         bg(
             ui,
-            card,
-            20,
-            Color32::from_rgba_unmultiplied(21, 20, 37, 185),
+            r,
+            radius,
+            Color32::from_rgba_unmultiplied(
+                hue.r(),
+                hue.g(),
+                hue.b(),
+                if radius == 0 { 184 } else { 190 },
+            ),
         );
-        border(ui, card, 20, Color32::from_white_alpha(44));
+        if radius > 0 {
+            border(ui, r, radius, rim());
+        }
     }
 }
 

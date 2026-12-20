@@ -27,6 +27,11 @@ function videoContext(v, peers, policy) {
 }
 const estimates = ["rtt_p50_ms", "rtt_p95_ms", "jitter_p95_ms", "video_transit_p95_ms", "handover_max_ms"];
 const timings = ["first_frame_max_ms", "decode_interval_max_ms", "voice_interval_max_ms"];
+const videoFields = ["role", "height", "target_fps", "viewers", "helpers"];
+const columns = ["build", "schema", "draft", "run", "policy", "elapsed_ms", ...gauges, ...estimates,
+  ...counters, ...timings, "video_role", "video_height", "video_target_fps", "viewers", "helpers", "issue"];
+const ordinal = /^[1-9]$|^[12][0-9]$|^30$/;
+const legacy = /^r[A-Za-z0-9_-]{16}$/;
 const sampleKeys = ["elapsed_ms", "issue", "totals", "gauges", ...estimates, ...timings];
 const maxRows = 300000;
 const integer = n => Number.isSafeInteger(n) && n >= 0;
@@ -34,7 +39,60 @@ const ratio = (a, b) => b ? a / b : null;
 const blank = () => Object.fromEntries(counters.map(name => [name, 0]));
 
 function check(ok) {
-  if (!ok) throw new Error("Use um arquivo metricas.json completo, exportado pelo Manga.");
+  if (!ok) throw new Error("Use um arquivo JSON ou CSV completo, exportado pelo Manga.");
+}
+
+// The application writes a fixed, unquoted, comma-separated numeric format.
+// Accept only its complete schema. Never guess spreadsheet delimiters, strip
+// formula prefixes, infer text columns or use a user-supplied object key.
+export function parseCsv(text) {
+  check(typeof text === "string" && text.length <= 256 * 1024 * 1024);
+  const expected = columns.join(",");
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/, 30 * 8640 + 3);
+  if (lines.at(-1) === "") lines.pop();
+  check(lines.length > 1 && lines.length <= 30 * 8640 + 1 && lines[0] === expected);
+  const number = value => {
+    check(/^(0|[1-9][0-9]{0,15})$/.test(value));
+    const result = Number(value);
+    check(integer(result));
+    return result;
+  };
+  const optional = value => value === "" ? null : number(value);
+  const runs = new Map();
+  for (let i = 1; i < lines.length; ++i) {
+    check(lines[i].length <= 1024);
+    const row = lines[i].split(",");
+    check(row.length === columns.length);
+    const [build, schema, draft, run, policy, elapsed] = row;
+    check(/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(build) && schema === "1" && draft === "1");
+    check((ordinal.test(run) || legacy.test(run)) && ["Isolated", "Hybrid", "Community"].includes(policy));
+    let item = runs.get(run);
+    if (!item) {
+      check(runs.size < 30);
+      item = {build: build.split(".").map(number), report: {schema: 1, draft: 1, run,
+        policy: policy.toLowerCase(), samples: []}};
+      runs.set(run, item);
+    }
+    check(item.build.join(".") === build && item.report.policy === policy.toLowerCase()
+      && item.report.samples.length < 8640);
+    const sample = {elapsed_ms: number(elapsed), gauges: {}, totals: {}};
+    let pos = 6;
+    for (const key of gauges) sample.gauges[key] = number(row[pos++]);
+    for (const key of estimates) sample[key] = optional(row[pos++]);
+    for (const key of counters) sample.totals[key] = number(row[pos++]);
+    for (const key of timings) sample[key] = optional(row[pos++]);
+    const [role, height, fps, viewers, helpers, issue] = row.slice(pos);
+    if (role === "") {
+      check(!height && !fps && !viewers && !helpers);
+      sample.gauges.video = null;
+    } else {
+      sample.gauges.video = {role, height: number(height), target_fps: number(fps),
+        viewers: optional(viewers), helpers: optional(helpers)};
+    }
+    sample.issue = issue || null;
+    item.report.samples.push(sample);
+  }
+  return [...runs.values()];
 }
 
 function fields(obj, allowed) {
@@ -48,7 +106,7 @@ function validate(item) {
   const report = item.report;
   fields(report, ["run", "policy", "schema", "draft", "samples"]);
   check(report.schema === 1 && report.draft === 1 && typeof report.policy === "string" && Object.hasOwn(modes, report.policy));
-  check(typeof report.run === "string" && /^r[A-Za-z0-9_-]{16}$/.test(report.run));
+  check(typeof report.run === "string" && (ordinal.test(report.run) || legacy.test(report.run)));
   check(Array.isArray(report.samples) && report.samples.length > 0 && report.samples.length <= 8640);
   let last = null;
   const hasPlayout = report.samples[0]?.totals?.voice_reordered !== undefined;
@@ -83,11 +141,45 @@ function validate(item) {
   return {build: item.build.join("."), mode: report.policy, id: report.run, samples: report.samples};
 }
 
+// 2.x restarts numbering at 1 in every export. A matching ordinal alone is
+// never evidence that two recordings are the same. Compare only fully
+// validated data and keep duplicates inside a single export distinct.
+function sameRecording(a, b) {
+  if (a.mode !== b.mode || a.build !== b.build || a.samples.length !== b.samples.length
+      || a.samples.at(-1).elapsed_ms !== b.samples.at(-1).elapsed_ms) return false;
+  const same = (x, y, keys) => keys.every(k => x?.[k] === y?.[k]);
+  return a.samples.every((x,i) => {
+    const y = b.samples[i];
+    return x.elapsed_ms === y.elapsed_ms && x.issue === y.issue
+      && same(x,y,estimates) && same(x,y,timings) && same(x.totals,y.totals,counters)
+      && same(x.gauges,y.gauges,gauges) && same(x.gauges.video,y.gauges.video,videoFields);
+  });
+}
+
 export function merge(current, input) {
   check(Array.isArray(input) && input.length > 0 && input.length <= 30);
   const result = new Map(current);
-  for (const item of input) {
+  const claimed = new Set();
+  const first = input[0]?.report?.run;
+  const anonymous = typeof first === "string" && ordinal.test(first);
+  for (const [index, item] of input.entries()) {
     const run = validate(item);
+    if (anonymous) {
+      check(run.id === String(index + 1));
+      let duplicate = false;
+      for (const prior of current.values()) {
+        if (legacy.test(prior.id) || claimed.has(prior.id) || !sameRecording(prior, run)) continue;
+        claimed.add(prior.id);
+        duplicate = true;
+        break;
+      }
+      if (duplicate) continue;
+      // Ephemeral key for this page only. Never write it to the CSV.
+      if (result.has(run.id)) run.id = "local-" + (result.size + 1);
+      result.set(run.id, run);
+      continue;
+    }
+    check(legacy.test(run.id));
     const old = result.get(run.id);
     if (old) {
       check(old.build === run.build && old.mode === run.mode);

@@ -143,11 +143,11 @@ def exercise(code, port):
     key = Ed25519PrivateKey.generate()
     device = key.public_key().public_bytes_raw().hex()
     with socket.create_connection(addr, timeout=5) as stream:
-        link = Link(stream, server, key)
+        link = Link(stream, server, key, server)
         proof, room = enroll(link, offer, device, "voice")
         identify(link, offer, key, proof, port)
         exchange(link, key, server, device, room["id"])
-        stream.shutdown(socket.SHUT_WR)
+        link.finish()
 
 
 if __name__ == "__main__":

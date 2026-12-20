@@ -29,6 +29,7 @@ NAT = """table ip home {
 """
 FORWARD = """table ip lab {
     counter discovery {}
+    counter interhome {}
     counter direct {}
     counter blocked {}
     counter relay {}
@@ -156,6 +157,7 @@ class Network:
         action = "blocked drop" if enabled else "direct"
         self.run(None, "nft", "-f", "-", data=(
             "flush chain ip lab gate\n"
+            "add rule ip lab gate counter name interhome\n"
             f"add rule ip lab gate meta l4proto udp counter name {action}\n"
         ))
 

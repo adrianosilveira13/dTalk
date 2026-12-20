@@ -48,9 +48,41 @@ impl Desktop {
             || page.prefs.network_choices(),
             |mesh| mesh.view().info.choices,
         );
+        state["updatePhase"] = self.updates.phase().into();
+        state["language"] = moxim::i18n::CODES[usize::from(moxim::i18n::language())].into();
+        state["theme"] = page.prefs.appearance.palette.into();
+        state["reducedMotion"] = page.prefs.appearance.reduced.into();
+        state["tour"] = self.tour.is_some().into();
+        state["tourStep"] = self.tour.as_ref().map(onboarding::Tour::step).into();
+        state["privacy"] = page.privacy_screen().into();
+        state["relayOnly"] = choices.relay_only.into();
+        state["verified"] = page
+            .mesh
+            .as_ref()
+            .map_or(0, |m| m.view().security.verified.len())
+            .into();
+        if let Some(mesh) = &page.mesh {
+            let view = mesh.view();
+            state["identityChanges"] = view.security.changes.len().into();
+            state["relayStatus"] = format!("{:?}", view.security.relay).into();
+        }
+        state["blocked"] = page
+            .mesh
+            .as_ref()
+            .map_or(0, |m| m.view().security.blocked.len())
+            .into();
+        state["editing"] = page.editing.is_some().into();
+        state["searching"] = page.search.is_some().into();
+        state["roomCount"] = page.rooms.len().into();
         state["compact"] = page.compact.into();
-        state["membersOpen"] = (page.compact && page.members_open).into();
-        state["channelPercent"] = page.overrides.channel_percent.unwrap_or(50).into();
+        state["membersOpen"] = (!page.compact && page.members_open).into();
+        state["matches"] = page
+            .roster()
+            .iter()
+            .filter(|p| search_key(&p.profile.name).contains(&search_key(&page.member_filter)))
+            .count()
+            .into();
+        state["nameSaved"] = (page.prefs.profile.name == "Alex Lima QA").into();
         state["settingsMoved"] = page.checks.settings_moved.into();
         state["channelsScrolled"] = (page.checks.channel_scroll > 1.).into();
         state["membersScrolled"] = (page.checks.member_scroll > 1.).into();

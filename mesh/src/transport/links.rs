@@ -7,7 +7,7 @@ use std::{
     net::Ipv4Addr,
     sync::{
         Arc,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
@@ -31,6 +31,8 @@ pub(crate) enum Event {
         id: u64,
     },
     DialFailed(PublicKey),
+    ProtectionFailed(PublicKey),
+    Relay(bool),
 }
 
 const AUDIO_DEPTH: usize = 16;
@@ -47,6 +49,7 @@ pub(crate) struct Pipe {
     audio: mpsc::Sender<Outbound>,
     video: mpsc::Sender<Outbound>,
     budgets: [Arc<Semaphore>; 3],
+    active: Arc<AtomicBool>,
 }
 impl Pipe {
     /// Optional file transfers can wait for a later tick. Leave headroom
@@ -57,6 +60,18 @@ impl Pipe {
             && self.budgets[0].available_permits() >= CONTROL_BYTES - 64 * 1024
     }
     pub fn offer(&self, bytes: Arc<[u8]>) -> bool {
+        self.active.load(Ordering::Acquire) && self.enqueue(bytes, Some(self.active.clone()))
+    }
+    /// Discard pending user content even when transport workers are already
+    /// holding queue receivers. Only a redacted signed revocation may follow.
+    pub fn cut_off(&self) {
+        self.active.store(false, Ordering::Release);
+    }
+    pub fn retire(&self, directory: Arc<[u8]>) {
+        self.cut_off();
+        let _ = self.enqueue(directory, None);
+    }
+    fn enqueue(&self, bytes: Arc<[u8]>, active: Option<Arc<AtomicBool>>) -> bool {
         if check_size(bytes.len(), bytes.first().copied()).is_err() {
             return false;
         }
@@ -74,6 +89,7 @@ impl Pipe {
         queue
             .try_send(Outbound {
                 bytes,
+                active,
                 _budget: permit,
             })
             .is_ok()
@@ -85,7 +101,15 @@ impl Pipe {
 
 pub(super) struct Outbound {
     pub bytes: Arc<[u8]>,
+    active: Option<Arc<AtomicBool>>,
     _budget: OwnedSemaphorePermit,
+}
+impl Outbound {
+    pub fn allowed(&self) -> bool {
+        self.active
+            .as_ref()
+            .is_none_or(|f| f.load(Ordering::Acquire))
+    }
 }
 
 pub(super) struct Lanes {
@@ -179,6 +203,7 @@ impl Sink {
             audio,
             video,
             budgets,
+            active: Arc::new(AtomicBool::new(true)),
         };
         self.emit(Event::Opened(pipe))?;
         Ok(Lanes {
@@ -193,6 +218,30 @@ impl Sink {
 mod tests {
     use super::*;
     use crate::transport::MAX_CONTROL;
+
+    #[test]
+    fn revocation_stops_queued_media_and_control_except_the_redacted_directory() -> Result<()> {
+        let (tx, rx) = crossbeam_channel::bounded(4);
+        let sink = Sink::new(tx);
+        let mut lanes = sink.open(1, iroh::SecretKey::generate().public(), true, None)?;
+        let Event::Opened(pipe) = rx.recv()? else {
+            anyhow::bail!("Missing pipe");
+        };
+        for tag in 0..3 {
+            assert!(pipe.offer(vec![tag; 8].into()));
+        }
+        let held = lanes.control.try_recv()?;
+        assert!(held.allowed());
+        pipe.retire(vec![0, 8].into());
+        assert!(!held.allowed());
+        assert!(!lanes.audio.try_recv()?.allowed());
+        assert!(!lanes.video.try_recv()?.allowed());
+        assert!(!pipe.offer(vec![1, 2].into()));
+        let last = lanes.control.try_recv()?;
+        assert!(last.allowed());
+        assert_eq!(last.bytes.as_ref(), [0, 8]);
+        Ok(())
+    }
 
     #[test]
     fn file_transfers_yield_to_pending_voice_and_control() -> Result<()> {

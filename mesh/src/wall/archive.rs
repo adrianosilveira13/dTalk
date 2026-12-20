@@ -12,6 +12,11 @@ struct Journal {
     serial: u64,
     delivered: u64,
     seen: BTreeMap<PublicKey, u64>,
+    // A legacy journal may have offered any of its pending entries.
+    #[serde(default)]
+    announced: Option<u64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    withdrawing: Vec<u64>,
 }
 
 #[derive(Clone)]
@@ -23,6 +28,8 @@ pub(crate) struct Gallery {
     serial: u64,
     pub delivered: u64,
     pub seen: BTreeMap<PublicKey, u64>,
+    pub announced: u64,
+    pub withdrawing: Vec<u64>,
 }
 
 impl Gallery {
@@ -40,6 +47,8 @@ impl Gallery {
             serial: 0,
             delivered: 0,
             seen: BTreeMap::new(),
+            announced: 0,
+            withdrawing: Vec::new(),
         }
     }
 
@@ -50,6 +59,7 @@ impl Gallery {
             images: self.catalog.images.clone(),
             display: self.catalog.display.clone(),
             pending: self.pending.clone(),
+            withdrawing: self.withdrawing.clone(),
             delivered: self.delivered,
             pictures: self.pictures.clone(),
             owner_offset_ms: 0,
@@ -65,6 +75,8 @@ impl Gallery {
             serial: self.serial,
             delivered: self.delivered,
             seen: self.seen.clone(),
+            announced: Some(self.announced),
+            withdrawing: self.withdrawing.clone(),
         })?;
         Ok(Snapshot {
             journal,
@@ -82,7 +94,8 @@ impl Gallery {
                 && snapshot.images.len() <= MAX_APPROVED + MAX_PENDING,
             "Galeria de fundos muito grande."
         );
-        let journal: Journal = serde_json::from_slice(&snapshot.journal)?;
+        let journal: Journal =
+            crate::identity::private_json(&snapshot.journal, "Fila de fundos inválida.")?;
         ensure!(journal.server == server, "Galeria de outro servidor.");
         if let Some(signed) = journal.signed {
             gallery.catalog = Catalog::open(server, &signed)?;
@@ -91,9 +104,19 @@ impl Gallery {
         // A restored gallery under a new identity may keep the public catalog,
         // but it must never inherit private material or an old outbox.
         if journal.device == device {
+            let announced = journal.announced.unwrap_or(journal.serial);
             ensure!(
                 journal.pending.len() <= MAX_PENDING
                     && journal.seen.len() <= crate::access::MAX_DEVICES
+                    && journal.delivered <= announced
+                    && announced <= journal.serial
+                    && journal.withdrawing.len() <= MAX_PENDING
+                    && (device != server || journal.withdrawing.is_empty())
+                    && journal
+                        .withdrawing
+                        .iter()
+                        .all(|&id| id > 0 && id <= announced)
+                    && journal.withdrawing.windows(2).all(|w| w[0] < w[1])
                     && (device == server || journal.seen.is_empty()),
                 "Fila de fundos inválida."
             );
@@ -108,7 +131,10 @@ impl Gallery {
                                     .get(&item.author)
                                     .is_some_and(|n| item.serial <= *n)
                         } else {
-                            item.author == device && item.serial <= journal.serial
+                            item.author == device
+                                && item.serial <= journal.serial
+                                && !journal.withdrawing.contains(&item.serial)
+                                && (i == 0 || journal.pending[i - 1].serial < item.serial)
                         })
                         && !journal.pending[..i]
                             .iter()
@@ -120,6 +146,8 @@ impl Gallery {
             gallery.seen = journal.seen;
             gallery.delivered = journal.delivered;
             gallery.serial = journal.serial;
+            gallery.announced = announced;
+            gallery.withdrawing = journal.withdrawing;
         }
         for bytes in snapshot.images {
             // A missing or broken approved file must be fetched again. The
@@ -221,14 +249,42 @@ impl Gallery {
     }
 
     pub fn acknowledge(&mut self, seen: u64, ids: &[u64]) -> bool {
-        let n = self.pending.len();
+        let n = self.pending.len() + self.withdrawing.len();
         self.pending
             .retain(|s| s.serial > seen || ids.contains(&s.serial));
-        let changed = n != self.pending.len() || self.delivered != seen;
+        self.withdrawing.retain(|id| *id > seen || ids.contains(id));
+        let changed = n != self.pending.len() + self.withdrawing.len() || self.delivered != seen;
         self.delivered = seen;
         self.serial = self.serial.max(seen);
+        self.announced = self.announced.max(seen);
         self.collect();
         changed
+    }
+
+    /// Apply a withdrawal from the authenticated author. Advancing only
+    /// their cursor also covers a proposal cancelled during the transfer.
+    /// A previous approval or rejection is final.
+    pub fn withdraw(&mut self, author: PublicKey, serial: u64) -> bool {
+        if serial == 0 || author == self.catalog.server {
+            return false;
+        }
+        let seen = self.seen.entry(author).or_default();
+        let old_len = self.pending.len();
+        self.pending
+            .retain(|s| s.author != author || s.serial != serial);
+        let changed = *seen < serial || old_len != self.pending.len();
+        *seen = (*seen).max(serial);
+        self.collect();
+        changed
+    }
+
+    /// Keep the author's outbox ordered even after importing a 1.x journal
+    /// where any unacknowledged photo might have been offered.
+    pub fn next_proposal(&self, seen: u64) -> Option<&Suggestion> {
+        self.pending
+            .iter()
+            .find(|s| s.serial > seen)
+            .filter(|s| self.withdrawing.first().is_none_or(|&id| s.serial < id))
     }
 
     fn approve(&mut self, file: Artwork) -> Result<()> {
@@ -251,7 +307,7 @@ impl Gallery {
         let author = key.public();
         let owner = self.catalog.server == author;
         ensure!(
-            owner || matches!(action, Request::Submit(_)),
+            owner || matches!(action, Request::Submit(_) | Request::Withdraw { .. }),
             "Só o proprietário pode gerenciar os fundos."
         );
         let mut next = self.clone();
@@ -289,6 +345,23 @@ impl Gallery {
                     }
                     next.insert(picture)?;
                 }
+            }
+            Request::Withdraw { serial } => {
+                let pos = next
+                    .pending
+                    .iter()
+                    .position(|s| s.author == author && s.serial == serial)
+                    .context("Esta imagem já foi analisada.")?;
+                next.pending.remove(pos);
+                if serial <= next.announced {
+                    ensure!(
+                        next.withdrawing.len() < MAX_PENDING,
+                        "Fila de fundos inválida."
+                    );
+                    next.withdrawing.push(serial);
+                    next.withdrawing.sort_unstable();
+                }
+                publish = false;
             }
             Request::Review {
                 author,

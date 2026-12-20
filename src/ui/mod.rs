@@ -1,3 +1,4 @@
+mod appearance;
 mod board;
 mod chat;
 mod crop;
@@ -7,8 +8,10 @@ pub use desktop::Desktop;
 use desktop::Nav;
 mod inbox;
 mod media_preferences;
+mod onboarding;
 mod paths;
 mod photo;
+mod privacy;
 #[cfg(debug_assertions)]
 mod qa;
 mod renderer;
@@ -28,6 +31,7 @@ use moxim::{
         Chat, Client, DirectAction, DirectUpdate, Guild, Id as Uid, Kind, MAX_CHAT, MAX_NAME,
         MAX_TEXT, Person, Profile, Quality, Room, Screen, Server, clean_name, now, storage,
     },
+    i18n::{interpolate, tr},
     media::{
         audio::{self, Volume},
         session::{Action, Session, Stats, TalkKey, Update},
@@ -43,6 +47,37 @@ use std::{
     time::{Duration, Instant},
 };
 use theme::*;
+
+/// Errors surfaced by the peer worker can carry URLs, a decoder's input or
+/// a remote reason. Only complete, known diagnostic literals may be echoed.
+/// User content, chat and explicit local actions use their own paths.
+fn peer_notice(source: &str) -> &'static str {
+    if !source.contains(['{', '}'])
+        && let Some(text) = moxim::i18n::known_message(source)
+    {
+        return text;
+    }
+    tr("Não foi possível concluir a ação. Confira a conexão e tente de novo.")
+}
+
+#[test]
+fn peer_notices_keep_actionable_errors_but_never_echo_external_values() {
+    let revoked = "O proprietário revogou seu acesso.";
+    assert_eq!(peer_notice(revoked), tr(revoked));
+    for secret in [
+        "https://relay.invalid/?secret=fixture",
+        "P2PN1-synthetic-network",
+        "invalid type: string \"private chat text\"",
+        "/private/home/profile.json",
+        "203.0.113.9:9012",
+        "device_01",
+    ] {
+        let raw = format!("{revoked}\n{secret}");
+        assert_eq!(peer_notice(&raw), peer_notice(""));
+        assert!(!peer_notice(&raw).contains(secret));
+        assert!(!peer_notice(secret).contains(secret));
+    }
+}
 
 fn qa_preferences(_dir: &std::path::Path) -> bool {
     #[cfg(debug_assertions)]
@@ -65,6 +100,8 @@ struct PushToTalk {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
+    #[serde(default = "appearance::Appearance::migrated")]
+    appearance: appearance::Appearance,
     profile: Profile,
     quality: Quality,
     codec: Codec,
@@ -88,6 +125,7 @@ struct Settings {
     files: platform::peers::FilePreferences,
     // Defaults for new memberships only. A saved server owns its local
     // Choices, including explicit opt-outs and recording consent.
+    relay_only: bool,
     help_while_viewing: bool,
     forward_mbps: u32,
     forward_mib: u32,
@@ -96,8 +134,9 @@ impl Default for Settings {
     fn default() -> Self {
         let network = platform::peers::desktop_choices();
         Self {
+            appearance: appearance::Appearance::default(),
             profile: Profile {
-                name: "Jogador".into(),
+                name: tr("Jogador").into(),
                 avatar: 0,
             },
             quality: Quality::default(),
@@ -116,6 +155,7 @@ impl Default for Settings {
             talk: PushToTalk::default(),
             forward_percent: Some(peer_rooms::upload::DEFAULT_PERCENT),
             files: Default::default(),
+            relay_only: false,
             help_while_viewing: network.help == peer_rooms::Help::Viewing,
             forward_mbps: network.mbps,
             forward_mib: network.limit_mib,
@@ -126,6 +166,7 @@ impl Settings {
     fn network_choices(&self) -> peer_rooms::Choices {
         use peer_rooms::{Choices, Help, Policy};
         Choices {
+            relay_only: self.relay_only,
             help: if self.help_while_viewing {
                 Help::Viewing
             } else {
@@ -201,6 +242,7 @@ pub struct App {
     unread: HashMap<Uid, u32>,
     chat_open: bool,
     members_open: bool,
+    member_filter: String,
     compact: bool,
     collapsed: [bool; 2],
     fullscreen: bool,
@@ -224,18 +266,27 @@ impl App {
         if zoom < 1. {
             ctx.set_zoom_factor(zoom);
         }
-        let mut prefs = if qa && !qa_preferences(&dir) {
-            Settings::default()
+        let profile = if qa && !qa_preferences(&dir) {
+            None
         } else {
-            storage::read(&dir.join("perfil.json")).unwrap_or_default()
+            platform::peers::LocalVault(dir.clone()).read_profile::<Settings>()?
         };
+        let fresh = profile.is_none();
+        let mut prefs = profile.unwrap_or_default();
+        prefs.appearance.normalize();
+        #[cfg(debug_assertions)]
+        if qa {
+            prefs.appearance.fixture();
+        }
+        prefs.appearance.activate(ctx);
         if !prefs.quality.valid() {
             prefs.quality = Quality::default();
         }
-        if qa && (!qa_preferences(&dir) || !dir.join("perfil.json").is_file()) {
+        if qa && fresh {
             prefs.profile.name = "Alex".into();
         }
-        prefs.profile.name = clean_name(&prefs.profile.name).unwrap_or_else(|| "Jogador".into());
+        prefs.profile.name =
+            clean_name(&prefs.profile.name).unwrap_or_else(|| tr("Jogador").into());
         prefs.profile.avatar %= moxim::core::AVATARS;
         prefs.game_volume = prefs.game_volume.clamp(0., 1.);
         prefs.voice_volume = prefs.voice_volume.clamp(0., 1.);
@@ -245,7 +296,7 @@ impl App {
         let renderer = renderer::Renderer::create(
             cc.gl
                 .as_deref()
-                .ok_or_else(|| anyhow::anyhow!("OpenGL indisponível."))?,
+                .ok_or_else(|| anyhow::anyhow!(tr("OpenGL indisponível.")))?,
         )
         .map_err(anyhow::Error::msg)?;
         let art = wall::Picture::manga(ctx);
@@ -280,9 +331,9 @@ impl App {
         page.overrides = overrides;
         page.files_applied = page.prefs.files;
         if unreadable {
-            page.notify(
+            page.notify(tr(
                 "Não foi possível ler as preferências deste servidor. Usando os padrões do Manga.",
-            );
+            ));
         }
         let wake = ctx.clone();
         let node = device.start_desktop(
@@ -446,7 +497,8 @@ impl App {
             speaking: HashMap::new(),
             unread: HashMap::new(),
             chat_open,
-            members_open: true,
+            members_open: false,
+            member_filter: String::new(),
             compact: false,
             collapsed: [false; 2],
             fullscreen: false,
@@ -492,11 +544,16 @@ impl App {
                 .is_err()
             {
                 self.save_failed = true;
-                self.notify("Ajustes aplicados, mas não foi possível salvá-los neste servidor.");
+                self.notify(tr(
+                    "Ajustes aplicados, mas não foi possível salvá-los neste servidor.",
+                ));
             }
-        } else if storage::save(&self.dir.join("perfil.json"), &self.prefs).is_err() {
+        } else if platform::peers::LocalVault(self.dir.clone())
+            .save_profile(&self.prefs)
+            .is_err()
+        {
             self.save_failed = true;
-            self.notify("Não foi possível salvar as preferências.");
+            self.notify(tr("Não foi possível salvar as preferências."));
         }
     }
     fn flush_prefs(&mut self) {
@@ -505,7 +562,8 @@ impl App {
         }
     }
     fn notify(&mut self, msg: impl Into<String>) {
-        self.toast = Some((msg.into(), Instant::now()));
+        let message = msg.into();
+        self.toast = Some((tr(&message).to_owned(), Instant::now()));
     }
     fn act(&self, action: Action) {
         if let Some(session) = &self.session {
@@ -557,15 +615,15 @@ impl App {
     }
     fn voice_entry_hint(&self) -> &'static str {
         if self.deaf() {
-            "O som e o microfone continuarão desligados."
+            tr("O som e o microfone continuarão desligados.")
         } else if self.prefs.talk.enabled && self.talk_paused {
-            "A tecla de fala continuará pausada."
+            tr("A tecla de fala continuará pausada.")
         } else if self.prefs.talk.enabled {
-            "A opção Apertar para falar continuará ativa."
+            tr("A opção Apertar para falar continuará ativa.")
         } else if self.prefs.input_volume == 0. {
-            "Seu volume de entrada está em 0%."
+            tr("Seu volume de entrada está em 0%.")
         } else {
-            "Você entrará com o microfone ligado."
+            tr("Você entrará com o microfone ligado.")
         }
     }
     fn mic_volume_warning(&self) -> bool {
@@ -575,34 +633,37 @@ impl App {
     }
     fn mic_status(&self) -> (String, Color32) {
         if self.deaf() {
-            ("Som e microfone desligados".into(), CORAL)
+            (tr("Som e microfone desligados").into(), CORAL)
         } else if self.prefs.talk.enabled && self.talk_paused {
-            ("Tecla de fala pausada".into(), CORAL)
+            (tr("Tecla de fala pausada").into(), CORAL)
         } else if self.mic_volume_warning() {
-            ("Entrada em 0%".into(), GOLD)
+            (tr("Entrada em 0%").into(), GOLD)
         } else if self.mic() {
-            ("Microfone ligado".into(), GREEN)
+            (tr("Microfone ligado").into(), GREEN)
         } else if self.prefs.talk.enabled {
             (
-                format!("Segure {} para falar", self.prefs.talk.key.name()),
-                LILAC,
+                interpolate("Segure {} para falar", &[&self.prefs.talk.key.name()]),
+                accent_ink(),
             )
         } else {
-            ("Microfone silenciado".into(), CORAL)
+            (tr("Microfone silenciado").into(), CORAL)
         }
     }
     fn mic_tip(&self) -> String {
         if self.prefs.talk.enabled {
             let key = self.prefs.talk.key.name();
             if self.talk_paused {
-                format!("Retomar a tecla {key}   Ctrl+Shift+M")
+                interpolate("Retomar a tecla {key}   Ctrl+Shift+M", &[&key])
             } else {
-                format!("Segure {key} para falar · Clique para pausar   Ctrl+Shift+M")
+                interpolate(
+                    "Segure {key} para falar · Clique para pausar   Ctrl+Shift+M",
+                    &[&key],
+                )
             }
         } else if self.mic() {
-            "Silenciar   Ctrl+Shift+M".into()
+            tr("Silenciar   Ctrl+Shift+M").into()
         } else {
-            "Ativar microfone   Ctrl+Shift+M".into()
+            tr("Ativar microfone   Ctrl+Shift+M").into()
         }
     }
     fn toggle_mic(&self) {
@@ -735,8 +796,12 @@ impl App {
             Server::Typing { id } => {
                 self.typing.insert(id, Instant::now());
             }
-            Server::Denied { message } => self.connection_error = Some(message),
-            Server::Warning { message } | Server::OffAir { message, .. } => self.notify(message),
+            Server::Denied { message } => {
+                self.connection_error = Some(peer_notice(&message).to_owned())
+            }
+            Server::Warning { message } | Server::OffAir { message, .. } => {
+                self.notify(peer_notice(&message))
+            }
             Server::Pong { time: 0 } => self.joining = false,
             Server::Ending => self.end_session(),
             _ => {}
@@ -785,10 +850,11 @@ impl App {
                     peer_rooms::Notice::Invitation(code) => {
                         self.peer_code = Some(code);
                     }
-                    peer_rooms::Notice::Info(msg) => self.notify(msg),
+                    peer_rooms::Notice::Info(msg) => self.notify(peer_notice(&msg)),
                     peer_rooms::Notice::Error(msg) => {
+                        let msg = peer_notice(&msg);
                         if self.guilds.is_empty() {
-                            self.connection_error = Some(msg.clone());
+                            self.connection_error = Some(msg.to_owned());
                         }
                         self.notify(msg);
                     }

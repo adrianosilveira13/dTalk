@@ -1,0 +1,194 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+GuiaManga.exe ausente. Extraia o pacote completo do Manga.	GuiaManga.exe is missing. Extract the full Manga package.	Falta GuiaManga.exe. Extrae el paquete completo de Manga.	GuiaManga.exe est introuvable. Extrayez tout le contenu du paquet Manga.	缺少 GuiaManga.exe。请完整解压 Manga 安装包。	GuiaManga.exe がありません。Manga のパッケージをすべて展開してください。
+Não foi possível abrir o guia local.	Could not open the local guide.	No se pudo abrir la guía local.	Impossible d’ouvrir le guide local.	无法打开本地指南。	ローカルガイドを開けませんでした。
+Windows indisponível	Windows is unavailable	Windows no está disponible	Windows est indisponible	Windows 不可用	Windows を利用できません
+Pasta local indisponível.	Local folder unavailable.	La carpeta local no está disponible.	Le dossier local est indisponible.	本地文件夹不可用。	ローカルフォルダーを利用できません。
+A pasta de pacotes não está disponível.	The packages folder is unavailable.	La carpeta de paquetes no está disponible.	Le dossier des paquets est indisponible.	安装包文件夹不可用。	パッケージフォルダーを利用できません。
+Não foi possível iniciar o aplicativo.	Could not start the app.	No se pudo iniciar la aplicación.	Impossible de démarrer l’application.	无法启动应用。	アプリを起動できませんでした。
+Não foi possível abrir o perfil protegido. Desbloqueie o cofre ou use a conta original. Se perdeu a chave, restaure uma cópia em outro perfil.	Could not open the protected profile. Unlock the keyring or use the original account. If you lost the key, restore a backup in another profile.	No se pudo abrir el perfil protegido. Desbloquea el llavero o usa la cuenta original. Si perdiste la clave, restaura una copia en otro perfil.	Impossible d’ouvrir le profil protégé. Déverrouillez le trousseau ou utilisez le compte d’origine. Si vous avez perdu la clé, restaurez une sauvegarde dans un autre profil.	无法打开受保护的个人资料。请解锁密钥环或使用原账户。如果密钥已丢失，请在另一份个人资料中恢复备份。	保護されたプロフィールを開けません。キーリングのロックを解除するか、元のアカウントを使ってください。鍵を紛失した場合は、別のプロフィールにバックアップを復元してください。
+Não foi possível ler as preferências. O perfil original foi mantido.	Could not read preferences. The original profile was kept.	No se pudieron leer las preferencias. Se conservó el perfil original.	Impossible de lire les préférences. Le profil d’origine a été conservé.	无法读取偏好设置。原有个人资料已保留。	設定を読み込めませんでした。元のプロフィールは保持されています。
+Não foi possível abrir a janela do Manga. Verifique o suporte gráfico e tente de novo.	Could not open the Manga window. Check graphics support and try again.	No se pudo abrir la ventana de Manga. Comprueba la compatibilidad gráfica y vuelve a intentarlo.	Impossible d’ouvrir la fenêtre de Manga. Vérifiez la prise en charge graphique et réessayez.	无法打开 Manga 窗口。请检查图形支持后重试。	Manga のウィンドウを開けませんでした。グラフィック機能の対応状況を確認し、再試行してください。
+Não foi possível iniciar o Manga. Feche outras instâncias e tente de novo.	Could not start Manga. Close other instances and try again.	No se pudo iniciar Manga. Cierra las demás instancias y vuelve a intentarlo.	Impossible de démarrer Manga. Fermez les autres instances et réessayez.	无法启动 Manga。请关闭其他正在运行的 Manga 实例后重试。	Manga を起動できませんでした。ほかの Manga を終了してから再試行してください。
+Manga · Uma falha interna interrompeu esta operação.	Manga · An internal error interrupted this operation.	Manga · Un error interno interrumpió la operación.	Manga · Une erreur interne a interrompu cette opération.	Manga · 内部错误导致操作中断。	Manga · 内部エラーで操作が中断されました。
+Perfil local indisponível.	Local profile unavailable.	El perfil local no está disponible.	Le profil local est indisponible.	本地个人资料不可用。	ローカルプロフィールを利用できません。
+Dados de entrada P2P inválidos.	Invalid P2P input.	Los datos de entrada P2P no son válidos.	Données d’entrée P2P non valides.	P2P 输入数据无效。	P2P の入力データが無効です。
+Sem data	No date	Sin fecha	Sans date	无日期	日付なし
+{:02}/{:02} às {:02}:{:02}	{:02}/{:02} at {:02}:{:02}	{:02}/{:02} a las {:02}:{:02}	{:02}/{:02} à {:02}:{:02}	{:02}日/{:02}月 {:02}:{:02}	{:02}日/{:02}月 {:02}:{:02}
+Identificador de relatório inválido.	Invalid report ID.	El ID del informe no es válido.	Identifiant de rapport non valide.	报告 ID 无效。	レポート ID が無効です。
+Relatório grande demais.	Report too large.	El informe es demasiado grande.	Le rapport est trop volumineux.	报告过大。	レポートが大きすぎます。
+Arquivo de métricas inválido.	Invalid metrics file.	El archivo de métricas no es válido.	Fichier de métriques non valide.	指标文件无效。	メトリクスファイルが無効です。
+Formato de relatório inválido.	Invalid report format.	El formato del informe no es válido.	Format de rapport non valide.	报告格式无效。	レポートの形式が無効です。
+Nenhuma sessão salva ainda. Aguarde a primeira amostra.	No saved sessions yet. Wait for the first sample.	Aún no hay sesiones guardadas. Espera a que se tome la primera muestra.	Aucune session enregistrée pour l’instant. Attendez le premier échantillon.	尚无已保存的会话。请等待首次采样。	保存済みのセッションはまだありません。最初のサンプルが取得されるまでお待ちください。
+Falha na exportação das métricas.	Could not export metrics.	No se pudieron exportar las métricas.	Impossible d’exporter les métriques.	无法导出指标。	メトリクスをエクスポートできませんでした。
+Uma exportação já está em andamento.	An export is already in progress.	Ya hay una exportación en curso.	Une exportation est déjà en cours.	已有导出操作正在进行。	すでにエクスポート中です。
+Não foi possível iniciar a exportação.	Could not start the export.	No se pudo iniciar la exportación.	Impossible de lancer l’exportation.	无法开始导出。	エクスポートを開始できませんでした。
+A exportação foi interrompida.	The export was interrupted.	Se interrumpió la exportación.	L’exportation a été interrompue.	导出已中断。	エクスポートが中断されました。
+Falha ao bloquear a identidade local.	Could not lock the local identity.	No se pudo bloquear la identidad local.	Impossible de verrouiller l’identité locale.	无法锁定本地身份。	ローカルの ID をロックできませんでした。
+Este servidor já está em uso. Volte a ele pela barra superior.	This server is already open. Return to it from the top bar.	Este servidor ya está abierto. Vuelve a él desde la barra superior.	Ce serveur est déjà ouvert. Revenez-y depuis la barre du haut.	此服务器已打开。请从顶部栏返回。	このサーバーはすでに開いています。上部のバーから戻ってください。
+Esse servidor já está salvo. Abra-o na barra superior.	This server is already saved. Open it from the top bar.	Este servidor ya está guardado. Ábrelo desde la barra superior.	Ce serveur est déjà enregistré. Ouvrez-le depuis la barre du haut.	此服务器已保存。请从顶部栏打开。	このサーバーは保存済みです。上部のバーから開いてください。
+Rede incompatível com o servidor.	This network is incompatible with the server.	Esta red no es compatible con el servidor.	Ce réseau est incompatible avec le serveur.	此网络与服务器不兼容。	このネットワークはサーバーと互換性がありません。
+Identidade já existente.	This identity already exists.	Esta identidad ya existe.	Cette identité existe déjà.	此身份已存在。	この ID はすでに存在します。
+Modo de teste desativado.	Test mode is off.	El modo de prueba está desactivado.	Le mode test est désactivé.	测试模式已关闭。	テストモードはオフです。
+Canal privado indisponível.	Private channel unavailable.	El canal privado no está disponible.	Le salon privé est indisponible.	私密频道不可用。	プライベートチャンネルを利用できません。
+Pasta de dados do usuário indisponível.	User data folder unavailable.	La carpeta de datos del usuario no está disponible.	Le dossier des données utilisateur est indisponible.	用户数据文件夹不可用。	ユーザーデータフォルダーを利用できません。
+Escolha uma pasta pessoal para os dados do Manga.	Choose a personal folder for Manga data.	Elige una carpeta personal para los datos de Manga.	Choisissez un dossier personnel pour les données de Manga.	请选择个人文件夹来保存 Manga 数据。	Manga のデータ用に個人フォルダーを選択してください。
+Guia local ausente. Extraia o pacote completo do Manga.	Local guide missing. Extract the full Manga package.	Falta la guía local. Extrae el paquete completo de Manga.	Le guide local est introuvable. Extrayez tout le contenu du paquet Manga.	缺少本地指南。请完整解压 Manga 安装包。	ローカルガイドがありません。Manga のパッケージをすべて展開してください。
+Alternar microfone	Toggle microphone	Activar o desactivar el micrófono	Activer ou couper le micro	开关麦克风	マイクのオンとオフを切り替える
+Alternar som	Toggle sound	Activar o desactivar el sonido	Activer ou couper le son	开关声音	音声のオンとオフを切り替える
+Atalhos não autorizados.	Shortcuts not authorized.	Los atajos no están autorizados.	Les raccourcis ne sont pas autorisés.	未授权使用快捷键。	ショートカットの使用が許可されていません。
+Abrir Manga	Open Manga	Abrir Manga	Ouvrir Manga	打开 Manga	Manga を開く
+Sair do Manga	Quit Manga	Salir de Manga	Quitter Manga	退出 Manga	Manga を終了
+Servidor ausente.	Server missing.	Falta el servidor.	Serveur introuvable.	找不到服务器。	サーバーが見つかりません。
+Arquivo local muito grande.	Local file too large.	El archivo local es demasiado grande.	Le fichier local est trop volumineux.	本地文件过大。	ローカルファイルが大きすぎます。
+Formato de servidor desconhecido.	Unknown server format.	Formato de servidor desconocido.	Format de serveur inconnu.	未知的服务器格式。	サーバーの形式が不明です。
+Servidor salvo não encontrado.	Saved server not found.	No se encontró el servidor guardado.	Serveur enregistré introuvable.	找不到已保存的服务器。	保存済みのサーバーが見つかりません。
+Índice local inconsistente.	Inconsistent local index.	El índice local es incoherente.	L’index local est incohérent.	本地索引不一致。	ローカルインデックスに不整合があります。
+Identidade de outra comunidade.	This identity belongs to another community.	Esta identidad pertenece a otra comunidad.	Cette identité appartient à une autre communauté.	此身份属于其他社区。	この ID は別のコミュニティに属しています。
+Falha ao salvar a coleta.	Could not save the collected metrics.	No se pudieron guardar las métricas recopiladas.	Impossible d’enregistrer les métriques recueillies.	无法保存采集的指标。	収集したメトリクスを保存できませんでした。
+Escolha uma foto de até 16 MiB.	Choose a photo up to 16 MiB.	Elige una foto de hasta 16 MiB.	Choisissez une photo de 16 Mio maximum.	请选择不超过 16 MiB 的照片。	16 MiB 以下の写真を選択してください。
+Escolha uma imagem PNG, JPEG ou WebP.	Choose a PNG, JPEG or WebP image.	Elige una imagen PNG, JPEG o WebP.	Choisissez une image PNG, JPEG ou WebP.	请选择 PNG、JPEG 或 WebP 图片。	PNG、JPEG、WebP のいずれかの画像を選択してください。
+Escolha uma imagem PNG ou JPEG.	Choose a PNG or JPEG image.	Elige una imagen PNG o JPEG.	Choisissez une image PNG ou JPEG.	请选择 PNG 或 JPEG 图片。	PNG または JPEG 画像を選択してください。
+Não foi possível abrir esta imagem.	Could not open this image.	No se pudo abrir esta imagen.	Impossible d’ouvrir cette image.	无法打开此图片。	この画像を開けませんでした。
+Escolha uma foto de até 25 megapixels.	Choose a photo up to 25 megapixels.	Elige una foto de hasta 25 megapíxeles.	Choisissez une photo de 25 mégapixels maximum.	请选择不超过 2500 万像素的照片。	2,500 万画素以下の写真を選択してください。
+Esta imagem está incompleta ou danificada.	This image is incomplete or damaged.	Esta imagen está incompleta o dañada.	Cette image est incomplète ou endommagée.	此图片不完整或已损坏。	この画像は不完全か破損しています。
+Recorte inválido.	Invalid crop.	El recorte no es válido.	Recadrage non valide.	裁剪区域无效。	切り抜き範囲が無効です。
+Escolha uma foto primeiro.	Choose a photo first.	Primero elige una foto.	Choisissez d’abord une photo.	请先选择一张照片。	先に写真を選択してください。
+Foto local inválida.	Invalid local photo.	La foto local no es válida.	Photo locale non valide.	本地照片无效。	ローカルの写真が無効です。
+Pasta de preparação ocupada.	The staging folder is in use.	La carpeta temporal está en uso.	Le dossier de préparation est déjà utilisé.	准备文件夹正在使用中。	準備用フォルダーは使用中です。
+Índices muito grandes.	Indexes too large.	Los índices son demasiado grandes.	Les index sont trop volumineux.	索引过大。	インデックスが大きすぎます。
+Índice de mídia inválido.	Invalid media index.	El índice multimedia no es válido.	Index multimédia non valide.	媒体索引无效。	メディアインデックスが無効です。
+Gravação inconsistente.	Inconsistent recording.	La grabación no coincide.	L’enregistrement est incohérent.	录音不一致。	録音データに不整合があります。
+Há arquivos demais para uma cópia.	There are too many files for one backup.	Hay demasiados archivos para una sola copia de seguridad.	Il y a trop de fichiers pour une seule sauvegarde.	文件过多，无法放入一份备份。	1 件のバックアップに含めるファイルが多すぎます。
+Servidor repetido.	Duplicate server.	Servidor repetido.	Serveur en double.	服务器重复。	サーバーが重複しています。
+Arquivo sem referência.	File without a reference.	Archivo sin referencia.	Fichier sans référence.	文件缺少引用。	ファイルに参照がありません。
+Arquivo incorreto.	Incorrect file.	Archivo incorrecto.	Fichier incorrect.	文件不正确。	ファイルが正しくありません。
+Gravação incorreta.	Incorrect recording.	Grabación incorrecta.	Enregistrement incorrect.	录音不正确。	録音データが正しくありません。
+Foto inválida.	Invalid photo.	La foto no es válida.	Photo non valide.	照片无效。	写真が無効です。
+Objeto incorreto.	Incorrect object.	Objeto incorrecto.	Objet incorrect.	对象不正确。	オブジェクトが正しくありません。
+Objeto incompleto.	Incomplete object.	Objeto incompleto.	Objet incomplet.	对象不完整。	オブジェクトが不完全です。
+Arquivos de recuperação incompletos.	Incomplete recovery files.	Archivos de recuperación incompletos.	Fichiers de récupération incomplets.	恢复文件不完整。	復元ファイルが不完全です。
+Índice incompleto.	Incomplete index.	Índice incompleto.	Index incomplet.	索引不完整。	インデックスが不完全です。
+Conteúdo local inválido.	Invalid local content.	El contenido local no es válido.	Contenu local non valide.	本地内容无效。	ローカルの内容が無効です。
+Escolha um arquivo de até 128 MiB.	Choose a file up to 128 MiB.	Elige un archivo de hasta 128 MiB.	Choisissez un fichier de 128 Mio maximum.	请选择不超过 128 MiB 的文件。	128 MiB 以下のファイルを選択してください。
+O arquivo de áudio está vazio. Escolha outro arquivo.	The audio file is empty. Choose another file.	El archivo de audio está vacío. Elige otro.	Le fichier audio est vide. Choisissez-en un autre.	音频文件为空。请选择其他文件。	音声ファイルが空です。別のファイルを選択してください。
+Escolha um áudio MP3, WAV ou OGG (Vorbis ou Opus).	Choose an MP3, WAV or OGG file (Vorbis or Opus).	Elige un audio MP3, WAV u OGG (Vorbis u Opus).	Choisissez un fichier MP3, WAV ou OGG (Vorbis ou Opus).	请选择 MP3、WAV 或 OGG（Vorbis 或 Opus）音频。	MP3、WAV、OGG（Vorbis または Opus）の音声ファイルを選択してください。
+O áudio está incompleto ou danificado. Escolha outro arquivo.	The audio is incomplete or damaged. Choose another file.	El audio está incompleto o dañado. Elige otro archivo.	Le fichier audio est incomplet ou endommagé. Choisissez-en un autre.	音频不完整或已损坏。请选择其他文件。	音声データが不完全か破損しています。別のファイルを選択してください。
+Escolha um trecho de até 1:00.	Choose a clip up to 1:00 long.	Elige un fragmento de hasta 1:00.	Choisissez un extrait de 1:00 maximum.	请选择长度不超过 1:00 的片段。	1:00 以内の区間を選択してください。
+Não foi possível abrir esse áudio.	Could not open this audio file.	No se pudo abrir este audio.	Impossible d’ouvrir ce fichier audio.	无法打开此音频。	この音声ファイルを開けませんでした。
+Não foi possível ler o áudio. Confira o formato e a integridade do arquivo.	Could not read the audio. Check the file format and integrity.	No se pudo leer el audio. Comprueba el formato y la integridad del archivo.	Impossible de lire l’audio. Vérifiez le format et l’intégrité du fichier.	无法读取音频。请检查文件格式和完整性。	音声を読み込めませんでした。ファイルの形式と整合性を確認してください。
+Escolha um áudio mono ou estéreo de 8 a 192 kHz.	Choose mono or stereo audio from 8 to 192 kHz.	Elige un audio mono o estéreo de 8 a 192 kHz.	Choisissez un fichier audio mono ou stéréo de 8 à 192 kHz.	请选择采样率为 8 至 192 kHz 的单声道或立体声音频。	8～192 kHz のモノラルまたはステレオ音声を選択してください。
+Áudio de {}. {LONG}	Audio duration is {}. {LONG}	El audio dura {}. {LONG}	L’audio dure {}. {LONG}	音频时长为 {}。{LONG}	音声の長さは {} です。{LONG}
+Não foi possível preparar o som.	Could not prepare the sound.	No se pudo preparar el sonido.	Impossible de préparer le son.	无法准备音效。	サウンドを準備できませんでした。
+Imagem indisponível. Confira o arquivo e escolha novamente.	Image unavailable. Check the file and select it again.	Imagen no disponible. Comprueba el archivo y vuelve a seleccionarlo.	Image indisponible. Vérifiez le fichier puis sélectionnez-le à nouveau.	图片不可用。请检查文件后重新选择。	画像を利用できません。ファイルを確認してから選択し直してください。
+Escolha um arquivo de imagem.	Choose an image file.	Elige un archivo de imagen.	Choisissez un fichier image.	请选择图片文件。	画像ファイルを選択してください。
+Escolha uma imagem de até 16 MiB.	Choose an image up to 16 MiB.	Elige una imagen de hasta 16 MiB.	Choisissez une image de 16 Mio maximum.	请选择不超过 16 MiB 的图片。	16 MiB 以下の画像を選択してください。
+Não foi possível ler a imagem. Confira o acesso ao arquivo.	Could not read the image. Check file permissions.	No se pudo leer la imagen. Comprueba el acceso al archivo.	Impossible de lire l’image. Vérifiez les droits d’accès au fichier.	无法读取图片。请检查文件访问权限。	画像を読み込めませんでした。ファイルへのアクセス権を確認してください。
+A imagem é muito grande. Escolha outra.	This image is too large. Choose another one.	La imagen es demasiado grande. Elige otra.	L’image est trop grande. Choisissez-en une autre.	图片过大。请选择其他图片。	画像が大きすぎます。別の画像を選択してください。
+A imagem não pertence a este canal.	This image does not belong to this channel.	La imagen no pertenece a este canal.	Cette image n’appartient pas à ce salon.	此图片不属于该频道。	この画像はこのチャンネルのものではありません。
+Confira as imagens e o intervalo.	Check the images and interval.	Comprueba las imágenes y el intervalo.	Vérifiez les images et l’intervalle.	请检查图片和切换间隔。	画像と切り替え間隔を確認してください。
+Servidor indisponível.	Server unavailable.	Servidor no disponible.	Serveur indisponible.	服务器不可用。	サーバーを利用できません。
+Imagem inválida.	Invalid image.	La imagen no es válida.	Image non valide.	图片无效。	画像が無効です。
+Imagem de outro canal.	Image from another channel.	Imagen de otro canal.	Image d’un autre salon.	图片来自其他频道。	別のチャンネルの画像です。
+Galeria de fundos muito grande.	Background gallery too large.	La galería de fondos es demasiado grande.	La galerie d’arrière-plans est trop volumineuse.	背景图库过大。	背景ギャラリーが大きすぎます。
+Escolha uma pasta local sem atalhos ou links.	Choose a local folder without shortcuts or links.	Elige una carpeta local sin accesos directos ni enlaces.	Choisissez un dossier local sans raccourcis ni liens.	请选择不含快捷方式或链接的本地文件夹。	ショートカットやリンクを含まないローカルフォルダーを選択してください。
+Pasta inválida.	Invalid folder.	La carpeta no es válida.	Dossier non valide.	文件夹无效。	フォルダーが無効です。
+A pasta de servidores não está disponível. Reconecte a unidade e atualize a lista.	The servers folder is unavailable. Reconnect the drive and refresh the list.	La carpeta de servidores no está disponible. Vuelve a conectar la unidad y actualiza la lista.	Le dossier des serveurs est indisponible. Reconnectez le lecteur et actualisez la liste.	服务器文件夹不可用。请重新连接驱动器并刷新列表。	サーバーフォルダーを利用できません。ドライブを接続し直し、一覧を更新してください。
+A identificação da pasta de servidores está ausente.	The servers folder ID is missing.	Falta el identificador de la carpeta de servidores.	L’identifiant du dossier des serveurs est introuvable.	缺少服务器文件夹标识。	サーバーフォルダーの識別情報がありません。
+Esta unidade não contém a pasta de servidores escolhida.	This drive does not contain the selected servers folder.	Esta unidad no contiene la carpeta de servidores elegida.	Ce lecteur ne contient pas le dossier des serveurs sélectionné.	此驱动器上没有所选的服务器文件夹。	このドライブには選択したサーバーフォルダーがありません。
+O perfil já contém servidores.	The profile already contains servers.	El perfil ya contiene servidores.	Ce profil contient déjà des serveurs.	此个人资料中已有服务器。	このプロフィールにはすでにサーバーがあります。
+Há arquivos de servidor no destino.	The destination contains server files.	Hay archivos de servidor en el destino.	La destination contient des fichiers de serveur.	目标位置已有服务器文件。	保存先にサーバーファイルがあります。
+A pasta de servidores mudou durante a recuperação.	The servers folder changed during recovery.	La carpeta de servidores cambió durante la recuperación.	Le dossier des serveurs a changé pendant la récupération.	恢复过程中服务器文件夹已更改。	復元中にサーバーフォルダーが変更されました。
+Pasta de destino inválida.	Invalid destination folder.	La carpeta de destino no es válida.	Dossier de destination non valide.	目标文件夹无效。	保存先フォルダーが無効です。
+Escolha a pasta de destino.	Choose the destination folder.	Elige la carpeta de destino.	Choisissez le dossier de destination.	请选择目标文件夹。	保存先フォルダーを選択してください。
+Esta já é a pasta em uso.	This folder is already in use.	Esta carpeta ya está en uso.	Ce dossier est déjà utilisé.	此文件夹已在使用中。	このフォルダーはすでに使用中です。
+Escolha uma pasta separada da atual.	Choose a folder separate from the current one.	Elige una carpeta independiente de la actual.	Choisissez un dossier distinct du dossier actuel.	请选择与当前文件夹相互独立的文件夹。	現在のフォルダーとは別の場所を選択してください。
+O destino já contém servidores. Escolha outra pasta para não misturar os dados.	The destination already contains servers. Choose another folder to keep the data separate.	El destino ya contiene servidores. Elige otra carpeta para mantener los datos separados.	La destination contient déjà des serveurs. Choisissez un autre dossier pour éviter de mélanger les données.	目标位置已有服务器。请选择其他文件夹，避免混合数据。	保存先にはすでにサーバーがあります。データが混ざらないように別のフォルダーを選択してください。
+Arquivo de origem inválido.	Invalid source file.	El archivo de origen no es válido.	Fichier source non valide.	源文件无效。	コピー元ファイルが無効です。
+Conflito de mídia no destino.	Media conflict at the destination.	Conflicto de archivos multimedia en el destino.	Conflit de fichiers multimédias à destination.	目标位置存在媒体文件冲突。	保存先でメディアファイルが競合しています。
+Cópia incompleta.	Incomplete copy.	Copia incompleta.	Copie incomplète.	复制不完整。	コピーが不完全です。
+Falha ao conferir os dados copiados.	Could not verify the copied data.	No se pudieron comprobar los datos copiados.	Impossible de vérifier les données copiées.	无法验证已复制的数据。	コピーしたデータを検証できませんでした。
+Falha ao validar a pasta escolhida.	Could not validate the selected folder.	No se pudo validar la carpeta elegida.	Impossible de valider le dossier sélectionné.	无法验证所选文件夹。	選択したフォルダーを検証できませんでした。
+Não foi possível escolher a pasta da cópia.	Could not select the backup folder.	No se pudo elegir la carpeta de la copia de seguridad.	Impossible de sélectionner le dossier de sauvegarde.	无法选择备份文件夹。	バックアップフォルダーを選択できませんでした。
+Não foi possível escolher a cópia de recuperação.	Could not select the recovery backup.	No se pudo seleccionar la copia de recuperación.	Impossible de sélectionner la sauvegarde de récupération.	无法选择恢复备份。	復元用バックアップを選択できませんでした。
+Manga · Onde guardar a cópia criptografada	Manga · Save encrypted backup	Manga · Guardar copia cifrada	Manga · Enregistrer la sauvegarde chiffrée	Manga · 保存加密备份	Manga · 暗号化バックアップの保存先
+Manga · Abrir cópia de recuperação	Manga · Open recovery backup	Manga · Abrir copia de recuperación	Manga · Ouvrir une sauvegarde de récupération	Manga · 打开恢复备份	Manga · 復元用バックアップを開く
+Cópia criptografada do Manga	Encrypted Manga backup	Copia cifrada de Manga	Sauvegarde chiffrée de Manga	Manga 加密备份	Manga の暗号化バックアップ
+Imagens PNG, JPEG ou WebP	PNG, JPEG or WebP images	Imágenes PNG, JPEG o WebP	Images PNG, JPEG ou WebP	PNG、JPEG 或 WebP 图片	PNG、JPEG、WebP 画像
+Manga · Escolher áudio de até 1 minuto	Manga · Choose audio up to 1 minute long	Manga · Elegir un audio de hasta 1 minuto	Manga · Choisir un fichier audio de 1 minute maximum	Manga · 选择不超过 1 分钟的音频	Manga · 1 分以内の音声を選択
+Áudios MP3, WAV ou OGG	MP3, WAV or OGG audio	Audio MP3, WAV u OGG	Fichiers audio MP3, WAV ou OGG	MP3、WAV 或 OGG 音频	MP3、WAV、OGG 音声
+Imagens PNG ou JPEG	PNG or JPEG images	Imágenes PNG o JPEG	Images PNG ou JPEG	PNG 或 JPEG 图片	PNG、JPEG 画像
+Escolha até 12 imagens por vez.	Choose up to 12 images at a time.	Elige hasta 12 imágenes a la vez.	Choisissez jusqu’à 12 images à la fois.	每次最多选择 12 张图片。	一度に選択できる画像は 12 枚までです。
+Preferências locais de mídia inválidas.	Invalid local media preferences.	Las preferencias multimedia locales no son válidas.	Préférences multimédias locales non valides.	本地媒体偏好设置无效。	ローカルのメディア設定が無効です。
+Aguarde a primeira conexão ao servidor.	Wait for the first connection to the server.	Espera a que se establezca la primera conexión al servidor.	Attendez la première connexion au serveur.	请等待首次连接到服务器。	サーバーへの初回接続をお待ちください。
+Preferências locais de mídia muito grandes.	Local media preferences too large.	Las preferencias multimedia locales son demasiado grandes.	Les préférences multimédias locales sont trop volumineuses.	本地媒体偏好设置过大。	ローカルのメディア設定が大きすぎます。
+Não foi possível abrir o perfil protegido. Confira o cofre do sistema ou restaure uma cópia em outro perfil.	Could not open the protected profile. Check the system keyring or restore a backup in another profile.	No se pudo abrir el perfil protegido. Comprueba el llavero del sistema o restaura una copia en otro perfil.	Impossible d’ouvrir le profil protégé. Vérifiez le trousseau du système ou restaurez une sauvegarde dans un autre profil.	无法打开受保护的个人资料。请检查系统密钥环，或在另一份个人资料中恢复备份。	保護されたプロフィールを開けませんでした。システムのキーリングを確認するか、別のプロフィールにバックアップを復元してください。
+Não foi possível ler as preferências salvas. O perfil original foi mantido.	Could not read the saved preferences. The original profile was kept.	No se pudieron leer las preferencias guardadas. Se conservó el perfil original.	Impossible de lire les préférences enregistrées. Le profil d’origine a été conservé.	无法读取已保存的偏好设置。原有个人资料已保留。	保存済みの設定を読み込めませんでした。元のプロフィールは保持されています。
+A cópia excede o limite de recuperação.	This backup exceeds the recovery limit.	La copia supera el límite de recuperación.	La sauvegarde dépasse la limite de récupération.	此备份超出恢复上限。	バックアップが復元の上限を超えています。
+Importe o código do relay original antes de recuperar estes servidores.	Import the original relay code before restoring these servers.	Importa el código del relay original antes de restaurar estos servidores.	Importez le code du relais d’origine avant de restaurer ces serveurs.	恢复这些服务器之前，请先导入原中继代码。	これらのサーバーを復元する前に、元のリレーコードをインポートしてください。
+Não há servidores salvos para copiar.	There are no saved servers to back up.	No hay servidores guardados para hacer una copia.	Aucun serveur enregistré à sauvegarder.	没有可备份的已保存服务器。	バックアップできる保存済みサーバーがありません。
+Rede inválida.	Invalid network.	La red no es válida.	Réseau non valide.	网络无效。	ネットワークが無効です。
+Há servidores que o cofre não conseguiu abrir. Nenhuma cópia foi criada.	The keyring could not unlock some servers. No backup was created.	El llavero no pudo desbloquear algunos servidores. No se creó la copia.	Le trousseau n’a pas pu déverrouiller certains serveurs. Aucune sauvegarde n’a été créée.	密钥环无法解锁部分服务器。未创建备份。	キーリングで一部のサーバーを開けませんでした。バックアップは作成されていません。
+Formato desconhecido.	Unknown format.	Formato desconocido.	Format inconnu.	未知格式。	形式が不明です。
+Servidor em duplicidade.	Duplicate server entry.	Entrada de servidor duplicada.	Entrée de serveur en double.	服务器条目重复。	サーバーの項目が重複しています。
+Lista de arquivos incompleta.	Incomplete file list.	Lista de archivos incompleta.	Liste de fichiers incomplète.	文件列表不完整。	ファイル一覧が不完全です。
+Final de arquivo inválido.	Invalid end of file.	El final del archivo no es válido.	Fin de fichier non valide.	文件结尾无效。	ファイルの末尾が無効です。
+Perfil de rede inválido.	Invalid network profile.	El perfil de red no es válido.	Profil réseau non valide.	网络配置无效。	ネットワークプロファイルが無効です。
+Perfil de rede muito grande.	Network profile too large.	El perfil de red es demasiado grande.	Le profil réseau est trop volumineux.	网络配置过大。	ネットワークプロファイルが大きすぎます。
+Identificador de rede divergente.	Network ID mismatch.	El ID de la red no coincide.	L’identifiant du réseau ne correspond pas.	网络 ID 不匹配。	ネットワーク ID が一致しません。
+Importe o código original em Início → Relay próprio.	Import the original code in Home → Custom relay.	Importa el código original en Inicio → Relay propio.	Importez le code d’origine dans Accueil → Relais personnalisé.	请在“首页 → 自定义中继”中导入原始代码。	ホーム → カスタムリレーで元のコードをインポートしてください。
+Há outro certificado neste endereço. Confira as chaves com o operador.	There is a different certificate at this address. Verify the keys with the operator.	Hay otro certificado en esta dirección. Verifica las claves con el operador.	Un autre certificat est associé à cette adresse. Vérifiez les clés auprès de l’opérateur.	此地址使用了另一张证书。请与运营方核对密钥。	このアドレスには別の証明書があります。運営者と鍵を照合してください。
+Não foi possível remover o código local.	Could not remove the local code.	No se pudo eliminar el código local.	Impossible de supprimer le code local.	无法删除本地代码。	ローカルのコードを削除できませんでした。
+Dois perfis para a mesma rota. Confira os códigos salvos.	Two profiles use the same route. Check the saved codes.	Dos perfiles usan la misma ruta. Comprueba los códigos guardados.	Deux profils utilisent le même itinéraire. Vérifiez les codes enregistrés.	两个配置使用了同一路由。请检查已保存的代码。	同じ経路に 2 つのプロファイルがあります。保存済みのコードを確認してください。
+Relay desconhecido. Confira o convite ou importe a rede em Relay próprio.	Unknown relay. Check the invitation or import the network in Custom relay.	Relay desconocido. Comprueba la invitación o importa la red en Relay propio.	Relais inconnu. Vérifiez l’invitation ou importez le réseau dans Relais personnalisé.	未知中继。请检查邀请，或在“自定义中继”中导入网络。	不明なリレーです。招待を確認するか、カスタムリレーでネットワークをインポートしてください。
+Sem dados para proteger.	No data to protect.	No hay datos que proteger.	Aucune donnée à protéger.	没有需要保护的数据。	保護するデータがありません。
+Não foi possível acessar estes dados na conta atual do Windows.	Could not access this data with the current Windows account.	No se pudo acceder a estos datos con la cuenta actual de Windows.	Impossible d’accéder à ces données avec le compte Windows actuel.	当前 Windows 账户无法访问这些数据。	現在の Windows アカウントではこのデータにアクセスできません。
+O caminho não aponta para um arquivo local.	The path does not point to a local file.	La ruta no apunta a un archivo local.	Le chemin ne pointe pas vers un fichier local.	该路径未指向本地文件。	パスがローカルファイルを指していません。
+Atalho não permitido.	Shortcuts are not allowed.	No se permiten accesos directos.	Les raccourcis ne sont pas autorisés.	不允许使用快捷方式。	ショートカットは使用できません。
+Sem pasta local.	No local folder.	No hay carpeta local.	Aucun dossier local.	没有本地文件夹。	ローカルフォルダーがありません。
+Não foi possível salvar os dados protegidos.	Could not save the protected data.	No se pudieron guardar los datos protegidos.	Impossible d’enregistrer les données protégées.	无法保存受保护的数据。	保護されたデータを保存できませんでした。
+Gerador aleatório indisponível.	Random number generator unavailable.	El generador de números aleatorios no está disponible.	Le générateur de nombres aléatoires est indisponible.	随机数生成器不可用。	乱数生成器を利用できません。
+Chave do perfil inválida.	Invalid profile key.	La clave del perfil no es válida.	Clé de profil non valide.	个人资料密钥无效。	プロフィールの鍵が無効です。
+Perfil de teste indisponível.	Test profile unavailable.	El perfil de prueba no está disponible.	Le profil de test est indisponible.	测试个人资料不可用。	テスト用プロフィールを利用できません。
+O perfil protegido não tem referência ao cofre. Use uma cópia de recuperação em outro perfil.	The protected profile has no keyring reference. Restore a recovery backup in another profile.	El perfil protegido no tiene una referencia al llavero. Restaura una copia de recuperación en otro perfil.	Le profil protégé n’a pas de référence au trousseau. Restaurez une sauvegarde dans un autre profil.	受保护的个人资料缺少密钥环引用。请在另一份个人资料中恢复备份。	保護されたプロフィールにキーリングへの参照がありません。別のプロフィールにバックアップを復元してください。
+Perfil já iniciado.	Profile already started.	El perfil ya se inició.	Le profil est déjà ouvert.	个人资料已启动。	プロフィールはすでに起動しています。
+Referência do cofre ausente.	Keyring reference missing.	Falta la referencia al llavero.	Référence au trousseau introuvable.	缺少密钥环引用。	キーリングへの参照がありません。
+Referência do cofre inválida.	Invalid keyring reference.	La referencia al llavero no es válida.	Référence au trousseau non valide.	密钥环引用无效。	キーリングへの参照が無効です。
+Perfil indisponível.	Profile unavailable.	Perfil no disponible.	Profil indisponible.	个人资料不可用。	プロフィールを利用できません。
+O cofre tem mais de uma chave para o perfil.	The keyring contains more than one key for this profile.	El llavero contiene más de una clave para el perfil.	Le trousseau contient plusieurs clés pour ce profil.	密钥环中有多把密钥对应此个人资料。	このプロフィールに対応する鍵がキーリングに複数あります。
+Chave do Manga ausente no cofre do sistema.	The Manga key is missing from the system keyring.	Falta la clave de Manga en el llavero del sistema.	La clé de Manga est absente du trousseau du système.	系统密钥环中缺少 Manga 密钥。	システムのキーリングに Manga の鍵がありません。
+O cofre não confirmou a chave.	The keyring did not confirm the key.	El llavero no confirmó la clave.	Le trousseau n’a pas confirmé la clé.	密钥环未确认密钥。	キーリングで鍵を確認できませんでした。
+Falha ao consultar o cofre.	Could not access the keyring.	No se pudo consultar el llavero.	Impossible d’accéder au trousseau.	无法访问密钥环。	キーリングにアクセスできませんでした。
+Desbloqueie o cofre de senhas do Linux para acessar os servidores do Manga.	Unlock the Linux keyring to access Manga servers.	Desbloquea el llavero de Linux para acceder a los servidores de Manga.	Déverrouillez le trousseau de mots de passe Linux pour accéder aux serveurs de Manga.	请解锁 Linux 密钥环以访问 Manga 服务器。	Manga のサーバーにアクセスするには Linux のキーリングのロックを解除してください。
+Não foi possível proteger o registro.	Could not protect the record.	No se pudo proteger el registro.	Impossible de protéger l’enregistrement.	无法保护此记录。	レコードを保護できませんでした。
+Registro protegido incompatível com este perfil Linux.	The protected record is incompatible with this Linux profile.	El registro protegido no es compatible con este perfil de Linux.	L’enregistrement protégé est incompatible avec ce profil Linux.	受保护的记录与此 Linux 个人资料不兼容。	保護されたレコードはこの Linux プロフィールと互換性がありません。
+Registro inválido ou de outro perfil.	Invalid record or record from another profile.	El registro no es válido o pertenece a otro perfil.	L’enregistrement est incorrect ou appartient à un autre profil.	记录无效或属于其他个人资料。	レコードが無効か、別のプロフィールのものです。
+Medindo latência e variação…	Measuring latency and jitter…	Midiendo la latencia y la variación…	Mesure de la latence et de la gigue…	正在测量延迟和抖动…	遅延とジッターを測定中…
+Medindo download…	Measuring download speed…	Midiendo la velocidad de descarga…	Mesure du débit descendant…	正在测量下载速度…	ダウンロード速度を測定中…
+Medindo upload…	Measuring upload speed…	Midiendo la velocidad de subida…	Mesure du débit montant…	正在测量上传速度…	アップロード速度を測定中…
+Ctrl+Shift+F{} está em uso. Os atalhos globais foram desativados.	Ctrl+Shift+F{} is in use. Global shortcuts have been disabled.	Ctrl+Mayús+F{} está en uso. Se desactivaron los atajos globales.	Ctrl+Maj+F{} est déjà utilisé. Les raccourcis globaux ont été désactivés.	Ctrl+Shift+F{} 已被占用。全局快捷键已禁用。	Ctrl+Shift+F{} は使用中です。グローバルショートカットを無効にしました。
+&Sair do Manga	&Quit Manga	&Salir de Manga	&Quitter Manga	退出 Manga(&Q)	Manga を終了(&Q)
+Uma cópia ou recuperação já está em andamento.	A backup or recovery is already in progress.	Ya hay una copia o recuperación en curso.	Une sauvegarde ou une récupération est déjà en cours.	已有备份或恢复操作正在进行。	バックアップまたは復元がすでに進行中です。
+Use um perfil sem servidores. Nenhum acesso existente foi substituído.	Use a profile with no servers. Existing access was left unchanged.	Usa un perfil sin servidores. No se sustituyó ningún acceso existente.	Utilisez un profil sans serveur. Aucun accès existant n’a été remplacé.	请使用没有服务器的个人资料。已有访问权限均未被替换。	サーバーのないプロフィールを使用してください。既存のアクセス権は変更されていません。
+Senha incorreta ou cópia de recuperação inválida, incompleta ou incompatível.	Incorrect password or invalid, incomplete or incompatible backup.	La contraseña es incorrecta o la copia no es válida, está incompleta o es incompatible.	Mot de passe incorrect ou sauvegarde non valide, incomplète ou incompatible.	密码错误，或备份无效、不完整或不兼容。	パスワードが違うか、バックアップが無効、不完全、または非対応です。
+Não foi possível proteger a cópia. Confira o cofre do sistema e o espaço disponível.	Could not protect the backup. Check the system keyring and available space.	No se pudo proteger la copia. Comprueba el llavero del sistema y el espacio disponible.	Impossible de protéger la sauvegarde. Vérifiez le trousseau du système et l’espace disponible.	无法保护备份。请检查系统密钥环和可用空间。	バックアップを保護できませんでした。システムのキーリングと空き容量を確認してください。
+Não foi possível preparar a recuperação. Confira o cofre do sistema e o espaço disponível.	Could not prepare recovery. Check the system keyring and available space.	No se pudo preparar la recuperación. Comprueba el llavero del sistema y el espacio disponible.	Impossible de préparer la récupération. Vérifiez le trousseau du système et l’espace disponible.	无法准备恢复。请检查系统密钥环和可用空间。	復元の準備ができませんでした。システムのキーリングと空き容量を確認してください。
+Use uma senha de 12 a 1024 bytes, sem contar espaços nas pontas para o mínimo.	Use a password of 12 to 1024 bytes. Leading and trailing spaces do not count toward the minimum.	Usa una contraseña de 12 a 1024 bytes. Los espacios al principio y al final no cuentan para el mínimo.	Utilisez un mot de passe de 12 à 1 024 octets. Les espaces au début et à la fin ne comptent pas pour le minimum.	请使用 12 至 1024 字节的密码。首尾空格不计入最小长度。	12～1024 バイトのパスワードを使用してください。先頭と末尾の空白は最小長に含みません。
+Pasta ausente.	Folder missing.	Falta la carpeta.	Dossier introuvable.	找不到文件夹。	フォルダーが見つかりません。
+Escolha um novo arquivo para a cópia de recuperação.	Choose a new file for the recovery backup.	Elige un archivo nuevo para la copia de recuperación.	Choisissez un nouveau fichier pour la sauvegarde de récupération.	请为恢复备份选择新文件。	復元用バックアップには新しいファイルを選択してください。
+Cópia muito grande.	Backup too large.	La copia es demasiado grande.	La sauvegarde est trop volumineuse.	备份过大。	バックアップが大きすぎます。
+Não foi possível abrir a cópia escolhida.	Could not open the selected backup.	No se pudo abrir la copia elegida.	Impossible d’ouvrir la sauvegarde sélectionnée.	无法打开所选备份。	選択したバックアップを開けませんでした。
+A cópia precisa de senha.	The backup requires a password.	La copia requiere una contraseña.	La sauvegarde nécessite un mot de passe.	此备份需要密码。	バックアップにはパスワードが必要です。
+Pasta de dados inválida.	Invalid data folder.	La carpeta de datos no es válida.	Dossier de données non valide.	数据文件夹无效。	データフォルダーが無効です。
+Manga · Escolher local para a pasta Servidores	Manga · Choose a location for the servers folder	Manga · Elegir ubicación de la carpeta de servidores	Manga · Choisir l’emplacement du dossier des serveurs	Manga · 选择服务器文件夹的位置	Manga · サーバーフォルダーの保存先を選択
+Manga · Escolher imagens para o canal	Manga · Choose images for the channel	Manga · Elegir imágenes para el canal	Manga · Choisir des images pour le salon	Manga · 选择频道图片	Manga · チャンネルの画像を選択
+Manga · Escolher foto	Manga · Choose photo	Manga · Elegir foto	Manga · Choisir une photo	Manga · 选择照片	Manga · 写真を選択
+&Abrir Manga	&Open Manga	&Abrir Manga	&Ouvrir Manga	打开 Manga(&O)	Manga を開く(&O)
+Não foi possível concluir a ação. Confira a conexão e tente de novo.	Couldn’t complete the action. Check your connection and try again.	No se pudo completar la acción. Revisa la conexión y vuelve a intentarlo.	Impossible de terminer l’action. Vérifiez la connexion et réessayez.	无法完成操作。请检查连接后重试。	操作を完了できませんでした。接続を確認してもう一度お試しください。
+Criar cópia	Create backup	Crear copia	Créer la sauvegarde	创建备份	バックアップを作成
+Restaurar cópia	Restore backup	Restaurar copia	Restaurer la sauvegarde	恢复备份	バックアップを復元
+Escolher imagens	Choose images	Elegir imágenes	Choisir des images	选择图片	画像を選択
+Escolher foto	Choose photo	Elegir foto	Choisir une photo	选择照片	写真を選択
+Escolher áudio	Choose audio	Elegir audio	Choisir un fichier audio	选择音频	音声を選択
+Escolha um arquivo local.	Choose a local file.	Elige un archivo local.	Choisissez un fichier local.	请选择本地文件。	ローカルファイルを選択してください。
+Não foi possível abrir o seletor de arquivos do sistema.	Couldn’t open the system file picker.	No se pudo abrir el selector de archivos del sistema.	Impossible d’ouvrir le sélecteur de fichiers du système.	无法打开系统文件选择器。	システムのファイル選択画面を開けませんでした。
+Manga · Clique para abrir	Manga · Click to open	Manga · Haz clic para abrir	Manga · Cliquez pour ouvrir	Manga · 单击打开	Manga · クリックして開く

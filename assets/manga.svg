@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Manga">
+<rect width="128" height="128" rx="31" fill="#9266ff"/>
+<path class="fruit" pathLength="1" d="M73 36C46 29 26 47 29 70C31 85 22 92 18 99C12 111 49 115 76 96L90 101L88 88C113 65 98 42 73 36Z" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="leaf" fill="#ffffff" d="M72 32C76 12 96 21 111 13C106 34 88 29 72 32Z"/>
+</svg>

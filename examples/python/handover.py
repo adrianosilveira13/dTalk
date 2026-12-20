@@ -92,13 +92,13 @@ def exercise(code, port):
     def connect(stream, counter):
         # Reauthenticate the discovered key and require the very same signed
         # card. A production client must also handle newer route counters.
-        link = Link(stream, peer, key)
+        link = Link(stream, peer, key, server)
         check(send_hello(link, server, key, proof, port, counter) == card)
         presence(link)
         return link
 
     with socket.create_connection(addr, timeout=8) as original:
-        owner = Link(original, server, key)
+        owner = Link(original, server, key, server)
         proof, room = enroll(owner, offer, device, "text")
         identify(owner, offer, key, proof, port)
         presence(owner)
@@ -111,6 +111,7 @@ def exercise(code, port):
             owner_closed(owner)
             say(guest, "after exit")
             confirmation = reply(guest, card, peer, server, room, "confirmed")
+            guest.finish()
 
     # No owner, no open links and no bearer token. Reuse the verified card.
     with socket.create_connection(address, timeout=8) as stream:
@@ -119,7 +120,7 @@ def exercise(code, port):
         recovered = reply(guest, card, peer, server, room, "confirmed", fresh=False)
         check(recovered == confirmation)
         say(guest, "replayed")
-        stream.shutdown(socket.SHUT_WR)
+        guest.finish()
 
 
 if __name__ == "__main__":

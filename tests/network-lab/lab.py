@@ -16,14 +16,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Service:
-    def __init__(self, stack, net, binary, home=None, video=None, reduced=None):
+    def __init__(self, stack, net, binary, home=None, video=None, reduced=None, relay_only=False):
         args = [*net.prefix(home), binary, "peer" if home else "relay"]
         if video:
             args.append(video)
             if reduced:
                 args.append(reduced)
         self.role = home or "relay"
-        self.proc = sp.Popen(args, env={**os.environ, "ROOM_LAB": "isolated"},
+        self.proc = sp.Popen(args, env={**os.environ, "ROOM_LAB": "isolated",
+                                       "ROOM_LAB_RELAY_ONLY": "1" if relay_only else "0"},
                              text=True, stdin=sp.PIPE, stdout=sp.PIPE)
         stack.callback(self.close)
 
@@ -117,16 +118,18 @@ def connected(states, route):
 
 def test(stack, net, args, mode):
     print("Mode", mode, flush=True)
-    route = "relay" if mode in ("relay", "random") else "direct"
+    private = mode == "relay-only"
+    route = "relay" if mode in ("relay", "random", "relay-only") else "direct"
     net.random_ports(mode == "random")
     net.block_udp(mode == "relay")
+    before_dial = net.traffic()
     relay, network = start_relay(stack, net, args)
-    owner = Service(stack, net, args.binary, "owner")
+    owner = Service(stack, net, args.binary, "owner", relay_only=private)
     ticket = owner.start(network)
     fallback = args.reduced_video if mode in ("limited", "impaired", "loss") else None
-    source = Service(stack, net, args.binary, "source", args.video, fallback)
+    source = Service(stack, net, args.binary, "source", args.video, fallback, relay_only=private)
     source.start(network, ticket)
-    viewer = Service(stack, net, args.binary, "viewer")
+    viewer = Service(stack, net, args.binary, "viewer", relay_only=private)
     viewer.start(network, ticket)
     peers = [owner, source, viewer]
     attempts = net.traffic()
@@ -175,6 +178,25 @@ def test(stack, net, args, mode):
         wait_for("fallback", peers, lambda s: connected(s, "relay"))
         route = "relay"
     sample(net, args, peers, route, udp_blocked=mode in ("relay", "switch"))
+    if private:
+        # Keep the inter-home UDP gate open for the entire trial. A route
+        # downgrade, including a short-lived probe, leaves a packet counter.
+        source.send("pause")
+        relay.terminate()
+        relay.wait(timeout=5)
+
+        def unavailable(states):
+            return all(s["relay_only"] and s["relay_down"] and s["online"] == 1
+                       and s["direct"] == s["relay"] == 0 for s in states)
+
+        wait_for("relay offline", peers, unavailable)
+        time.sleep(3)
+        if not unavailable(stats(peers)):
+            raise RuntimeError("The relay preference changed after the outage")
+        change = {k: v - before_dial[k] for k, v in net.traffic().items()}
+        print("Relay-only trial bytes", change, flush=True)
+        if change["interhome"] or change["discovery"] or not change["relay"]:
+            raise RuntimeError("Unexpected direct or UDP discovery path with relay-only enabled")
     if mode == "switch":
         net.block_udp(False)
         wait_for("restored", peers, lambda s: connected(s, "direct"))
@@ -324,7 +346,7 @@ def isolated():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path,
                         default=ROOT / "target/debug/room-network-lab")
-    parser.add_argument("--mode", choices=["direct", "relay", "switch", "offline", "random",
+    parser.add_argument("--mode", choices=["direct", "relay", "relay-only", "switch", "offline", "random",
                                              "fixed", "limited", "impaired", "loss", "forwarding", "all"],
                         default="all")
     parser.add_argument("--operator", type=Path, help="Test a trusted room-relay executable")

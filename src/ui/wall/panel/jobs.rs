@@ -5,6 +5,8 @@ use anyhow::{Context as _, ensure};
 type Thumbs = HashMap<Scene, TextureHandle>;
 pub(super) enum Change {
     Cancel,
+    Prepared(Vec<Proposal>),
+    Withdrawn(u64),
     Imported { hash: String, owner: bool },
     Reviewed(bool),
     Removed,
@@ -90,7 +92,7 @@ impl Panel {
                 thumbnails
             }) {
             Ok(worker) => self.jobs.thumbnails = Some(worker),
-            Err(_) => self.selection.error = "Não foi possível abrir as imagens.".into(),
+            Err(_) => self.selection.error = tr("Não foi possível abrir as imagens.").into(),
         }
     }
 
@@ -113,9 +115,13 @@ impl Panel {
                 && !gallery.pending.contains(old)
             {
                 self.message = if gallery.images.contains(&old.image) {
-                    "Foto aprovada. Veja a galeria do servidor."
+                    tr("Foto aprovada. Veja a galeria do servidor.")
+                } else if self.withdrawal == Some(old.serial)
+                    || gallery.withdrawing.contains(&old.serial)
+                {
+                    tr("Retirada solicitada. Fotos aprovadas continuam na galeria.")
                 } else {
-                    "O proprietário encerrou a análise deste envio."
+                    tr("O proprietário encerrou a análise deste envio.")
                 };
             }
             if changed {
@@ -202,12 +208,13 @@ impl Panel {
             .spawn(job)
         {
             Ok(job) => self.jobs.action = Some(job),
-            Err(_) => self.selection.error = "Não foi possível atualizar a galeria.".into(),
+            Err(_) => self.selection.error = tr("Não foi possível atualizar a galeria.").into(),
         }
     }
 
-    pub(super) fn submit(&mut self, app: &App, owner: bool) {
+    pub(super) fn submit(&mut self, app: &App, ctx: &Context, owner: bool) {
         let Some(mesh) = app.mesh.clone() else { return };
+        let ctx = ctx.clone();
         #[cfg(debug_assertions)]
         let fixtures = app.qa.then(|| app.checks.wall_files(&app.dir));
         self.run(move || {
@@ -226,6 +233,13 @@ impl Panel {
                 paths.len() <= shared::MAX_PENDING,
                 "Escolha até 12 fotos por vez."
             );
+            if !owner {
+                let proposals = paths
+                    .iter()
+                    .map(|path| Proposal::prepare(&ctx, path))
+                    .collect::<Result<Vec<_>>>()?;
+                return Ok(Change::Prepared(proposals));
+            }
             let pictures = paths
                 .iter()
                 .map(|path| Import::shared(path))
@@ -263,38 +277,47 @@ impl Panel {
             .take()
             .unwrap()
             .join()
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("Falha ao processar a imagem.")));
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(tr("Falha ao processar a imagem."))));
         match result {
             Ok(Change::Cancel) => {}
+            Ok(Change::Prepared(proposals)) => {
+                self.proposals = proposals;
+                self.proposal_index = 0;
+            }
+            Ok(Change::Withdrawn(serial)) => {
+                self.withdrawal = Some(serial);
+                self.message = tr("Retirada solicitada. Fotos aprovadas continuam na galeria.");
+            }
             Ok(Change::Imported { hash, owner }) => {
+                self.proposals.clear();
                 self.focus = Some(hash);
                 self.tab = usize::from(!owner);
                 self.message = if owner {
-                    "Foto adicionada. O fundo em uso continua o mesmo."
+                    tr("Foto adicionada. O fundo em uso continua o mesmo.")
                 } else {
-                    "Envio salvo. Só você e o proprietário veem a foto."
+                    tr("Envio salvo. Só você e o proprietário veem a foto.")
                 };
             }
             Ok(Change::Reviewed(approve)) => {
                 self.message = if approve {
-                    "Foto aprovada e disponível para todos."
+                    tr("Foto aprovada e disponível para todos.")
                 } else {
-                    "Foto recusada e removida da fila."
+                    tr("Foto recusada e removida da fila.")
                 };
             }
             Ok(Change::Removed) => {
                 self.remove = None;
-                self.message = "Foto removida da galeria e da apresentação.";
+                self.message = tr("Foto removida da galeria e da apresentação.");
             }
             Ok(Change::Applied(server)) => {
                 app.notify(if server {
-                    "Fundo aplicado ao servidor."
+                    tr("Fundo aplicado ao servidor.")
                 } else {
-                    "Fundos locais restaurados."
+                    tr("Fundos locais restaurados.")
                 });
                 return true;
             }
-            Err(error) => self.selection.error = error.to_string(),
+            Err(error) => self.selection.error = tr(&error.to_string()).to_owned(),
         }
         false
     }
@@ -303,6 +326,6 @@ impl Panel {
 fn apply(mesh: &peer_rooms::Controller, request: shared::Request) -> Result<()> {
     mesh.wall(request)?
         .recv_timeout(Duration::from_secs(30))
-        .context("Sem resposta. Confira a conexão e a galeria.")??;
+        .context(tr("Sem resposta. Confira a conexão e a galeria."))??;
     Ok(())
 }

@@ -32,8 +32,10 @@ fn receive(n: &Network, id: u64, tag: u8, size: usize) -> Result<()> {
 }
 
 fn exchange(policy: Policy) -> Result<()> {
+    let server = SecretKey::generate().public();
     let a = Network::start(
         SecretKey::generate(),
+        server,
         policy,
         LocalAddress::default(),
         Default::default(),
@@ -41,6 +43,7 @@ fn exchange(policy: Policy) -> Result<()> {
     )?;
     let b = Network::start(
         SecretKey::generate(),
+        server,
         policy,
         LocalAddress::default(),
         Default::default(),
@@ -72,6 +75,7 @@ fn personal_veto_prevents_public_bind() {
     assert!(
         Network::start(
             SecretKey::generate(),
+            SecretKey::generate().public(),
             Policy::Hybrid,
             LocalAddress::default(),
             crate::Choices {
@@ -103,6 +107,7 @@ fn admission_retries_a_lost_reply_with_the_original_identity() -> Result<()> {
     let key = SecretKey::generate();
     let owner = Network::start(
         key.clone(),
+        key.public(),
         Policy::Isolated,
         LocalAddress::default(),
         Default::default(),

@@ -57,7 +57,7 @@ impl Default for Choices {
 }
 
 impl Choices {
-    /// Local storage only. Draft 1 still advertises at most 200 Mbps.
+    /// Local storage only. The wire profile advertises at most 200 Mbps.
     /// Keeping a distinct value preserves an existing manual 200 Mbps cap.
     pub const FOLLOW_PC: u32 = u32::MAX;
 

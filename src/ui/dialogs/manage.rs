@@ -38,21 +38,26 @@ impl App {
         label(ui, pos2(x, y + 47.), &guild.name, 14., MUTED);
         let actions = if self.admin() {
             vec![
-                (ic::USER_PLUS, "Convidar amigos"),
-                (ic::PLUS, "Criar canal"),
-                (ic::PENCIL_SIMPLE, "Editar servidor"),
-                (ic::GEAR_SIX, "Minhas configurações"),
-                (ic::TRASH, "Limpar chat deste canal"),
-                (ic::QUESTION, "Ajuda e atalhos"),
+                (ic::USER_PLUS, tr("Convidar amigos")),
+                (ic::PLUS, tr("Criar canal")),
+                (ic::PENCIL_SIMPLE, tr("Editar servidor")),
+                (ic::GEAR_SIX, tr("Minhas configurações")),
+                (ic::TRASH, tr("Limpar chat deste canal")),
+                (ic::QUESTION, tr("Ajuda e atalhos")),
             ]
         } else {
             vec![
-                (ic::USER_GEAR, "Editar perfil"),
-                (ic::FADERS, "Ajustar volume"),
-                (ic::QUESTION, "Ajuda e atalhos"),
+                (ic::USER_GEAR, tr("Editar perfil")),
+                (ic::FADERS, tr("Ajustar volume")),
+                (ic::QUESTION, tr("Ajuda e atalhos")),
             ]
         };
         for (idx, (ico, title)) in actions.iter().enumerate() {
+            #[cfg(debug_assertions)]
+            qa::target(
+                format!("server-action-{idx}"),
+                pos2(x + w / 2., y + 87.5 + idx as f32 * 40.),
+            );
             if menu_row(
                 ui,
                 rect(x, y + 69. + idx as f32 * 40., w, 37.),
@@ -61,7 +66,7 @@ impl App {
                 if *ico == ic::TRASH {
                     CORAL
                 } else if idx == 0 {
-                    LILAC
+                    accent_ink()
                 } else {
                     SUB
                 },
@@ -90,15 +95,15 @@ impl App {
                     ui,
                     rect(x, y + 54., w, 41.),
                     "channel-type",
-                    &["Canal de texto", "Canal de voz"],
+                    &[tr("Canal de texto"), tr("Canal de voz")],
                     &mut index,
                 );
                 *kind = if index == 0 { Kind::Text } else { Kind::Voice };
                 top += 55.;
             }
-            caption(ui, x, top, "NOME DO CANAL");
+            caption(ui, x, top, tr("NOME DO CANAL"));
         } else {
-            caption(ui, x, top, "NOME DO SERVIDOR");
+            caption(ui, x, top, tr("NOME DO SERVIDOR"));
         }
         let field = input(
             ui,
@@ -106,9 +111,9 @@ impl App {
             "channel-name",
             &mut form.name,
             if form.kind.is_some() {
-                "Nome do canal"
+                tr("Nome do canal")
             } else {
-                "Nome do servidor"
+                tr("Nome do servidor")
             },
             MAX_NAME,
         );
@@ -117,7 +122,7 @@ impl App {
             form.focus = false;
         }
         if form.kind.is_none() {
-            caption(ui, x, y + 159., "ÍCONE");
+            caption(ui, x, y + 159., tr("ÍCONE"));
             for i in 0..8 {
                 let b = square(pos2(x + 23. + i as f32 * 54., y + 203.), 43.);
                 let a = action(ui, b, ("guild-icon", i));
@@ -139,7 +144,7 @@ impl App {
                         ui,
                         b.expand(3.),
                         15,
-                        if i == form.icon { LILAC } else { MUTED },
+                        if i == form.icon { accent_ink() } else { MUTED },
                     );
                 }
                 if a.clicked() {
@@ -148,9 +153,9 @@ impl App {
             }
         } else {
             let explanation = if form.kind == Some(Kind::Voice) {
-                "Voz, transmissões e chat da chamada."
+                tr("Voz, transmissões e chat da chamada.")
             } else {
-                "Mensagens de texto com histórico local."
+                tr("Mensagens de texto com histórico local.")
             };
             label(ui, pos2(x, top + 84.), explanation, 13., SUB);
         }
@@ -161,17 +166,25 @@ impl App {
                 rect(x, r.bottom() - 39., 108., 39.),
                 "delete",
                 ic::TRASH,
-                "Excluir",
+                tr("Excluir"),
                 Btn::Ghost,
             )
         {
             self.dialog = Some(Dialog::Confirm(Confirm::DeleteRoom(id)));
             return true;
         }
-        let (cancel, submit) = footer(ui, r, if form.id.is_some() { "Salvar" } else { "Criar" });
+        let (cancel, submit) = footer(
+            ui,
+            r,
+            if form.id.is_some() {
+                tr("Salvar")
+            } else {
+                tr("Criar")
+            },
+        );
         if submit || field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             let Some(name) = clean_name(&form.name) else {
-                self.notify("Escolha um nome com até 24 caracteres.");
+                self.notify(tr("Escolha um nome com até 24 caracteres."));
                 return false;
             };
             if let Some(kind) = form.kind {
@@ -179,7 +192,7 @@ impl App {
                     return true;
                 };
                 if self.on_air() && kind == Kind::Voice && form.id.is_none() {
-                    self.notify("Encerre a transmissão antes de mudar de canal de voz.");
+                    self.notify(tr("Encerre a transmissão antes de mudar de canal de voz."));
                     return false;
                 }
                 self.send(Client::SaveRoom {
@@ -203,40 +216,74 @@ impl App {
     pub(super) fn confirm(&mut self, ui: &Ui, r: Rect, kind: &Confirm) -> bool {
         let switch;
         let (title, description, button_title) = match kind {
-            Confirm::Transfer { message, .. } => {
-                ("Mudar de chamada?", message.as_str(), "Mudar de chamada")
-            }
+            Confirm::Transfer { message, .. } => (
+                tr("Mudar de chamada?"),
+                message.as_str(),
+                tr("Mudar de chamada"),
+            ),
             Confirm::Switch(_) => {
-                switch = format!(
+                switch = interpolate(
                     "Sua transmissão atual será encerrada. {}",
-                    self.voice_entry_hint()
+                    &[&self.voice_entry_hint()],
                 );
-                ("Mudar de canal de voz?", switch.as_str(), "Mudar de canal")
+                (
+                    tr("Mudar de canal de voz?"),
+                    switch.as_str(),
+                    tr("Mudar de canal"),
+                )
             }
             Confirm::Leave => (
-                "Sair da chamada?",
-                "Você está transmitindo. Sair da voz vai encerrar a transmissão e desligar o microfone.",
-                "Sair da voz",
+                tr("Sair da chamada?"),
+                if self.on_air() {
+                    tr(
+                        "Você está transmitindo. Sair da voz vai encerrar a transmissão e desligar o microfone.",
+                    )
+                } else {
+                    tr("Você vai sair da voz. O restante do grupo pode continuar a chamada.")
+                },
+                tr("Sair da voz"),
             ),
             Confirm::Clear => (
-                "Limpar o chat?",
-                "As mensagens salvas neste canal serão apagadas para todos. Não será possível recuperar o histórico.",
-                "Limpar chat",
+                tr("Limpar o chat?"),
+                tr(
+                    "As mensagens salvas neste canal serão apagadas para todos. Não será possível recuperar o histórico.",
+                ),
+                tr("Limpar chat"),
             ),
+            Confirm::DeleteMessage { thread, id } => {
+                // A direct chat may end while the prompt is open. A channel
+                // message with the same numeric id must never be targeted.
+                if self.thread() != *thread
+                    || !self.thread_messages().iter().any(|message| {
+                        message.id == *id
+                            && (message.author == self.me
+                                || self.admin() && matches!(thread, Thread::Room(_)))
+                    })
+                {
+                    return true;
+                }
+                (
+                    tr("Excluir mensagem?"),
+                    tr("A mensagem será removida da conversa. Não é possível desfazer essa ação."),
+                    tr("Excluir mensagem"),
+                )
+            }
             Confirm::DeleteRoom(_) => (
-                "Excluir este canal?",
-                "O canal e o histórico de mensagens serão excluídos permanentemente.",
-                "Excluir canal",
+                tr("Excluir este canal?"),
+                tr("O canal e o histórico de mensagens serão excluídos permanentemente."),
+                tr("Excluir canal"),
             ),
             Confirm::Kick(_) => (
-                "Bloquear este dispositivo?",
-                "O dispositivo perderá o acesso e todos os convites atuais serão revogados. Os demais participantes continuam na chamada.",
-                "Bloquear",
+                tr("Bloquear este dispositivo?"),
+                tr(
+                    "O dispositivo perderá o acesso e todos os convites atuais serão revogados. Os demais participantes continuam na chamada.",
+                ),
+                tr("Bloquear"),
             ),
             Confirm::StopGuest(_) => (
-                "Encerrar a transmissão?",
-                "Só a tela selecionada e o áudio dela serão encerrados para todos no canal.",
-                "Encerrar",
+                tr("Encerrar a transmissão?"),
+                tr("Só a tela selecionada e o áudio dela serão encerrados para todos no canal."),
+                tr("Encerrar"),
             ),
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
@@ -247,7 +294,7 @@ impl App {
             rect(r.right() - 267., r.bottom() - 39., 100., 39.),
             "back",
             "",
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Ghost,
         ) {
             return true;
@@ -267,6 +314,9 @@ impl App {
                 Confirm::Switch(room) => self.nav = Some(Nav::Voice(*room)),
                 Confirm::Leave => self.send(Client::LeaveVoice),
                 Confirm::Clear => self.send(Client::Clear),
+                Confirm::DeleteMessage { id, .. } => {
+                    self.chat_action(DirectAction::Remove { id: *id })
+                }
                 Confirm::DeleteRoom(room) => self.send(Client::DeleteRoom { room: *room }),
                 Confirm::Kick(id) => self.send(Client::Kick { id: *id }),
                 Confirm::StopGuest(screen) => self.send(Client::StopScreen { screen: *screen }),
@@ -281,14 +331,14 @@ impl App {
         strong(
             ui,
             row.min + vec2(12., 16.),
-            "Silenciar efeitos sonoros",
+            tr("Silenciar efeitos sonoros"),
             14.,
             FG,
         );
         label(
             ui,
             row.min + vec2(12., 35.),
-            "Só o Soundboard desta pessoa neste PC",
+            tr("Só o Soundboard desta pessoa neste PC"),
             12.,
             SUB,
         );
@@ -339,13 +389,13 @@ impl App {
             ui,
             pos2(x + 89., c.y + 15.),
             match (host, live.is_some()) {
-                (true, true) => "Anfitrião",
-                (true, false) => "Anfitrião · Offline",
-                (false, true) => "Convidado",
-                (false, false) => "Convidado · Offline",
+                (true, true) => tr("Anfitrião"),
+                (true, false) => tr("Anfitrião · Offline"),
+                (false, true) => tr("Convidado"),
+                (false, false) => tr("Convidado · Offline"),
             },
             13.,
-            LILAC,
+            accent_ink(),
         );
         let Some(member) = live else {
             if let Some(entry) = entry {
@@ -354,13 +404,13 @@ impl App {
             return false;
         };
         let status = if member.room == 0 {
-            "Fora da chamada"
+            tr("Fora da chamada")
         } else if member.deaf {
-            "Som desligado"
+            tr("Som desligado")
         } else if member.mic {
-            "Microfone ligado"
+            tr("Microfone ligado")
         } else {
-            "Microfone desligado"
+            tr("Microfone desligado")
         };
         glyph(
             ui,
@@ -379,7 +429,7 @@ impl App {
             paragraph(
                 ui,
                 rect(x, y + 190., w, 55.),
-                "Ajuste seu apelido, avatar e microfone nas configurações.",
+                tr("Ajuste seu apelido, avatar e microfone nas configurações."),
                 13.,
                 MUTED,
             );
@@ -388,7 +438,7 @@ impl App {
                 b,
                 "profile-edit",
                 ic::USER_GEAR,
-                "Editar meu perfil",
+                tr("Editar meu perfil"),
                 Btn::Main,
             ) {
                 self.settings_dialog();
@@ -399,7 +449,7 @@ impl App {
             if settings::slider(
                 ui,
                 rect(x, y + 188., w, 54.),
-                "Volume da voz neste PC",
+                tr("Volume da voz neste PC"),
                 gain,
             ) {
                 let value = *gain;
@@ -408,11 +458,11 @@ impl App {
             let mut enabled = self.wind.contains(&member.id);
             let row = rect(x, y + 251., w, 49.);
             bg(ui, row, 9, BODY);
-            strong(ui, pos2(x + 12., y + 267.), "Reduzir vento", 14., FG);
+            strong(ui, pos2(x + 12., y + 267.), tr("Reduzir vento"), 14., FG);
             label(
                 ui,
                 pos2(x + 12., y + 286.),
-                "Só nesta voz, no seu PC",
+                tr("Só nesta voz, no seu PC"),
                 12.,
                 SUB,
             );
@@ -447,7 +497,7 @@ impl App {
                 direct,
                 "start-dm",
                 ic::CHAT_CIRCLE,
-                "Mensagem direta",
+                tr("Mensagem direta"),
                 Btn::Main,
             ) {
                 self.open_inbox(Some(id));
@@ -459,7 +509,7 @@ impl App {
                     square(b.right_center() - vec2(19., 0.), 38.),
                     "kick",
                     ic::USER_MINUS,
-                    "Bloquear dispositivo e revogar convites",
+                    tr("Bloquear dispositivo e revogar convites"),
                     CORAL,
                 )
             {

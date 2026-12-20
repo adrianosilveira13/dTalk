@@ -7,6 +7,7 @@ mod ui;
 
 #[cfg(any(windows, target_os = "linux"))]
 fn main() {
+    moxim::i18n::activate(None);
     if let Err(err) = platform::run() {
         platform::report(&format!("{err:#}"));
     }

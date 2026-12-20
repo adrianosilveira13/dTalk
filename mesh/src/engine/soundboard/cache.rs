@@ -154,7 +154,10 @@ impl Engine<'_> {
     }
     /// Require all three grant intersections, even for relayed metadata.
     pub(super) fn sound_scope(&self, peer: PublicKey, author: PublicKey) -> bool {
-        if !self.board_link(peer) || !self.peers[&peer].board.extended {
+        if self.m.trust.paused(author)
+            || !self.board_link(peer)
+            || !self.peers[&peer].board.extended
+        {
             return false;
         }
         // A helper can also return a lost recording to its own author.
@@ -239,7 +242,7 @@ impl Engine<'_> {
         );
         let author = Permit::open(&proof, self.info.server)?;
         let key = author.device;
-        if key == from || !self.author_scope(from, &author) {
+        if key == from || self.m.trust.paused(key) || !self.author_scope(from, &author) {
             return Ok(());
         }
         let grant = if key == self.m.me.device {
@@ -280,7 +283,7 @@ impl Engine<'_> {
             self.board_link(from) && self.peers[&from].board.extended,
             "Unexpected sound cache"
         );
-        if author == from || author == self.m.me.device {
+        if author == from || author == self.m.me.device || self.m.trust.paused(author) {
             return Ok(());
         }
         if !self.sound_scope(from, author) {
@@ -458,6 +461,9 @@ impl Engine<'_> {
         let cache = &self.board.cache;
         for sound in &library.sounds {
             let id = sound.id;
+            if self.m.trust.paused(id.author) {
+                continue;
+            }
             let hash = sound.hash;
             let state = if cache.local.contains(&hash) {
                 Availability::Local

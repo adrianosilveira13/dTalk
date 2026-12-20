@@ -1,4 +1,4 @@
-# Private relay for draft 1
+# Private relay for peer rooms
 
 This optional Rust executable provides a single authenticated Iroh relay and UDP address discovery. A room starts in the client. The relay has no room directory, user account database or administrative key for a room. It can see client network addresses, endpoint identifiers, timing and traffic volume. Anyone with its network credential can consume relay resources, including with a different compatible client.
 
@@ -35,7 +35,7 @@ In Manga open **Início → Relay próprio**, paste the contents of `trial-state
 
 ## Run for a group
 
-Choose a stable DNS hostname or public IP reachable from the group. A residential address behind carrier NAT usually needs a different reachable host. A DNS name must resolve to the machine or to its forwarding gateway. Use a hostname without a scheme, port, path or final dot in `init`. In this example replace `relay.example.org` with that name and bind on an appropriate local address.
+Choose a stable DNS hostname or public IPv4 address reachable from the group. For IPv6, use a hostname with an AAAA record during `init` and supply the local IPv6 bind address to `serve`. Iroh Relay 1.7 cannot use a bracketed IPv6 URL as the TLS server name. A residential address behind carrier NAT usually needs a different reachable host. A DNS name must resolve to the machine or to its forwarding gateway. Use a hostname without a scheme, port, path or final dot in `init`. In this example replace `relay.example.org` with that name and bind on an appropriate local address.
 
 ```sh
 ./room-relay init group-state relay.example.org 8443

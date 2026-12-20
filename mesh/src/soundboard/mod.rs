@@ -459,9 +459,17 @@ impl Catalog {
         Ok(true)
     }
     pub fn refresh(&mut self) {
+        self.view = self.library(|_| true);
+    }
+    pub fn library(&self, visible: impl Fn(PublicKey) -> bool) -> Arc<Library> {
         let mut view = Library::default();
         let mut categories = BTreeSet::from(DEFAULT_CATEGORIES.map(str::to_lowercase));
         for r in self.records.values() {
+            // A local hold can hide recordings and categories. It cannot
+            // remove signed owner restrictions or erase the durable catalog.
+            if !matches!(r.change, Change::Rules { .. }) && !visible(r.author) {
+                continue;
+            }
             match &r.change {
                 Change::Rules { permissions } => view.permissions = *permissions,
                 Change::Category { name } => {
@@ -495,7 +503,7 @@ impl Catalog {
         view.categories[DEFAULT_CATEGORIES.len()..].sort_by_cached_key(|s| s.to_lowercase());
         view.sounds
             .sort_by_key(|s| std::cmp::Reverse(s.id.revision));
-        self.view = Arc::new(view);
+        Arc::new(view)
     }
     pub fn snapshot(&self) -> Vec<(PublicKey, Signed)> {
         self.records

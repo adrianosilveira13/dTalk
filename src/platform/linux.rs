@@ -92,10 +92,12 @@ pub(in crate::platform) fn exclusive(key: peer_rooms::PublicKey) -> Result<Insta
         .join(APP_ID);
     private_dir(&root)?;
     let name = format!("{}.lock", blake3::hash(key.as_bytes()).to_hex());
-    lock(&root.join(name))?.context("Este servidor já está em uso. Volte a ele pela barra lateral.")
+    lock(&root.join(name))?
+        .context("Este servidor já está em uso. Volte a ele pela barra superior.")
 }
 
 pub fn report(detail: &str) {
+    let detail = super::startup_message(detail);
     eprintln!("Manga · {detail}");
     if !(cfg!(debug_assertions) && env::args().any(|v| v == "--qa"))
         && (env::var_os("DISPLAY").is_some() || env::var_os("WAYLAND_DISPLAY").is_some())
@@ -107,7 +109,7 @@ pub fn report(detail: &str) {
     }
 }
 
-fn open(path: &Path) -> Result<()> {
+pub(super) fn open(path: &Path) -> Result<()> {
     let mut child = Command::new("xdg-open")
         .arg(path)
         .stdin(Stdio::null())
@@ -193,16 +195,8 @@ pub fn report_time(modified: SystemTime) -> String {
         .unwrap_or_default()
         .as_millis() as u64;
     local_time(ms).map_or_else(
-        || "Sem data".to_owned(),
-        |t| {
-            format!(
-                "{:02}/{:02} às {:02}:{:02}",
-                t.tm_mday,
-                t.tm_mon + 1,
-                t.tm_hour,
-                t.tm_min
-            )
-        },
+        || moxim::i18n::tr("Sem data").to_owned(),
+        |t| moxim::i18n::report_time(t.tm_mday, t.tm_mon + 1, t.tm_hour, t.tm_min),
     )
 }
 

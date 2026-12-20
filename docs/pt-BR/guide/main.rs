@@ -34,8 +34,8 @@ fn package(route: &str) -> Option<Package> {
         "/mostrar-instalador" => File(format!("Manga-Setup-{VERSION}-x64.exe")),
         "/mostrar-portatil" => File(format!("Manga-Windows-{VERSION}-x64.zip")),
         "/mostrar-fonte" => File(format!("Manga-fonte-{VERSION}.zip")),
-        "/mostrar-protocolo" => File(format!("dTalk-Draft-1-v{VERSION}.zip")),
-        "/mostrar-relay" => File(format!("dTalk-Relay-Draft-1-v{VERSION}-x64.zip")),
+        "/mostrar-protocolo" => File(format!("dTalk-Draft-2-v{VERSION}.zip")),
+        "/mostrar-relay" => File(format!("dTalk-Relay-Draft-2-v{VERSION}-x64.zip")),
         "/mostrar-somas" => File(format!("SHA256SUMS-{VERSION}.txt")),
         "/mostrar-bundle" => File(format!("Manga-{VERSION}.bundle")),
         "/mostrar-repositorio" => Folder(format!("Manga-{VERSION}-repositorio")),
@@ -122,8 +122,14 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/qualidade.png" => ("image/png", include_bytes!("qualidade.png")),
         "/coleta.png" => ("image/png", include_bytes!("coleta.png")),
         "/icone.png" | "/favicon.ico" => ("image/png", include_bytes!("../../../assets/manga.png")),
-        "/regular.ttf" => ("font/ttf", include_bytes!("../../../assets/manrope-500.ttf")),
-        "/forte.ttf" => ("font/ttf", include_bytes!("../../../assets/manrope-800.ttf")),
+        "/regular.ttf" => (
+            "font/ttf",
+            include_bytes!("../../../assets/manrope-500.ttf"),
+        ),
+        "/forte.ttf" => (
+            "font/ttf",
+            include_bytes!("../../../assets/manrope-800.ttf"),
+        ),
         "/titulo.ttf" => ("font/ttf", include_bytes!("../../../assets/space-700.ttf")),
         _ => return None,
     })

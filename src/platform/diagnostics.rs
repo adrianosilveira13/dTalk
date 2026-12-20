@@ -1,7 +1,9 @@
 //! No network client. Files stay encrypted until the user explicitly exports.
 use super::{
     peers::LocalVault,
-    protection::{open, protect, replace},
+    protection::{
+        bounded, create_directory, create_new, directory, open, present, protect, replace,
+    },
 };
 use anyhow::{Context, Result, ensure};
 use flate2::{Compression, read::DeflateDecoder, write::DeflateEncoder};
@@ -50,13 +52,18 @@ fn valid(run: &str) -> bool {
 impl LocalVault {
     fn report_file(&self, run: &str) -> Result<PathBuf> {
         ensure!(valid(run), "Identificador de relatório inválido.");
-        Ok(self.0.join("Metricas").join(format!("{run}.fmr")))
+        let folder = self.0.join("Metricas");
+        if present(&folder)? {
+            directory(&folder, false)?;
+        }
+        Ok(folder.join(format!("{run}.fmr")))
     }
     fn reports(&self) -> Result<Vec<(SystemTime, PathBuf)>> {
         let dir = self.0.join("Metricas");
-        if !dir.is_dir() {
+        if !present(&dir)? {
             return Ok(vec![]);
         }
+        directory(&dir, false)?;
         let mut found = Vec::new();
         for entry in fs::read_dir(dir)?.flatten() {
             let path = entry.path();
@@ -132,11 +139,7 @@ impl LocalVault {
         Ok(())
     }
     fn load_report(file: &Path) -> Result<Recording> {
-        ensure!(
-            file.metadata()?.len() <= MAX_BYTES + 65536,
-            "Arquivo de métricas inválido."
-        );
-        let payload = open(&fs::read(file)?, PURPOSE)?;
+        let payload = open(&bounded(file, MAX_BYTES + 65536)?, PURPOSE)?;
         // Authenticate first. Retain support for the initial uncompressed snapshots.
         let rec: Recording = if let Some(stream) = payload.strip_prefix(DEFLATE) {
             let mut decompressed = Vec::new();
@@ -147,9 +150,9 @@ impl LocalVault {
                 decompressed.len() as u64 <= MAX_BYTES,
                 "Relatório grande demais."
             );
-            serde_json::from_slice(&decompressed)?
+            super::protection::decode_record(&decompressed, "Formato de relatório inválido.")?
         } else {
-            serde_json::from_slice(&payload)?
+            super::protection::decode_record(&payload, "Formato de relatório inválido.")?
         };
         ensure!(
             valid(&rec.report.run)
@@ -174,21 +177,24 @@ impl LocalVault {
             "Nenhuma sessão salva ainda. Aguarde a primeira amostra."
         );
         let parent = self.0.join("Exportacoes");
-        fs::create_dir_all(&parent)?;
+        directory(&parent, true)?;
         let dir = parent.join(format!(
             "Manga-{}-{:08x}",
             moxim::core::now(),
             moxim::core::random_id() as u32
         ));
-        fs::create_dir(&dir)?;
+        create_directory(&dir, false)?;
         let json = dir.join("metricas.json");
         let csv = dir.join("metricas.csv");
         let export = (|| -> Result<()> {
-            let mut j = std::io::BufWriter::new(fs::File::create_new(&json)?);
-            let mut c = std::io::BufWriter::new(fs::File::create_new(&csv)?);
+            let mut j = std::io::BufWriter::new(create_new(&json)?);
+            let mut c = std::io::BufWriter::new(create_new(&csv)?);
             j.write_all(b"[")?;
             for (i, (_, path)) in files.iter().enumerate() {
-                let record = Self::load_report(path)?;
+                let mut record = Self::load_report(path)?;
+                // Keep JSON and CSV rows joinable without carrying a stable
+                // local recording identifier into a second export.
+                record.report.run = (i + 1).to_string();
                 let [a, b, d] = record.build;
                 if i > 0 {
                     j.write_all(b",")?;
@@ -212,7 +218,7 @@ impl LocalVault {
             let _ = fs::remove_file(&csv);
             let _ = fs::remove_dir(&dir);
         }
-        export.context("Falha na exportação das métricas.")?;
+        export.map_err(|_| anyhow::anyhow!("Falha na exportação das métricas."))?;
         Ok((dir, files.len()))
     }
 }
@@ -373,7 +379,8 @@ mod tests {
         assert!(!worker.busy() && count == 1);
         let json: Vec<Recording> =
             serde_json::from_slice(&fs::read(output.join("metricas.json"))?)?;
-        assert_eq!(json[0].report.run, current);
+        assert_eq!(json[0].report.run, "1");
+        assert!(!fs::read_to_string(output.join("metricas.csv"))?.contains(current));
         worker.start(v.clone(), Some("r0000000000000002".into()))?;
         assert!(worker.finish().unwrap().is_err());
         worker.start(v, None)?;
@@ -389,6 +396,37 @@ mod tests {
         }
         files.sort_unstable();
         assert_eq!(files, vec![1, 2]);
+        fs::remove_dir_all(tmp)?;
+        Ok(())
+    }
+
+    #[test]
+    fn malformed_reports_do_not_leak_fields_or_publish_partial_exports() -> Result<()> {
+        let tmp =
+            std::env::temp_dir().join(format!("metrics-malformed-{}", moxim::core::random_id()));
+        let vault = LocalVault(tmp.clone());
+        let path = vault.report_file("r0000000000000001")?;
+        let injected = br#"{"private-device-name":"secret.example","run":"r0000000000000001"}"#;
+        replace(&path, &protect(injected, PURPOSE)?)?;
+        let read_error = LocalVault::load_report(&path).err().unwrap();
+        assert_eq!(format!("{read_error:#}"), "Formato de relatório inválido.");
+        let mut compressed = DeflateEncoder::new(DEFLATE.to_vec(), Compression::fast());
+        compressed.write_all(injected)?;
+        replace(&path, &protect(&compressed.finish()?, PURPOSE)?)?;
+        let read_error = LocalVault::load_report(&path).err().unwrap();
+        assert_eq!(format!("{read_error:#}"), "Formato de relatório inválido.");
+        let error = vault.export(None).unwrap_err();
+        let chain = format!("{error:#}");
+        assert!(!chain.contains("private-device-name") && !chain.contains("secret.example"));
+        assert!(!chain.contains("r0000000000000001"));
+        assert_eq!(fs::read_dir(tmp.join("Exportacoes"))?.count(), 0);
+        #[cfg(target_os = "linux")]
+        {
+            fs::rename(tmp.join("Metricas"), tmp.join("Saved"))?;
+            std::os::unix::fs::symlink(tmp.join("Saved"), tmp.join("Metricas"))?;
+            assert!(vault.erase_reports().is_err());
+            assert!(path.is_file());
+        }
         fs::remove_dir_all(tmp)?;
         Ok(())
     }
@@ -420,7 +458,20 @@ mod tests {
         let records: Vec<Recording> =
             serde_json::from_slice(&fs::read(path.join("metricas.json"))?)?;
         assert_eq!(records.len(), 2);
+        assert_eq!(records[0].report.run, "1");
+        assert_eq!(records[1].report.run, "2");
         let csv = fs::read_to_string(path.join("metricas.csv"))?;
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            for entry in [
+                path.clone(),
+                path.join("metricas.csv"),
+                path.join("metricas.json"),
+            ] {
+                assert_eq!(fs::metadata(entry)?.permissions().mode() & 0o077, 0);
+            }
+        }
         assert_eq!(csv.lines().count(), 3);
         assert!(!csv.contains("server"));
         let id = "r0000000000000001";
@@ -429,9 +480,10 @@ mod tests {
         let rows: Vec<Recording> =
             serde_json::from_slice(&fs::read(single.join("metricas.json"))?)?;
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].report.run, id);
+        assert_eq!(rows[0].report.run, "1");
         let csv = fs::read_to_string(single.join("metricas.csv"))?;
-        assert!(csv.contains(id));
+        assert!(!csv.contains(id));
+        assert!(!fs::read_to_string(single.join("metricas.json"))?.contains(id));
         assert!(!csv.contains("r0000000000000000"));
         assert!(v.export(Some("r0000000000000002")).is_err());
         // A replacement with another valid session cannot change the scope.

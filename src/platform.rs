@@ -21,6 +21,8 @@ pub use linux::*;
 mod activity;
 #[cfg(windows)]
 pub use activity::away;
+mod links;
+pub use links::PackageLink;
 mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
 pub mod entry;
@@ -41,6 +43,29 @@ pub use tray::{Tray, install as install_tray};
 pub mod updates;
 #[cfg(windows)]
 pub use shortcuts::GameKeys;
+
+// One interactive desktop per process. Tray requests only show UI.
+// Switching audio, accepting a device or leaving a call requires the user.
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrayRequest {
+    Microphone = 1,
+    Headphones = 2,
+    Leave = 3,
+}
+
+static TRAY_REQUEST: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub fn request_tray(action: TrayRequest) {
+    TRAY_REQUEST.store(action as u8, std::sync::atomic::Ordering::Release);
+}
+pub fn next_tray_request() -> Option<TrayRequest> {
+    match TRAY_REQUEST.swap(0, std::sync::atomic::Ordering::AcqRel) {
+        1 => Some(TrayRequest::Microphone),
+        2 => Some(TrayRequest::Headphones),
+        3 => Some(TrayRequest::Leave),
+        _ => None,
+    }
+}
 
 pub type Prepared = (peer_rooms::Device, Option<Instance>);
 
@@ -177,6 +202,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 #[cfg(windows)]
 pub fn report(detail: &str) {
+    let detail = startup_message(detail);
     eprintln!("Manga · {detail}");
     if cfg!(debug_assertions) && env::args().any(|s| s == "--qa") {
         return;
@@ -242,7 +268,45 @@ fn single_instance(dir: &std::path::Path) -> Result<Option<Instance>> {
         }
     }
 }
+// Never forward an error chain, OS path or command argument to stderr, a
+// desktop notification, a dialog process or the Windows event history.
+fn startup_message(detail: &str) -> &'static str {
+    if detail.contains("cofre")
+        || detail.contains("perfil protegido")
+        || detail.contains("conta atual do Windows")
+    {
+        moxim::i18n::tr(
+            "Não foi possível abrir o perfil protegido. Desbloqueie o cofre ou use a conta original. Se perdeu a chave, restaure uma cópia em outro perfil.",
+        )
+    } else if detail.contains("preferências salvas") {
+        moxim::i18n::tr("Não foi possível ler as preferências. O perfil original foi mantido.")
+    } else if detail.contains("OpenGL") || detail.contains("EGL") {
+        moxim::i18n::tr(
+            "Não foi possível abrir a janela do Manga. Verifique o suporte gráfico e tente de novo.",
+        )
+    } else {
+        moxim::i18n::tr(
+            "Não foi possível iniciar o Manga. Feche outras instâncias e tente de novo.",
+        )
+    }
+}
+
+#[test]
+fn startup_failures_do_not_disclose_the_error_chain() {
+    for context in ["cofre", "preferências salvas", "EGL", "falha"] {
+        let secret = "P2PN1-fixture /home/visitante/conta 192.0.2.2";
+        let text = startup_message(&format!("{context}: {secret}"));
+        for value in secret.split_whitespace() {
+            assert!(!text.contains(value));
+        }
+    }
+}
+
 pub fn run() -> Result<()> {
+    #[cfg(not(debug_assertions))]
+    std::panic::set_hook(Box::new(|_| {
+        eprintln!("Manga · Uma falha interna interrompeu esta operação.");
+    }));
     let args: Vec<_> = env::args().collect();
     let qa = cfg!(debug_assertions) && args.iter().any(|s| s == "--qa");
     let is_peer = args.iter().any(|s| s == "--p2p");
@@ -355,11 +419,13 @@ pub fn report_time(modified: std::time::SystemTime) -> String {
         .unwrap_or_default()
         .as_millis() as u64;
     local_time(ms).map_or_else(
-        || "Sem data".to_owned(),
+        || moxim::i18n::tr("Sem data").to_owned(),
         |v| {
-            format!(
-                "{:02}/{:02} às {:02}:{:02}",
-                v.wDay, v.wMonth, v.wHour, v.wMinute
+            moxim::i18n::report_time(
+                v.wDay.into(),
+                v.wMonth.into(),
+                v.wHour.into(),
+                v.wMinute.into(),
             )
         },
     )

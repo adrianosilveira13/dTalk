@@ -64,6 +64,7 @@ impl Editor {
         state["wallError"] = (!self.local.error.is_empty() || self.panel.has_error()).into();
         state["wallFirst"] = self.local.first.into();
         state["wallDraftCount"] = self.local.draft.scenes.len().into();
+        state["wallProposals"] = self.panel.proposed().into();
     }
     pub(in crate::ui) fn saving(&self) -> bool {
         self.saving || self.panel.saving()
@@ -78,7 +79,7 @@ impl Editor {
             Ok(thread) => self.job = Some(thread),
             Err(_) => {
                 self.saving = false;
-                self.local.error = "Não foi possível abrir as imagens.".into();
+                self.local.error = tr("Não foi possível abrir as imagens.").into();
             }
         }
     }
@@ -136,7 +137,7 @@ impl Editor {
             .take()
             .unwrap()
             .join()
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("Erro ao processar as imagens.")));
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(tr("Erro ao processar as imagens."))));
         match result {
             Ok(Outcome::Thumbnails(selection)) => self.local = *selection,
             Ok(Outcome::Imported(items)) => {
@@ -147,7 +148,7 @@ impl Editor {
                 match imported_order(&self.local.draft.scenes, self.local.slides, &batch) {
                     Ok(scenes) => self.local.draft.scenes = scenes,
                     Err(e) => {
-                        self.local.error = e.to_string();
+                        self.local.error = tr(&e.to_string()).to_owned();
                         return false;
                     }
                 }
@@ -192,7 +193,7 @@ impl Editor {
                 }
                 return true;
             }
-            Err(error) => self.local.error = error.to_string(),
+            Err(error) => self.local.error = tr(&error.to_string()).to_owned(),
         }
         false
     }
@@ -219,15 +220,19 @@ impl Editor {
             ui.disable();
         }
         self.local.mode(ui, r);
-        self.local
-            .preview(ui, rect(x, y + 121., w, 116.), busy, "Imagem indisponível");
+        self.local.preview(
+            ui,
+            rect(x, y + 121., w, 116.),
+            busy,
+            tr("Imagem indisponível"),
+        );
         let caption = if self.local.slides {
-            format!(
+            interpolate(
                 "Imagens   ·   {} de {MAX_SLIDES}",
-                self.local.draft.scenes.len()
+                &[&self.local.draft.scenes.len(), &MAX_SLIDES],
             )
         } else {
-            String::from("Imagens")
+            String::from(tr("Imagens"))
         };
         strong(ui, pos2(x, y + 260.), &caption, 14., FG);
         if busy {
@@ -235,19 +240,19 @@ impl Editor {
                 ui,
                 pos2(r.right() - 130., y + 260.),
                 if self.saving {
-                    "Salvando…"
+                    tr("Salvando…")
                 } else {
-                    "Carregando…"
+                    tr("Carregando…")
                 },
                 13.,
-                LILAC,
+                accent_ink(),
             );
         } else if button(
             ui,
             rect(r.right() - 158., y + 244., 158., 32.),
             "import-wall",
             ic::PLUS,
-            "Do computador",
+            tr("Do computador"),
             Btn::Soft,
         ) {
             self.load(app, ui.ctx());
@@ -258,9 +263,9 @@ impl Editor {
         let (message, color) = if !self.local.error.is_empty() {
             (self.local.error.as_str(), CORAL)
         } else if !valid {
-            ("Escolha pelo menos duas imagens para os slides.", GOLD)
+            (tr("Escolha pelo menos duas imagens para os slides."), GOLD)
         } else {
-            ("PNG, JPEG ou WebP de até 16 MiB por imagem.", MUTED)
+            (tr("PNG, JPEG ou WebP de até 16 MiB por imagem."), MUTED)
         };
         label(
             ui,
@@ -275,7 +280,7 @@ impl Editor {
             rect(x, top, 166., 38.),
             "wall-reset",
             ic::ARROW_COUNTER_CLOCKWISE,
-            "Restaurar padrão",
+            tr("Restaurar padrão"),
             Btn::Ghost,
         ) {
             self.local.draft = Wallpaper::default();
@@ -289,7 +294,7 @@ impl Editor {
             rect(r.right() - 224., top, 105., 38.),
             "wall-cancel",
             "",
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Sub,
         ) {
             return !self.saving;
@@ -297,8 +302,8 @@ impl Editor {
         let apply = rect(r.right() - 109., top, 109., 38.);
         if !valid || busy {
             bg(ui, apply, 9, FIELD);
-            middle(ui, apply.center(), "Aplicar", BOLD, 13., MUTED);
-        } else if button(ui, apply, "wall-save", ic::CHECK, "Aplicar", Btn::Main) {
+            middle(ui, apply.center(), tr("Aplicar"), BOLD, 13., MUTED);
+        } else if button(ui, apply, "wall-save", ic::CHECK, tr("Aplicar"), Btn::Main) {
             let source = self.source.clone();
             let wall = self.local.draft.clone();
             let files = self.imports.clone();

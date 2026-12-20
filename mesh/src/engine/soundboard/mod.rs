@@ -85,6 +85,7 @@ pub(super) struct Session {
     pub(super) sharing: bool,
     pub(super) status: Arc<HashMap<Id, Availability>>,
     pub(super) sources: Arc<HashMap<Id, PublicKey>>,
+    filtered: Option<(u64, crate::security::Trust, Arc<Library>)>,
     last_upload: Option<PublicKey>,
     cache: cache::Cache,
     disk: Disk,
@@ -102,6 +103,7 @@ impl Session {
             sharing: vault.share_cached_sounds(),
             status: Arc::default(),
             sources: Arc::default(),
+            filtered: None,
             last_upload: None,
             cache: cache::Cache::default(),
             disk: Disk::new(m.me.server, vault.sound_store())?,
@@ -112,6 +114,22 @@ impl Session {
             pinning: false,
             trim: true,
         })
+    }
+
+    pub(super) fn visible_library(&mut self, m: &Membership) -> Arc<Library> {
+        if m.trust.blocked.is_empty() && m.trust.changes.is_empty() {
+            self.filtered = None;
+            return m.board.view.clone();
+        }
+        if let Some((epoch, trust, library)) = &self.filtered
+            && *epoch == m.board.epoch
+            && trust == &m.trust
+        {
+            return library.clone();
+        }
+        let library = m.board.library(|k| !m.trust.paused(k));
+        self.filtered = Some((m.board.epoch, m.trust.clone(), library.clone()));
+        library
     }
 }
 
@@ -298,6 +316,10 @@ impl Engine<'_> {
             Request::Preview(id) => self.fetch_sound(id, Fetch::Preview(reply.clone())),
             Request::Download(id) => self.fetch_sound(id, Fetch::Download(reply.clone())),
             Request::Local(id) => {
+                ensure!(
+                    !self.m.trust.paused(id.author),
+                    "O autor deste som está bloqueado."
+                );
                 let sound = self.m.board.view.find(id).context("Som indisponível.")?;
                 self.board
                     .disk

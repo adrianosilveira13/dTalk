@@ -1,14 +1,15 @@
-"""Independent sample implementation of the isolated draft-1 client transport."""
+"""Independent sample implementation of the isolated draft-2 client transport."""
 
 import base64
 import json
-from socket import socket
+from socket import SHUT_WR, socket
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
-from noise.connection import NoiseConnection
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+from noise.connection import Keypair, NoiseConnection
 
 CHUNK = 60_000
 MAX_FRAME = {0: 128 * 1024, 1: 448, 2: 2 * 1024 * 1024 + 192}
@@ -44,7 +45,8 @@ def decode(word):
 
 
 def message(label, raw):
-    return b"p2p-room/1/" + label.encode("ascii") + b"\x00" + raw
+    domain = b"p2p-room/2/" if label in {"invite", "route", "noise-xx"} else b"p2p-room/1/"
+    return domain + label.encode("ascii") + b"\x00" + raw
 
 
 def sign(key, label, obj):
@@ -63,24 +65,40 @@ def verify(key_hex, label, doc, limit):
     return parse(raw)
 
 
-class Link:
-    """Initiator only. 'expected' comes from an authenticated invitation."""
+def device_proof(key, static):
+    public = static.public_key().public_bytes_raw()
+    return key.public_key().public_bytes_raw() + key.sign(message("noise-xx", public))
 
-    def __init__(self, sock: socket, expected: str, key: Ed25519PrivateKey):
+
+class Link:
+    """Initiator only. Authenticate the pinned device before sending a grant."""
+
+    def __init__(self, sock: socket, expected: str, key: Ed25519PrivateKey, server: str):
         self.sock = sock
-        self.noise = NoiseConnection.from_name(b"Noise_NN_25519_ChaChaPoly_BLAKE2s")
+        session_key = X25519PrivateKey.generate()
+        self.noise = NoiseConnection.from_name(b"Noise_XX_25519_ChaChaPoly_BLAKE2s")
         self.noise.set_as_initiator()
-        self.noise.set_prologue(b"p2p-room/1")
+        self.noise.set_prologue(b"p2p-room/2/tcp\0" + bytes.fromhex(server))
+        self.noise.set_keypair_from_private_bytes(Keypair.STATIC, session_key.private_bytes_raw())
         self.noise.start_handshake()
         self.write(self.noise.write_message())
-        check(not self.noise.read_message(self.read(48, 48)))
-        digest = self.noise.get_handshake_hash()
-        proof = self.noise.decrypt(self.read(112, 112))
-        own = key.public_key().public_bytes_raw()
-        check(proof[:32].hex() == expected and proof[:32] != own)
-        peer = Ed25519PublicKey.from_public_bytes(proof[:32])
-        peer.verify(proof[32:], message("lan-responder", digest))
-        self.write(self.noise.encrypt(own + key.sign(message("lan-initiator", digest))))
+        proof = bytes(self.noise.read_message(self.read(192, 192)))
+        check(len(proof) == 96 and proof[:32].hex() == expected)
+        check(proof[:32] != key.public_key().public_bytes_raw())
+        # noiseprotocol 0.3.1 discards the handshake state after message 3.
+        remote = self.noise.noise_protocol.handshake_state.rs.public_bytes
+        Ed25519PublicKey.from_public_bytes(proof[:32]).verify(proof[32:], message("noise-xx", remote))
+        self.write(self.noise.write_message(device_proof(key, session_key)))
+        check(self.noise.handshake_finished)
+
+    def finish(self):
+        # Let the fixture consume our last signed record. Closing a socket
+        # with unread replies can reset it before the remote reader drains.
+        self.sock.shutdown(SHUT_WR)
+        for _ in range(64):
+            if not self.sock.recv(8192):
+                return
+        raise TimeoutError("fixture did not finish")
 
     def exact(self, size):
         raw = bytearray()

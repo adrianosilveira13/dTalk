@@ -107,11 +107,11 @@ impl Gallery {
 
     fn authorized(&mut self, grant: sources::Grant, window: bool) {
         if grant.closed() {
-            self.message = Some("A fonte foi fechada. Escolha outra.".into());
+            self.message = Some(tr("A fonte foi fechada. Escolha outra.").into());
             return;
         }
         self.serial += 1;
-        let name = if window { "Janela" } else { "Tela" };
+        let name = if window { tr("Janela") } else { tr("Tela") };
         let mut label = format!("{name} {}", self.serial);
         if let Some((w, h)) = grant.size {
             label.push_str(&format!("  ·  {w} × {h}"));
@@ -141,7 +141,7 @@ impl Gallery {
         self.cards.retain(|c| !c.grant.closed());
         if self.selected.is_some() && self.selected().is_none() {
             self.selected = None;
-            self.message = Some("A fonte foi fechada. Selecione outra para transmitir.".into());
+            self.message = Some(tr("A fonte foi fechada. Selecione outra para transmitir.").into());
         }
         for card in &mut self.cards {
             if let Some(job) = &mut card.loading {
@@ -200,11 +200,17 @@ impl Picker {
             return false;
         }
         let center = r.center();
-        glyph(ui, center - vec2(0., 64.), ic::MONITOR_ARROW_UP, 36., LILAC);
+        glyph(
+            ui,
+            center - vec2(0., 64.),
+            ic::MONITOR_ARROW_UP,
+            36.,
+            accent_ink(),
+        );
         middle(
             ui,
             center - vec2(0., 12.),
-            "Escolha a fonte no seletor do sistema",
+            tr("Escolha a fonte no seletor do sistema"),
             BOLD,
             18.,
             FG,
@@ -212,7 +218,7 @@ impl Picker {
         middle(
             ui,
             center + vec2(0., 19.),
-            "Confira a prévia no Manga antes de transmitir.",
+            tr("Confira a prévia no Manga antes de transmitir."),
             NORMAL,
             13.,
             SUB,
@@ -223,7 +229,7 @@ impl Picker {
             Rect::from_center_size(center + vec2(0., 72.), vec2(150., 40.)),
             "cancel-portal",
             "",
-            "Cancelar",
+            tr("Cancelar"),
             Btn::Soft,
         ) {
             self.linux.choosing = None;
@@ -237,13 +243,18 @@ impl Picker {
             ui,
             rect(r.left(), r.top(), r.width().min(365.), CONTROL_HEIGHT),
             "source",
-            &["Janelas", "Telas", "Vídeo de teste"],
+            &[tr("Janelas"), tr("Telas"), tr("Vídeo de teste")],
             &[ic::APP_WINDOW, ic::MONITOR, ic::MONITOR_PLAY],
             &mut self.tab,
         );
         if old != self.tab {
+            self.filter.clear();
             self.linux.clear();
             self.changed = Instant::now();
+        }
+        if self.tab == 0 && self.linux.cards.is_empty() && !self.linux.hidden {
+            let bar = rect(r.left() + 377., r.top(), r.width() - 377., CONTROL_HEIGHT);
+            gallery::search(ui, bar, &mut self.filter);
         }
         let body = r.with_min_y(r.top() + CONTROL_HEIGHT + SECTION_GAP);
         let (mut content, mut area) =
@@ -256,11 +267,11 @@ impl Picker {
         }
         if self.linux.hidden {
             let c = area.center();
-            glyph(ui, c - vec2(0., 64.), ic::EYE_SLASH, 34., LILAC);
+            glyph(ui, c - vec2(0., 64.), ic::EYE_SLASH, 34., accent_ink());
             middle(
                 ui,
                 c - vec2(0., 23.),
-                "Você está compartilhando a tela inteira",
+                tr("Você está compartilhando a tela inteira"),
                 HEAVY,
                 16.,
                 FG,
@@ -268,7 +279,7 @@ impl Picker {
             middle(
                 ui,
                 c + vec2(0., 4.),
-                "Outras pessoas poderão ver a lista e as prévias.",
+                tr("Outras pessoas poderão ver a lista e as prévias."),
                 NORMAL,
                 13.,
                 SUB,
@@ -278,7 +289,7 @@ impl Picker {
                 Rect::from_center_size(c + vec2(0., 55.), vec2(178., 39.)),
                 "reveal",
                 ic::EYE,
-                "Ver prévias",
+                tr("Ver prévias"),
                 Btn::Soft,
             ) {
                 self.linux.hidden = false;
@@ -309,23 +320,65 @@ impl Picker {
                 square(area.right_top() + vec2(-16., 16.), 32.),
                 "refresh",
                 ic::ARROWS_CLOCKWISE,
-                "Atualizar janelas",
+                tr("Atualizar janelas"),
                 SUB,
             );
             self.linux.list(ui, qa, refresh);
         }
-        if windows && !self.linux.titles.is_empty() {
+        let filter = search_key(&self.filter);
+        let titles: Vec<_> = self
+            .linux
+            .titles
+            .iter()
+            .filter(|title| {
+                if filter.is_empty() {
+                    return true;
+                }
+                let key = search_key(title);
+                filter.split_whitespace().all(|part| key.contains(part))
+            })
+            .collect();
+        if windows && titles.is_empty() && !filter.is_empty() {
+            let c = area.center();
+            glyph(
+                ui,
+                c - vec2(0., 54.),
+                ic::MAGNIFYING_GLASS,
+                32.,
+                accent_ink(),
+            );
+            middle(
+                ui,
+                c - vec2(0., 10.),
+                tr("Nenhum resultado para a busca"),
+                HEAVY,
+                17.,
+                FG,
+            );
+            if button(
+                ui,
+                Rect::from_center_size(c + vec2(0., 42.), vec2(200., 39.)),
+                "clear-filter",
+                ic::X,
+                tr("Limpar busca"),
+                Btn::Soft,
+            ) {
+                self.filter.clear();
+            }
+            return;
+        }
+        if windows && !titles.is_empty() {
             strong(
                 ui,
                 area.left_top() + vec2(0., 16.),
-                "Janelas abertas",
+                tr("Janelas abertas"),
                 14.,
                 FG,
             );
             label(
                 ui,
                 area.left_top() + vec2(0., 39.),
-                "Confirme a janela no seletor do sistema para ver a prévia.",
+                tr("Confirme a janela no seletor do sistema para ver a prévia."),
                 12.5,
                 SUB,
             );
@@ -338,10 +391,10 @@ impl Picker {
                     let width = ui.available_width() - 8.;
                     let columns = if width >= 520. { 2 } else { 1 };
                     let w = (width + 8.) / columns as f32;
-                    let rows = self.linux.titles.len().div_ceil(columns);
+                    let rows = titles.len().div_ceil(columns);
                     let (grid, _) =
                         ui.allocate_exact_size(vec2(width, rows as f32 * 63. - 8.), Sense::hover());
-                    for (i, title) in self.linux.titles.iter().enumerate() {
+                    for (i, title) in titles.into_iter().enumerate() {
                         let r = rect(
                             grid.left() + (i % columns) as f32 * w,
                             grid.top() + (i / columns) as f32 * 63.,
@@ -354,7 +407,7 @@ impl Picker {
                             r,
                             9,
                             if a.hovered() || a.has_focus() {
-                                SELECT
+                                accent_surface()
                             } else {
                                 FIELD
                             },
@@ -364,7 +417,7 @@ impl Picker {
                             r.left_center() + vec2(24., 0.),
                             ic::APP_WINDOW,
                             21.,
-                            LILAC,
+                            accent_ink(),
                         );
                         strong(
                             ui,
@@ -381,7 +434,8 @@ impl Picker {
                             SUB,
                         );
                         request |=
-                            tip(a, &format!("{title}\nAbrir o seletor do sistema")).clicked();
+                            tip(a, &format!("{title}\n{}", tr("Abrir o seletor do sistema")))
+                                .clicked();
                     }
                 });
             if request {
@@ -392,19 +446,23 @@ impl Picker {
             let (icon, title, button_text) = if windows {
                 (
                     ic::APP_WINDOW,
-                    "Escolha uma janela no sistema",
-                    "Escolher janela",
+                    tr("Escolha uma janela no sistema"),
+                    tr("Escolher janela"),
                 )
             } else {
-                (ic::MONITOR, "Escolha uma tela no sistema", "Escolher tela")
+                (
+                    ic::MONITOR,
+                    tr("Escolha uma tela no sistema"),
+                    tr("Escolher tela"),
+                )
             };
             bg(ui, area.with_min_y(area.top() + 38.), 12, FIELD);
-            glyph(ui, c - vec2(0., 56.), icon, 38., LILAC);
+            glyph(ui, c - vec2(0., 56.), icon, 38., accent_ink());
             middle(ui, c - vec2(0., 7.), title, HEAVY, 16., FG);
             middle(
                 ui,
                 c + vec2(0., 19.),
-                "Confira a prévia aqui antes de transmitir.",
+                tr("Confira a prévia aqui antes de transmitir."),
                 NORMAL,
                 13.,
                 SUB,
@@ -424,9 +482,9 @@ impl Picker {
 
     fn previews(&mut self, ui: &mut Ui, area: Rect, qa: bool) {
         let add = if self.tab == 0 {
-            "Adicionar janela"
+            tr("Adicionar janela")
         } else {
-            "Adicionar tela"
+            tr("Adicionar tela")
         };
         let can_replace = self.linux.selected.is_some();
         if button(
@@ -445,7 +503,7 @@ impl Picker {
                 rect(area.left() + 174., area.top(), 108., 35.),
                 "replace-source",
                 ic::ARROWS_CLOCKWISE,
-                "Trocar",
+                tr("Trocar"),
                 Btn::Sub,
             )
         {
@@ -478,9 +536,9 @@ impl Picker {
                     );
                     let selected = self.linux.selected == Some(card.index);
                     let a = action(ui, r, ("authorize", card.index));
-                    bg(ui, r, 10, if selected { SELECT } else { FIELD });
+                    bg(ui, r, 10, if selected { accent_surface() } else { FIELD });
                     if selected || a.hovered() || a.has_focus() {
-                        border(ui, r, 10, if selected { LILAC } else { SUB });
+                        border(ui, r, 10, if selected { accent_ink() } else { SUB });
                     }
                     let view = r.shrink(7.).with_max_y(r.bottom() - 40.);
                     bg(ui, view, 6, BASE);
@@ -494,9 +552,9 @@ impl Picker {
                         );
                     } else {
                         let msg = if card.loading.is_some() {
-                            "Preparando prévia…"
+                            tr("Preparando prévia…")
                         } else {
-                            "Prévia indisponível"
+                            tr("Prévia indisponível")
                         };
                         middle(ui, view.center(), msg, NORMAL, 13., SUB);
                     }
@@ -510,7 +568,7 @@ impl Picker {
                             ic::CIRCLE
                         },
                         18.,
-                        if selected { LILAC } else { SUB },
+                        if selected { accent_ink() } else { SUB },
                     );
                     strong(
                         ui,
@@ -524,7 +582,7 @@ impl Picker {
                         square(r.right_bottom() - vec2(19., 20.), 28.),
                         &format!("remove-source-{}", card.index),
                         ic::X,
-                        "Fechar esta prévia",
+                        tr("Fechar esta prévia"),
                         SUB,
                     ) {
                         remove = Some(card.index);

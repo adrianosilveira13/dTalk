@@ -5,10 +5,10 @@
 .welcome p:not(.tip),.files>p{font-size:clamp(1rem,1.5vw,1.11rem);max-width:53ch}
 .welcome .actions{margin:30px 0 16px}
 .tip,.welcome .network p,figcaption,.guideLinks p{font-size:14px;color:var(--muted)}
-.network{padding:24px 28px 21px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#2e2849,transparent 67%),#1a1b24}
+.network{padding:24px 28px 21px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#42367b,transparent 67%),#141a3d}
 .room,.network label,.keys div,.file{display:flex;gap:12px;justify-content:space-between;align-items:center}
 .room strong{font:700 18px/1.25 var(--title)}
-.room span{font-size:12px;color:#cdc3f9;border-radius:6px;padding:4px 9px;background:#312c46}
+.room span{font-size:12px;color:#cdc3f9;border-radius:6px;padding:4px 9px;background:#332763}
 .nodes{margin:19px auto;width:100%;max-width:430px}
 .nodes svg{display:block;width:100%;height:auto}
 .nodes .owner{transition:opacity .25s}

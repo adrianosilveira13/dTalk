@@ -5,6 +5,7 @@ use super::*;
 impl Engine<'_> {
     fn sound_call(&self, peer: PublicKey, room: room_model::Id, author: PublicKey) -> bool {
         room != 0
+            && !self.m.trust.paused(author)
             && self.presence.room == room
             && self.m.me.allows(room)
             && self.board_link(peer)
@@ -54,6 +55,10 @@ impl Engine<'_> {
         ensure!(
             self.may_play(me),
             "Você não tem permissão para tocar sons na chamada."
+        );
+        ensure!(
+            !self.m.trust.paused(sound.author),
+            "O autor deste som está bloqueado."
         );
         let track = self.m.board.view.find(sound).context("Som indisponível.")?;
         ensure!(

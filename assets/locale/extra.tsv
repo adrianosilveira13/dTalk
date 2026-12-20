@@ -1,0 +1,27 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+{}  (editada)	{}  (edited)	{}  (editado)	{}  (modifié)	{}  (已编辑)	{}  (編集済み)
+Saia da chamada e aguarde a conexão terminar para mudar de rota.	Leave the call and wait for the connection to end before changing routes.	Sal de la llamada y espera a que termine la conexión antes de cambiar de ruta.	Quittez l’appel et attendez la fin de la connexion avant de changer de route.	请退出通话并等待连接结束后再更改路径。	通話から退出し、接続が終了してから経路を変更してください。
+Aguarde a operação em andamento.	Wait for the current operation to finish.	Espera a que termine la operación actual.	Attendez la fin de l’opération en cours.	请等待当前操作完成。	実行中の処理が終わるまでお待ちください。
+Acessos restaurados	Access restored	Accesos restaurados	Accès restaurés	已恢复访问权限	アクセス権を復元しました
+Cópia criada	Backup created	Copia creada	Sauvegarde créée	备份已创建	バックアップを作成しました
+{title} · Servidores {} · Arquivos {}	{title} · Servers {} · Files {}	{title} · Servidores {} · Archivos {}	{title} · Serveurs {} · Fichiers {}	{title} · {} 个服务器 · {} 个文件	{title} · サーバー {} 件 · ファイル {} 件
+A operação foi interrompida.	The operation was interrupted.	Se interrumpió la operación.	L’opération a été interrompue.	操作已中断。	処理が中断されました。
+Restaurando acessos…	Restoring access…	Restaurando accesos…	Restauration des accès…	正在恢复访问权限…	アクセス権を復元中…
+Protegendo a cópia…	Encrypting backup…	Cifrando copia…	Chiffrement de la sauvegarde…	正在加密备份…	バックアップを暗号化中…
+Não foi possível reabrir o servidor. Confira o acesso salvo.	Couldn’t reopen the server. Check your saved access.	No se pudo volver a abrir el servidor. Revisa el acceso guardado.	Impossible de rouvrir le serveur. Vérifiez l’accès enregistré.	无法重新打开服务器。请检查已保存的访问权限。	サーバーを再度開けません。保存したアクセス権を確認してください。
+EM CHAMADA	IN A CALL	EN LLAMADA	EN APPEL	通话中	通話中
+BEM-VINDO AO MANGA	WELCOME TO MANGA	TE DAMOS LA BIENVENIDA A MANGA	BIENVENUE SUR MANGA	欢迎使用 MANGA	MANGA へようこそ
+reativar	unmute	reactivar	réactiver	恢复	再開
+silenciar	mute	silenciar	couper	静音	ミュート
+Identidade alterada	Identity changed	Identidad modificada	Identité modifiée	身份已更改	本人情報が変更されました
+Relay indisponível	Relay unavailable	Relay no disponible	Relais indisponible	中继不可用	リレーが利用できません
+Conexão pausada	Connection paused	Conexión en pausa	Connexion en pause	连接已暂停	接続を一時停止中
+P2P · Conectado	P2P · Connected	P2P · Conectado	P2P · Connecté	P2P · 已连接	P2P · 接続済み
+AO VIVO	LIVE	EN VIVO	EN DIRECT	直播中	配信中
+Nenhum membro encontrado.	No members found.	No se encontró ningún miembro.	Aucun membre trouvé.	未找到成员。	メンバーが見つかりません。
+Excluir mensagem?	Delete message?	¿Eliminar mensaje?	Supprimer le message ?	删除消息？	メッセージを削除しますか？
+A mensagem será removida da conversa. Não é possível desfazer essa ação.	The message will be removed from the conversation. This can’t be undone.	Se eliminará el mensaje de la conversación. Esta acción no se puede deshacer.	Ce message sera supprimé de la conversation. Cette action est irréversible.	消息将从对话中删除。此操作无法撤销。	この会話からメッセージを削除します。元に戻せません。
+Minimizar	Minimize	Minimizar	Réduire	最小化	最小化
+Maximizar	Maximize	Maximizar	Agrandir	最大化	最大化
+Restaurar janela	Restore window	Restaurar ventana	Restaurer la fenêtre	还原窗口	元のサイズに戻す
+ · Botão direito para ver as opções	 · Right-click for options	 · Clic derecho para ver opciones	 · Clic droit pour les options	 · 右键查看选项	 · 右クリックでオプションを表示

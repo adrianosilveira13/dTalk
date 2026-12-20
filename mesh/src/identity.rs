@@ -29,7 +29,14 @@ pub(crate) fn encode(bytes: impl AsRef<[u8]>) -> String {
 }
 
 pub(crate) fn decode(s: &str) -> Result<Vec<u8>> {
-    Ok(URL_SAFE_NO_PAD.decode(s)?)
+    URL_SAFE_NO_PAD.decode(s).ok().context("Invalid encoding")
+}
+
+/// Serde can include an untrusted field name or value in its diagnostic.
+/// Drop that source, including its error chain, before a caller can show
+/// or log a code, signed payload or private record.
+pub(crate) fn private_json<T: DeserializeOwned>(raw: &[u8], message: &'static str) -> Result<T> {
+    serde_json::from_slice(raw).ok().context(message)
 }
 
 pub(crate) fn bytes<const N: usize>(s: &str) -> Result<[u8; N]> {
@@ -50,7 +57,13 @@ pub fn short_id(server: PublicKey, member: PublicKey) -> Id {
 }
 
 fn input(domain: &str, raw: &[u8]) -> Vec<u8> {
-    [b"p2p-room/1/".as_slice(), domain.as_bytes(), b"\0", raw].concat()
+    // A saved permit, directory, history, image or sound remains verifiable
+    // without its author. V2 issues new invitations, routes and link proofs.
+    let prefix = match domain {
+        "invite" | "route" | "noise-xx" => b"p2p-room/2/",
+        _ => b"p2p-room/1/",
+    };
+    [prefix.as_slice(), domain.as_bytes(), b"\0", raw].concat()
 }
 
 pub(crate) fn sign(key: &SecretKey, domain: &str, raw: &[u8]) -> [u8; 64] {
@@ -70,6 +83,18 @@ pub(crate) struct Signed {
 }
 
 impl Signed {
+    /// A device that is offline cannot refresh a saved contact card. This
+    /// permits only a previously stored v1 dial hint. Network cards and
+    /// manual reconnection codes must pass the v2 verifier.
+    pub fn read_old_local_route<T: DeserializeOwned>(&self, key: PublicKey) -> Result<T> {
+        let raw = self.unpack(512)?;
+        key.verify(
+            &[b"p2p-room/1/route\0".as_slice(), &raw].concat(),
+            &Signature::from_bytes(&bytes(&self.sig)?),
+        )
+        .map_err(|_| anyhow::anyhow!("Invalid saved address"))?;
+        private_json(&raw, "Invalid saved address")
+    }
     pub fn make(key: &SecretKey, domain: &str, value: &impl Serialize) -> Result<Self> {
         let raw = serde_json::to_vec(value)?;
         Ok(Self {
@@ -81,7 +106,7 @@ impl Signed {
     pub fn read<T: DeserializeOwned>(&self, key: PublicKey, domain: &str, max: usize) -> Result<T> {
         let raw = self.unpack(max)?;
         verify(key, domain, &raw, &bytes(&self.sig)?)?;
-        Ok(serde_json::from_slice(&raw)?)
+        private_json(&raw, "Invalid signed document")
     }
 
     /// For self-describing documents where the key has to be extracted first.
@@ -92,7 +117,7 @@ impl Signed {
         issuer: impl FnOnce(&T) -> PublicKey,
     ) -> Result<T> {
         let raw = self.unpack(max)?;
-        let obj = serde_json::from_slice(&raw)?;
+        let obj = private_json(&raw, "Invalid signed document")?;
         verify(issuer(&obj), domain, &raw, &bytes(&self.sig)?)?;
         Ok(obj)
     }
@@ -111,6 +136,17 @@ impl Signed {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn malformed_private_fields_do_not_escape_in_debug_or_display_errors() -> Result<()> {
+        let key = SecretKey::generate();
+        let doc = Signed::make(&key, "chat", &"synthetic-private-field")?;
+        let error = doc.read::<u64>(key.public(), "chat", 64).unwrap_err();
+        assert_eq!(error.to_string(), "Invalid signed document");
+        assert!(!format!("{error:?}").contains("synthetic-private-field"));
+        assert_eq!(error.chain().count(), 1);
+        Ok(())
+    }
+
     #[test]
     fn signature_binds_bytes_key_and_purpose() -> Result<()> {
         let key = SecretKey::from_bytes(&[42; 32]);

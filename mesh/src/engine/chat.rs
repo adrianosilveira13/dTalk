@@ -81,7 +81,7 @@ impl Engine<'_> {
             let Some(feed) = self.m.feeds.get(&room) else {
                 continue;
             };
-            let events = feed.page(&mut page.known);
+            let events = feed.page(&mut page.known, &self.m.trust);
             if events.len() == 3 && page.known.len() <= MAX_EVENTS * 2 {
                 peer.pages.push_back(page);
             }
@@ -121,7 +121,9 @@ impl Engine<'_> {
         for event in events {
             // Stale generation or a revoked author in an offline peer's history
             // must not tear down a live call during reconciliation.
-            changed |= feed.merge(event, c, &d.charter).unwrap_or(false);
+            changed |= feed
+                .merge_visible(event, c, &d.charter, |key| !self.m.trust.paused(key))
+                .unwrap_or(false);
         }
         if changed {
             self.dirty = true;

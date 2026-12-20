@@ -24,7 +24,9 @@ Use a cryptographic random source for keys, tokens, nonces, epochs and IDs. When
 An envelope has exactly two properties, `{"data":b64,"sig":b64}`. Decode `data` to the original JSON bytes. The signature is 64 bytes of pure Ed25519 over the following concatenation. The zero is one literal octet, and `label` is ASCII.
 
 ```text
-input(label, raw) = ASCII("p2p-room/1/") || ASCII(label) || 0x00 || raw
+prefix = "p2p-room/2/" for invite, route, noise-xx
+prefix = "p2p-room/1/" for permit, charter, history, profile-photo, wall-gallery, soundboard, video
+input(label, raw) = ASCII(prefix) || ASCII(label) || 0x00 || raw
 sig = Ed25519.Sign(private_key, input(label, raw))
 ```
 
@@ -40,17 +42,18 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `profile-photo` | Author device | PhotoUpdate JSON | 384 |
 | `wall-gallery` | Server owner | [WallGallery](wall.md) JSON | 8,192 |
 | `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
-| `lan-initiator` | Dialing device | Noise handshake hash | 32 |
-| `lan-responder` | Accepting device | Noise handshake hash | 32 |
+| `noise-xx` | Either endpoint | Its fresh Noise static public key for this connection | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |
 
-Only the first seven rows use envelopes. The other signatures appear as binary bytes. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
+Only the first eight rows use envelopes. Noise proofs and video signatures are binary. Stable document domains keep the owner's signed grants and historical content verifiable when an author is offline. The only valid live route and invitation domains are the new ones. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
 
 ## Identifiers and authority
 
 The server identifier is its owner's public key. The owner uses this dedicated key for its own device on that server. Each other endpoint generates an independent device key. Authentication, routing, signatures and bans MUST use full keys.
 
 A short ID is needed for media selection and display. It is `1` for the owner. Otherwise compute `max(2, BE32(SHA256(raw_device_key)[0:4]))`. Reject a different device with the same short ID as a retained contact or the local device. Never treat the short ID or profile name as a credential. The same device SHOULD keep its key and increment its route counter across launches.
+
+For a local identity comparison, lexicographically sort the two raw device public keys as `a,b`. Compute `SHA256(ASCII("p2p-room/2/verification") || 0x00 || raw_server_key || a || b)`. Display all 64 uppercase hexadecimal digits in eight groups of eight separated by single spaces. The comparison should use another authenticated channel. A profile name, short ID or partial match is insufficient.
 
 ## Frame classes
 

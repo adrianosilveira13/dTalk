@@ -3,8 +3,9 @@ import {readFile, writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 const sharp = createRequire(import.meta.url)("sharp");
 const asset = extension => new URL("../assets/manga." + extension, import.meta.url);
-const original = await readFile(new URL("../assets/manga-source.png", import.meta.url));
-const render = size => sharp(original).resize(size, size).ensureAlpha();
+const original = await readFile(asset("svg"));
+// Oversample the vector contour for small tray and taskbar icons.
+const render = size => sharp(original, {density: 576}).resize(size, size).ensureAlpha();
 await writeFile(asset("png"), await render(256).png().toBuffer());
 
 // Uncompressed BGRA icons work for both the NSIS installer and Windows resources.

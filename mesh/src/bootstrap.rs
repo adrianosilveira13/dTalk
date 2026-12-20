@@ -71,23 +71,31 @@ fn redeem(
                     owner: card,
                     proof,
                     catalog,
-                } = Op::unpack(&bytes)?
+                } = Op::unpack(&bytes)
+                    .ok()
+                    .context("Convite recusado. Verifique se está válido e se há vagas.")?
                 else {
                     bail!("Convite recusado. Verifique se está válido e se há vagas.")
                 };
-                let permit = Permit::open(&proof, owner)?;
+                let permit = Permit::open(&proof, owner)
+                    .ok()
+                    .context("O acesso recebido diverge do convite.")?;
                 ensure!(
                     permit.device == me && permit.scope == invite.scope(),
                     "O acesso recebido diverge do convite."
                 );
-                let directory = Directory::import(catalog, &permit, invite.policy(), None)?;
+                let directory = Directory::import(catalog, &permit, invite.policy(), None)
+                    .ok()
+                    .context("Sem acesso ao servidor.")?;
                 ensure!(
                     directory.charter.permits(&permit) && !directory.channels.is_empty(),
                     "Sem acesso ao servidor."
                 );
                 let link = link.unwrap();
-                let contact =
-                    card.verify(owner, invite.policy(), local, link.observed_ip, &n.relays)?;
+                let contact = card
+                    .verify(owner, invite.policy(), local, link.observed_ip, &n.relays)
+                    .ok()
+                    .context("Rota do proprietário inválida.")?;
                 ensure!(
                     contact.permit.device == owner,
                     "Rota do proprietário inválida."
@@ -107,8 +115,12 @@ fn redeem(
                 n.dial(owner, invite.route())?;
             }
             Event::DialFailed(peer) if peer == owner => bail!(
-                "O proprietário não respondeu. Confira se está online e se o convite é atual."
+                "Confira se o proprietário está online, se o convite é atual e se ambos usam Manga 2 ou superior."
             ),
+            Event::ProtectionFailed(peer) if peer == owner => bail!(
+                "A proteção da conexão falhou. Confira a identidade e se ambos usam Manga 2 ou superior."
+            ),
+            Event::Relay(false) => bail!("Relay indisponível. Tente novamente sem mudar de rota."),
             _ => {}
         }
     }
@@ -122,7 +134,14 @@ pub(crate) fn connect(device: Device, app: &App, vault: &mut dyn Vault) -> Resul
         entry,
         relays,
     } = device;
-    let network = Network::start(key.clone(), info.policy, info.local, info.choices, relays)?;
+    let network = Network::start(
+        key.clone(),
+        info.server,
+        info.policy,
+        info.local,
+        info.choices,
+        relays,
+    )?;
     let route = match next(app, &network, 24)? {
         Event::Ready(route) => route,
         _ => bail!("Erro ao preparar o endereço."),
@@ -138,6 +157,7 @@ pub(crate) fn connect(device: Device, app: &App, vault: &mut dyn Vault) -> Resul
         }
     };
     info.name = m.directory.charter.name.clone();
+    info.icon = m.directory.charter.icon;
     m.serial = m.serial.checked_add(1).context("Serial overflow")?;
     let card = Card::publish(&key, &m.me, m.proof.clone(), route.clone(), m.serial)?;
     device::persist(vault, &info, &key, &m)

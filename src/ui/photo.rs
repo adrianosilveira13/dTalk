@@ -23,6 +23,9 @@ pub(super) struct Photo {
 }
 
 impl Photo {
+    pub(super) fn id(&self) -> Option<TextureId> {
+        self.texture.as_ref().map(TextureHandle::id)
+    }
     pub(super) fn invalidate_default(&mut self) {
         if !self.custom {
             self.loaded = false;
@@ -55,7 +58,7 @@ fn draw_texture(ui: &Ui, c: Pos2, size: f32, texture: &TextureHandle) {
 }
 
 fn texture(ctx: &Context, image: &peer_rooms::Photo) -> TextureHandle {
-    ctx.load_texture("Foto de perfil", pixels(image), TextureOptions::LINEAR)
+    ctx.load_texture(tr("Foto de perfil"), pixels(image), TextureOptions::LINEAR)
 }
 
 impl App {
@@ -82,7 +85,7 @@ impl App {
             .spawn(move || vault.photo(server, action));
         match job {
             Ok(handle) => self.photo.job = Some(handle),
-            Err(_) => self.notify("Não foi possível abrir a foto."),
+            Err(_) => self.notify(tr("Não foi possível abrir a foto.")),
         }
     }
 
@@ -139,7 +142,7 @@ impl App {
             .take()
             .unwrap()
             .join()
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("Não foi possível ler a foto.")));
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(tr("Não foi possível ler a foto."))));
         match result {
             Ok(portrait) => {
                 self.photo.custom = portrait.custom;
@@ -163,14 +166,14 @@ impl App {
                 }
                 self.photo.changed = self.photo.editing;
                 if portrait.unavailable {
-                    self.notify("Foto indisponível. Usando o avatar padrão.");
+                    self.notify(tr("Foto indisponível. Usando o avatar padrão."));
                 }
             }
             Err(e) => {
                 if !self.photo.editing {
                     self.photo.texture = None;
                 }
-                self.notify(format!("Foto de perfil · {e}"));
+                self.notify(interpolate("Foto de perfil · {e}", &[&e]));
             }
         }
     }
@@ -185,7 +188,7 @@ impl App {
                 ui,
                 pos2(x, y),
                 Align2::RIGHT_CENTER,
-                "Aguarde…",
+                tr("Aguarde…"),
                 BOLD,
                 13.,
                 SUB,
@@ -202,7 +205,7 @@ impl App {
             strong(
                 ui,
                 r.left_center() + vec2(13., 0.),
-                "Compartilhar foto",
+                tr("Compartilhar foto"),
                 13.5,
                 FG,
             );
@@ -210,9 +213,9 @@ impl App {
                 on = !on;
             }
             label.on_hover_text(if self.mesh.is_some() {
-                "Membros autorizados deste servidor podem receber a foto e fornecer cópias mesmo quando você estiver offline."
+                tr("Membros autorizados deste servidor podem receber a foto e fornecer cópias mesmo quando você estiver offline.")
             } else {
-                "Vale para os servidores que usam a foto geral. Membros autorizados podem fornecer cópias mesmo quando você estiver offline."
+                tr("Vale para os servidores que usam a foto geral. Membros autorizados podem fornecer cópias mesmo quando você estiver offline.")
             });
             switch(
                 ui,
@@ -235,7 +238,7 @@ impl App {
                 square(pos2(x + 18., y), 34.),
                 "restore-photo",
                 ic::ARROW_COUNTER_CLOCKWISE,
-                "Usar a foto do perfil geral",
+                tr("Usar a foto do perfil geral"),
                 FG,
             ) {
                 change = Some(PhotoChange::Restore);
@@ -248,7 +251,7 @@ impl App {
                 square(pos2(x + 18., y), 34.),
                 "remove-photo",
                 ic::TRASH,
-                "Remover foto e usar o avatar padrão",
+                tr("Remover foto e usar o avatar padrão"),
                 CORAL,
             ) {
                 change = Some(PhotoChange::Remove);
@@ -261,8 +264,8 @@ impl App {
                 square(pos2(x + 18., y), 34.),
                 "adjust-photo",
                 ic::CROP,
-                "Ajustar foto",
-                LILAC,
+                tr("Ajustar foto"),
+                accent_ink(),
             ) {
                 self.edit_profile_photo(true, self.photo.shared);
             }
@@ -275,9 +278,9 @@ impl App {
             "choose-photo",
             ic::CAMERA,
             if active {
-                "Trocar foto"
+                tr("Trocar foto")
             } else {
-                "Adicionar foto"
+                tr("Adicionar foto")
             },
             Btn::Soft,
         ) {

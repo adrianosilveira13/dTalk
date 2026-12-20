@@ -1,10 +1,36 @@
-# Testes do Manga 1.20.0
+# Testes do Manga 2.0.0
 
-## Ambiente de teste
+## Verificações da versão 2
+
+- Conferimos o guia de seis etapas, as oito paletas, os seis idiomas, as abas à esquerda e o chat da sala à direita. Os testes de teclado cobriram as setas, Tab, Enter, atalhos de chamada e Esc. O serviço AT-SPI do Linux identificou rótulos e permitiu ajustar o ganho do microfone.
+- Em uma rede de teste, a troca de dispositivo pausou a conexão até a confirmação. Com a rede externa indisponível, cancelar a mudança para Híbrido manteve o modo Somente relay. Repetir a conexão manteve a mesma preferência.
+- O ensaio com dois clientes e uma fonte PipeWire sintética cobriu permissão negada, fonte inválida, prévia, compartilhamento em 720p e 1080p e fim pelo portal. Ambos continuaram na voz após o encerramento do vídeo e do áudio do aplicativo.
+- Usamos áudios sobrepostos, pausa das próprias repetições, prévia particular e distribuição por outro participante. O teste de fundos cobriu retirada, reenvio da mesma foto, aprovação e revogação.
+- Uma restauração com senha incorreta manteve o perfil sem servidores. A senha correta restabeleceu o acesso e permitiu reabrir o servidor após reiniciar. O teste usou contas e credenciais descartáveis.
+- O executável Windows x64 e os instaladores foram exercitados sob Wine. As telas do atualizador usam uma versão de teste para validar ações sem baixar arquivos nessa etapa. A validação de miniaturas com DWM, dispositivos físicos, latência e atalhos globais em Windows nativo continua necessária.
+- O protocolo dTalk Draft 2 é experimental. Os ensaios não incluem auditoria externa da implementação nem revisão linguística por falantes dos seis idiomas.
+
+### Medições de interface e voz
+
+No Linux com Intel UHD, KWin virtual e o cliente otimizado, o intervalo mediano entre quadros da abertura foi de 16,53 ms. Depois de estabilizar, o aplicativo apresentou 9 quadros em 9,54 s. Nesse intervalo usou 0,10% de um núcleo e 0,19% de tempo de execução da GPU. São amostras desse ambiente, sujeitas à carga e ao agendamento do computador.
+
+O teste `measure_input_to_mixer` enviou 20 pulsos sintéticos por uma chamada local com dois clientes. Os 20 chegaram ao mixer, com mediana de 30,08 ms e percentil 95 de 30,23 ms. O percurso inclui o processamento de voz em modo direto, Opus, a conexão local e a fila de reprodução. A medição exclui dispositivos físicos e tráfego pela internet.
+
+### Repetir os testes da versão 2
+
+Em uma sessão gráfica com áudio, compile o cliente de desenvolvimento com `cargo build --locked --bin moxim` e rode `python scripts/test_desktop.py --lang pt-BR` na raiz do projeto. O roteiro exercita o guia, as abas, mensagens, bloqueio, troca de chave e as oito paletas com perfis temporários. Os códigos de idioma aceitos são `pt-BR`, `en`, `es`, `fr`, `zh-Hans` e `ja`.
+
+```sh
+cargo test --locked -p moxim --lib media::audio::call_test::measure_input_to_mixer -- --ignored --exact --nocapture
+```
+
+## Resultados da versão 1.20.0
+
+### Ambiente de teste
 
 Usamos perfis e servidores isolados em um PC com Bazzite, KDE Plasma e PipeWire. Também executamos o cliente Windows x64 pelo Wine. Os resultados abaixo cobrem essa configuração. Ainda é importante conferir o instalador, a captura de janelas e os dispositivos de áudio em máquinas físicas com Windows 11.
 
-## Soundboard, prévia e compartilhamento
+### Soundboard, prévia e compartilhamento
 
 - Em cada executável, percorremos 69 estados da interface. Conferimos clique direto, teclado, volume, edição e o botão de fones. Ao pausar as três repetições de uma pessoa, outras duas reproduções continuaram, inclusive o mesmo áudio disparado por outra pessoa. Um novo clique criou outra cópia. Ao sair da chamada, os sons ativos e pausados foram descartados.
 - Com dois participantes disparando efeitos numa chamada com vídeo sintético em 720p30, cada executável registrou 3.600 disparos em seis minutos e 2.400 em outra série de 150 segundos, sem reconexões. Os efeitos cessaram ao terminar e ao sair da voz. Na série mais rápida, o intervalo mediano de entrega dos blocos de voz durante os disparos foi de 10,17 ms no Linux e 10,77 ms no Windows via Wine. Esse intervalo mede a regularidade na recepção, não a latência de fala entre dois PCs.
@@ -16,7 +42,7 @@ Usamos perfis e servidores isolados em um PC com Bazzite, KDE Plasma e PipeWire.
 - No Bazzite, o KDE virtual exibiu os títulos de duas janelas. Um portal de teste com fontes PipeWire independentes confirmou que só a fonte autorizada e escolhida chegou ao outro cliente. Verificamos cancelamento, troca, revogação, cursor, janela em 720p60, tela em 1080p30 e vídeo sintético.
 - Com o executável Windows via Wine, testamos fluxos de janela e tela de um ambiente virtual. Os 45 quadros de cada vídeo chegaram ao receptor, junto com voz, áudio estéreo e comandos de reprodução, pausa e retomada.
 
-## Fundos do servidor
+### Fundos do servidor
 
 Testamos envio, fila de aprovação, recusa, publicação, remoção, imagem fixa, ordem e intervalo dos slides. A proposta ficou visível só para o autor e o proprietário até a aprovação. As preferências particulares de cada canal continuaram disponíveis quando o proprietário liberou os fundos locais.
 

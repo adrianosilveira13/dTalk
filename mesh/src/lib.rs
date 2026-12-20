@@ -1,4 +1,4 @@
-//! Portable implementation of dTalk Draft 1. No Windows or UI dependencies.
+//! Portable implementation of Manga's v2 P2P protocol. No UI dependencies.
 pub use room_model as model;
 pub mod flv;
 mod identity;
@@ -9,6 +9,8 @@ pub mod sound;
 pub mod soundboard;
 pub use identity::short_id;
 pub use iroh::PublicKey;
+mod security;
+pub use security::{IdentityChange, RelayStatus, SecurityView, verification_code};
 mod policy;
 #[cfg(feature = "custom-relays")]
 mod relays;
@@ -22,6 +24,7 @@ pub use access::Channel;
 mod invite;
 pub use invite::{Invitation, PREFIX, Ticket};
 mod contacts;
+pub use contacts::RECOVERY_PREFIX;
 mod device;
 mod history;
 mod transport;

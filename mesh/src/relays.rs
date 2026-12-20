@@ -31,7 +31,16 @@ impl Profile {
         let mut parsed = Vec::new();
         for url in urls {
             ensure!(url.len() <= 512, "Relay URL too long");
-            let r: RelayUrl = url.parse()?;
+            let r: RelayUrl = url
+                .parse()
+                .map_err(|_| anyhow::anyhow!("Invalid relay URL"))?;
+            // Iroh Relay 1.7 passes Url::host_str() to the TLS server-name
+            // parser. An IPv6 literal retains brackets there and is rejected.
+            // Use a name with an AAAA record, keeping TLS checks intact.
+            ensure!(
+                !r.host_str().is_some_and(|host| host.starts_with('[')),
+                "Para um relay IPv6, use um nome DNS com registro AAAA."
+            );
             ensure!(
                 r.scheme() == "https"
                     && r.signature_canonical().is_some()
@@ -59,7 +68,9 @@ impl Profile {
             .then(|| CaTlsConfig::custom_roots(roots.into_iter().map(Into::into)));
         if let Some(config) = &trust {
             // Check the trust store without opening a socket.
-            config.client_config(iroh::tls::default_provider())?;
+            config
+                .client_config(iroh::tls::default_provider())
+                .map_err(|_| anyhow::anyhow!("Invalid relay trust anchors"))?;
         }
         Ok(Self {
             urls: parsed,
@@ -96,6 +107,14 @@ pub(crate) fn current() -> Option<Arc<Profile>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bracketed_ipv6_origin_is_rejected_before_attempting_a_tls_connection() {
+        let error = Profile::new(&["https://[::1]:8443/"], vec![])
+            .err()
+            .unwrap();
+        assert!(error.to_string().contains("AAAA"));
+    }
 
     #[test]
     fn two_private_networks_and_public_devices_share_one_process() -> Result<()> {

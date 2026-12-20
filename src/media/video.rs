@@ -43,11 +43,11 @@ impl Codec {
     pub const ALL: [Codec; 5] = [Self::Auto, Self::Amd, Self::Nvidia, Self::Intel, Self::Cpu];
     pub fn label(self) -> &'static str {
         match self {
-            Self::Auto => "Automático",
+            Self::Auto => crate::i18n::tr("Automático"),
             Self::Amd => "AMD AMF",
             Self::Nvidia => "NVIDIA NVENC",
             Self::Intel => "Intel QSV",
-            Self::Cpu => "CPU · x264",
+            Self::Cpu => crate::i18n::tr("CPU · x264"),
         }
     }
     #[cfg(target_os = "linux")]
@@ -130,10 +130,10 @@ impl Rate {
     }
     pub fn label(self) -> &'static str {
         match self {
-            Self::Economy => "Economizar dados",
-            Self::Balanced => "Equilibrado",
-            Self::High => "Mais detalhes",
-            Self::Adaptive(_) => "Automático",
+            Self::Economy => crate::i18n::tr("Economizar dados"),
+            Self::Balanced => crate::i18n::tr("Equilibrado"),
+            Self::High => crate::i18n::tr("Mais detalhes"),
+            Self::Adaptive(_) => crate::i18n::tr("Automático"),
         }
     }
     pub fn title(self, quality: Quality) -> String {
@@ -142,7 +142,7 @@ impl Rate {
         if kbps.is_multiple_of(1000) {
             format!("{label}  ·  {} Mbps", kbps / 1000)
         } else {
-            format!("{label}  ·  {kbps} kbps")
+            crate::i18n::interpolate("{label}  ·  {kbps} kbps", &[&label, &kbps])
         }
     }
 }

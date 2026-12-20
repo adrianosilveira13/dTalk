@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare Windows updates locally and optionally publish the matching Linux bundle."""
+"""Prepare signed Windows updates and verify the release assets for both platforms."""
 from __future__ import annotations
 
 import argparse
@@ -185,12 +185,62 @@ def linux_assets(folder):
                         and header[18:] == b"\x3e\x00", "Expected an executable for Linux x86-64")
     require(all(f"{root}/{item}" in names for item in
                 ("Manga", "Manga.png", "instalar.sh", "LEIA-ME.txt", "dfn3_ll.nnef.tar",
-                 "licencas/dependencias.txt")),
+                 "licencas/dependencias.txt", "docs/quickstart.txt")),
             "Incomplete Linux package")
     return archive, checksum, sha
 
 
-def publish(config, cli, notes, ffmpeg_source=None, *, linux=False):
+def portable_asset(folder, build_root=ROOT):
+    """Use the installer allowlist and check the portable EXE against the local build."""
+    from installer import unpack
+    from package_client import PORTABLE
+    path = folder / PORTABLE
+    require(path.is_file() and not path.is_symlink(), f"Missing portable release file {path.name}")
+    with tempfile.TemporaryDirectory(prefix="manga-portable-") as staging:
+        stage = Path(staging)
+        unpack(path, stage)
+        exe = digest(stage / "Manga.exe")
+        targets = ("x86_64-pc-windows-gnu", "x86_64-pc-windows-msvc")
+        builds = [build_root / "target" / target / "release/moxim.exe" for target in targets]
+        require(any(app.is_file() and not app.is_symlink() and digest(app) == exe for app in builds),
+                "The portable version differs from the Windows build")
+        require(digest(stage / "GuiaManga.exe") == digest(folder / "GuiaManga.exe"),
+                "The portable guide differs from the local build")
+    return path
+
+
+def compare_zip_contents(candidate: Path, reference: Path):
+    """The ZIP timestamp can vary. Require identical entries with no extra files."""
+    from zipfile import ZipFile
+    with ZipFile(candidate) as actual, ZipFile(reference) as expected:
+        names = sorted(expected.namelist())
+        require(sorted(actual.namelist()) == names and len(names) == len(set(names)),
+                f"{candidate.name} has unexpected entries")
+        for name in names:
+            require(actual.getinfo(name).file_size == expected.getinfo(name).file_size
+                    and actual.read(name) == expected.read(name),
+                    f"{candidate.name} differs from this revision at {name}")
+
+
+def developer_assets(folder: Path) -> list[Path]:
+    from package_client import source_zip
+    from package_relay import PACKAGE, verify as verify_relay
+    from sdk import sdk_zip
+    paths = []
+    with tempfile.TemporaryDirectory(prefix="manga-sources-") as temp:
+        for generator in (source_zip, sdk_zip):
+            fresh = generator(Path(temp))
+            asset = folder / fresh.name
+            require(asset.is_file() and not asset.is_symlink(), f"Missing {asset.name}")
+            compare_zip_contents(asset, fresh)
+            paths.append(asset)
+    relay = folder / PACKAGE
+    require(relay.is_file() and not relay.is_symlink(), "Missing the optional relay ZIP")
+    verify_relay(relay)
+    return [*paths, relay]
+
+
+def publish(config, cli, notes, ffmpeg_source=None, *, linux=False, portable=False, developer_tools=False):
     """Publish only after checking the exact local assets and the server's draft copies."""
     check_channel(config)
     head = revision()
@@ -240,11 +290,23 @@ def publish(config, cli, notes, ffmpeg_source=None, *, linux=False):
         source_digest = digest(ffmpeg_source)
         body += f"\nSHA-256 of `{ffmpeg_source.name}`\n\n`{source_digest}`\n"
         assets.append(ffmpeg_source.resolve())
+    if portable:
+        assets.append(portable_asset(DIST))
+    if developer_tools:
+        assets.extend(developer_assets(DIST))
+    expected = {asset.name: digest(asset) for asset in assets}
+    checks = DIST / f"Manga-{VERSION}-SHA256SUMS.txt"
+    require(not checks.is_symlink(), "Refusing to overwrite a checksum symlink")
+    checks.write_bytes("".join(f"{sha}  {name}\n" for name, sha in expected.items()).encode("ascii"))
+    expected[checks.name] = digest(checks)
+    assets.append(checks)
     gh("release", "create", version_tag, *map(str, assets), "--repo", repo, "--draft",
        "--title", f"Manga {VERSION} for {title}", "--notes", body)
     with tempfile.TemporaryDirectory(prefix="dtalk-verify-") as folder:
         gh("release", "download", version_tag, "--repo", repo, "--dir", folder,
            *(arg for asset in assets for arg in ("--pattern", asset.name)))
+        for name, sha in expected.items():
+            require(digest(Path(folder) / name) == sha, f"The draft asset changed: {name}")
         downloaded = (Path(folder) / MANIFEST).read_bytes()
         require(downloaded == signed.read_bytes(), "The draft manifest changed")
         for asset in (installer, legacy):
@@ -271,6 +333,9 @@ def main():
     upload.add_argument("--notes", required=True, type=Path, help="English release notes in Markdown")
     upload.add_argument("--ffmpeg-source", type=Path, help="Also upload and verify the matching FFmpeg source ZIP")
     upload.add_argument("--linux", action="store_true", help="Include the Linux archive and checksum from dist")
+    upload.add_argument("--portable", action="store_true", help="Include the checked Windows portable ZIP")
+    upload.add_argument("--developer-tools", action="store_true",
+                        help="Include matching source, protocol SDK and private relay packages")
     args = parser.parse_args()
     config = json.loads(CHANNEL.read_bytes(), object_pairs_hook=unique_fields)
     if args.action == "keygen":
@@ -284,7 +349,8 @@ def main():
         verify(config, VERSION, DIST / setup_name(VERSION), (DIST / MANIFEST).read_bytes(), int(time.time()))
         print(f"Verified Windows {VERSION}")
     else:
-        publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source, linux=args.linux)
+        publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source,
+                linux=args.linux, portable=args.portable, developer_tools=args.developer_tools)
 
 
 if __name__ == "__main__":

@@ -135,7 +135,9 @@ impl Charter {
             "Canais inválidos."
         );
         ensure!(
-            self.banned.len() <= MAX_BANS && !self.banned.contains(&server),
+            self.banned.len() <= MAX_BANS
+                && !self.banned.contains(&server)
+                && self.banned.iter().collect::<HashSet<_>>().len() == self.banned.len(),
             "Limite de bloqueios."
         );
         Ok(())
@@ -234,6 +236,16 @@ impl Directory {
         charter.check(me.server, policy)?;
         ensure!(catalog.entries.len() <= MAX_ROOMS, "Too many channels");
         if let Some(previous) = old {
+            // A removed key has no way back through a stale permit. Re-entry
+            // requires a new device and a fresh grant from the owner.
+            ensure!(
+                previous
+                    .charter
+                    .banned
+                    .iter()
+                    .all(|k| charter.banned.contains(k)),
+                "Removed device cannot be reinstated"
+            );
             ensure!(
                 previous.charter.revision < charter.revision
                     || (previous.charter.revision == charter.revision
@@ -245,7 +257,8 @@ impl Directory {
         let mut decoded = BTreeMap::new();
         for entry in catalog.entries {
             ensure!(entry.len() <= 512, "Channel too large");
-            let channel: Channel = serde_json::from_str(&entry)?;
+            let channel: Channel =
+                crate::identity::private_json(entry.as_bytes(), "Canais inválidos.")?;
             channel.check()?;
             ensure!(
                 me.allows(channel.id)
@@ -267,7 +280,10 @@ impl Directory {
                 && encode(digest(entry)) == r.hash
             {
                 raw.insert(r.id, entry.clone());
-                channels.push(serde_json::from_str(entry)?);
+                channels.push(crate::identity::private_json(
+                    entry.as_bytes(),
+                    "Canais inválidos.",
+                )?);
             }
         }
         Ok(Self {

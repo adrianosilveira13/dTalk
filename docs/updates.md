@@ -2,7 +2,7 @@
 
 Manga, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
 
-**One-time manual upgrade for 1.20.0.** This release uses a new verification key in the [channel configuration](../installer/update-channel.json). Clients through 1.19.0 cannot verify the new manifest. Close the guide and choose **Sair do Manga** in the tray. Run `Manga-Setup-1.20.0-x64.exe` from the [official release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v1.20.0) using the same account. Keep the profile and server folders. Future Windows updates can use the new key. [Linux packages](linux.md) are installed manually.
+**Upgrading to 2.0.0.** The [verification key](../installer/update-channel.json) introduced in 1.20.0 is still in use. Installed 1.20.0 clients can use the updater. Clients through 1.19.0 require a manual upgrade. Close the guide and quit Manga in the tray. Run `Manga-Setup-2.0.0-x64.exe` from the [official release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) using the same account. Keep your profile and server folders. Everyone must upgrade to connect. Portable Windows and [Linux packages](linux.md) require manual updates.
 
 ## What users see
 
@@ -14,7 +14,7 @@ Manga, the dTalk reference client for Windows, has an optional updater. dTalk ro
 
 Starting with 1.12.0, closing the main window with **X** or **Alt + F4** leaves the application in the notification area. The update waits for **Sair do Manga** in the tray menu. **Reiniciar e atualizar** quits and restarts immediately. The connection check has its own setting and waits for update downloads.
 
-If an older client reports a verification error for 1.20.0, follow the manual upgrade above. Never replace the trusted key in a running client or bypass verification.
+If an older client reports a verification error with the current channel, follow the manual upgrade above. Never replace the trusted key in a running client or bypass verification.
 
 GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Manga\Updates`. Saved identities and conversations stay outside that folder.
 
@@ -47,13 +47,13 @@ python scripts/test_release.py
 cargo test --locked -p moxim --lib updates::
 ```
 
-For a Windows handoff test, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. Use [Manga 1.19.0](https://github.com/adrianosilveira13/dTalk/tree/f3c0adfd59d6486eada54f0eb9c8288c0ca92c2d) as the baseline. Use a separate build directory for each checkout. The fixture exercises a temporary test key. Also test the manual installer over 1.19.0 in a disposable profile.
+For a Windows handoff test, use two builds of the **test** installer from `python scripts/installer.py --test`. Keep each matching portable ZIP. Use [Manga 1.20.0](https://github.com/adrianosilveira13/dTalk/tree/b1b212406c71c1da0a2b7152eb9a64b7addd45a9) as the baseline. Use a separate build directory for each checkout. The fixture exercises a temporary test key. Also test the manual installer over 1.20.0 in a disposable profile.
 
 ```text
-1.19.0/Manga-Teste-Instalador.exe
-1.19.0/Manga-Windows-1.19.0-x64.zip
+1.20.0/Manga-Teste-Instalador.exe
+1.20.0/Manga-Windows-1.20.0-x64.zip
 Manga-Teste-Instalador.exe
-Manga-Windows-1.20.0-x64.zip
+Manga-Windows-2.0.0-x64.zip
 lib-tests.exe
 ```
 
@@ -61,8 +61,8 @@ Build `lib-tests.exe` from the newer checkout. Copy the library test executable 
 
 ```powershell
 python scripts/test_release.py --fixture $folder
-./scripts/test-update.ps1 -Folder $folder -From 1.19.0
-./scripts/test-update.ps1 -Folder $folder -From 1.19.0 -Restart
+./scripts/test-update.ps1 -Folder $folder -From 1.20.0
+./scripts/test-update.ps1 -Folder $folder -From 1.20.0 -Restart
 ```
 
 The harness uses a temporary verification key, the newer updater with a simulated installed version and a real local NSIS installation. To test installation alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -ComAvulso`. To exercise the earlier rename, place the [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) test installer and ZIP under `1.3.1/` and add `-FromFluxo131` to the installer test.
@@ -93,12 +93,24 @@ python scripts/release.py verify
 ./scripts/build_linux.sh
 ```
 
-3. Test the exact build. Verify that `dist/release-commit.txt` identifies the intended source commit and that the public source repository has that commit on `main`. Write English release notes outside the checkout, including any compatibility and third-party source information.
+For the optional developer downloads, use the same checkout. Install the GNU Windows and musl Linux targets with their C cross-compilers. Build both relay executables under the top-level target directory.
+
+```sh
+cargo build --manifest-path mesh/relay/Cargo.toml --target-dir target --locked --release --target x86_64-pc-windows-gnu
+cargo build --manifest-path mesh/relay/Cargo.toml --target-dir target --locked --release --target x86_64-unknown-linux-musl
+python scripts/package_relay.py
+```
+
+3. Test the exact build. Publish the matching source tag so that the versioned links to the source and protocol resolve. Use English for release screenshots and capture only synthetic accounts. Verify that `dist/release-commit.txt` identifies the intended source commit and that the public source repository has that commit on `main`. Write English release notes outside the checkout, including any compatibility and third-party source information.
 4. **Only when ready for public distribution**, authenticate the GitHub CLI as the release repository owner. The following command creates a real draft, uploads the installer and signed manifest, downloads both for verification, then publishes the draft as the latest stable release. Use `--gh` to select an account-specific CLI wrapper when needed.
 
 ```sh
-python scripts/release.py publish --linux --notes "$HOME/manga-release-notes.md" --ffmpeg-source /path/to/FFmpeg-8.1.2-source.zip
+python scripts/release.py publish --linux --portable --notes "$HOME/manga-release-notes.md" --ffmpeg-source /path/to/FFmpeg-8.1.2-source.zip
 ```
+
+With `--portable`, the publisher checks the ZIP contents against the installer manifest and compares the executable and guide to the local build. Every release includes a SHA-256 list covering all other assets. The publisher checks each downloaded file against the digest computed before upload.
+
+With `--developer-tools`, also upload the source archive, protocol SDK and private relay ZIP. Before upload the publisher compares both source ZIPs with fresh archives from the checkout and verifies the relay executables, guides and license notices against the build tree.
 
 With `--linux`, include the matching x86-64 archive and its SHA-256 file. The publisher checks the archive layout, executable, model and notices, downloads the draft assets and verifies the digests before publication. The FFmpeg archive contains the matching sources, dependency notices, build script and checksums. A failed check leaves the draft unpublished for inspection.
 

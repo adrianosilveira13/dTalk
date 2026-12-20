@@ -1,4 +1,4 @@
-//! Optional self-hosted transport for the draft 1 clients.
+//! Optional self-hosted Iroh transport, independent of the room protocol.
 mod service;
 mod state;
 use anyhow::{Result, bail};

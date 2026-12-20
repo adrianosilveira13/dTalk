@@ -57,7 +57,7 @@ fn url(host: &str, port: u16) -> Result<String> {
         );
         match ip {
             IpAddr::V4(ip) => ip.to_string(),
-            IpAddr::V6(ip) => format!("[{ip}]"),
+            IpAddr::V6(_) => anyhow::bail!("Use a DNS hostname with an AAAA record for IPv6"),
         }
     } else {
         ensure!(
@@ -234,8 +234,8 @@ mod tests {
     }
 
     #[test]
-    fn accepts_dns_and_ip_origins_without_paths_or_credentials() -> Result<()> {
-        for host in ["relay.test", "::1", "192.0.2.1"] {
+    fn accepts_dns_and_ipv4_origins_without_paths_or_credentials() -> Result<()> {
+        for host in ["relay.test", "192.0.2.1"] {
             let dir = temporary();
             let relay = init(&dir, host, 443)?;
             assert!(relay.url().starts_with("https://"));
@@ -244,6 +244,8 @@ mod tests {
         }
         for host in [
             "0.0.0.0",
+            "::1",
+            "[::1]",
             "relay.test/path",
             "user@host",
             "-host",

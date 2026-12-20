@@ -351,7 +351,7 @@ impl Worker {
             .send_timeout(cmd.into(), Duration::from_millis(250))
             .is_err()
         {
-            self.notice("A conexão não está respondendo.");
+            self.notice(crate::i18n::tr("A conexão não está respondendo."));
         }
     }
     fn run(mut self) {
@@ -364,7 +364,7 @@ impl Worker {
         loop {
             #[cfg(target_os = "linux")]
             if self.grant.as_ref().is_some_and(|g| g.closed()) {
-                self.fail("O compartilhamento foi encerrado pelo sistema.".into());
+                self.fail(crate::i18n::tr("O compartilhamento foi encerrado pelo sistema.").into());
             }
             let key_events = if self.talk.listening(self.voice != 0, self.deaf) {
                 &keys
@@ -428,9 +428,9 @@ impl Worker {
     fn act(&mut self, action: Action) {
         match action {
             #[cfg(target_os = "linux")]
-            Action::ShortcutsUnavailable => self.notice(
+            Action::ShortcutsUnavailable => self.notice(crate::i18n::tr(
                 "O sistema não autorizou os atalhos globais. Confira as permissões do Manga.",
-            ),
+            )),
             #[cfg(any(test, debug_assertions))]
             Action::TestButton(down) => self.test_button = Some(down),
             #[cfg(test)]
@@ -457,7 +457,9 @@ impl Worker {
             }
             Action::ToggleMic => {
                 if self.voice == 0 {
-                    self.notice("Entre em um canal de voz para usar o microfone.");
+                    self.notice(crate::i18n::tr(
+                        "Entre em um canal de voz para usar o microfone.",
+                    ));
                     return;
                 }
                 if self.talk.key.is_some() {
@@ -467,7 +469,9 @@ impl Worker {
                 } else if self.mic.live.is_some() {
                     self.mic.mute();
                 } else if audio::testing() {
-                    self.notice("Encerre o teste de microfone antes de falar na chamada.");
+                    self.notice(crate::i18n::tr(
+                        "Encerre o teste de microfone antes de falar na chamada.",
+                    ));
                     return;
                 } else {
                     self.deaf = false;
@@ -588,15 +592,17 @@ impl Worker {
                 replace,
             } => {
                 if self.voice == 0 || self.voice != room {
-                    self.notice("Entre no canal de voz primeiro.");
+                    self.notice(crate::i18n::tr("Entre no canal de voz primeiro."));
                     return;
                 }
                 if self.ffmpeg.is_none() {
-                    self.notice("FFmpeg não encontrado. Consulte a ajuda do Manga.");
+                    self.notice(crate::i18n::tr(
+                        "FFmpeg não encontrado. Consulte a ajuda do Manga.",
+                    ));
                     return;
                 }
                 if !c.source.available() {
-                    self.notice("A janela selecionada foi fechada.");
+                    self.notice(crate::i18n::tr("A janela selecionada foi fechada."));
                     return;
                 }
                 #[cfg(target_os = "linux")]
@@ -605,11 +611,15 @@ impl Worker {
                         .as_ref()
                         .is_none_or(|g| g.target != c.source || g.closed())
                 {
-                    self.notice("Escolha novamente a fonte no seletor do sistema.");
+                    self.notice(crate::i18n::tr(
+                        "Escolha novamente a fonte no seletor do sistema.",
+                    ));
                     return;
                 }
                 if self.pending.is_some() || self.live.as_ref().map(|l| l.stream) != replace {
-                    self.notice("A transmissão do canal mudou. Selecione a fonte novamente.");
+                    self.notice(crate::i18n::tr(
+                        "A transmissão do canal mudou. Selecione a fonte novamente.",
+                    ));
                     return;
                 }
                 let stream = random_id();
@@ -700,7 +710,7 @@ impl Worker {
                         && !self.deaf
                     {
                         if audio::testing() {
-                            self.notice("Microfone silenciado. Encerre o teste e ative o microfone para falar.");
+                            self.notice(crate::i18n::tr("Microfone silenciado. Encerre o teste e ative o microfone para falar."));
                         } else {
                             self.mic.enable(&self.filters, &self.audio_tx);
                             self.set_status();
@@ -745,7 +755,7 @@ impl Worker {
                             self.emit(Update::Capture(Some(cfg)));
                             if !pending.keep_preview {
                                 if let video::Rate::Adaptive(target @ 1..) = cfg.rate {
-                                    self.notice(format!("Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.",cfg.quality.height,cfg.quality.fps));
+                                    self.notice(crate::i18n::interpolate("Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.", &[&cfg.quality.height, &cfg.quality.fps, &target]));
                                 } else {
                                     self.preview = !matches!(cfg.source, Target::Monitor { .. });
                                 }
@@ -782,7 +792,7 @@ impl Worker {
     }
     fn start_capture(&mut self, cfg: Capture, stream: u64) {
         let Some(path) = self.ffmpeg.clone() else {
-            self.fail("FFmpeg indisponível.".into());
+            self.fail(crate::i18n::tr("FFmpeg indisponível.").into());
             return;
         };
         let (tx, ready) = bounded(1);
@@ -807,7 +817,7 @@ impl Worker {
             })
             .is_err()
         {
-            self.fail("Não foi possível preparar a transmissão.".into());
+            self.fail(crate::i18n::tr("Não foi possível preparar a transmissão.").into());
             return;
         }
         self.preparing = Some(Preparing {
@@ -834,13 +844,13 @@ impl Worker {
             return;
         }
         if !cfg.source.available() {
-            self.fail("A fonte foi fechada.".into());
+            self.fail(crate::i18n::tr("A fonte foi fechada.").into());
             return;
         }
         match answer.unwrap_or_else(|_| {
-            Err(anyhow::anyhow!(
+            Err(anyhow::anyhow!(crate::i18n::tr(
                 "Inicialização da transmissão interrompida."
-            ))
+            )))
         }) {
             Ok(enc) => {
                 self.encoder = Some(enc);
@@ -877,7 +887,9 @@ impl Worker {
             && config.codec.resolve() != Codec::Cpu
             && config.source.available()
         {
-            self.notice("O codificador de vídeo não iniciou. Tentando pela CPU.");
+            self.notice(crate::i18n::tr(
+                "O codificador de vídeo não iniciou. Tentando pela CPU.",
+            ));
             let fallback = Capture {
                 codec: Codec::Cpu,
                 ..config
@@ -888,26 +900,28 @@ impl Worker {
             return;
         }
         let message = if !config.source.available() {
-            "A janela compartilhada foi fechada."
+            crate::i18n::tr("A janela compartilhada foi fechada.")
         } else if cfg!(target_os = "linux")
             && self.sent_frames == 0
             && config.source != Target::Demo
         {
-            "Sem imagem. Confira o PipeWire, o GStreamer e o FFmpeg e selecione a fonte novamente."
+            crate::i18n::tr(
+                "Sem imagem. Confira o PipeWire, o GStreamer e o FFmpeg e selecione a fonte novamente.",
+            )
         } else if self.sent_frames == 0 {
             match config.source {
-                Target::Window { .. } => {
-                    "Sem imagem. Confira se a tela está ligada, restaure a janela e tente o modo sem bordas."
-                }
-                Target::Monitor { .. } => {
-                    "Sem imagem. Confira se a tela selecionada está ligada e em uso."
-                }
-                Target::Demo => {
-                    "Não foi possível iniciar o vídeo de teste. Confira o FFmpeg e tente 720p."
-                }
+                Target::Window { .. } => crate::i18n::tr(
+                    "Sem imagem. Confira se a tela está ligada, restaure a janela e tente o modo sem bordas.",
+                ),
+                Target::Monitor { .. } => crate::i18n::tr(
+                    "Sem imagem. Confira se a tela selecionada está ligada e em uso.",
+                ),
+                Target::Demo => crate::i18n::tr(
+                    "Não foi possível iniciar o vídeo de teste. Confira o FFmpeg e tente 720p.",
+                ),
             }
         } else {
-            "A captura foi interrompida. Selecione a fonte novamente."
+            crate::i18n::tr("A captura foi interrompida. Selecione a fonte novamente.")
         };
         self.fail(message.into());
     }
@@ -958,7 +972,9 @@ impl Worker {
             }
         }
         if self.link.tx.try_send(Packet::Video(v)).is_err() {
-            self.fail("Rede congestionada. Tente reduzir a resolução ou os FPS.".into());
+            self.fail(
+                crate::i18n::tr("Rede congestionada. Tente reduzir a resolução ou os FPS.").into(),
+            );
         }
     }
     fn view(&mut self, v: Video) {
@@ -977,7 +993,9 @@ impl Worker {
                 return;
             }
             let Some(path) = self.ffmpeg.as_ref() else {
-                self.notice("Para assistir, disponibilize o FFmpeg no computador.");
+                self.notice(crate::i18n::tr(
+                    "Para assistir, disponibilize o FFmpeg no computador.",
+                ));
                 self.video_error = true;
                 return;
             };
@@ -1005,7 +1023,9 @@ impl Worker {
             ) {
                 Ok(decoder) => self.decoder = Some(decoder),
                 Err(_) => {
-                    self.notice("Não foi possível iniciar o decodificador de vídeo.");
+                    self.notice(crate::i18n::tr(
+                        "Não foi possível iniciar o decodificador de vídeo.",
+                    ));
                     self.video_error = true;
                     return;
                 }
@@ -1035,7 +1055,7 @@ impl Worker {
             if let Some(cfg) = self.capture
                 && !cfg.source.available()
             {
-                self.fail("A fonte foi fechada.".into());
+                self.fail(crate::i18n::tr("A fonte foi fechada.").into());
                 return;
             }
         }
@@ -1044,7 +1064,9 @@ impl Worker {
             .as_ref()
             .is_some_and(|p| p.since.elapsed() > Duration::from_secs(10))
         {
-            self.fail("O codificador demorou demais para abrir. Tente novamente.".into());
+            self.fail(
+                crate::i18n::tr("O codificador demorou demais para abrir. Tente novamente.").into(),
+            );
             return;
         }
         if let Some(enc) = &self.encoder
@@ -1168,12 +1190,13 @@ impl Worker {
                 self.talk.reset();
                 self.set_status();
                 let retry = if let Some(key) = self.talk.key {
-                    format!("Solte e pressione {} de novo.", key.name())
+                    crate::i18n::interpolate("Solte e pressione {} de novo.", &[&key.name()])
                 } else {
-                    "Pressione Ctrl+Shift+M para tentar de novo.".into()
+                    crate::i18n::tr("Pressione Ctrl+Shift+M para tentar de novo.").into()
                 };
-                self.notice(format!(
-                    "Microfone silenciado. Confira a entrada e as permissões do sistema. {retry}"
+                self.notice(crate::i18n::interpolate(
+                    "Microfone silenciado. Confira a entrada e as permissões do sistema. {retry}",
+                    &[&retry],
                 ));
             }
             audio::Event::Error {
@@ -1185,13 +1208,17 @@ impl Worker {
             {
                 self.game = None;
                 self.send(Client::NoAudio { stream });
-                self.notice("Som da fonte indisponível. A transmissão continua sem áudio do jogo.");
+                self.notice(crate::i18n::tr(
+                    "Som da fonte indisponível. A transmissão continua sem áudio do jogo.",
+                ));
             }
             audio::Event::OutputReady { generation } if self.out.ready(generation) => {
-                self.notice("Saída de áudio reconectada.");
+                self.notice(crate::i18n::tr("Saída de áudio reconectada."));
             }
             audio::Event::OutputError { generation } if self.out.failure(generation) => {
-                self.notice("Saída indisponível. Reconecte o dispositivo ou escolha outra saída.");
+                self.notice(crate::i18n::tr(
+                    "Saída indisponível. Reconecte o dispositivo ou escolha outra saída.",
+                ));
             }
             _ => {}
         }

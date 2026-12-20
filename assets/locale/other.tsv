@@ -1,0 +1,105 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Arquivo de dados muito grande	Data file too large	Archivo de datos demasiado grande	Fichier de données trop volumineux	数据文件过大	データファイルが大きすぎます
+Não foi possível ler os dados locais	Couldn’t read local data	No se pudieron leer los datos locales	Impossible de lire les données locales	无法读取本地数据	ローカルデータを読み込めませんでした
+Falha ao gravar os dados locais	Couldn’t save local data	Error al guardar los datos locales	Échec de l’enregistrement des données locales	保存本地数据失败	ローカルデータを保存できませんでした
+Dispositivo de áudio {}	Audio device {}	Dispositivo de audio {}	Périphérique audio {}	音频设备 {}	オーディオデバイス {}
+Encerre o teste de microfone.	End the microphone test.	Finaliza la prueba del micrófono.	Terminez le test du microphone.	请结束麦克风测试。	マイクテストを終了してください。
+Entrada de microfone indisponível.	Microphone input unavailable.	Entrada de micrófono no disponible.	Entrée microphone indisponible.	麦克风输入不可用。	マイク入力を利用できません。
+A janela selecionada foi fechada.	The selected window was closed.	Se cerró la ventana seleccionada.	La fenêtre sélectionnée a été fermée.	所选窗口已关闭。	選択したウィンドウが閉じられました。
+Bloco WASAPI fora do limite	WASAPI block out of range	Bloque WASAPI fuera de rango	Bloc WASAPI hors limites	WASAPI 块超出范围	WASAPI ブロックが範囲外です
+Saída de áudio indisponível.	Audio output unavailable.	Salida de audio no disponible.	Sortie audio indisponible.	音频输出不可用。	音声出力を利用できません。
+Saída indisponível. Reconecte o dispositivo ou escolha outra saída.	Output unavailable. Reconnect the device or choose another output.	Salida no disponible. Vuelve a conectar el dispositivo o elige otra salida.	Sortie indisponible. Reconnectez le périphérique ou choisissez une autre sortie.	输出不可用。请重新连接设备或选择其他输出。	出力を利用できません。デバイスを再接続するか、別の出力を選んでください。
+Silencie o microfone da chamada antes de testar.	Mute your microphone in the call before testing.	Silencia el micrófono de la llamada antes de la prueba.	Coupez votre micro dans l’appel avant le test.	测试前请在通话中将麦克风静音。	テストする前に、通話のマイクをミュートしてください。
+Não foi possível testar o microfone.	Couldn’t test the microphone.	No se pudo probar el micrófono.	Impossible de tester le microphone.	无法测试麦克风。	マイクをテストできませんでした。
+Confira a entrada e as permissões do sistema.	Check the input and system permissions.	Comprueba la entrada y los permisos del sistema.	Vérifiez l’entrée et les autorisations du système.	请检查输入和系统权限。	入力とシステムの権限を確認してください。
+Amostra curta demais. Tente falar por alguns segundos.	Sample too short. Try speaking for a few seconds.	Muestra demasiado corta. Prueba a hablar durante unos segundos.	Échantillon trop court. Essayez de parler pendant quelques secondes.	采样过短。请试着说几秒钟。	サンプルが短すぎます。数秒間話してみてください。
+Confira a saída de áudio selecionada.	Check the selected audio output.	Comprueba la salida de audio seleccionada.	Vérifiez la sortie audio sélectionnée.	请检查所选音频输出。	選択した音声出力を確認してください。
+Instale o pactl para listar os dispositivos de áudio.	Install pactl to list audio devices.	Instala pactl para ver los dispositivos de audio.	Installez pactl pour afficher les périphériques audio.	请安装 pactl 以列出音频设备。	オーディオデバイスの一覧を表示するには pactl をインストールしてください。
+Não foi possível consultar o servidor de áudio.	Couldn’t query the audio server.	No se pudo consultar el servidor de audio.	Impossible d’interroger le serveur audio.	无法查询音频服务器。	オーディオサーバーに問い合わせできませんでした。
+Identificador de áudio inválido.	Invalid audio ID.	Identificador de audio no válido.	Identifiant audio non valide.	音频标识无效。	オーディオ ID が無効です。
+Dispositivo de áudio indisponível ({e}).	Audio device unavailable ({e}).	Dispositivo de audio no disponible ({e}).	Périphérique audio indisponible ({e}).	音频设备不可用（{e}）。	オーディオデバイスを利用できません（{e}）。
+O portal não fornece áudio por janela.	The portal doesn’t provide per-window audio.	El portal no proporciona audio por ventana.	Le portail ne fournit pas d’audio par fenêtre.	门户不提供单个窗口的音频。	ポータルではウィンドウごとの音声を取得できません。
+A entrada de áudio foi desconectada.	The audio input was disconnected.	Se desconectó la entrada de audio.	L’entrée audio a été déconnectée.	音频输入已断开。	音声入力が切断されました。
+Chamada e sons	Call and sounds	Llamada y sonidos	Appel et sons	通话和音效	通話とサウンド
+A saída de áudio foi desconectada.	The audio output was disconnected.	Se desconectó la salida de audio.	La sortie audio a été déconnectée.	音频输出已断开。	音声出力が切断されました。
+Som da tela	Screen audio	Audio de la pantalla	Son de l’écran	屏幕音频	画面の音声
+Não foi possível iniciar o áudio da tela.	Couldn’t start screen audio.	No se pudo iniciar el audio de la pantalla.	Impossible de démarrer le son de l’écran.	无法启动屏幕音频。	画面の音声を開始できませんでした。
+O servidor de áudio não permite separar os aplicativos.	The audio server can’t separate applications.	El servidor de audio no permite separar las aplicaciones.	Le serveur audio ne permet pas de séparer les applications.	音频服务器不支持区分各应用。	オーディオサーバーはアプリごとの分離に対応していません。
+Aplicativo de áudio indisponível.	Audio app unavailable.	Aplicación de audio no disponible.	Application audio indisponible.	音频应用不可用。	オーディオアプリを利用できません。
+Não foi possível obter o som do aplicativo.	Couldn’t capture the app’s audio.	No se pudo captar el audio de la aplicación.	Impossible de capturer le son de l’application.	无法捕获应用音频。	アプリの音声を取得できませんでした。
+Falha ao iniciar o áudio do PC.	Couldn’t start PC audio.	No se pudo iniciar el audio del PC.	Impossible de démarrer le son du PC.	无法启动电脑音频。	PC の音声を開始できませんでした。
+Servidor de áudio indisponível.	Audio server unavailable.	Servidor de audio no disponible.	Serveur audio indisponible.	音频服务器不可用。	オーディオサーバーを利用できません。
+A saída de áudio não respondeu.	The audio output didn’t respond.	La salida de audio no respondió.	La sortie audio n’a pas répondu.	音频输出无响应。	音声出力が応答しませんでした。
+O áudio do PC foi desconectado.	PC audio was disconnected.	Se desconectó el audio del PC.	Le son du PC a été déconnecté.	电脑音频已断开。	PC の音声が切断されました。
+O servidor de áudio não respondeu.	The audio server didn’t respond.	El servidor de audio no respondió.	Le serveur audio n’a pas répondu.	音频服务器无响应。	オーディオサーバーが応答しませんでした。
+Falha ao iniciar o áudio.	Couldn’t start audio.	No se pudo iniciar el audio.	Échec du démarrage de l’audio.	无法启动音频。	音声を開始できませんでした。
+Falha ao configurar a saída de áudio.	Couldn’t set up the audio output.	No se pudo configurar la salida de audio.	Échec de la configuration de la sortie audio.	无法配置音频输出。	音声出力を設定できませんでした。
+A conexão não está respondendo.	The connection isn’t responding.	La conexión no responde.	La connexion ne répond pas.	连接无响应。	接続が応答していません。
+O compartilhamento foi encerrado pelo sistema.	The system stopped screen sharing.	El sistema detuvo el uso compartido de la pantalla.	Le système a arrêté le partage d’écran.	系统已停止屏幕共享。	システムが画面共有を停止しました。
+O sistema não autorizou os atalhos globais. Confira as permissões do Manga.	The system didn’t allow global shortcuts. Check Manga’s permissions.	El sistema no autorizó los atajos globales. Comprueba los permisos de Manga.	Le système n’a pas autorisé les raccourcis globaux. Vérifiez les autorisations de Manga.	系统未授权使用全局快捷键。请检查 Manga 的权限。	システムがグローバルショートカットを許可しませんでした。Manga の権限を確認してください。
+Entre em um canal de voz para usar o microfone.	Join a voice channel to use your microphone.	Entra en un canal de voz para usar el micrófono.	Rejoignez un salon vocal pour utiliser le micro.	请加入语音频道以使用麦克风。	マイクを使うには音声チャンネルに参加してください。
+Encerre o teste de microfone antes de falar na chamada.	End the microphone test before speaking in the call.	Finaliza la prueba del micrófono antes de hablar en la llamada.	Terminez le test du micro avant de parler dans l’appel.	在通话中发言前请先结束麦克风测试。	通話で話す前にマイクテストを終了してください。
+Entre no canal de voz primeiro.	Join the voice channel first.	Entra primero en el canal de voz.	Rejoignez d’abord le salon vocal.	请先加入语音频道。	先に音声チャンネルに参加してください。
+FFmpeg não encontrado. Consulte a ajuda do Manga.	FFmpeg not found. See Manga Help.	No se encontró FFmpeg. Consulta la ayuda de Manga.	FFmpeg introuvable. Consultez l’aide de Manga.	未找到 FFmpeg。请参阅 Manga 帮助。	FFmpeg が見つかりません。Manga のヘルプをご覧ください。
+Escolha novamente a fonte no seletor do sistema.	Choose the source again in the system picker.	Vuelve a elegir la fuente en el selector del sistema.	Sélectionnez à nouveau la source dans le sélecteur du système.	请在系统选择器中重新选择来源。	システムの選択画面でソースを選び直してください。
+A transmissão do canal mudou. Selecione a fonte novamente.	The channel’s stream changed. Select the source again.	La transmisión del canal cambió. Vuelve a seleccionar la fuente.	La diffusion du salon a changé. Sélectionnez à nouveau la source.	频道的屏幕共享已更改。请重新选择来源。	チャンネルの配信が変更されました。ソースを選び直してください。
+Microfone silenciado. Encerre o teste e ative o microfone para falar.	Microphone muted. End the test and unmute to speak.	Micrófono silenciado. Finaliza la prueba y activa el micrófono para hablar.	Micro coupé. Terminez le test et réactivez le micro pour parler.	麦克风已静音。请结束测试并取消静音后再发言。	マイクがミュートされています。話すにはテストを終了し、ミュートを解除してください。
+Upload limitado. Vídeo ajustado para {}p a {} FPS e {target} kbps.	Upload limited. Video adjusted to {}p at {} FPS and {target} kbps.	Subida limitada. Vídeo ajustado a {}p, {} FPS y {target} kbps.	Débit montant limité. Vidéo ajustée à {}p, {} IPS et {target} kbit/s.	上传受限。视频已调整为 {}p、{} FPS 和 {target} kbps。	アップロード速度が制限されています。映像を {}p、{} FPS、{target} kbps に調整しました。
+FFmpeg indisponível.	FFmpeg unavailable.	FFmpeg no disponible.	FFmpeg indisponible.	FFmpeg 不可用。	FFmpeg を利用できません。
+Não foi possível preparar a transmissão.	Couldn’t prepare the stream.	No se pudo preparar la transmisión.	Impossible de préparer la diffusion.	无法准备屏幕共享。	配信を準備できませんでした。
+A fonte foi fechada.	The source was closed.	Se cerró la fuente.	La source a été fermée.	来源已关闭。	ソースが閉じられました。
+Inicialização da transmissão interrompida.	Stream startup was interrupted.	Se interrumpió el inicio de la transmisión.	Démarrage de la diffusion interrompu.	启动屏幕共享时中断。	配信の開始が中断されました。
+O codificador de vídeo não iniciou. Tentando pela CPU.	The video encoder didn’t start. Trying the CPU.	El codificador de vídeo no se inició. Probando con la CPU.	L’encodeur vidéo n’a pas démarré. Nouvel essai avec le processeur.	视频编码器未启动。正在尝试使用 CPU。	映像エンコーダーが起動しませんでした。CPU で再試行しています。
+A janela compartilhada foi fechada.	The shared window was closed.	Se cerró la ventana compartida.	La fenêtre partagée a été fermée.	共享窗口已关闭。	共有中のウィンドウが閉じられました。
+Sem imagem. Confira o PipeWire, o GStreamer e o FFmpeg e selecione a fonte novamente.	No picture. Check PipeWire, GStreamer and FFmpeg and select the source again.	Sin imagen. Comprueba PipeWire, GStreamer y FFmpeg y vuelve a seleccionar la fuente.	Aucune image. Vérifiez PipeWire, GStreamer et FFmpeg, puis sélectionnez à nouveau la source.	没有画面。请检查 PipeWire、GStreamer 和 FFmpeg 后重新选择来源。	映像がありません。PipeWire、GStreamer、FFmpeg を確認してからソースを選び直してください。
+Sem imagem. Confira se a tela está ligada, restaure a janela e tente o modo sem bordas.	No picture. Check that the display is on, restore the window and try borderless mode.	Sin imagen. Comprueba que la pantalla esté encendida, restaura la ventana y prueba el modo sin bordes.	Aucune image. Vérifiez que l’écran est allumé, restaurez la fenêtre et essayez le mode sans bordure.	没有画面。请确认显示器已开启，还原窗口并尝试无边框模式。	映像がありません。画面の電源を確認し、ウィンドウを元に戻してボーダーレスモードをお試しください。
+Sem imagem. Confira se a tela selecionada está ligada e em uso.	No picture. Check that the selected display is on and in use.	Sin imagen. Comprueba que la pantalla seleccionada esté encendida y en uso.	Aucune image. Vérifiez que l’écran sélectionné est allumé et en cours d’utilisation.	没有画面。请确认所选显示器已开启且正在使用。	映像がありません。選択した画面の電源が入り、使用中であることを確認してください。
+Não foi possível iniciar o vídeo de teste. Confira o FFmpeg e tente 720p.	Couldn’t start the test video. Check FFmpeg and try 720p.	No se pudo iniciar el vídeo de prueba. Comprueba FFmpeg y prueba con 720p.	Impossible de lancer la vidéo de test. Vérifiez FFmpeg et essayez en 720p.	无法启动测试视频。请检查 FFmpeg 并尝试 720p。	テスト動画を開始できませんでした。FFmpeg を確認し、720p をお試しください。
+A captura foi interrompida. Selecione a fonte novamente.	Capture was interrupted. Select the source again.	Se interrumpió la captura. Vuelve a seleccionar la fuente.	Capture interrompue. Sélectionnez à nouveau la source.	捕获已中断。请重新选择来源。	キャプチャが中断されました。ソースを選び直してください。
+Rede congestionada. Tente reduzir a resolução ou os FPS.	Network congested. Try lowering the resolution or FPS.	Red congestionada. Prueba a reducir la resolución o los FPS.	Réseau saturé. Essayez de réduire la résolution ou la fréquence d’images.	网络拥堵。请尝试降低分辨率或帧率。	ネットワークが混雑しています。解像度または FPS を下げてみてください。
+Para assistir, disponibilize o FFmpeg no computador.	To watch, make FFmpeg available on your computer.	Para ver la transmisión, asegúrate de tener FFmpeg disponible en el equipo.	Pour regarder la diffusion, assurez-vous que FFmpeg est disponible sur l’ordinateur.	请先确保电脑上可使用 FFmpeg 再观看。	視聴するにはパソコンで FFmpeg を使えるようにしてください。
+Não foi possível iniciar o decodificador de vídeo.	Couldn’t start the video decoder.	No se pudo iniciar el decodificador de vídeo.	Impossible de démarrer le décodeur vidéo.	无法启动视频解码器。	映像デコーダーを起動できませんでした。
+O codificador demorou demais para abrir. Tente novamente.	The encoder took too long to start. Try again.	El codificador tardó demasiado en abrirse. Vuelve a intentarlo.	L’encodeur a mis trop de temps à démarrer. Réessayez.	编码器启动超时。请重试。	エンコーダーの起動がタイムアウトしました。もう一度お試しください。
+Solte e pressione {} de novo.	Release {} and press it again.	Suelta {} y vuelve a pulsar.	Relâchez {} et appuyez à nouveau.	请松开 {}，然后再按一次。	{} を離してから、もう一度押してください。
+Pressione Ctrl+Shift+M para tentar de novo.	Press Ctrl+Shift+M to try again.	Pulsa Ctrl+Shift+M para volver a intentarlo.	Appuyez sur Ctrl+Shift+M pour réessayer.	请按 Ctrl+Shift+M 重试。	Ctrl+Shift+M を押してもう一度お試しください。
+Microfone silenciado. Confira a entrada e as permissões do sistema. {retry}	Microphone muted. Check the input and system permissions. {retry}	Micrófono silenciado. Comprueba la entrada y los permisos del sistema. {retry}	Micro coupé. Vérifiez l’entrée et les autorisations du système. {retry}	麦克风已静音。请检查输入和系统权限。{retry}	マイクがミュートされています。入力とシステムの権限を確認してください。{retry}
+Som da fonte indisponível. A transmissão continua sem áudio do jogo.	Source audio unavailable. The stream will continue without game audio.	Audio de la fuente no disponible. La transmisión continúa sin el audio del juego.	Son de la source indisponible. La diffusion continue sans le son du jeu.	来源音频不可用。屏幕共享将继续，但不包含游戏音频。	ソースの音声を利用できません。ゲーム音声なしで配信を続けます。
+Saída de áudio reconectada.	Audio output reconnected.	Salida de audio reconectada.	Sortie audio reconnectée.	音频输出已重新连接。	音声出力が再接続されました。
+Não foi possível abrir o decodificador.	Couldn’t open the decoder.	No se pudo abrir el decodificador.	Impossible d’ouvrir le décodeur.	无法打开解码器。	デコーダーを開けませんでした。
+Inicialização do vídeo interrompida.	Video startup was interrupted.	Se interrumpió el inicio del vídeo.	Démarrage de la vidéo interrompu.	视频启动中断。	映像の開始が中断されました。
+Decodificação interrompida. Reconecte a transmissão.	Decoding interrupted. Reconnect to the stream.	Decodificación interrumpida. Vuelve a conectarte a la transmisión.	Décodage interrompu. Reconnectez-vous à la diffusion.	解码已中断。请重新连接屏幕共享。	デコードが中断されました。配信に再接続してください。
+Janela do aplicativo	App window	Ventana de la aplicación	Fenêtre de l’application	应用窗口	アプリのウィンドウ
+Tela inteira	Entire screen	Pantalla completa	Écran entier	整个屏幕	画面全体
+O compartilhamento de tela foi encerrado.	Screen sharing ended.	Finalizó el uso compartido de pantalla.	Le partage d’écran est terminé.	屏幕共享已结束。	画面共有が終了しました。
+O portal não respondeu.	The portal didn’t respond.	El portal no respondió.	Le portail n’a pas répondu.	门户无响应。	ポータルが応答しませんでした。
+Portal de captura de tela indisponível.	Screen capture portal unavailable.	Portal de captura de pantalla no disponible.	Portail de capture d’écran indisponible.	屏幕捕获门户不可用。	画面キャプチャ用ポータルを利用できません。
+Falha ao acompanhar a captura de tela.	Couldn’t monitor screen capture.	No se pudo supervisar la captura de pantalla.	Impossible de suivre la capture d’écran.	无法监控屏幕捕获。	画面キャプチャの状態を追跡できませんでした。
+Não foi possível abrir o vídeo do PipeWire.	Couldn’t open the PipeWire video.	No se pudo abrir el vídeo de PipeWire.	Impossible d’ouvrir la vidéo PipeWire.	无法打开 PipeWire 视频。	PipeWire の映像を開けませんでした。
+Seleção de tela interrompida.	Screen selection interrupted.	Selección de pantalla interrumpida.	Sélection d’écran interrompue.	屏幕选择已中断。	画面の選択が中断されました。
+O teste não usa a tela.	The test doesn’t use the screen.	La prueba no usa la pantalla.	Le test n’utilise pas l’écran.	测试不使用屏幕。	テストでは画面を使用しません。
+O compartilhamento foi cancelado ou não foi autorizado.	Sharing was canceled or permission was denied.	Se canceló el uso compartido o se denegó el permiso.	Partage annulé ou non autorisé.	共享已取消或未获授权。	共有がキャンセルされたか、許可されませんでした。
+O portal não retornou uma fonte de vídeo.	The portal didn’t return a video source.	El portal no devolvió ninguna fuente de vídeo.	Le portail n’a fourni aucune source vidéo.	门户未返回视频来源。	ポータルから映像ソースが返されませんでした。
+Escolha apenas uma fonte do tipo indicado.	Select just one source of the indicated type.	Elige una sola fuente del tipo indicado.	Sélectionnez une seule source du type indiqué.	请只选择一个指定类型的来源。	指定された種類のソースを 1 つだけ選んでください。
+Tela indisponível.	Screen unavailable.	Pantalla no disponible.	Écran indisponible.	屏幕不可用。	画面を利用できません。
+Sem janelas.	No windows.	No hay ventanas.	Aucune fenêtre.	没有窗口。	ウィンドウがありません。
+Tela {}	Display {}	Pantalla {}	Écran {}	屏幕 {}	画面 {}
+Automático	Automatic	Automático	Automatique	自动	自動
+Economizar dados	Save data	Ahorrar datos	Économiser les données	节省流量	データ節約
+Equilibrado	Balanced	Equilibrado	Équilibré	均衡	バランス
+Mais detalhes	More detail	Más detalles	Plus de détails	更多细节	高精細
+Não foi possível iniciar o FFmpeg.	Couldn’t start FFmpeg.	No se pudo iniciar FFmpeg.	Impossible de démarrer FFmpeg.	无法启动 FFmpeg。	FFmpeg を起動できませんでした。
+A fonte selecionada foi fechada.	The selected source was closed.	Se cerró la fuente seleccionada.	La source sélectionnée a été fermée.	所选来源已关闭。	選択したソースが閉じられました。
+Perfil de vídeo inválido.	Invalid video profile.	Perfil de vídeo no válido.	Profil vidéo non valide.	视频配置无效。	映像プロファイルが無効です。
+Escolha a fonte de vídeo no portal do sistema.	Choose the video source in the system portal.	Elige la fuente de vídeo en el portal del sistema.	Choisissez la source vidéo dans le portail du système.	请在系统门户中选择视频来源。	システムポータルで映像ソースを選んでください。
+O tipo de captura mudou.	The capture type changed.	El tipo de captura cambió.	Le type de capture a changé.	捕获类型已更改。	キャプチャの種類が変わりました。
+A captura foi cancelada ou a fonte foi fechada.	Capture was canceled or the source was closed.	Se canceló la captura o se cerró la fuente.	La capture a été annulée ou la source a été fermée.	捕获已取消或来源已关闭。	キャプチャがキャンセルされたか、ソースが閉じられました。
+Captura cancelada.	Capture canceled.	Captura cancelada.	Capture annulée.	捕获已取消。	キャプチャがキャンセルされました。
+Resolução fora do intervalo.	Resolution out of range.	Resolución fuera de rango.	Résolution hors limites.	分辨率超出范围。	解像度が範囲外です。
+A prévia foi interrompida.	The preview was interrupted.	Se interrumpió la vista previa.	L’aperçu a été interrompu.	预览已中断。	プレビューが中断されました。
+Prévia cancelada.	Preview canceled.	Vista previa cancelada.	Aperçu annulé.	预览已取消。	プレビューがキャンセルされました。
+Prévia indisponível. Verifique o GStreamer.	Preview unavailable. Check GStreamer.	Vista previa no disponible. Comprueba GStreamer.	Aperçu indisponible. Vérifiez GStreamer.	预览不可用。请检查 GStreamer。	プレビューを利用できません。GStreamer を確認してください。
+Prévia indisponível.	Preview unavailable.	Vista previa no disponible.	Aperçu indisponible.	预览不可用。	プレビューを利用できません。
+O vídeo não respondeu.	The video didn’t respond.	El vídeo no respondió.	La vidéo n’a pas répondu.	视频无响应。	映像が応答しませんでした。
+Sem imagem disponível para prévia.	No image available for preview.	No hay imagen disponible para la vista previa.	Aucune image disponible pour l’aperçu.	没有可预览的图片。	プレビューできる画像がありません。
+Não foi possível iniciar a captura pelo GStreamer.	Couldn’t start capture with GStreamer.	No se pudo iniciar la captura con GStreamer.	Impossible de démarrer la capture avec GStreamer.	无法通过 GStreamer 启动捕获。	GStreamer でキャプチャを開始できませんでした。
+Canal de vídeo indisponível.	Video channel unavailable.	Canal de vídeo no disponible.	Canal vidéo indisponible.	视频通道不可用。	映像チャンネルを利用できません。

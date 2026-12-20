@@ -19,7 +19,6 @@ pub(in crate::ui) struct Picker {
     quality: Quality,
     cursor: bool,
     sound: [bool; 2],
-    #[cfg(windows)]
     filter: String,
     #[cfg(windows)]
     inspected: Instant,
@@ -96,7 +95,6 @@ impl App {
             #[cfg(target_os = "linux")]
             cursor: self.prefs.cursor,
             sound: sound_defaults(target, audible),
-            #[cfg(windows)]
             filter: String::new(),
             #[cfg(windows)]
             inspected: Instant::now(),
@@ -125,7 +123,9 @@ impl App {
             || form.room != self.voice
             || form.replace != self.own_screen().map(|l| l.stream)
         {
-            self.notify("O canal ou a transmissão mudou. Abra o seletor de novo.");
+            self.notify(tr(
+                "O canal ou a transmissão mudou. Abra o seletor de novo.",
+            ));
             return true;
         }
         #[cfg(target_os = "linux")]
@@ -135,7 +135,7 @@ impl App {
         let voice = self
             .channel(self.voice)
             .map(|r| r.name.as_str())
-            .unwrap_or("canal de voz");
+            .unwrap_or(tr("canal de voz"));
         let compact = r.height() < 600.;
         let line_y = r.top() + if compact { 41. } else { 46. };
         let top = r.top() + if compact { 61. } else { 70. };
@@ -148,7 +148,7 @@ impl App {
             r.bottom() - 96. - top,
         );
         let right = rect(divide + 20., top, sidebar, left.height());
-        let msg = format!("Escolha o que compartilhar em {voice}.");
+        let msg = interpolate("Escolha o que compartilhar em {voice}.", &[&voice]);
         label(
             ui,
             pos2(r.left(), line_y),
@@ -165,7 +165,7 @@ impl App {
         #[cfg(target_os = "linux")]
         if previous_cursor != form.cursor && form.tab != 2 {
             if form.target.is_some() {
-                self.notify("O cursor mudou. Escolha a fonte de novo no sistema.");
+                self.notify(tr("O cursor mudou. Escolha a fonte de novo no sistema."));
             }
             form.linux.clear();
             form.target = None;
@@ -180,7 +180,9 @@ impl App {
             return false;
         };
         if !source.selectable() || (self.qa && source != Target::Demo) {
-            self.notify("Fonte indisponível. Restaure a janela ou escolha outra fonte.");
+            self.notify(tr(
+                "Fonte indisponível. Restaure a janela ou escolha outra fonte.",
+            ));
             form.target = None;
             form.refresh(self.qa);
             return false;
@@ -196,7 +198,7 @@ impl App {
         #[cfg(target_os = "linux")]
         if source != Target::Demo {
             if !form.linux.ready() {
-                self.notify("A prévia ainda não está disponível.");
+                self.notify(tr("A prévia ainda não está disponível."));
                 return false;
             }
             let Some(grant) = form.linux.grant() else {
@@ -245,7 +247,7 @@ impl Picker {
 
     fn title(&self) -> &str {
         if self.target == Some(Target::Demo) {
-            return "Vídeo de teste";
+            return tr("Vídeo de teste");
         }
         #[cfg(target_os = "linux")]
         if let Some(label) = self.linux.title() {
@@ -278,13 +280,9 @@ impl Picker {
     pub(in crate::ui) fn observation(&self) -> serde_json::Value {
         #[cfg(windows)]
         let (windows, icons) = self.live.counts();
-        #[cfg(windows)]
         let filtering = !self.filter.is_empty();
         #[cfg(target_os = "linux")]
-        let (windows, icons, filtering) = {
-            let (previews, titles) = self.linux.counts();
-            (previews, titles, false)
-        };
+        let (windows, icons) = self.linux.counts();
         serde_json::json!({"tab":self.tab,"selected":self.target.is_some(),"audio":self.audio(),
             "cursor":self.cursor,"rate":self.rate,"height":self.quality.height,
             "fps":self.quality.fps,"filter":filtering,"thumbnails":windows,"icons":icons})

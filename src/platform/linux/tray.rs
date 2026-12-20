@@ -1,10 +1,11 @@
 //! StatusNotifierItem for Plasma. When the desktop has no watcher, minimize normally.
 use super::*;
+use crate::platform::{TrayRequest, request_tray};
 use eframe::egui::{Context, ViewportCommand};
 use ksni::blocking::TrayMethods;
 use std::sync::{Arc, atomic::AtomicBool};
 
-struct Item(Context);
+struct Item(Context, bool);
 
 impl Item {
     fn show(&self) {
@@ -40,26 +41,50 @@ impl ksni::Tray for Item {
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::StandardItem;
-        vec![
+        let mut menu = vec![
             StandardItem {
-                label: "Abrir Manga".into(),
+                label: moxim::i18n::tr("Abrir Manga").into(),
                 activate: Box::new(|item: &mut Self| item.show()),
                 ..Default::default()
             }
             .into(),
+        ];
+        if self.1 {
+            for (name, action) in [
+                ("Microfone", TrayRequest::Microphone),
+                ("Som da chamada", TrayRequest::Headphones),
+                ("Sair da chamada", TrayRequest::Leave),
+            ] {
+                menu.push(
+                    StandardItem {
+                        label: moxim::i18n::tr(name).into(),
+                        activate: Box::new(move |item: &mut Self| {
+                            request_tray(action);
+                            item.show();
+                        }),
+                        ..Default::default()
+                    }
+                    .into(),
+                );
+            }
+        }
+        menu.push(ksni::MenuItem::Separator);
+        menu.push(
             StandardItem {
-                label: "Sair do Manga".into(),
+                label: moxim::i18n::tr("Sair do Manga").into(),
                 activate: Box::new(|item: &mut Self| {
                     item.0.send_viewport_cmd(ViewportCommand::Close)
                 }),
                 ..Default::default()
             }
             .into(),
-        ]
+        );
+        menu
     }
 }
 
 pub struct Tray {
+    state: (bool, u8),
     context: Context,
     handle: Option<ksni::blocking::Handle<Item>>,
     stop: Arc<AtomicBool>,
@@ -67,6 +92,15 @@ pub struct Tray {
 }
 
 impl Tray {
+    pub fn update(&mut self, in_call: bool) {
+        let current = (in_call, moxim::i18n::language());
+        if current != self.state {
+            self.state = current;
+            if let Some(handle) = &self.handle {
+                handle.update(|item| item.1 = in_call);
+            }
+        }
+    }
     pub fn hide(&self) -> bool {
         if self.handle.as_ref().is_none_or(|h| h.is_closed()) {
             return false;
@@ -96,7 +130,7 @@ pub fn install(cc: &eframe::CreationContext<'_>, dir: &Path, unattended: bool) -
         return None;
     }
     let context = cc.egui_ctx.clone();
-    let handle = Item(context.clone()).spawn().ok();
+    let handle = Item(context.clone(), false).spawn().ok();
     let stop = Arc::new(AtomicBool::new(false));
     let path = dir.join(".desktop.sock");
     if let Ok(meta) = fs::symlink_metadata(&path) {
@@ -109,7 +143,7 @@ pub fn install(cc: &eframe::CreationContext<'_>, dir: &Path, unattended: bool) -
     let socket = UnixDatagram::bind(&path).ok()?;
     socket.set_read_timeout(Some(Duration::from_secs(1))).ok()?;
     let done = stop.clone();
-    let desktop = Item(context.clone());
+    let desktop = Item(context.clone(), false);
     std::thread::spawn(move || {
         let mut message = [0u8; 8];
         while !done.load(Ordering::Acquire) {
@@ -126,6 +160,7 @@ pub fn install(cc: &eframe::CreationContext<'_>, dir: &Path, unattended: bool) -
         }
     });
     Some(Tray {
+        state: (false, moxim::i18n::language()),
         context,
         handle,
         stop,

@@ -99,6 +99,7 @@ fn start(reports: mpsc::SyncSender<Observation>, pc: &upload::Control) -> Result
             summary.local,
             Choices {
                 metrics: true,
+                relay_only: std::env::var("ROOM_LAB_RELAY_ONLY").as_deref() == Ok("1"),
                 ..Choices::default()
             },
         )?
@@ -365,6 +366,8 @@ pub fn run() -> Result<()> {
                         "{}",
                         json!({
                             "online":v.online,"direct":v.gauges.direct,"relay":v.gauges.relay,
+                            "relay_only":v.info.choices.relay_only,
+                            "relay_down":v.security.relay == RelayStatus::Unavailable,
                             "voice":v.gauges.voice,"input":t.voice_in,"gaps":t.voice_gap,
                             "played":played, "tone":audio_ok,"sent":voice,"images":images,"received":received,
                             "reconnects":t.reconnects,"handovers":t.handovers,"chat":chat,

@@ -2,36 +2,84 @@ use super::*;
 
 impl Desktop {
     pub(in crate::ui::desktop) fn welcome(&mut self, ui: &mut Ui, body: Rect) {
-        let w = (body.width() - 64.).min(1030.);
-        let x = body.center().x - w / 2.;
-        let tight = body.height() < 665.;
-        let y = body.top() + if tight { 35. } else { 50. };
+        let tight = body.height() < 630.;
+        let pad = if tight { 18. } else { 26. };
+        let size = vec2(
+            (body.width() - 52.).min(901.),
+            (body.height() - if tight { 24. } else { 50. }).min(630.),
+        );
+        let paper = Rect::from_center_size(body.center(), size);
+        self.home.glass(ui, paper, 22);
+        let content = paper.shrink(pad);
+        let (x, y, w) = (content.left(), content.top() + 18., content.width());
+        glyph(ui, pos2(x + 13., y), ic::HOUSE, 24., accent_ink());
         text(
             ui,
-            pos2(x, y),
+            pos2(x + 36., y),
             Align2::LEFT_CENTER,
-            "Início",
+            tr("Início"),
             HEAVY,
-            25.,
+            21.,
             FG,
         );
-        let audio = if self.home.other_call { 188. } else { 106. };
+        let profile = rect(content.right() - 206., y - 22., 206., 44.);
+        let user = action(ui, profile, "home-settings");
+        if user.hovered() || user.has_focus() {
+            bg(ui, profile, 12, OVER);
+        }
+        self.home.photo.draw(
+            ui,
+            profile.left_center() + vec2(23., 0.),
+            35.,
+            self.home.prefs.profile.avatar,
+        );
+        strong(
+            ui,
+            profile.left_center() + vec2(50., -8.),
+            &fit(ui, &self.home.prefs.profile.name, 119., BOLD, 14.),
+            14.,
+            FG,
+        );
+        label(
+            ui,
+            profile.left_center() + vec2(50., 9.),
+            tr("Meu perfil"),
+            12.,
+            SUB,
+        );
+        glyph(
+            ui,
+            profile.right_center() - vec2(18., 0.),
+            ic::GEAR_SIX,
+            21.,
+            SUB,
+        );
+        if tip(user, tr("Configurações do Manga")).clicked() {
+            self.home.settings_dialog();
+        }
+        let tools_end = profile.left() - 12.;
         if self
             .updates
-            .button(ui, rect(x + w - 292. - audio, y - 17., 144., 34.))
+            .button(ui, rect(tools_end - 294., y - 17., 144., 34.))
         {
             self.home.updates_dialog();
         }
+        if icon_btn(
+            ui,
+            square(pos2(tools_end - 125., y), 33.),
+            "home-video",
+            ic::MONITOR_PLAY,
+            tr("Transmissão"),
+            SUB,
+        ) {
+            self.home.video_preferences();
+        }
         if button(
             ui,
-            rect(x + w - 142. - audio, y - 17., audio, 34.),
+            rect(tools_end - 104., y - 17., 102., 34.),
             "home-audio",
             ic::MICROPHONE,
-            if self.home.other_call {
-                "Áudio da chamada"
-            } else {
-                "Áudio"
-            },
+            tr("Áudio"),
             Btn::Ghost,
         ) {
             if self.home.other_call {
@@ -40,157 +88,124 @@ impl Desktop {
                 self.home.microphone_dialog();
             }
         }
-        if button(
+        line(
             ui,
-            rect(x + w - 134., y - 17., 134., 34.),
-            "home-guide",
-            ic::BOOK_OPEN,
-            "Como usar",
-            Btn::Sub,
-        ) && let Err(err) = platform::open_guide(platform::Guide::Setup)
-        {
-            self.home.notify(err.to_string());
-        }
-        let top = y + if tight { 36. } else { 48. };
-        let height = (body.height() * 0.368).clamp(217., 326.);
-        let banner = rect(x, top, w, height);
-        self.banner(ui, banner);
-        let y = banner.bottom() + if tight { 24. } else { 36. };
-        text(
-            ui,
-            pos2(x, y),
-            Align2::LEFT_CENTER,
-            if self.saved.is_empty() {
-                "Personalize o Manga"
-            } else {
-                "Adicionar servidor"
-            },
-            HEAVY,
-            17.,
-            FG,
+            pos2(tools_end, y - 15.),
+            pos2(tools_end, y + 15.),
+            rim(),
         );
-        let half = (w - 16.) / 2.;
-        let cards = (body.height() * 0.16).clamp(103., 139.);
-        let new_user = self.saved.is_empty();
-        let actions = if new_user {
-            [
-                (
-                    0,
-                    ic::USER_GEAR,
-                    "Seu perfil",
-                    "Escolha seu nome e avatar para novos servidores.",
-                ),
-                (
-                    1,
-                    ic::MONITOR_PLAY,
-                    "Transmissão",
-                    "Escolha a resolução e a taxa de quadros para jogar.",
-                ),
-            ]
-        } else {
-            [
-                (
-                    0,
-                    ic::PLUS,
-                    "Criar servidor",
-                    "Dê um nome ao grupo e convide seus amigos.",
-                ),
-                (
-                    1,
-                    ic::SIGN_IN,
-                    "Entrar com convite",
-                    "Cole o código recebido de um amigo para entrar.",
-                ),
-            ]
-        };
-        for (i, ico, title, detail) in actions {
-            let r = rect(x + (half + 16.) * i as f32, y + 24., half, cards);
+        let top = y + if tight { 34. } else { 43. };
+        let tools_y = content.bottom() - if tight { 49. } else { 59. };
+        let heading = tools_y - 31.;
+        let cards_h = if tight { 81. } else { 91. };
+        let cards_y = heading - cards_h - if tight { 28. } else { 38. };
+        self.banner(
+            ui,
+            rect(x, top, w, cards_y - top - if tight { 14. } else { 18. }),
+        );
+        let half = (w - 15.) / 2.;
+        for (i, ico, title, detail) in [
+            (
+                0,
+                ic::PLUS_CIRCLE,
+                tr("Criar servidor"),
+                tr("Comece um grupo e convide amigos."),
+            ),
+            (
+                1,
+                ic::SIGN_IN,
+                tr("Entrar com convite"),
+                tr("Cole o código do servidor."),
+            ),
+        ] {
+            let r = rect(x + (half + 15.) * i as f32, cards_y, half, cards_h);
             let hit = action(ui, r, ("welcome-add", i));
-            bg(ui, r, 15, if hit.hovered() { FIELD } else { PANEL });
-            border(ui, r, 15, if hit.hovered() { LILAC } else { LINE });
-            let c = r.left_center() + vec2(38., 0.);
-            let primary = i == 0;
+            hit.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
+            let hover = transition(
+                ui.ctx(),
+                hit.id.with("hot"),
+                hit.hovered() || hit.has_focus(),
+                0.14,
+            );
             bg(
                 ui,
-                square(c, 44.),
+                r,
                 14,
-                if primary { SELECT } else { rgb(0x243e3b) },
+                Color32::from_white_alpha(13 + (hover * 15.) as u8),
             );
-            glyph(ui, c, ico, 23., if primary { LILAC } else { GREEN });
-            strong(ui, c + vec2(38., -21.), title, 15.5, FG);
+            border(ui, r, 14, rim().lerp_to_gamma(accent_ink(), hover));
+            let c = r.left_center() + vec2(38., 0.);
+            bg(ui, square(c, 43.), 13, accent_surface());
+            glyph(ui, c, ico, 25., accent_ink());
+            strong(ui, c + vec2(35., -13.), title, 15., FG);
             glyph(
                 ui,
                 r.right_center() - vec2(20., 0.),
                 ic::CARET_RIGHT,
-                16.,
-                MUTED,
+                17.,
+                SUB,
             );
             paragraph(
                 ui,
-                rect(c.x + 38., c.y - 5., r.width() - 115., 52.),
+                rect(c.x + 35., c.y + 2., r.width() - 110., 39.),
                 detail,
                 13.,
                 SUB,
             );
             if hit.clicked() {
-                if new_user {
-                    if primary {
-                        self.home.settings_dialog();
-                    } else {
-                        self.home.video_preferences();
-                    }
-                } else if primary {
+                if i == 0 {
                     self.home.create_peer();
                 } else {
                     self.home.join_dialog();
                 }
             }
         }
-        let y = y + cards + if tight { 55. } else { 68. };
-        line(ui, pos2(x, y), pos2(x + w, y), LINE);
-        let y = y + 17.;
+        text(
+            ui,
+            pos2(x, heading),
+            Align2::LEFT_CENTER,
+            tr("FERRAMENTAS"),
+            HEAVY,
+            12.,
+            SUB,
+        );
         if button(
             ui,
-            rect(x, y, 164., 37.),
-            "reports",
-            ic::CHART_LINE_UP,
-            "Métricas locais",
+            rect(content.right() - 133., heading - 16., 133., 32.),
+            "home-guide",
+            ic::QUESTION,
+            tr("Como usar"),
             Btn::Ghost,
         ) {
-            self.home.reports();
+            self.home.dialog = Some(Dialog::Help);
         }
-        if button(
-            ui,
-            rect(x + 170., y, 152., 37.),
-            "relays",
-            ic::GLOBE,
-            "Relay próprio",
-            Btn::Ghost,
-        ) {
-            self.home.open_relays();
-        }
-        if button(
-            ui,
-            rect(x + 328., y, 181., 37.),
-            "connection-check",
-            ic::GAUGE,
-            "Testar conexão",
-            Btn::Ghost,
-        ) {
-            self.home.dialog = Some(Dialog::Quality);
-        }
-        if self.home.dir.join("Pacotes").is_dir()
-            && button(
+        let col = (w - 36.) / 4.;
+        for (i, id, icon, title) in [
+            (0, "reports", ic::CHART_LINE_UP, tr("Métricas locais")),
+            (1, "relays", ic::GLOBE, tr("Relay próprio")),
+            (2, "connection-check", ic::GAUGE, tr("Testar conexão")),
+            (3, "share-app", ic::PACKAGE, tr("Pacotes")),
+        ] {
+            if button(
                 ui,
-                rect(x + w - 185., y, 185., 37.),
-                "share-app",
-                ic::FOLDER_OPEN,
-                "Enviar o Manga",
-                Btn::Soft,
-            )
-            && let Err(e) = platform::packages(&self.home.dir)
-        {
-            self.home.notify(e.to_string());
+                rect(
+                    x + i as f32 * (col + 12.),
+                    tools_y,
+                    col,
+                    content.bottom() - tools_y,
+                ),
+                id,
+                icon,
+                title,
+                Btn::Sub,
+            ) {
+                match i {
+                    0 => self.home.reports(),
+                    1 => self.home.open_relays(),
+                    2 => self.home.dialog = Some(Dialog::Quality),
+                    _ => self.home.dialog = Some(Dialog::Packages),
+                }
+            }
         }
     }
 
@@ -232,15 +247,15 @@ impl Desktop {
         let margin = (r.width() * 0.047).clamp(24., 48.);
         let x = r.left() + margin;
         let y = r.center().y;
-        let title = server.map_or("Reúna sua turma", |info| info.name.as_str());
+        let title = server.map_or(tr("Reúna sua turma"), |info| info.name.as_str());
         let eyebrow = if started {
-            "EM CHAMADA"
+            tr("EM CHAMADA")
         } else if self.recent.is_some() && server.is_some_and(|s| Some(s.server) == self.recent) {
-            "ÚLTIMO SERVIDOR"
+            tr("ÚLTIMO SERVIDOR")
         } else if server.is_some() {
-            "SALVO NESTE PC"
+            tr("SALVO NESTE PC")
         } else {
-            "BEM-VINDO AO MANGA"
+            tr("BEM-VINDO AO MANGA")
         };
         if started {
             ui.painter().circle_filled(pos2(x + 4., y - 77.), 4., GREEN);
@@ -266,11 +281,11 @@ impl Desktop {
             FG,
         );
         let desc = if started {
-            "A chamada continua enquanto você navega pelos servidores."
+            tr("A chamada continua enquanto você navega pelos servidores.")
         } else if server.is_some() {
-            "Para voltar, clique no ícone do servidor na barra lateral."
+            tr("Escolha um servidor na barra superior para voltar a ele.")
         } else {
-            "Converse por voz, mande mensagens e transmita sua tela para os amigos."
+            tr("Crie um servidor ou entre com o convite de um amigo.")
         };
         paragraph(
             ui,
@@ -287,7 +302,7 @@ impl Desktop {
                     b,
                     "resume-call",
                     ic::HEADPHONES,
-                    "Voltar à chamada",
+                    tr("Voltar à chamada"),
                     Btn::Main,
                 ) {
                     self.home.nav = Some(Nav::ReturnToCall);
@@ -300,7 +315,7 @@ impl Desktop {
                     b,
                     "resume-server",
                     ic::ARROW_RIGHT,
-                    "Abrir servidor",
+                    tr("Abrir servidor"),
                     Btn::Main,
                 ) {
                     self.home.nav = Some(Nav::Select(key));
@@ -310,7 +325,7 @@ impl Desktop {
                     square(b.right_center() + vec2(29., 0.), 36.),
                     "home-options",
                     ic::DOTS_THREE,
-                    "Opções do servidor",
+                    tr("Opções do servidor"),
                     FG,
                 ) {
                     self.home
@@ -318,18 +333,15 @@ impl Desktop {
                 }
             }
             None => {
-                if button(ui, b, "start-group", ic::PLUS, "Criar servidor", Btn::Main) {
-                    self.home.create_peer();
-                }
                 if button(
                     ui,
-                    b.translate(vec2(215., 0.)),
-                    "start-invite",
-                    ic::SIGN_IN,
-                    "Entrar com convite",
-                    Btn::Sub,
+                    b,
+                    "start-profile",
+                    ic::USER_CIRCLE,
+                    tr("Personalizar perfil"),
+                    Btn::Soft,
                 ) {
-                    self.home.join_dialog();
+                    self.home.settings_dialog();
                 }
             }
         }

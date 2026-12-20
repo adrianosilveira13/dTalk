@@ -51,20 +51,22 @@ fn path_row(ui: &Ui, r: Rect, title: &str, path: &Path) {
 impl Folder {
     /// The location is shared across open servers. Resolve it on entry and
     /// explicit retry, not on every frame when a drive is disconnected.
-    pub(super) fn refresh(&mut self) {
+    pub(in crate::ui) fn refresh(&mut self) {
         if self.job.is_none() {
             *self = Self::default();
         }
     }
 
     fn run(&mut self, task: impl FnOnce() -> Result<Outcome> + Send + 'static, status: &str) {
-        self.status = Some((status.to_owned(), LILAC));
+        self.status = Some((status.to_owned(), accent_ink()));
         match thread::Builder::new()
             .name("manga-storage".into())
             .spawn(task)
         {
             Ok(job) => self.job = Some(job),
-            Err(_) => self.status = Some(("Não foi possível iniciar a operação.".into(), CORAL)),
+            Err(_) => {
+                self.status = Some((tr("Não foi possível iniciar a operação.").into(), CORAL))
+            }
         }
     }
 
@@ -79,7 +81,7 @@ impl Folder {
             .take()
             .unwrap()
             .join()
-            .unwrap_or_else(|_| Err(anyhow::anyhow!("Falha ao acessar a pasta.")));
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(tr("Falha ao acessar a pasta."))));
         self.status = match result {
             Ok(Outcome::Selected(chosen)) => {
                 self.proposed = chosen.map(|p| p.join("Servidores"));
@@ -91,13 +93,14 @@ impl Folder {
                 self.proposed = None;
                 Some(if left == 0 {
                     (
-                        "Pasta alterada. Os dados foram conferidos e já estão em uso.".into(),
+                        tr("Pasta alterada. Os dados foram conferidos e já estão em uso.").into(),
                         GREEN,
                     )
                 } else {
                     (
-                        format!(
-                            "Pasta alterada. Alguns arquivos antigos ({left}) continuam na origem."
+                        interpolate(
+                            "Pasta alterada. Alguns arquivos antigos ({left}) continuam na origem.",
+                            &[&left],
                         ),
                         GOLD,
                     )
@@ -107,7 +110,7 @@ impl Folder {
                 self.report = Some(report);
                 (!message.is_empty()).then_some((message.into(), GREEN))
             }
-            Err(error) => Some((error.to_string(), CORAL)),
+            Err(error) => Some((tr(&error.to_string()).to_owned(), CORAL)),
         };
     }
 
@@ -116,9 +119,9 @@ impl Folder {
         let vault = LocalVault(root.to_owned());
         let width = (r.width() - 12.) / 3.;
         for (tab, (id, title)) in [
-            ("location", "Pasta"),
-            ("cache", "Cache"),
-            ("usage", "Por servidor"),
+            ("location", tr("Pasta")),
+            ("cache", tr("Cache")),
+            ("usage", tr("Por servidor")),
         ]
         .into_iter()
         .enumerate()
@@ -164,7 +167,7 @@ impl Folder {
                     rect(x, y + 100., 180., 38.),
                     "retry-folder",
                     ic::ARROWS_CLOCKWISE,
-                    "Tentar de novo",
+                    tr("Tentar de novo"),
                     Btn::Sub,
                 ) {
                     self.refresh();
@@ -179,26 +182,30 @@ impl Folder {
             ui,
             rect(x, y, w, 68.),
             if is_default {
-                "Pasta dos servidores · Padrão"
+                tr("Pasta dos servidores · Padrão")
             } else {
-                "Pasta dos servidores"
+                tr("Pasta dos servidores")
             },
             current,
         );
         paragraph(
             ui,
             rect(x, y + 79., w, 45.),
-            "Sua conta do sistema protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
+            tr(
+                "Sua conta do sistema protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
+            ),
             13.5,
             SUB,
         );
         let busy = self.job.is_some();
         if let Some(path) = &self.proposed {
-            path_row(ui, rect(x, y + 116., w, 68.), "Novo local", path);
+            path_row(ui, rect(x, y + 116., w, 68.), tr("Novo local"), path);
             paragraph(
                 ui,
                 rect(x, y + 190., w, 38.),
-                "O Manga confere a cópia antes de remover os arquivos da origem. Mantenha a unidade conectada.",
+                tr(
+                    "O Manga confere a cópia antes de remover os arquivos da origem. Mantenha a unidade conectada.",
+                ),
                 13.,
                 SUB,
             );
@@ -208,20 +215,20 @@ impl Folder {
                     rect(x, y + 231., 164., 37.),
                     "move-servers",
                     ic::FOLDER_OPEN,
-                    "Mover agora",
+                    tr("Mover agora"),
                     Btn::Main,
                 ) {
                     let next = path.clone();
                     self.run(
                         move || Ok(Outcome::Moved(vault.relocate(&next)?)),
-                        "Copiando e conferindo os arquivos…",
+                        tr("Copiando e conferindo os arquivos…"),
                     );
                 } else if button(
                     ui,
                     rect(x + 176., y + 231., 110., 37.),
                     "cancel-move",
                     "",
-                    "Cancelar",
+                    tr("Cancelar"),
                     Btn::Sub,
                 ) {
                     self.proposed = None;
@@ -232,7 +239,7 @@ impl Folder {
             paragraph(
                 ui,
                 rect(x, y + 120., w, 35.),
-                "As atualizações e as métricas continuam na pasta do aplicativo.",
+                tr("As atualizações e as métricas continuam na pasta do aplicativo."),
                 13.,
                 SUB,
             );
@@ -242,7 +249,7 @@ impl Folder {
                     rect(x, y + 153., 183., 38.),
                     "choose-folder",
                     ic::FOLDER_OPEN,
-                    "Escolher pasta",
+                    tr("Escolher pasta"),
                     Btn::Main,
                 ) {
                     #[cfg(debug_assertions)]
@@ -258,7 +265,7 @@ impl Folder {
                             }
                             Ok(Outcome::Selected(peers::choose_parent()?))
                         },
-                        "Escolha o local no sistema…",
+                        tr("Escolha o local no sistema…"),
                     );
                 } else if !is_default
                     && button(
@@ -266,7 +273,7 @@ impl Folder {
                         rect(x + 193., y + 153., 184., 38.),
                         "default-folder",
                         ic::ARROW_COUNTER_CLOCKWISE,
-                        "Voltar ao padrão",
+                        tr("Voltar ao padrão"),
                         Btn::Sub,
                     )
                 {
@@ -287,19 +294,18 @@ impl Folder {
 }
 
 fn bytes(n: u64) -> String {
-    match n {
+    moxim::i18n::decimal(match n {
         0..=1023 => format!("{n} B"),
         1024..=1_048_575 => format!("{:.1} KiB", n as f64 / 1024.),
         _ => format!("{:.1} MiB", n as f64 / 1_048_576.),
-    }
-    .replace('.', ",")
+    })
 }
 
 impl Folder {
     fn inspect(&mut self, vault: LocalVault, change: Change, message: &'static str) {
         self.run(
             move || Ok(Outcome::Usage(vault.files(change)?, message)),
-            "Atualizando espaço usado…",
+            tr("Atualizando espaço usado…"),
         );
     }
 
@@ -316,7 +322,7 @@ impl Folder {
                     rect(x, y + 10., 160., 36.),
                     "retry-files",
                     ic::ARROWS_CLOCKWISE,
-                    "Tentar de novo",
+                    tr("Tentar de novo"),
                     Btn::Sub,
                 )
             {
@@ -332,15 +338,21 @@ impl Folder {
         let policy = report.policy;
         let max = u64::from(policy.mib) * 1024 * 1024;
         bg(ui, rect(x, y, w, 88.), 11, BODY);
-        strong(ui, pos2(x + 18., y + 24.), "Cópias temporárias", 15., FG);
+        strong(
+            ui,
+            pos2(x + 18., y + 24.),
+            tr("Cópias temporárias"),
+            15.,
+            FG,
+        );
         text(
             ui,
             pos2(r.right() - 18., y + 24.),
             Align2::RIGHT_CENTER,
-            &format!("{} de {} MiB", bytes(report.cached), policy.mib),
+            &interpolate("{} de {} MiB", &[&bytes(report.cached), &policy.mib]),
             BOLD,
             14.,
-            LILAC,
+            accent_ink(),
         );
         let bar = rect(x + 18., y + 44., w - 36., 7.);
         bg(ui, bar, 4, FIELD);
@@ -350,20 +362,20 @@ impl Folder {
                 ui,
                 rect(bar.left(), bar.top(), (bar.width() * fraction).max(5.), 7.),
                 4,
-                LILAC,
+                accent_ink(),
             );
         }
         label(
             ui,
             pos2(x + 18., y + 67.),
-            "Arquivos idênticos ocupam espaço uma única vez.",
+            tr("Arquivos idênticos ocupam espaço uma única vez."),
             12.5,
             MUTED,
         );
         let width = (w - 18.) * 0.5;
         let right = x + width + 18.;
-        caption(ui, x, y + 113., "LIMITE DE ESPAÇO");
-        caption(ui, right, y + 113., "MANTER APÓS O ÚLTIMO USO");
+        caption(ui, x, y + 113., tr("LIMITE DE ESPAÇO"));
+        caption(ui, right, y + 113., tr("MANTER APÓS O ÚLTIMO USO"));
         let mut size = Policy::SIZES.iter().position(|n| *n == policy.mib).unwrap();
         let mut age = Policy::PERIODS
             .iter()
@@ -384,7 +396,11 @@ impl Folder {
             &format!(
                 "{} {}",
                 policy.days,
-                if policy.days == 1 { "dia" } else { "dias" }
+                if policy.days == 1 {
+                    tr("dia")
+                } else {
+                    tr("dias")
+                }
             ),
             Policy::PERIODS.len(),
             &mut age,
@@ -396,7 +412,9 @@ impl Folder {
         paragraph(
             ui,
             rect(x, y + 180., w, 45.),
-            "O Manga apaga primeiro as cópias usadas há mais tempo. Suas fotos, fundos, sons enviados, acessos e conversas ficam guardados.",
+            tr(
+                "O Manga apaga primeiro as cópias usadas há mais tempo. Suas fotos, fundos, sons enviados, acessos e conversas ficam guardados.",
+            ),
             13.,
             SUB,
         );
@@ -408,7 +426,7 @@ impl Folder {
             self.inspect(
                 vault,
                 Change::Configure(next),
-                "Preferências de cache salvas.",
+                tr("Preferências de cache salvas."),
             );
         } else if self.confirm {
             if button(
@@ -416,33 +434,33 @@ impl Folder {
                 rect(x, y + 239., 192., 37.),
                 "confirm-clear-cache",
                 ic::TRASH,
-                "Confirmar limpeza",
+                tr("Confirmar limpeza"),
                 Btn::Danger,
             ) {
                 self.confirm = false;
                 self.inspect(
                     vault,
                     Change::Clear,
-                    "Cache limpo. Seus perfis e históricos foram preservados.",
+                    tr("Cache limpo. Seus perfis e históricos foram preservados."),
                 );
             } else if button(
                 ui,
                 rect(x + 200., y + 239., 105., 37.),
                 "cancel-clear-cache",
                 "",
-                "Cancelar",
+                tr("Cancelar"),
                 Btn::Sub,
             ) {
                 self.confirm = false;
             }
         } else if report.cached == 0 {
-            label(ui, pos2(x, y + 256.), "O cache está vazio.", 13., MUTED);
+            label(ui, pos2(x, y + 256.), tr("O cache está vazio."), 13., MUTED);
         } else if button(
             ui,
             rect(x, y + 239., 176., 37.),
             "clear-cache",
             ic::TRASH,
-            "Limpar cache",
+            tr("Limpar cache"),
             Btn::Sub,
         ) {
             self.confirm = true;
@@ -453,7 +471,13 @@ impl Folder {
 
 fn usage(ui: &mut Ui, r: Rect, report: &Report) {
     let (x, y, w) = (r.left(), r.top(), r.width());
-    strong(ui, pos2(x, y + 16.), "Espaço usado por arquivos", 16., FG);
+    strong(
+        ui,
+        pos2(x, y + 16.),
+        tr("Espaço usado por arquivos"),
+        16.,
+        FG,
+    );
     text(
         ui,
         pos2(r.right(), y + 16.),
@@ -461,17 +485,22 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
         &bytes(report.total),
         HEAVY,
         17.,
-        LILAC,
+        accent_ink(),
     );
     paragraph(
         ui,
         rect(x, y + 36., w, 44.),
-        "Cada linha mostra os arquivos daquele perfil. O total em disco conta somente uma cópia de cada arquivo e inclui as fotos escolhidas.",
+        tr(
+            "Cada linha mostra os arquivos daquele perfil. O total em disco conta somente uma cópia de cada arquivo e inclui as fotos escolhidas.",
+        ),
         13.,
         SUB,
     );
     let columns = [0.55, 0.76, 0.96];
-    for (f, name) in columns.into_iter().zip(["IMAGENS", "SONS", "OUTROS"]) {
+    for (f, name) in columns
+        .into_iter()
+        .zip([tr("IMAGENS"), tr("SONS"), tr("OUTROS")])
+    {
         text(
             ui,
             pos2(x + f * w, y + 96.),

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {merge, groups, interval, summarize, delivery} from "../docs/pt-BR/guide/analise.mjs";
+import {merge, groups, interval, summarize, delivery, parseCsv} from "../docs/pt-BR/guide/analise.mjs";
 import {example} from "../docs/pt-BR/guide/exemplo.mjs";
 
 test("overlapping exports are idempotent and cannot replace a newer recording", () => {
@@ -16,6 +16,42 @@ test("overlapping exports are idempotent and cannot replace a newer recording", 
   assert.equal(all.peakVoice, 4);
   assert.deepEqual(all.marks, {voice: 2, video: 2, connection: 3});
   assert.equal(groups(set.values()).length, 3);
+});
+
+test("private ordinal IDs do not correlate different exports or lose duplicate rows in one file", () => {
+  const [first, second] = example();
+  first.report.run = second.report.run = "1";
+  const all = merge(merge(new Map(), [first]), [second]);
+  assert.equal(all.size, 2);
+  assert.equal(merge(all, [structuredClone(first)]).size, 2);
+  const copy = structuredClone(first);
+  copy.report.run = "2";
+  const twice = merge(all, [first, copy]);
+  assert.equal(twice.size, 3);
+  assert.equal(merge(twice, [first, copy]).size, 3);
+  assert.throws(() => merge(all, [first, second]));
+  for (const invalid of ["0", "31", "01", "-1", "private", 1, true, {}, []]) {
+    const bad = structuredClone(first);
+    bad.report.run = invalid;
+    assert.throws(() => merge(all, [bad]));
+  }
+  assert.equal(all.size, 2);
+});
+
+test("only complete typed CSV exports reach analysis", () => {
+  const header = "build,schema,draft,run,policy,elapsed_ms,peers,voice,direct,relay,fps_in,fps_out,cpu_permille,memory_mib,rtt_p50_ms,rtt_p95_ms,jitter_p95_ms,video_transit_p95_ms,handover_max_ms,up_bytes,down_bytes,forwarded_bytes,opens,reconnects,departures,handovers,quic_sent,quic_lost,voice_in,voice_gap,game_in,video_encoded,video_received,video_displayed,video_dropped,queue_dropped,rekeys,video_source_bytes,video_avoided_bytes,video_fallbacks,video_gaps,voice_reordered,voice_late,voice_concealed,path_to_relay,path_to_direct,first_frame_max_ms,decode_interval_max_ms,voice_interval_max_ms,video_role,video_height,video_target_fps,viewers,helpers,issue";
+  const sample = "2.0.0,1,1,1,Isolated,1640,2,3,2,0,0,0,10,279,0,0,,,,418,418,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,voice";
+  const csv = header + "\r\n" + sample + "\r\n";
+  const imported = merge(new Map(), parseCsv(csv));
+  assert.equal(imported.size, 1);
+  assert.equal(summarize(imported.values()).marks.voice, 1);
+  assert.equal(merge(imported, parseCsv(csv.replaceAll("\r", ""))).size, 1);
+  for (const bad of [csv.replace("video_role", "server"), csv.replace("1640", "-3"),
+    csv.replace("1640", "1e3"), csv.replace("Isolated", "<img>"), csv.replace("418", "=1+2"),
+    csv.replace(",,,,,,,,,voice", ",,,,,40,,,,voice"), csv + sample + ",\n", header]) {
+    assert.throws(() => merge(imported, parseCsv(bad)));
+  }
+  assert.equal(imported.size, 1);
 });
 
 test("denominators and units use deltas and link-time weighting", () => {

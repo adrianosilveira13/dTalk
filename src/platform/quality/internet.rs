@@ -144,7 +144,7 @@ async fn direction(client: &Client, upload: bool, warm_ms: f64) -> Option<f64> {
 }
 
 pub(super) async fn run(progress: impl Fn(&'static str)) -> Option<Sample> {
-    progress("Medindo latência e variação…");
+    progress(moxim::i18n::tr("Medindo latência e variação…"));
     let _ = iroh::tls::default_provider()
         .as_ref()
         .clone()
@@ -174,9 +174,9 @@ pub(super) async fn run(progress: impl Fn(&'static str)) -> Option<Sample> {
     let mut result = Sample::default();
     let mut busy = Pings::default();
     let test = async {
-        progress("Medindo download…");
+        progress(moxim::i18n::tr("Medindo download…"));
         result.down = direction(&client, false, warm_ms).await;
-        progress("Medindo upload…");
+        progress(moxim::i18n::tr("Medindo upload…"));
         result.up = direction(&client, true, warm_ms).await;
     };
     if idle.received.len() >= 3 {

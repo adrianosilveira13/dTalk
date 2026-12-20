@@ -1,6 +1,6 @@
 # dTalk reference client in Python
 
-These examples implement the isolated outbound profile of draft 1 for text, voice and direct video. The transport and application messages are implemented in Python using [noiseprotocol](https://pypi.org/project/noiseprotocol/) and [cryptography](https://cryptography.io/en/latest/). It does not import the Rust client or use a native protocol binding.
+These examples implement the isolated outbound profile of draft 2 for text, voice and direct video. The transport and application messages are implemented in Python using [noiseprotocol](https://pypi.org/project/noiseprotocol/) and [cryptography](https://cryptography.io/en/latest/). It does not import the Rust client or use a native protocol binding.
 
 Use a Python 3.11+ virtual environment. From the repository root, build the Rust fixture and run these commands inside the environment.
 
@@ -17,7 +17,7 @@ The first script starts a one-minute server on 127.0.0.1, reads its single-use c
 
 The second script uses another loopback server. Python signs and encrypts a real 720p H.264 keyframe and sends it with a synthetic Opus voice block. Rust validates the picture and decodes the tone. The server issues `cut`, starts a new stream, re-encodes the PCM and returns a newly protected keyframe. Python authenticates and decrypts it, checks the exact FLV bytes, and inspects the Opus frame header and size. It never opens an audio device or invokes a decoder. The guest mutes after accepting the second plan and stops watching after verification. These two signals synchronize this fixture only. No extra wire messages are needed.
 
-The third script creates a **three-device network**. A Rust owner grants scoped access to a second Rust device and the Python client. Python requests nearby contacts with `find`, verifies the owner's signature on the other guest's permit and that guest's signature on its address, then authenticates it through Noise. It confirms that the owner socket has actually closed before the guests exchange signed text. Finally, it drops the remaining connection and redials the cached guest, still without the owner. The response must replay with its original signature.
+The third script creates a **three-device network**. A Rust owner grants scoped access to a second Rust device and the Python client. Python requests nearby contacts with `find`, verifies the owner's signature on the other guest's permit and that guest's signature on its address, then authenticates it through Noise XX. It confirms that the owner socket has actually closed before the guests exchange signed text. Finally, it drops the remaining connection and redials the cached guest, still without the owner. The response must replay with its original signature.
 
 The default executables are Cargo's debug examples named `echo`, `media_echo` and `handover`, with `.exe` on Windows. If Cargo uses a custom target directory, pass `--server` and the path to the compiled fixture. This program launches that binary. Use only your own trusted build.
 
@@ -25,4 +25,4 @@ The client is intentionally limited to the bundled fixtures. It reserves a priva
 
 The fourth script independently reproduces [the public conformance file](../../mesh/tests/vectors.json) and compares it byte for byte. Its fixed test seeds are public. Never copy them into an application. Only maintainers making an intentional change to the wire fixtures should pass `--write` to replace the committed data.
 
-The reference scripts were exercised with CPython 3.12.10 on Windows and 3.14.4 on Linux, noiseprotocol 0.3.1 and cryptography 46.0.5. Python is not needed to run Manga.
+The draft 2 scripts were exercised with CPython 3.14.6 on Linux, noiseprotocol 0.3.1 and cryptography 51.0.1. They connected to both native Linux fixtures and Windows x64 fixtures under Wine. Python is only required to run these examples.

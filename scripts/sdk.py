@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from package_client import ROOT, VERSION, check_zip, rust_sources
 
-NAME = f"dTalk-Draft-1-v{VERSION}"
+NAME = f"dTalk-Draft-2-v{VERSION}"
 MANIFEST = """[workspace]
 members = ["mesh", "protocol"]
 resolver = "3"
@@ -26,7 +26,7 @@ def sdk_zip(destination: Path) -> Path:
     output = destination / (NAME + ".zip")
     extras = {
         "Cargo.lock", "LICENSE", ".gitattributes", ".gitignore", "licenses/Protocolo.txt",
-        "scripts/protocol_schema.py", "scripts/test_protocol_schema.py",
+        "scripts/protocol_schema.py", "scripts/test_protocol_schema.py", "docs/network-privacy.md",
     }
     with tempfile.TemporaryDirectory(prefix="peer-rooms-") as temporary:
         root = Path(temporary) / NAME

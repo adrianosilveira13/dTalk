@@ -2,7 +2,8 @@
 //! separately by the application layer, even after a successful handshake.
 mod internet;
 mod lan;
-use anyhow::{Result, ensure};
+mod protected;
+use anyhow::{Context, Result, ensure};
 pub const MAX_CONTROL: usize = 128 * 1024;
 pub const MAX_FRAME: usize = crate::flv::MAX_PACKET + 192;
 const MAX_AUDIO: usize = 448;
@@ -75,6 +76,7 @@ fn runtime() -> Result<&'static Runtime> {
 impl Network {
     pub fn start(
         key: SecretKey,
+        server: PublicKey,
         policy: Policy,
         local: LocalAddress,
         choices: crate::Choices,
@@ -85,11 +87,16 @@ impl Network {
         let sink = Sink::new(tx);
         let dropped = sink.dropped.clone();
         let me = key.public();
+        let identity = protected::Identity::new(key, server);
+        ensure!(
+            !(policy == Policy::Isolated && choices.relay_only),
+            "Somente relay não permite conexões diretas da rede local."
+        );
         match policy {
             Policy::Isolated => {
                 local.check()?;
                 runtime()?.spawn(async move {
-                    if tcp(key,local,requests,sink.clone()).await.is_err(){
+                    if tcp(identity,local,requests,sink.clone()).await.is_err(){
                         let _=sink.emit(Event::Unavailable("Não foi possível abrir a porta nesta rede. Confira o adaptador e tente novamente."));
                     }
                 });
@@ -101,7 +108,7 @@ impl Network {
                 );
                 let selected = relays.clone();
                 runtime()?.spawn(async move {
-                    if let Err(error) = internet::run(key, selected, choices.relay_only, requests, sink.clone()).await {
+                    if let Err(error) = internet::run(identity, selected, choices.relay_only, requests, sink.clone()).await {
                         let message = if error.is::<internet::Denied>() {
                             "O relay recusou a conexão. Confira o código da rede e o limite de participantes com o operador."
                         } else {
@@ -137,7 +144,7 @@ impl Network {
 }
 
 async fn tcp(
-    key: SecretKey,
+    key: protected::Identity,
     local: LocalAddress,
     mut requests: mpsc::Receiver<Dial>,
     sink: Sink,
@@ -167,10 +174,12 @@ async fn tcp(
                 jobs.spawn(async move{
                     let result=timeout(DEADLINE,async{
                         let stream=lan::dial(local.ip,addr).await?;
-                        lan::establish(stream,&key,Some(peer)).await
+                        lan::establish(stream,&key,Some(peer)).await.context(protected::Rejected)
                     }).await;
                     if let Ok(Ok((peer,rx,tx)))=result{
                         tcp_peer(sink,peer,true,*addr.ip(),rx,tx).await;
+                    }else if matches!(result,Ok(Err(ref e)) if e.is::<protected::Rejected>()) {
+                        let _=sink.emit(Event::ProtectionFailed(peer));
                     }else{let _=sink.emit(Event::DialFailed(peer));}
                 });
             }
@@ -207,6 +216,9 @@ async fn tcp_peer(
     let send = async {
         loop {
             let packet = lanes.next().await?;
+            if !packet.allowed() {
+                continue;
+            }
             timeout(DEADLINE, tx.packet(&packet.bytes)).await??;
         }
         #[allow(unreachable_code)]
@@ -219,8 +231,11 @@ async fn tcp_peer(
         #[allow(unreachable_code)]
         anyhow::Ok(())
     };
-    tokio::select! {_=send=>{},_=receive=>{}}
+    let result = tokio::select! {r=send=>r,r=receive=>r};
     let _ = sink.emit(Event::Gone { id });
+    if matches!(result,Err(ref e) if e.is::<snow::Error>()) {
+        let _ = sink.emit(Event::ProtectionFailed(peer));
+    }
 }
 #[cfg(test)]
 mod tests;

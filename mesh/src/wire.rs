@@ -17,7 +17,7 @@ use std::sync::Arc;
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
 /// Server gallery and owner-only submissions. A pong is never an offer.
-pub(crate) const WALL_OFFER: u64 = u64::from_be_bytes(*b"dTwal001");
+pub(crate) const WALL_OFFER: u64 = u64::from_be_bytes(*b"dTwal002");
 
 /// Requires an incoming dTsnd001 first. Supports helpers and call effects.
 pub(crate) const SOUND_CACHE_OFFER: u64 = u64::from_be_bytes(*b"dTsnd002");
@@ -43,7 +43,7 @@ pub(crate) struct Listing {
     pub status: crate::Availability,
 }
 
-/// Optional draft-1 screen selection. Only an inbound ping, never its
+/// Optional screen selection. Only an inbound ping, never its
 /// ordinary pong echo, advertises support on this authenticated connection.
 pub(crate) const SCREEN_OFFER: u64 = u64::from_be_bytes(*b"dTview01");
 
@@ -336,7 +336,7 @@ impl Op {
             frame.len() <= MAX_CONTROL && frame.first() == Some(&0),
             "Bad control frame"
         );
-        Ok(serde_json::from_slice(&frame[1..])?)
+        crate::identity::private_json(&frame[1..], "Invalid control message")
     }
 }
 

@@ -1,12 +1,15 @@
 //! Iroh Minimal enables authenticated QUIC and NAT traversal without a
 //! directory lookup. Only signed relay codes resolve to a relay URL.
 use super::{
-    CONNECT, DEADLINE, Dial, Event, MAX_LINKS, Sink, check_size, links::Outbound, random_id,
+    CONNECT, DEADLINE, Dial, Event, MAX_LINKS, Sink,
+    links::Outbound,
+    protected::{self, Carrier, Identity, Multiplex},
+    random_id,
 };
 use crate::policy::{RelaySet, Route};
 use anyhow::{Context, Result, ensure};
 use iroh::{
-    Endpoint, EndpointAddr, SecretKey,
+    Endpoint, EndpointAddr, SecretKey, Watcher,
     endpoint::{Connection, QuicTransportConfig, RecvStream, SendStream, presets},
 };
 use std::time::Duration;
@@ -16,9 +19,9 @@ use tokio::{
     time::{interval, timeout},
 };
 
-const ALPN: &[u8] = b"p2p-room/1";
+const ALPN: &[u8] = b"p2p-room/2";
 type Stream = (SendStream, RecvStream);
-type Open = (Connection, Stream, Stream);
+type Open = (Connection, Multiplex<RecvStream, SendStream>);
 
 #[derive(Debug)]
 pub(super) struct Denied;
@@ -70,11 +73,10 @@ async fn start(key: SecretKey, relay_only: bool, relays: &RelaySet) -> Result<En
     }
     let endpoint = endpoint.bind().await?;
     if relay_only {
-        ensure!(endpoint.bound_sockets().is_empty(), "Unexpected IP socket");
+        relay_endpoint(&endpoint)?;
     }
     #[cfg(feature = "custom-relays")]
     if relays.custom.as_ref().is_some_and(|p| p.token.is_some()) {
-        use iroh::Watcher;
         let mut status = endpoint.home_relay_status();
         loop {
             if status
@@ -100,17 +102,30 @@ fn route(ep: &Endpoint, relays: &RelaySet) -> Result<Route> {
     Route::internet(addr.relay_urls().next().context("No home relay")?, relays)
 }
 
+fn relay_endpoint(endpoint: &Endpoint) -> Result<()> {
+    ensure!(
+        endpoint.bound_sockets().is_empty() && endpoint.addr().ip_addrs().next().is_none(),
+        "Unexpected IP transport"
+    );
+    Ok(())
+}
+
 pub(super) async fn run(
-    key: SecretKey,
+    identity: Identity,
     relays: RelaySet,
     relay_only: bool,
     mut requests: mpsc::Receiver<Dial>,
     sink: Sink,
 ) -> Result<()> {
     let ep = tokio::select! {
-        result=timeout(CONNECT,start(key,relay_only,&relays))=>result??,
+        result=timeout(CONNECT,start((*identity.key).clone(),relay_only,&relays))=>result??,
         _=requests.recv()=>return Ok(()),
     };
+    if relay_only {
+        relay_endpoint(&ep)?;
+    }
+    let mut status = ep.home_relay_status();
+    let mut online = true;
     let mut current = route(&ep, &relays)?;
     sink.emit(Event::Ready(current.clone()))?;
     let mut jobs = JoinSet::new();
@@ -121,7 +136,16 @@ pub(super) async fn run(
             biased;
             _=refill.tick()=>{
                 tokens=16;
-                if let Ok(r)=route(&ep,&relays) && r!=current {
+                if relay_only {
+                    relay_endpoint(&ep)?;
+                    let connected = status.get().iter().any(|s| s.is_connected());
+                    if online != connected {
+                        online = connected;
+                        if !online { jobs.abort_all(); }
+                        sink.emit(Event::Relay(online))?;
+                    }
+                }
+                if online && let Ok(r)=route(&ep,&relays) && r!=current {
                     current=r;
                     sink.emit(Event::Ready(current.clone()))?;
                 }
@@ -129,33 +153,37 @@ pub(super) async fn run(
             _=jobs.join_next(),if !jobs.is_empty()=>{},
             request=requests.recv()=>{
                 let Some(Dial{peer,route:Route::Quic(code)})=request else{break};
-                if jobs.len()>=MAX_LINKS{
+                if !online || jobs.len()>=MAX_LINKS{
                     let _=sink.emit(Event::DialFailed(peer));
                     continue;
                 }
                 let ep=ep.clone();
                 let sink=sink.clone();
                 let url=relays.relay(&code);
+                let identity=identity.clone();
                 jobs.spawn(async move{
                     let result=timeout(CONNECT,async{
                         let addr=EndpointAddr::new(peer).with_relay_url(url?);
                         let conn=ep.connect(addr,ALPN).await?;
                         ensure!(peer==conn.remote_id(),"Unexpected endpoint");
-                        negotiate(conn,true).await
+                        negotiate(conn,true,&identity,relay_only).await.context(protected::Rejected)
                     }).await;
-                    if let Ok(Ok(open))=result{exchange(sink,open,true).await;}
-                    else{let _=sink.emit(Event::DialFailed(peer));}
+                    if let Ok(Ok(open))=result{exchange(sink,open,true,relay_only).await;}
+                    else if matches!(result,Ok(Err(ref e)) if e.is::<protected::Rejected>()) {
+                        let _=sink.emit(Event::ProtectionFailed(peer));
+                    } else {let _=sink.emit(Event::DialFailed(peer));}
                 });
             }
             client=ep.accept()=>{
                 let Some(request)=client else{break};
-                if jobs.len()>=MAX_LINKS || tokens==0 {request.refuse(); continue;}
+                if !online || jobs.len()>=MAX_LINKS || tokens==0 {request.refuse(); continue;}
                 tokens-=1;
+                let identity = identity.clone();
                 let sink=sink.clone();
                 jobs.spawn(async move{
                     if let Ok(Ok(open))=timeout(Duration::from_secs(10),async{
-                        negotiate(request.await?,false).await
-                    }).await{exchange(sink,open,false).await;}
+                        negotiate(request.await?,false,&identity,relay_only).await
+                    }).await{exchange(sink,open,false,relay_only).await;}
                 });
             }
         }
@@ -181,35 +209,45 @@ async fn lane(conn: &Connection, outgoing: bool, tag: u8) -> Result<Stream> {
     Ok(pair)
 }
 
-async fn negotiate(conn: Connection, outgoing: bool) -> Result<Open> {
-    let ctrl = lane(&conn, outgoing, 0).await?;
+async fn negotiate(
+    conn: Connection,
+    outgoing: bool,
+    identity: &Identity,
+    relay_only: bool,
+) -> Result<Open> {
+    ensure!(
+        !relay_only || conn.paths().iter().all(|path| path.is_relay()),
+        "Forbidden route"
+    );
+    let mut ctrl = lane(&conn, outgoing, 0).await?;
+    let (_, session) = identity
+        .authenticate(
+            &mut ctrl.1,
+            &mut ctrl.0,
+            Carrier::Quic,
+            outgoing,
+            Some(conn.remote_id()),
+        )
+        .await?;
     let video = lane(&conn, outgoing, 2).await?;
-    Ok((conn, ctrl, video))
+    Ok((conn, session.multiplex(ctrl, video)))
 }
 
-async fn read(sink: &Sink, id: u64, mut rx: RecvStream, tag: u8) -> Result<()> {
+async fn read(sink: &Sink, id: u64, mut rx: protected::Reader<RecvStream>) -> Result<()> {
     loop {
-        let mut header = [0; 4];
-        rx.read_exact(&mut header).await?;
-        let n = u32::from_be_bytes(header) as usize;
-        check_size(n, Some(tag))?;
-        let mut frame = vec![0; n];
-        timeout(DEADLINE, rx.read_exact(&mut frame)).await??;
-        ensure!(frame[0] == tag, "Bad data lane");
-        sink.packet(id, frame)?;
+        sink.packet(id, rx.packet().await?)?;
     }
 }
 
-async fn write(mut rx: mpsc::Receiver<Outbound>, mut tx: SendStream) -> Result<()> {
+async fn write(
+    mut rx: mpsc::Receiver<Outbound>,
+    mut tx: protected::Writer<SendStream>,
+) -> Result<()> {
     while let Some(frame) = rx.recv().await {
-        timeout(DEADLINE, async {
-            tx.write_all(&(frame.bytes.len() as u32).to_be_bytes())
-                .await?;
-            tx.write_all(&frame.bytes).await
-        })
-        .await??;
+        if frame.allowed() {
+            timeout(DEADLINE, tx.packet(&frame.bytes)).await??;
+        }
     }
-    let _ = tx.finish();
     Ok(())
 }
 
@@ -218,30 +256,33 @@ async fn sound(
     mut rx: mpsc::Receiver<Outbound>,
     sink: &Sink,
     id: u64,
+    mut datagrams: protected::Datagrams,
 ) -> Result<()> {
     loop {
         tokio::select! {
             frame=rx.recv()=>{
                 let Some(frame)=frame else{break};
-                conn.send_datagram(frame.bytes.to_vec().into())?;
+                if frame.allowed() {
+                    conn.send_datagram(datagrams.seal(&frame.bytes)?.into())?;
+                }
             }
             data=conn.read_datagram()=>{
-                let packet=data?;
-                check_size(packet.len(),Some(1))?;
-                ensure!(packet[0]==1,"Bad datagram");
-                sink.packet(id,packet.to_vec())?;
+                if let Some(bytes) = datagrams.open(&data?)? {
+                    sink.packet(id,bytes)?;
+                }
             }
         }
     }
     Ok(())
 }
 
-async fn path_stats(conn: &Connection, sink: &Sink, id: u64) {
+async fn path_stats(conn: &Connection, sink: &Sink, id: u64, relay_only: bool) -> Result<()> {
     let mut tick = interval(Duration::from_secs(1));
     loop {
         tick.tick().await;
         let stats = conn.stats();
         if let Some(path) = conn.paths().iter().find(|p| p.is_selected()) {
+            ensure!(!relay_only || path.is_relay(), "Forbidden route");
             let _ = sink.emit(Event::Path {
                 id,
                 relay: path.is_relay(),
@@ -252,21 +293,38 @@ async fn path_stats(conn: &Connection, sink: &Sink, id: u64) {
     }
 }
 
-async fn exchange(sink: Sink, (conn, ctrl, video): Open, outgoing: bool) {
+async fn exchange(sink: Sink, (conn, channels): Open, outgoing: bool, relay_only: bool) {
     let id = random_id();
-    let Ok(lanes) = sink.open(id, conn.remote_id(), outgoing, None) else {
+    let peer = conn.remote_id();
+    let Ok(lanes) = sink.open(id, peer, outgoing, None) else {
         return;
     };
-    tokio::select! {
-        _=write(lanes.control,ctrl.0)=>{},
-        _=read(&sink,id,ctrl.1,0)=>{},
-        _=write(lanes.video,video.0)=>{},
-        _=read(&sink,id,video.1,2)=>{},
-        _=sound(&conn,lanes.audio,&sink,id)=>{},
-        _=path_stats(&conn,&sink,id)=>{},
-    }
+    let result = tokio::select! {
+        r=write(lanes.control,channels.control.1)=>r,
+        r=read(&sink,id,channels.control.0)=>r,
+        r=write(lanes.video,channels.video.1)=>r,
+        r=read(&sink,id,channels.video.0)=>r,
+        r=sound(&conn,lanes.audio,&sink,id,channels.sound)=>r,
+        r=path_stats(&conn,&sink,id,relay_only)=>r,
+    };
     conn.close(0u32.into(), b"");
     let _ = sink.emit(Event::Gone { id });
+    if matches!(result, Err(ref e) if e.is::<snow::Error>()) {
+        let _ = sink.emit(Event::ProtectionFailed(peer));
+    }
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn relay_guard_refuses_an_endpoint_with_direct_sockets() -> Result<()> {
+    let endpoint = Endpoint::builder(presets::Minimal)
+        .relay_mode(iroh::RelayMode::Disabled)
+        .bind()
+        .await?;
+    assert!(!endpoint.bound_sockets().is_empty());
+    assert!(relay_endpoint(&endpoint).is_err());
+    endpoint.close().await;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -277,11 +335,14 @@ async fn all_three_lanes_work_when_direct_transport_is_disabled() -> Result<()> 
     use crossbeam_channel::bounded;
     use std::sync::Arc;
     let relays = RelaySet::default();
+    let server = SecretKey::generate().public();
+    let first = Identity::new(SecretKey::generate(), server);
+    let second = Identity::new(SecretKey::generate(), server);
     // No local or public UDP paths. Both test endpoints must use a relay.
     let (a, b) = timeout(CONNECT, async {
         tokio::try_join!(
-            start(SecretKey::generate(), true, &relays),
-            start(SecretKey::generate(), true, &relays)
+            start((*first.key).clone(), true, &relays),
+            start((*second.key).clone(), true, &relays)
         )
     })
     .await??;
@@ -295,15 +356,23 @@ async fn all_three_lanes_work_when_direct_transport_is_disabled() -> Result<()> 
         };
         let addr = EndpointAddr::new(a.id()).with_relay_url(relays.relay(&id)?);
         tokio::try_join!(
-            async { negotiate(b.connect(addr, ALPN).await?, true).await },
-            async { negotiate(a.accept().await.context("No incoming peer")?.await?, false).await },
+            async { negotiate(b.connect(addr, ALPN).await?, true, &second, true).await },
+            async {
+                negotiate(
+                    a.accept().await.context("No incoming peer")?.await?,
+                    false,
+                    &first,
+                    true,
+                )
+                .await
+            },
         )
     })
     .await??;
     let (tx, rx) = bounded(24);
     let (sx, sy) = bounded(24);
-    let sender = tokio::spawn(exchange(Sink::new(tx), outgoing, true));
-    let receiver = tokio::spawn(exchange(Sink::new(sx), incoming, false));
+    let sender = tokio::spawn(exchange(Sink::new(tx), outgoing, true, true));
+    let receiver = tokio::spawn(exchange(Sink::new(sx), incoming, false, true));
     let checked = tokio::task::spawn_blocking(move || -> Result<()> {
         let Event::Opened(link) = rx.recv_timeout(DEADLINE)? else {
             anyhow::bail!("Missing sender")

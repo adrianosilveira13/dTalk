@@ -36,6 +36,7 @@ mod links;
 mod partition;
 mod photos;
 mod roster;
+mod security;
 mod soundboard;
 mod state;
 mod stream;
@@ -106,6 +107,8 @@ struct Engine<'a> {
     check: Option<check::Check>,
     retry: BTreeMap<PublicKey, Retry>,
     seen: HashSet<PublicKey>,
+    protection_failures: std::collections::BTreeSet<PublicKey>,
+    relay_status: crate::RelayStatus,
     presence: Presence,
     photos: photos::Session,
     wall: wall::Session,
@@ -176,7 +179,13 @@ impl Device {
                     app.error(message.clone());
                     app.emit(Server::Denied { message });
                 }
-                app.view.lock().unwrap_or_else(|e| e.into_inner()).ready = false;
+                let mut view = app.view.lock().unwrap_or_else(|e| e.into_inner());
+                view.ready = false;
+                view.links = Arc::from([]);
+                if view.info.choices.relay_only {
+                    Arc::make_mut(&mut view.security).relay = crate::RelayStatus::Unavailable;
+                }
+                drop(view);
                 app.emit(Server::Ending);
             })?;
         Ok(node)
@@ -210,6 +219,12 @@ impl<'a> Engine<'a> {
         let wall = wall::Session::new(vault, &m)?;
         let board = soundboard::Session::new(vault, &m)?;
         let mut e = Self {
+            protection_failures: Default::default(),
+            relay_status: if info.choices.relay_only {
+                crate::RelayStatus::Connected
+            } else {
+                crate::RelayStatus::NotRequired
+            },
             board,
             photos,
             wall,
@@ -260,6 +275,9 @@ impl<'a> Engine<'a> {
     fn run(online: Online, app: &'a App, vault: &'a mut dyn Vault) -> Result<()> {
         let mut e = Self::attach(online, app, vault)?;
         let result = e.serve();
+        for p in e.peers.values() {
+            p.pipe.cut_off();
+        }
         e.peers.clear();
         e.pending.clear();
         e.record(true);
@@ -365,6 +383,10 @@ impl<'a> Engine<'a> {
         result.is_ok()
     }
     fn configure(&mut self, choices: crate::Choices) -> Result<()> {
+        ensure!(
+            !(self.info.policy == crate::Policy::Isolated && choices.relay_only),
+            "Somente relay não permite conexões da rede local."
+        );
         let mut choices = choices.effective(self.info.policy);
         // An existing endpoint cannot add or remove direct transports.
         // An Internet veto must still take effect regardless of other settings.
@@ -440,7 +462,11 @@ impl<'a> Engine<'a> {
                     .notices
                     .try_send(Notice::Info("Convite revogado.".into()));
             }
-            Command::Reconnect { code } => self.reconnect(&code)?,
+            Command::Reconnect { code } => self.reconnect(None, &code)?,
+            Command::ReconnectDevice { expected, code } => self.reconnect(Some(expected), &code)?,
+            Command::VerifyDevice { device } => self.verify_device(device)?,
+            Command::BlockDevice { device } => self.pause_device(device, None)?,
+            Command::UnblockDevice { device } => self.unblock_device(device)?,
             Command::CheckLinks => self.check_links()?,
             Command::Observe(sample) => self.meter.process(sample),
             Command::Mark(issue) => {

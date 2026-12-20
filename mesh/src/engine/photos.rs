@@ -233,6 +233,9 @@ impl Engine<'_> {
     }
 
     pub(super) fn member_photo(&self, key: PublicKey) -> Option<Photo> {
+        if self.m.trust.paused(key) {
+            return None;
+        }
         let hash = self.m.photos.get(&key)?.hash?;
         self.photos.received.get(&hash).cloned()
     }

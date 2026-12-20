@@ -1,21 +1,29 @@
 # Manga for Windows
 
-**Manga** is the Windows 11 x64 reference client for dTalk Draft 1. It supports channels, voice, text chat, invitations and simultaneous screen sharing. Manga is Portuguese for mango, the fruit on the application icon. This walkthrough explains the controls in English.
+**Manga** is the Windows 11 x64 reference client for dTalk Draft 2. It supports channels, voice, text chat, invitations and simultaneous screen sharing. Manga is Portuguese for mango, the fruit on the application icon. This walkthrough explains the controls in English.
 
-![Two saved servers on the Manga home screen](pt-BR/guide/janela.png)
+![Manga home and the top row of saved servers](screens/home.png)
 
 ## Upgrading from Moxim or Fluxo
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Manga opens existing profiles in place. Keep the original profile folder. Device identity, invitations and the update channel are unchanged. Update everyone to 1.10.0 or later for full multi-screen support.
+The installed 1.20.0 client recognizes the current update key. For older versions, quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) under the original Windows account. Existing device memberships and retained history migrate. Replace old invitation and reconnection codes. Everyone in the group must run Draft 2.
+
+On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
+
+## Privacy and recovery
+
+Use the shield in the title bar to inspect devices and route settings. Compare all eight groups of a verification code with the other person using a trusted channel. If the presented identity changes, you can leave it paused. Blocking a key locally protects this PC. Only the owner can revoke membership for everyone. Direct connections may disclose your IP. With **Relay only**, the client waits for relay service without switching to a direct path.
+
+For a new PC, disconnect saved servers and open **Privacy** to create a password-protected recovery file. Use a unique passphrase and store it separately. On a fresh profile, import any private relay configuration first, then restore the file. Confirm your rooms before retiring the old machine. Use the recovered identity on a single computer. For an independent second device, ask for a separate invitation. A recovery file cannot reverse a revocation. See [local protection](local-privacy.md) and [network privacy](network-privacy.md).
 
 ## Run two devices
 
 1. Open the application and select **Criar servidor** (Create server) or the **+** icon. Pick a name and select **Criar e abrir** (Create and open).
 2. For a private routed IPv4 network, select **Opções avançadas → Isolado** before creation. For Internet connectivity, review the [transport choices](protocol/transports.md). Hybrid is the default.
 3. Use **Convidar** (Invite) to create a single-use code for the other device. Send it privately. Keep the owner connected for the first admission.
-4. On the other device choose **Entrar com convite** (Join with invitation), paste the code, review the server and select **Entrar** (Join). A saved server can be opened from the sidebar later.
+4. On the other device choose **Entrar com convite** (Join with invitation), paste the code, review the server and select **Entrar** (Join). A saved server can be opened from the top bar later.
 5. Open the same voice channel on both devices. Manga enables your microphone by default when you join. Click **Microfone ligado** beside the participant count to mute before testing silently. Choose **Transmitir tela → Vídeo de teste → Iniciar teste** to send synthetic video without capturing your screen. Select **Assistir** on the second device.
 6. As the server owner, inspect **Painel P2P → Conexão → Ver rotas** to check the paths between devices. With three devices, confirm the guests have a route to each other before the owner exits.
 
@@ -23,7 +31,7 @@ One voice call can be active at a time. Switching calls ends your outgoing strea
 
 **Microphone status.** The [call indicator](pt-BR/guide/microfone-ligado.png) shows **Microfone ligado** in green or **Microfone silenciado** in red. Click it or press **Ctrl + Shift + M** to toggle the mic. Click **Entrada em 0%** to adjust a silent input. With push-to-talk enabled, hold the displayed key. Deafening and a private microphone test block automatic capture. If Windows cannot open the device, the mic returns to mute. Check the input and Windows microphone permissions before retrying.
 
-The channel list, room chat and member list slide in and out. Settings pages and screen picker tabs share a 180 ms fade and slide. Turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
+The channel panel and room chat slide in and out. Members share the left panel with channels. Settings pages and screen picker tabs share a 180 ms fade and slide. Enable **Reduce motion** in Appearance or turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
 
 ## Choose a screen
 
@@ -34,7 +42,7 @@ In a voice channel, open **Transmitir tela**. Search **Janelas** by window title
 - The two switches keep separate choices while the picker is open. Adjusting a live stream keeps its audio choice. The test pattern sends video only. Microphone control remains separate.
 - Choose resolution, frame rate and **Uso de internet**. **Automático** starts at the balanced target and steps down with persistent pressure on the outgoing queues. Choose **Economizar dados**, **Equilibrado** or **Mais detalhes** to use a fixed target. Hover over a preset for the per-copy bitrate.
 
-![Four demonstration windows in the native Manga gallery](pt-BR/guide/qualidade.png)
+![Windows screen picker with the moving test pattern and quality controls](pt-BR/guide/qualidade.png)
 
 Joining voice leaves all remote screens unselected. Each publisher keeps a participant card and gets a second card labeled **Ao vivo**. Click **Assistir** to receive that screen and its application audio. Click another screen to switch, or click the selected card again to stop watching. A stream ending leaves the viewer in voice. It never starts another stream for them.
 
@@ -75,7 +83,7 @@ Planning admits whole copies at the quality's maximum rate, with up to three des
 
 The list displays **Online**, **Ausente** (away) or **Offline**. Five minutes without Windows input changes the status to away. Using any application clears it on the next one-second check, even with Manga in the tray. The client transmits only the state change. Older peers appear online while connected. Speaker controls remain in the voice channel.
 
-Channels appear above the member list. Drag the divider or focus it and use the up and down arrows. Double-click the divider to return to equal heights. The two lists scroll independently and Manga saves the split for each server on this PC.
+Use the **Canais** and **Membros** tabs on the left. Focus a tab and press the left or right arrow key to switch. The member tab has a name search and unread indicators. The right sidebar displays only room chat.
 
 Click another connected member to open a private chat in that server. The channel and active voice connection remain available. Right-click a member to view their profile and adjust their local volume. An unread count appears beside the name. **Ctrl + K** opens an unread or recent private chat in this server. **Esc** returns to the channel. The app has no global contact list or cross-server private conversations. Both participants must be connected to the same server. Private messages and drafts stay in memory and are cleared when either participant disconnects.
 
@@ -83,11 +91,11 @@ Click another connected member to open a private chat in that server. The channe
 
 ## Settings
 
-Manga displays server initials in a narrow sidebar. Hover over a server to see its name, status and short ID. Right-click for server options. While browsing another server, the phone or broadcast icon returns you to the call. Select the top icon for **Início** (Home).
+The top bar shows your server icons or initials. Hover for the name, status and short ID. Right-click for server options. Click the active server for its menu. Click the Manga logo to return Home. When a call stays active in another server, use the call banner to return.
 
-Open **Configurações** with the gear next to the headphones in a server, or select your avatar at the bottom of the Home sidebar. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut, update, storage and network controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
+Open **Configurações** with the gear next to the headphones in a server, or the gear on the Home panel. The settings panel groups profile, microphone, voice processing, audio output, broadcast, notification, shortcut, update, storage, network, privacy, appearance and language controls. Press **Ctrl + F** and try `ruido`, `volume do jogo` or `60 fps`. Accents and case are optional. Use the arrow keys to move through results, **Enter** to select a section and **Esc** to clear the search or close the panel.
 
-![The Manga settings panel showing a sample profile, search and ten sections](pt-BR/guide/configuracoes.png)
+![The Manga settings panel showing a sample profile, search and thirteen sections](pt-BR/guide/configuracoes.png)
 
 Settings save automatically. Finish editing your name with **Enter** or by leaving the field. The text below the sidebar tells you which settings you are changing.
 
@@ -99,6 +107,8 @@ Switching microphone or output can briefly pause sound while Windows opens the d
 
 ## Voice channel backgrounds
 
+The submitter can withdraw a pending photo before approval and submit it again later. Once the owner approves a proposal, the owner manages its visibility.
+
 In a voice channel, select the picture icon next to **Convidar**. Open **Servidor → Enviar foto** to propose a PNG, JPEG or WebP image up to 16 MiB, 25 megapixels and 8,192 pixels per side. **Em análise** shows a submission to its author and the owner until approval. Approval adds the image to the server gallery. A cached copy can be supplied by an authorized member when the original uploader is offline.
 
 ![The owner chooses two approved pictures, a five-second interval and Aplicar a todos](pt-BR/guide/fundo-canal.png)
@@ -108,6 +118,8 @@ The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Sele
 **Usar fundos locais** returns control to each member. Under **Só neste PC**, choose a built-in landscape or import personal pictures with **Do computador**. Local backgrounds stay private and retain the per-channel preferences from earlier versions.
 
 ## Soundboard
+
+![English Soundboard with nine overlapping copies of three effects](screens/soundboard.png)
 
 Join a voice channel and select the waveform next to screen sharing. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
 
@@ -129,7 +141,7 @@ Choose **Meu perfil → Adicionar foto** and select a PNG or JPEG of up to 16 Mi
 
 A server follows the Home photo unless you override it in that server. The curved arrow restores the Home choice. **Compartilhar foto** is visible before choosing a file and starts on for a new profile. Images saved by 1.15.0 stay private until explicitly enabled. Changing the switch inside a server gives that server its own selection.
 
-When sharing is on, authorized members with overlapping access on 1.16.0 or later can request a 128 × 128 PNG directly from the author. The [signed update](protocol/sessions.md#optional-direct-profile-photos) covers the server, device, version and SHA-256 digest. The client verifies it before displaying the image in the member list, calls and chats. Chat messages still have no image attachments. Older clients see the standard avatar.
+When sharing is on, authorized members with overlapping access can request a 128 × 128 PNG directly from the author. The [signed update](protocol/sessions.md#optional-direct-profile-photos) covers the server, device, version and SHA-256 digest. The client verifies it before displaying the image in the member list, calls and chats. Chat messages still have no image attachments. Older clients see the standard avatar.
 
 Starting with 1.17.0, another authorized member can [supply a verified copy](protocol/sessions.md#optional-profile-photo-cache-exchange) while the author is offline. The helper and recipient must both support cache exchange and hold valid, overlapping grants for the same server, including a verified grant for the author. Until an eligible source is available, a missing thumbnail falls back to the standard avatar.
 
@@ -215,7 +227,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 1.20.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -232,6 +244,7 @@ The helper downloads a [pinned archive](../NOTICE.md) on the first run. To work 
 Run `cargo test --workspace --locked` for the default suite. On Windows, run the desktop checks in a test session with an interactive desktop. The profile test creates a disposable local profile. The navigation and call scripts need debug builds. Keep the test binary separate from your regular installation.
 
 ```powershell
+python scripts/test_desktop.py --lang en
 ./scripts/test-p2p-profile.ps1 -Executavel ./Manga/Manga.exe
 ./scripts/test-tray.ps1 -Executable ./target/debug/moxim.exe -WithCall
 ./scripts/test-gallery.ps1 -Executable ./target/debug/moxim.exe

@@ -88,6 +88,24 @@ pub enum Command {
     Reconnect {
         code: String,
     },
+    /// Reconnect a specific contact. Never replace a pinned identity with a
+    /// different device, even if the latter has a valid membership.
+    ReconnectDevice {
+        expected: iroh::PublicKey,
+        code: String,
+    },
+    /// The user confirmed the whole pairwise verification code through
+    /// another channel. A different device never inherits this decision.
+    VerifyDevice {
+        device: iroh::PublicKey,
+    },
+    /// Local, per-server veto. Only the server owner can revoke a grant.
+    BlockDevice {
+        device: iroh::PublicKey,
+    },
+    UnblockDevice {
+        device: iroh::PublicKey,
+    },
     /// Ask peers in the current voice channel for fresh contact reports.
     CheckLinks,
     /// Live settings. Change `relay_only` on the device before connecting.
@@ -203,6 +221,7 @@ pub struct LinkCheck {
 #[derive(Clone)]
 pub struct View {
     pub device: iroh::PublicKey,
+    pub security: Arc<crate::SecurityView>,
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
@@ -357,6 +376,7 @@ impl App {
         let (stop, done) = bounded(1);
         let view = Arc::new(Mutex::new(View {
             device,
+            security: Arc::new(crate::SecurityView::starting(info.choices)),
             card: None,
             info,
             ready: false,

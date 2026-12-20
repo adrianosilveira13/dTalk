@@ -12,6 +12,7 @@ pub(crate) struct Live {
 pub(crate) struct Recovery {
     code: String,
     focus: bool,
+    expected: Option<peer_rooms::PublicKey>,
 }
 
 use paths::ping_label;
@@ -32,9 +33,9 @@ fn card(ui: &Ui, r: Rect, title: &str, value: &str, color: Color32) {
 pub(in crate::ui::dialogs) fn bytes(n: u64) -> String {
     let n = n as f64 / 1_048_576.;
     if n >= 1024. {
-        format!("{:.2} GiB", n / 1024.)
+        moxim::i18n::decimal(format!("{:.2} GiB", n / 1024.))
     } else {
-        format!("{n:.1} MiB")
+        moxim::i18n::decimal(format!("{n:.1} MiB"))
     }
 }
 
@@ -55,7 +56,7 @@ impl App {
         };
         let s = c.view();
         let (x, y, w) = (r.left(), r.top(), r.width());
-        let labels = &["Conexão", "Convites", "Acessos"];
+        let labels = &[tr("Conexão"), tr("Convites"), tr("Acessos")];
         tabs(
             ui,
             rect(x, y + 46., w, 38.),
@@ -82,7 +83,7 @@ impl App {
                     rect(r.right() - 309., y + 452., 137., 40.),
                     "peer-routes",
                     ic::WIFI_HIGH,
-                    "Ver rotas",
+                    tr("Ver rotas"),
                     Btn::Sub,
                 ) {
                     f.routes = true;
@@ -92,7 +93,7 @@ impl App {
                     rect(r.right() - 162., y + 452., 162., 40.),
                     "peer-network",
                     ic::FADERS,
-                    "Minha rede",
+                    tr("Minha rede"),
                     Btn::Sub,
                 ) {
                     self.network_dialog();
@@ -105,8 +106,14 @@ impl App {
     fn overview(&mut self, ui: &Ui, r: Rect, s: &View) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let header = rect(x, y + 104., w, 73.);
-        bg(ui, header, 10, SELECT);
-        glyph(ui, pos2(x + 30., y + 140.), ic::SHIELD_CHECK, 28., LILAC);
+        bg(ui, header, 10, accent_surface());
+        glyph(
+            ui,
+            pos2(x + 30., y + 140.),
+            ic::SHIELD_CHECK,
+            28.,
+            accent_ink(),
+        );
         strong(
             ui,
             pos2(x + 56., y + 128.),
@@ -119,12 +126,12 @@ impl App {
             "{}{}{}   ·   {}  {}  {}  {}",
             mode(s.info.policy),
             if s.info.network.is_some() {
-                " · Próprio"
+                tr(" · Próprio")
             } else {
                 ""
             },
             if s.info.choices.relay_only {
-                " · Só relay"
+                tr(" · Só relay")
             } else {
                 ""
             },
@@ -133,17 +140,17 @@ impl App {
             &server[8..12],
             &server[12..16]
         );
-        label(ui, pos2(x + 56., y + 152.), &stamp, 12.5, LILAC);
+        label(ui, pos2(x + 56., y + 152.), &stamp, 12.5, accent_ink());
         if button(
             ui,
             rect(r.right() - 154., y + 122., 140., 36.),
             "peer-key",
             ic::COPY,
-            "Copiar chave",
+            tr("Copiar chave"),
             Btn::Sub,
         ) {
             ui.ctx().copy_text(server);
-            self.notify("Chave pública do servidor copiada.");
+            self.notify(tr("Chave pública do servidor copiada."));
         }
         let each = (w - 20.) / 3.;
         let ping = ping_label(s.rtt_ms);
@@ -152,39 +159,39 @@ impl App {
         card(
             ui,
             rect(x, y + 192., each, 71.),
-            "ONLINE",
-            &format!("{} de 12", s.online),
+            tr("ONLINE"),
+            &interpolate("{} de 12", &[&s.online]),
             FG,
         );
         card(
             ui,
             rect(x + each + 10., y + 192., each, 71.),
-            "DIRETAS / RELAY",
+            tr("DIRETAS / RELAY"),
             &routes,
             quality,
         );
         card(
             ui,
             rect(x + 2. * each + 20., y + 192., each, 71.),
-            "MAIOR LATÊNCIA",
+            tr("MAIOR LATÊNCIA"),
             &ping,
             FG,
         );
         let leader = self
             .person(s.coordinator)
-            .map_or("Aguardando", |p| p.profile.name.as_str());
+            .map_or(tr("Aguardando"), |p| p.profile.name.as_str());
         let elapsed = s.uptime_secs;
         let rows = [
             (
-                "Coordenação temporária",
+                tr("Coordenação temporária"),
                 if s.coordinator == self.me {
-                    "Você".into()
+                    tr("Você").into()
                 } else {
                     leader.into()
                 },
             ),
             (
-                "Duração desta sessão",
+                tr("Duração desta sessão"),
                 format!(
                     "{:02}h {:02}min {:02}s",
                     elapsed / 3600,
@@ -193,7 +200,7 @@ impl App {
                 ),
             ),
             (
-                "Enviado / recebido",
+                tr("Enviado / recebido"),
                 format!(
                     "{}  /  {}",
                     bytes(s.totals.up_bytes),
@@ -201,10 +208,10 @@ impl App {
                 ),
             ),
             (
-                "Reconexões / trocas de coordenação",
+                tr("Reconexões / trocas de coordenação"),
                 format!("{}  /  {}", s.totals.reconnects, s.totals.handovers),
             ),
-            ("Vídeo repassado por você", bytes(s.contributed)),
+            (tr("Vídeo repassado por você"), bytes(s.contributed)),
         ];
         for (i, (name, value)) in rows.iter().enumerate() {
             let y = y + 292. + i as f32 * 30.;
@@ -223,14 +230,18 @@ impl App {
         paragraph(
             ui,
             rect(x, y + 452., w - 322., 46.),
-            "Em Ver rotas, confira se os colegas já se encontraram antes de sair da voz.",
+            tr("Em Ver rotas, confira se os colegas já se encontraram antes de sair da voz."),
             12.7,
             MUTED,
         );
     }
 
     pub(in crate::ui::dialogs) fn reconnect_dialog(&mut self) {
+        self.reconnect_to(None);
+    }
+    pub(in crate::ui) fn reconnect_to(&mut self, expected: Option<peer_rooms::PublicKey>) {
         self.dialog = Some(Dialog::PeerRecovery(Recovery {
+            expected,
             code: String::new(),
             focus: true,
         }));
@@ -247,15 +258,15 @@ impl App {
             pos2(x, y + 65.),
             &fit(ui, &s.info.name, w, BOLD, 14.),
             14.,
-            LILAC,
+            accent_ink(),
         );
         let key = s.device.to_string();
-        bg(ui, rect(x, y + 103., w, 68.), 10, SELECT);
-        glyph(ui, pos2(x + 27., y + 137.), ic::KEY, 23., LILAC);
+        bg(ui, rect(x, y + 103., w, 68.), 10, accent_surface());
+        glyph(ui, pos2(x + 27., y + 137.), ic::KEY, 23., accent_ink());
         strong(
             ui,
             pos2(x + 52., y + 125.),
-            "Chave pública deste dispositivo",
+            tr("Chave pública deste dispositivo"),
             14.,
             FG,
         );
@@ -266,29 +277,31 @@ impl App {
             &key[16..24],
             &key[24..32]
         );
-        label(ui, pos2(x + 52., y + 149.), &stamp, 12.5, LILAC);
+        label(ui, pos2(x + 52., y + 149.), &stamp, 12.5, accent_ink());
         if button(
             ui,
             rect(r.right() - 154., y + 119., 140., 36.),
             "peer-device",
             ic::COPY,
-            "Copiar chave",
+            tr("Copiar chave"),
             Btn::Sub,
         ) {
             ui.ctx().copy_text(key);
-            self.notify("Chave pública do dispositivo copiada.");
+            self.notify(tr("Chave pública do dispositivo copiada."));
         }
         strong(
             ui,
             pos2(x, y + 204.),
-            "O grupo ficou offline e os endereços mudaram?",
+            tr("O grupo ficou offline e os endereços mudaram?"),
             16.,
             FG,
         );
         paragraph(
             ui,
             rect(x, y + 222., w, 52.),
-            "Envie seu código em particular para alguém que já tem acesso ao mesmo canal. Ele inclui sua rota de conexão e só funciona entre membros deste servidor.",
+            tr(
+                "Envie seu código em particular para alguém que já tem acesso ao mesmo canal. Ele inclui sua rota de conexão e só funciona entre membros deste servidor.",
+            ),
             13.,
             SUB,
         );
@@ -297,25 +310,25 @@ impl App {
             rect(x, y + 277., 278., 39.),
             "recover-copy",
             ic::COPY,
-            "Copiar código de reconexão",
+            tr("Copiar código de reconexão"),
             Btn::Sub,
         ) {
             match s.recovery_code() {
                 Ok(code) => {
                     ui.ctx().copy_text(code);
-                    self.notify("Código de reconexão copiado.");
+                    self.notify(tr("Código de reconexão copiado."));
                 }
                 Err(e) => self.notify(e.to_string()),
             }
         }
         line(ui, pos2(x, y + 339.), pos2(r.right(), y + 339.), LINE);
-        caption(ui, x, y + 365., "RECEBEU UM CÓDIGO DE RECONEXÃO?");
+        caption(ui, x, y + 365., tr("RECEBEU UM CÓDIGO DE RECONEXÃO?"));
         let entry = masked_code(
             ui,
             rect(x, y + 382., w, 42.),
             "peer-code",
             &mut f.code,
-            "P2PR1-",
+            "P2PR2-",
             &mut f.focus,
         );
         let back = button(
@@ -323,7 +336,7 @@ impl App {
             rect(x, y + 454., 106., 40.),
             "recover-back",
             "",
-            "Voltar",
+            tr("Voltar"),
             Btn::Ghost,
         );
         if button(
@@ -331,14 +344,21 @@ impl App {
             rect(r.right() - 162., y + 454., 162., 40.),
             "recover-try",
             ic::ARROWS_CLOCKWISE,
-            "Reconectar",
+            tr("Reconectar"),
             Btn::Main,
         ) || (entry.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
         {
             let code = f.code.trim().to_owned();
-            if !code.starts_with("P2PR1-") {
-                self.notify("Cole o código de reconexão de outro participante.");
-            } else if let Err(e) = c.request(PeerCmd::Reconnect { code }) {
+            if code.starts_with("P2PR1-") {
+                self.notify(tr(
+                    "O código é da versão antiga. Peça um código de reconexão do Manga 2.",
+                ));
+            } else if !code.starts_with(peer_rooms::RECOVERY_PREFIX) {
+                self.notify(tr("Cole o código de reconexão de outro participante."));
+            } else if let Err(e) = c.request(match f.expected {
+                Some(expected) => PeerCmd::ReconnectDevice { expected, code },
+                None => PeerCmd::Reconnect { code },
+            }) {
                 self.notify(e.to_string());
             } else {
                 return true;

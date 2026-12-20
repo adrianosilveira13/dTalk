@@ -148,9 +148,9 @@ impl Editor {
                 ui,
                 area.center(),
                 if self.job.is_some() {
-                    "Carregando foto…"
+                    tr("Carregando foto…")
                 } else {
-                    "Escolha uma foto do PC"
+                    tr("Escolha uma foto do PC")
                 },
                 BOLD,
                 14.,
@@ -173,7 +173,7 @@ impl Editor {
             self.texture = Some((
                 t.tone,
                 ui.ctx()
-                    .load_texture("Recorte", data, TextureOptions::LINEAR),
+                    .load_texture(tr("Recorte"), data, TextureOptions::LINEAR),
             ));
         }
         let id = self.texture.as_ref().unwrap().1.id();
@@ -198,9 +198,9 @@ impl Editor {
                 ui,
                 area.center(),
                 if matches!(self.job, Some(Job::Save(_))) {
-                    "Aplicando recorte…"
+                    tr("Aplicando recorte…")
                 } else {
-                    "Carregando foto…"
+                    tr("Carregando foto…")
                 },
                 BOLD,
                 14.,

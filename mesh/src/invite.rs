@@ -10,7 +10,7 @@ use iroh::{PublicKey, SecretKey};
 use room_model::Id;
 use serde::{Deserialize, Serialize};
 
-pub const PREFIX: &str = "P2P1-";
+pub const PREFIX: &str = "P2P2-";
 const MAX_TICKETS: usize = 40;
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -68,12 +68,21 @@ impl Invitation {
     }
     fn inspect(input: &str) -> Result<Self> {
         ensure!(input.len() <= 2048, "Convite longo demais.");
+        ensure!(
+            !input.trim().starts_with("P2P1-"),
+            "Convite do Manga 1.x. Peça ao proprietário para atualizar e criar um convite P2P2-."
+        );
         let code = input
             .trim()
             .strip_prefix(PREFIX)
-            .context("O convite P2P deve começar com P2P1-.")?;
-        let doc: Signed = serde_json::from_slice(&decode(code)?)?;
-        let offer: Offer = doc.inspect("invite", 920, |v: &Offer| v.server)?;
+            .context("O convite P2P deve começar com P2P2-.")?;
+        let invalid = "Convite inválido ou expirado. Confira o código ou peça um novo.";
+        let doc: Signed =
+            crate::identity::private_json(&decode(code).ok().context(invalid)?, invalid)?;
+        let offer: Offer = doc
+            .inspect("invite", 920, |v: &Offer| v.server)
+            .ok()
+            .context(invalid)?;
         ensure!(
             offer.expires == 0 || offer.expires > now(),
             "Este convite expirou."
@@ -82,7 +91,7 @@ impl Invitation {
             room_model::clean_name(&offer.name).as_ref() == Some(&offer.name),
             "Nome inválido."
         );
-        bytes::<32>(&offer.token)?;
+        bytes::<32>(&offer.token).ok().context(invalid)?;
         Ok(Self(offer))
     }
     pub fn name(&self) -> &str {
