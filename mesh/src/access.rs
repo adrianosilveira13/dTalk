@@ -157,6 +157,15 @@ pub(crate) struct Catalog {
     pub entries: Vec<String>,
 }
 
+// Keep the original signed charter byte-compatible with older clients. A
+// negotiated image is valid only for this exact owner-signed revision.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ServerPicture {
+    charter_signature: String,
+    image: room_model::ServerImage,
+}
+
 #[derive(Clone)]
 pub(crate) struct Directory {
     pub charter: Charter,
@@ -166,6 +175,30 @@ pub(crate) struct Directory {
 }
 
 impl Directory {
+    pub fn sign_image(&self, key: &SecretKey, image: room_model::ServerImage) -> Result<Signed> {
+        ensure!(
+            key.public() == self.charter.server,
+            "Only the server owner can sign an image"
+        );
+        Signed::make(
+            key,
+            "server-image",
+            &ServerPicture {
+                charter_signature: self.seal.sig.clone(),
+                image,
+            },
+        )
+    }
+
+    pub fn read_image(&self, proof: &Signed) -> Result<room_model::ServerImage> {
+        let picture: ServerPicture = proof.read(self.charter.server, "server-image", 13 * 1024)?;
+        ensure!(
+            picture.charter_signature == self.seal.sig,
+            "Server image does not match this directory"
+        );
+        Ok(picture.image)
+    }
+
     pub fn create(
         key: &SecretKey,
         name: String,
@@ -301,6 +334,51 @@ impl Directory {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn server_picture_is_bound_to_its_exact_signed_directory() -> Result<()> {
+        use room_model::ServerImage;
+        let owner = SecretKey::generate();
+        let guest = SecretKey::generate();
+        let directory = Directory::create(
+            &owner,
+            "Arcade".into(),
+            2,
+            Policy::Isolated,
+            vec![Channel::new("Channel", Kind::Text, 0)],
+        )?;
+        let pixels = [17; ServerImage::SIDE * ServerImage::SIDE * 4];
+        let image = ServerImage::from_rgba(&pixels).unwrap();
+        assert!(ServerImage::from_rgba(&pixels[1..]).is_none());
+        assert!(serde_json::from_str::<ServerImage>("\"not-a-photo\"").is_err());
+        let proof = directory.sign_image(&owner, image.clone())?;
+        assert_eq!(directory.read_image(&proof)?, image);
+        assert!(directory.sign_image(&guest, image.clone()).is_err());
+        let forged = Signed::make(
+            &guest,
+            "server-image",
+            &ServerPicture {
+                charter_signature: directory.seal.sig.clone(),
+                image,
+            },
+        )?;
+        assert!(directory.read_image(&forged).is_err());
+        let next = Directory::publish(
+            &owner,
+            directory.charter.clone(),
+            directory.channels.clone(),
+        )?;
+        assert!(next.read_image(&proof).is_err());
+        let other = Directory::create(
+            &guest,
+            "Arcade".into(),
+            2,
+            Policy::Isolated,
+            directory.channels,
+        )?;
+        assert!(other.read_image(&proof).is_err());
+        Ok(())
+    }
+
     #[test]
     fn only_owner_can_issue_scope_and_private_descriptors() -> Result<()> {
         let key = SecretKey::generate();

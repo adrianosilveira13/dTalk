@@ -8,14 +8,14 @@ pub(super) fn header(ui: &Ui, r: Rect, title: &str, caption: &str, reserve: f32)
         title,
         HEAVY,
         19.,
-        FG,
+        tones().fg,
     );
     label(
         ui,
         r.left_top() + vec2(0., 33.),
         &fit(ui, caption, r.width() - reserve, NORMAL, 12.5),
         12.5,
-        SUB,
+        tones().sub,
     );
     icon_btn(
         ui,
@@ -23,7 +23,7 @@ pub(super) fn header(ui: &Ui, r: Rect, title: &str, caption: &str, reserve: f32)
         "close-board",
         ic::X,
         tr("Fechar   Esc"),
-        SUB,
+        tones().sub,
     )
 }
 pub(super) fn footer(
@@ -48,8 +48,8 @@ pub(super) fn footer(
     let apply = if enabled {
         button(ui, area, "board-apply", icon, title, style)
     } else {
-        bg(ui, area, 9, FIELD);
-        middle(ui, area.center(), title, BOLD, 14., MUTED);
+        bg(ui, area, 9, tones().field);
+        middle(ui, area.center(), title, BOLD, 14., tones().muted);
         false
     };
     (cancel, apply)
@@ -72,7 +72,13 @@ impl Board {
         );
         let form = self.creating.as_mut().unwrap();
         let (x, y) = (r.left(), r.top());
-        strong(ui, pos2(x, y + 74.), tr("Nome da categoria"), 13., SUB);
+        strong(
+            ui,
+            pos2(x, y + 74.),
+            tr("Nome da categoria"),
+            13.,
+            tones().sub,
+        );
         let field = input(
             ui,
             rect(x, y + 91., r.width(), 40.),
@@ -150,7 +156,7 @@ impl Board {
             38.,
         );
         let row = rect(r.left(), r.top() + 55., r.width(), 66.);
-        bg(ui, row, 10, FIELD);
+        bg(ui, row, 10, tones().field);
         badge(
             ui,
             square(row.left_center() + vec2(34., 0.), 42.),
@@ -162,7 +168,7 @@ impl Board {
             row.left_center() + vec2(69., -10.),
             &fit(ui, &sound.labels.name, row.width() - 86., BOLD, 14.),
             14.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
@@ -179,7 +185,7 @@ impl Board {
                 12.5,
             ),
             12.5,
-            SUB,
+            tones().sub,
         );
         paragraph(
             ui,
@@ -188,7 +194,7 @@ impl Board {
                 "O som sairá da biblioteca deste servidor para todos. Essa ação não pode ser desfeita.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         let (cancel, remove) = footer(ui, r, tr("Excluir som"), ic::TRASH, Btn::Danger, true);
         if remove {
@@ -219,7 +225,7 @@ impl Board {
                 "As regras de envio e exclusão valem para todos, inclusive para o proprietário do servidor.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         for (i, (symbol, title, detail)) in [
             (
@@ -257,7 +263,7 @@ impl Board {
                 20.,
                 accent_ink(),
             );
-            strong(ui, row.left_top() + vec2(35., 16.), title, 13.5, FG);
+            strong(ui, row.left_top() + vec2(35., 16.), title, 13.5, tones().fg);
             let label = if i == 0 {
                 tr("Todos")
             } else {
@@ -279,7 +285,7 @@ impl Board {
                 ),
                 detail,
                 12.5,
-                SUB,
+                tones().sub,
             );
             if i <= 1 {
                 let left = row.right() - label_width - 1.;

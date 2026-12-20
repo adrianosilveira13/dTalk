@@ -8,7 +8,7 @@
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-The installed 1.20.0 client recognizes the current update key. For older versions, quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) under the original Windows account. Existing device memberships and retained history migrate. Replace old invitation and reconnection codes. Everyone in the group must run Draft 2.
+Each Windows installation of 1.20.0 or 2.0.0 recognizes the current update key. For older versions, quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
 
 On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
 
@@ -32,6 +32,12 @@ One voice call can be active at a time. Switching calls ends your outgoing strea
 **Microphone status.** The [call indicator](pt-BR/guide/microfone-ligado.png) shows **Microfone ligado** in green or **Microfone silenciado** in red. Click it or press **Ctrl + Shift + M** to toggle the mic. Click **Entrada em 0%** to adjust a silent input. With push-to-talk enabled, hold the displayed key. Deafening and a private microphone test block automatic capture. If Windows cannot open the device, the mic returns to mute. Check the input and Windows microphone permissions before retrying.
 
 The channel panel and room chat slide in and out. Members share the left panel with channels. Settings pages and screen picker tabs share a 180 ms fade and slide. Enable **Reduce motion** in Appearance or turn off **Animation effects** in Windows accessibility settings for immediate transitions. **X** or **Alt + F4** hides the window in the notification area. Voice, broadcasts, connections and local recording continue. To restore the window, click the tray icon, choose **Abrir Manga** or launch the same shortcut again. To end the session, right-click the icon and select **Sair do Manga**, or hold **Shift** while clicking the title bar **X**. If Explorer cannot provide an icon, the close action minimizes the window instead.
+
+## Change the server image
+
+As owner, select the active server name in the top bar and click **Edit server**. Choose one of eight symbols or click **Choose photo from PC**. Adjust the crop and check the preview. Click **Save** to publish or **Cancel** to leave the current icon unchanged. Picking a symbol again replaces the photo. Members on 2.0.1 or later receive a signed 48 × 48 thumbnail. Older 2.0.0 clients continue to display the fallback symbol.
+
+![Choosing a server photo in Manga](screens/server-photo.png)
 
 ## Choose a screen
 
@@ -119,9 +125,9 @@ The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Sele
 
 ## Soundboard
 
-![English Soundboard with nine overlapping copies of three effects](screens/soundboard.png)
+![English Soundboard opened from the sidebar with six overlapping copies of three effects](screens/soundboard.png)
 
-Join a voice channel and select the waveform next to screen sharing. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
+Join a voice channel and select either the waveform in the call controls or the Soundboard shortcut beside **Share screen** at the bottom left. Both buttons open the same library. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
 
 ![Soundboard with the panel at 71% and one paused effect at 200%](pt-BR/guide/soundboard.png)
 
@@ -227,7 +233,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.1 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -280,11 +286,11 @@ Review [third-party notices](../NOTICE.md) before distributing any binaries. The
 
 ## Updates
 
-Open **Início → Atualizações** (Home → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
+Open **Configurações → Atualizações** (Settings → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
 
 After downloading, choose **Atualizar ao sair** to keep talking until you choose **Sair do Manga**. Hiding the window in the tray leaves the update pending. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Manga. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
 
-Read [Windows updates](updates.md) for the update settings, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
+Read [desktop updates](updates.md) for the update settings, offline tests, signing instructions and release procedure. Test builds use their own installation directory and a temporary key. A fork should choose its own application identifier and channel before distribution.
 
 ## Storage and privacy
 

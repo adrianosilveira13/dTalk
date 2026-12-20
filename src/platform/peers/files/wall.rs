@@ -13,20 +13,29 @@ const MAX_FILE: u64 = 16 * 1024 * 1024;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scene {
+    // The 2.0.0 preferences stored the original valley as "valley" and
+    // the newer artwork as "manga". Keep every explicit slide on its
+    // original image. The default itself has no stored preference.
     #[default]
+    #[serde(rename = "valley")]
     Manga,
     Aurora,
     Farol,
-    Valley,
+    #[serde(rename = "manga")]
+    Sky,
     Image(String),
 }
 
 impl Scene {
-    pub const PRESETS: [Self; 4] = [Self::Manga, Self::Aurora, Self::Farol, Self::Valley];
+    pub const PRESETS: [Self; 4] = [Self::Manga, Self::Aurora, Self::Farol, Self::Sky];
+    // Wire order is fixed by peer_rooms::wall::PRESETS, independently
+    // of the order in which we present the choices in the gallery.
+    pub const SERVER_PRESETS: [Self; collective::PRESETS.len()] =
+        [Self::Sky, Self::Aurora, Self::Farol, Self::Manga];
     pub fn built_in(&self) -> Option<&'static [u8]> {
         Some(match self {
-            Self::Manga => include_bytes!("../../../../assets/sky.png"),
-            Self::Valley => include_bytes!("../../../../assets/vale.png"),
+            Self::Manga => include_bytes!("../../../../assets/vale.png"),
+            Self::Sky => include_bytes!("../../../../assets/sky.png"),
             Self::Aurora => include_bytes!("../../../../assets/aurora.png"),
             Self::Farol => include_bytes!("../../../../assets/farol.png"),
             Self::Image(_) => return None,

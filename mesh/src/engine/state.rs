@@ -86,6 +86,7 @@ impl Engine<'_> {
             id: 1,
             name: c.name.clone(),
             icon: c.icon,
+            photo: self.info.photo.clone(),
         }];
         let mut online: Vec<Person> = vec![self.presence.person(&self.m.me)];
         online.extend(
@@ -260,10 +261,54 @@ impl Engine<'_> {
             },
         );
     }
+    fn send_server_image(&mut self, to: PublicKey) {
+        if self.peers[&to].server_images
+            && let Some(proof) = &self.m.server_image
+        {
+            self.send(
+                to,
+                Op::ServerImage {
+                    proof: proof.clone(),
+                },
+            );
+        }
+    }
+
+    fn receive_server_image(
+        &mut self,
+        from: PublicKey,
+        proof: Arc<crate::identity::Signed>,
+    ) -> Result<()> {
+        ensure!(self.peers[&from].server_images, "Unexpected server image");
+        if self.info.owner || self.m.server_image.is_some() {
+            return Ok(());
+        }
+        // Directory messages precede their image on each ordered link. An
+        // older image can still arrive via a peer with a stale directory.
+        let Ok(photo) = self.m.directory.read_image(&proof) else {
+            return Ok(());
+        };
+        self.info.photo = Some(photo);
+        self.m.server_image = Some(proof);
+        self.dirty = true;
+        for key in self
+            .peers
+            .keys()
+            .copied()
+            .filter(|key| *key != from && *key != self.info.server)
+            .collect::<Vec<_>>()
+        {
+            self.send_server_image(key);
+        }
+        self.state();
+        Ok(())
+    }
+
     pub(super) fn sync(&mut self, key: PublicKey) {
         let to = &self.peers[&key].permit;
         let catalog = self.m.directory.export(to);
         self.send(key, Op::Directory { catalog });
+        self.send_server_image(key);
         self.send_presence(key);
         self.inventory(key);
     }
@@ -285,6 +330,10 @@ impl Engine<'_> {
                 }
                 if nonce == crate::wire::SOUND_RELAY_OFFER {
                     self.negotiate_sound_relay(from);
+                }
+                if nonce == crate::wire::SERVER_IMAGE_OFFER && !self.peers[&from].server_images {
+                    self.peers.get_mut(&from).unwrap().server_images = true;
+                    self.send_server_image(from);
                 }
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
@@ -464,6 +513,7 @@ impl Engine<'_> {
                 }
             }
             Op::Directory { catalog } => self.catalog(catalog)?,
+            Op::ServerImage { proof } => self.receive_server_image(from, proof)?,
             Op::Presence { state } => {
                 let p = self.peers.get_mut(&from).unwrap();
                 if state.watching && p.selective != state.screen.is_some() {
@@ -515,6 +565,10 @@ impl Engine<'_> {
                 .channels
                 .iter()
                 .any(|c| !new.charter.channels.iter().any(|next| c.id == next.id));
+        if new.charter.revision != old.charter.revision {
+            self.m.server_image = None;
+            self.info.photo = None;
+        }
         self.info.name = new.charter.name.clone();
         self.info.icon = new.charter.icon;
         self.m.install(new);

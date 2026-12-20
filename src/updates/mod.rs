@@ -1,5 +1,7 @@
-//! Signed Windows desktop updates. The dTalk protocol does not depend on this module.
+//! Signed desktop updates. The dTalk protocol does not depend on this module.
 mod download;
+#[cfg(target_os = "linux")]
+pub mod linux;
 mod manifest;
 
 use self::{
@@ -16,7 +18,10 @@ use std::{
 };
 
 const INDEX_CACHE: &str = "verified.json";
+#[cfg(not(target_os = "linux"))]
 const PAYLOAD: &str = "setup.exe";
+#[cfg(target_os = "linux")]
+const PAYLOAD: &str = "Manga.tar.gz";
 const ATTEMPT: &str = "attempted.sha256";
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
@@ -82,7 +87,7 @@ impl Channel {
         let newer = release.check(installed, previous.as_ref(), now()?)?;
         ensure!(progress(0, release.size), "Cancelled");
         fs::create_dir_all(dir)?;
-        // A Windows shutdown can abandon a partially written download. This directory
+        // A shutdown can abandon a partially written download. This directory
         // has one writer. Remove only the update worker's own temporary file format.
         for entry in fs::read_dir(dir)?.flatten() {
             let name = entry.file_name();
@@ -146,6 +151,11 @@ impl Staged {
         );
         let mut options = OpenOptions::new();
         options.read(true);
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
         #[cfg(windows)]
         {
             use std::os::windows::fs::OpenOptionsExt;
@@ -159,7 +169,7 @@ impl Staged {
         }
         let mut file = options.open(path)?;
         ensure!(
-            file.metadata()?.len() == release.size,
+            file.metadata()?.is_file() && file.metadata()?.len() == release.size,
             "Wrong installer length"
         );
         transfer(&mut file, io::sink(), &release, |_, _| true)?;

@@ -28,8 +28,8 @@ pub(super) fn upload(ctx: &Context, pixels: &RgbaImage) -> TextureHandle {
 }
 fn focus(scene: &Scene) -> Pos2 {
     match scene {
-        Scene::Manga => pos2(0.55, 0.39),
-        Scene::Valley => pos2(0.66, 0.42),
+        Scene::Manga => pos2(0.66, 0.42),
+        Scene::Sky => pos2(0.55, 0.39),
         Scene::Aurora => pos2(0.70, 0.40),
         Scene::Farol => pos2(0.59, 0.40),
         Scene::Image(_) => pos2(0.5, 0.5),
@@ -90,10 +90,10 @@ pub(super) fn preview(ui: &Ui, r: Rect, scene: &Scene, image: &TextureHandle, sh
         crop(image.aspect_ratio(), r, focus(scene)),
     );
     bg(ui, r, 11, dim(shade));
-    border(ui, r, 11, Color32::from_white_alpha(36));
+    border(ui, r, 11, rim());
 }
 fn dim(shade: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(4, 4, 14, (shade as f32 * 2.55).round() as u8)
+    Color32::from_black_alpha((shade as f32 * 2.55).round() as u8)
 }
 
 // All panel samples are in window coordinates. Only the current wallpaper
@@ -124,7 +124,7 @@ impl Deck {
         self.paint(ui, stage, None, fallback);
         bg(ui, stage, 0, dim(self.wall.shade));
         let band = stage.height() * 0.28;
-        let tint = Color32::from_rgba_unmultiplied(6, 10, 42, 62);
+        let tint = Color32::from_black_alpha(60);
         gradient(
             ui,
             rect(stage.left(), stage.top(), stage.width(), band),
@@ -151,25 +151,14 @@ impl App {
             offset: [0, 7],
             blur: 23,
             spread: 0,
-            color: Color32::from_rgba_unmultiplied(6, 7, 32, 88),
+            color: glass(tones().base, 100),
         };
         if radius > 0 {
             ui.painter().add(shadow.as_shape(r, radius));
         }
         self.wall
             .paint(ui, ui.ctx().content_rect(), Some((r, radius)), &self.art);
-        let hue = rgb(0x16183d).lerp_to_gamma(accent(), 0.055);
-        bg(
-            ui,
-            r,
-            radius,
-            Color32::from_rgba_unmultiplied(
-                hue.r(),
-                hue.g(),
-                hue.b(),
-                if radius == 0 { 184 } else { 190 },
-            ),
-        );
+        bg(ui, r, radius, frost(radius));
         if radius > 0 {
             border(ui, r, radius, rim());
         }

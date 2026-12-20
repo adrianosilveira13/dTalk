@@ -12,7 +12,7 @@ fn row(ui: &Ui, r: Rect, id: &str, icon: &str, title: &str, description: &str) -
         )
     });
     let over = hit.hovered() || hit.has_focus();
-    bg(ui, r, 12, if over { OVER } else { PANEL });
+    bg(ui, r, 12, if over { tones().over } else { tones().panel });
     border(
         ui,
         r,
@@ -22,10 +22,16 @@ fn row(ui: &Ui, r: Rect, id: &str, icon: &str, title: &str, description: &str) -
     let c = pos2(r.left() + 30., r.center().y);
     bg(ui, square(c, 36.), 10, accent_surface());
     glyph(ui, c, icon, 21., accent_ink());
-    strong(ui, pos2(r.left() + 62., c.y - 10.), title, 15., FG);
+    strong(ui, pos2(r.left() + 62., c.y - 10.), title, 15., tones().fg);
     let line = fit(ui, description, r.width() - 108., NORMAL, 13.);
-    label(ui, pos2(r.left() + 62., c.y + 11.), &line, 13., SUB);
-    glyph(ui, pos2(r.right() - 23., c.y), ic::CARET_RIGHT, 17., SUB);
+    label(ui, pos2(r.left() + 62., c.y + 11.), &line, 13., tones().sub);
+    glyph(
+        ui,
+        pos2(r.right() - 23., c.y),
+        ic::CARET_RIGHT,
+        17.,
+        tones().sub,
+    );
     let clicked = hit.clicked();
     if line != description {
         tip(hit, description);
@@ -66,7 +72,7 @@ impl App {
         }
         caption(ui, x, y + 110., tr("ATALHOS COM A JANELA ATIVA"));
         let list = rect(x, y + 136., w, 239.);
-        bg(ui, list, 14, PANEL);
+        bg(ui, list, 14, tones().panel);
         border(ui, list, 14, rim());
         for (i, (shortcut, desc)) in [
             ("Ctrl + Shift + M", tr("Microfone")),
@@ -82,7 +88,7 @@ impl App {
         .enumerate()
         {
             let t = list.top() + 18. + i as f32 * 29.;
-            label(ui, pos2(x + 15., t), desc, 14., FG);
+            label(ui, pos2(x + 15., t), desc, 14., tones().fg);
             bg(
                 ui,
                 rect(r.right() - 153., t - 11., 138., 22.),
@@ -224,7 +230,7 @@ impl App {
             pos2(x, y + 49.),
             concat!("Manga ", env!("CARGO_PKG_VERSION"), "  ·  GitHub"),
             14.,
-            SUB,
+            tones().sub,
         );
         let mut open = None;
         for (i, (id, icon, title, desc, link)) in [

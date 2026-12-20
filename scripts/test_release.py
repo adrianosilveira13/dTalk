@@ -103,6 +103,28 @@ class Signing(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release.version_tuple(version)
 
+    def test_identical_keys_never_authorize_the_other_platform(self):
+        archive = self.dir / f"Manga-Linux-{release.VERSION}-x86_64.tar.gz"
+        archive.write_bytes(b"\x1f\x8b\x08synthetic fixture")
+        data = release.sign(self.config, release.VERSION, archive, self.key, self.now,
+                            target=release.LINUX)
+        info = release.verify(self.config, release.VERSION, archive, data, self.now,
+                              target=release.LINUX)
+        self.assertEqual(info["target"], "linux-x86_64")
+        self.assertEqual(info["sha256"], release.digest(archive))
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, archive, self.data, self.now,
+                           target=release.LINUX)
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, self.file, data, self.now)
+        with self.assertRaises(ValueError):
+            release.sign(self.config, release.VERSION, self.file, self.key, self.now,
+                         target=release.LINUX)
+        archive.write_bytes(archive.read_bytes() + b"x")
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, archive, data, self.now,
+                           target=release.LINUX)
+
     def test_publish_is_disabled_without_a_real_channel(self):
         with patch.object(release.subprocess, "check_output") as run, self.assertRaises(ValueError):
             release.publish({**self.config, "public_key": None}, "gh", "Example")
@@ -110,7 +132,7 @@ class Signing(unittest.TestCase):
 
     def dry_publish(self, damage_draft=False, with_source=False, damage_source=False, damage_legacy=False,
                     linux=False, damage_linux=False, portable=False, damage_portable=False, damage_checks=False,
-                    tools=False, damage_tools=False):
+                    tools=False, damage_tools=False, damage_linux_manifest=False):
         legacy = self.dir / f"Moxim-Setup-{release.VERSION}-x64.exe"
         legacy.write_bytes(self.file.read_bytes())
         calls = []
@@ -138,6 +160,13 @@ class Signing(unittest.TestCase):
                     item.mode = 0o755 if path == "Manga" else 0o644
                     bundle.addfile(item, io.BytesIO(data))
             checksum.write_bytes(f"{release.digest(archive)}  {archive.name}\n".encode("ascii"))
+            manifest = self.dir / release.LINUX_MANIFEST
+            with patch.object(release, "DIST", self.dir), patch.object(release, "revision", return_value=sha), \
+                    patch.object(release.time, "time", return_value=self.now):
+                release.prepare_manifests(self.config, self.key, sha, linux=True)
+            self.assertEqual((self.dir / release.MANIFEST).read_bytes(), self.data)
+            self.assertEqual((self.dir / "release-commit.txt").read_text().strip(), sha)
+            self.assertNotEqual(self.data, manifest.read_bytes())
         (self.dir / "release-commit.txt").write_text(sha, encoding="ascii")
         (self.dir / release.MANIFEST).write_bytes(self.data)
 
@@ -169,9 +198,11 @@ class Signing(unittest.TestCase):
                     self.assertIn(source.name, argv)
                     (target / source.name).write_bytes(b"wrong source" if damage_source else source.read_bytes())
                 if linux:
-                    for file in [archive, checksum]:
+                    for file in [archive, checksum, manifest]:
                         self.assertIn(file.name, argv)
                         (target / file.name).write_bytes(file.read_bytes())
+                    if damage_linux_manifest:
+                        (target / manifest.name).write_bytes(self.data)
                     if damage_linux:
                         (target / archive.name).write_bytes(b"changed")
             return ""
@@ -180,7 +211,8 @@ class Signing(unittest.TestCase):
                 patch.object(release, "portable_asset", return_value=zip_path), \
                 patch.object(release.time, "time", return_value=self.now), \
                 patch.object(release.subprocess, "check_output", side_effect=fake):
-            if any((damage_draft, damage_source, damage_legacy, damage_linux, damage_portable, damage_checks, damage_tools)):
+            if any((damage_draft, damage_source, damage_legacy, damage_linux, damage_linux_manifest,
+                    damage_portable, damage_checks, damage_tools)):
                 with self.assertRaises(ValueError):
                     release.publish(self.config, "no-network", "Test", source, linux=linux, portable=portable, developer_tools=tools)
             else:
@@ -191,6 +223,7 @@ class Signing(unittest.TestCase):
         if linux:
             self.assertIn(str(archive), draft)
             self.assertIn(str(checksum), draft)
+            self.assertIn(str(manifest), draft)
             self.assertIn(release.digest(archive), draft[draft.index("--notes") + 1])
         self.assertIn(str(self.dir / f"Manga-Setup-{release.VERSION}-x64.exe"), draft)
         self.assertIn(str(legacy), draft)
@@ -246,6 +279,7 @@ class Signing(unittest.TestCase):
 
     def test_joint_release_checks_linux_before_publishing(self):
         self.assertEqual(self.dry_publish(linux=True, damage_linux=True), ["create", "download"])
+        self.assertEqual(self.dry_publish(linux=True, damage_linux_manifest=True), ["create", "download"])
         self.assertEqual(self.dry_publish(linux=True, with_source=True), ["create", "download", "edit"])
 
     def test_only_a_verified_draft_can_be_published(self):

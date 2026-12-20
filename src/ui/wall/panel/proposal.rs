@@ -55,7 +55,7 @@ impl Panel {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let n = self.proposals.len();
         Self::subtitle(ui, r, server);
-        strong(ui, pos2(x, y + 62.), tr("Enviar foto"), 16., FG);
+        strong(ui, pos2(x, y + 62.), tr("Enviar foto"), 16., tones().fg);
         if n > 1 {
             let page = interpolate("{} de {n}", &[&(self.proposal_index + 1), &n]);
             dialogs::cycle(
@@ -76,14 +76,14 @@ impl Panel {
             pos2(x + 36., y + 335.),
             &fit(ui, &photo.name, limit, BOLD, 14.),
             14.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
             pos2(x + 36., y + 355.),
             &fit(ui, &photo.size, limit, NORMAL, 12.5),
             12.5,
-            SUB,
+            tones().sub,
         );
         if button(
             ui,
@@ -113,7 +113,7 @@ impl Panel {
             rect(x + 40., y + 388., w - 50., 33.),
             tr("Antes da aprovação, só você e o proprietário veem a foto."),
             12.5,
-            FG,
+            tones().fg,
         );
         self.status(
             ui,

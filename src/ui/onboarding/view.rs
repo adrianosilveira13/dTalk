@@ -60,7 +60,7 @@ fn opening(ui: &mut Ui, r: Rect, l: &Labels, controls: &mut Controls, seconds: f
         seconds + 0.13,
     );
     for (label, face, size, tracking, offset, delay, color) in [
-        ("Manga", HEAVY, 88., -4., 81., 0.56, rgb(0xfbfaff)),
+        ("Manga", HEAVY, 88., -4., 81., 0.56, tones().fg),
         (
             env!("CARGO_PKG_VERSION"),
             NORMAL,
@@ -68,7 +68,7 @@ fn opening(ui: &mut Ui, r: Rect, l: &Labels, controls: &mut Controls, seconds: f
             6.,
             165.,
             0.78,
-            rgb(0xcfc4ff),
+            accent_ink(),
         ),
     ] {
         let opacity = progress(seconds, delay, 0.4);
@@ -221,8 +221,8 @@ impl Extra {
         match page {
             1 => {
                 let round = (21. * s) as u8;
-                bg(ui, r, round, rgb(0x9b89fa).gamma_multiply(0.082));
-                border(ui, r, round, rgb(0xa28aff).gamma_multiply(0.23));
+                bg(ui, r, round, accent_ink().gamma_multiply(0.082));
+                border(ui, r, round, accent_ink().gamma_multiply(0.23));
                 glyph(
                     ui,
                     r.left_center() + vec2(38. * s, 0.),
@@ -231,7 +231,7 @@ impl Extra {
                     lit,
                 );
                 if let Some(info) = self.info {
-                    copy(ui, r.min + vec2(66., 24.) * s, info, rgb(0xd4cfee));
+                    copy(ui, r.min + vec2(66., 24.) * s, info, tones().sub);
                 }
             }
             2 => {
@@ -282,8 +282,8 @@ fn main_column(
         let counter = format!("{:02}   /   {STEPS:02}", page + 1);
         let step = typeset(ui, &counter, HEAVY, 21. * s, 3. * s, 30. * s, w);
         copy(ui, origin, step, controls.ink.lit);
-        copy(ui, origin + vec2(0., title_y), heading, rgb(0xfbfaff));
-        copy(ui, origin + vec2(0., text_y), paragraph, rgb(0xd1d1ec));
+        copy(ui, origin + vec2(0., title_y), heading, tones().fg);
+        copy(ui, origin + vec2(0., text_y), paragraph, tones().sub);
         let panel = Rect::from_min_size(origin + vec2(0., extra_y), vec2(w, extra.height));
         extra.render(ui, controls, panel, tour, page);
     };

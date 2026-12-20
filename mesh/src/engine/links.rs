@@ -172,6 +172,7 @@ impl Engine<'_> {
             permit,
             presence: None,
             selective: false,
+            server_images: false,
             photo: Default::default(),
             wall: Default::default(),
             board: Default::default(),
@@ -228,6 +229,12 @@ impl Engine<'_> {
             key,
             Op::Ping {
                 nonce: crate::wire::SOUND_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::SERVER_IMAGE_OFFER,
             },
         );
         self.sync(key);

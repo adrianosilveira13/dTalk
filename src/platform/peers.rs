@@ -23,6 +23,7 @@ pub use relays::RelayInfo;
 // DPAPI entropy belongs to the on-disk format. Renaming the application must
 // never change it, including for metrics, relays and per-room media settings.
 const RECENT: &[u8] = b"Fluxo/P2P/recent/1";
+const MAX_INDEX: usize = 16 * 1024;
 const INDEX: &[u8] = b"Fluxo/P2P/index/1";
 const PRIVATE: &[u8] = b"Fluxo/P2P/device/1";
 const MAGIC: &[u8; 4] = b"FP2\x01";
@@ -136,7 +137,7 @@ impl LocalVault {
         input.read_exact(&mut header)?;
         let len = u32::from_le_bytes(header[4..].try_into()?) as usize;
         ensure!(
-            &header[..4] == MAGIC && (1..=16384).contains(&len),
+            &header[..4] == MAGIC && (1..=MAX_INDEX).contains(&len),
             "Formato de servidor desconhecido."
         );
         let mut bytes = vec![0; len];
@@ -234,6 +235,7 @@ impl Vault for LocalVault {
     fn store(&mut self, info: &Summary, private: &[u8]) -> Result<()> {
         let _dir = folder::DIRECTORY.read_recursive();
         let index = protect(&serde_json::to_vec(info)?, INDEX)?;
+        ensure!(index.len() <= MAX_INDEX, "Índice do servidor muito grande.");
         let mut out = Vec::with_capacity(private.len() + index.len() + 4096);
         out.extend(MAGIC);
         out.extend((index.len() as u32).to_le_bytes());
@@ -437,6 +439,23 @@ mod tests {
         vault.remember(server)?;
         let first = fs::read(vault.file(server)?)?;
         assert!(!first.windows(14).any(|w| w == b"Nonpublic Demo"));
+        // Even the largest thumbnail fits the existing encrypted 16 KiB index
+        // and is readable without loading the whole membership history.
+        let mut cached = d.summary().clone();
+        use peer_rooms::model::ServerImage;
+        cached.photo = ServerImage::from_rgba(&[31; ServerImage::SIDE * ServerImage::SIDE * 4]);
+        vault.store(&cached, &data)?;
+        let (saved, damaged) = vault.saved()?;
+        assert_eq!(damaged, 0);
+        assert_eq!(saved[0].photo, cached.photo);
+        // An unauthenticated display cache never changes the restored identity.
+        assert!(
+            vault
+                .load(server, &Default::default())?
+                .summary()
+                .photo
+                .is_none()
+        );
         let session = vault.clone().session(None, FilePreferences::default());
         session
             .background_writer()

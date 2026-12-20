@@ -26,7 +26,7 @@ pub(in crate::ui) struct Folder {
 }
 
 fn path_row(ui: &Ui, r: Rect, title: &str, path: &Path) {
-    bg(ui, r, 10, BODY);
+    bg(ui, r, 10, tones().body);
     glyph(
         ui,
         r.left_top() + vec2(26., r.height() / 2.),
@@ -35,14 +35,14 @@ fn path_row(ui: &Ui, r: Rect, title: &str, path: &Path) {
         GOLD,
     );
     let x = r.left() + 49.;
-    strong(ui, pos2(x, r.top() + 22.), title, 14., FG);
+    strong(ui, pos2(x, r.top() + 22.), title, 14., tones().fg);
     let full = path.to_string_lossy();
     label(
         ui,
         pos2(x, r.top() + 47.),
         &fit(ui, &full, r.width() - 65., NORMAL, 13.),
         13.,
-        SUB,
+        tones().sub,
     );
     ui.interact(r, ui.scope_id().with(title), Sense::hover())
         .on_hover_text(full.as_ref());
@@ -195,7 +195,7 @@ impl Folder {
                 "Sua conta do sistema protege acessos, históricos, fotos e arquivos. O Manga cria a subpasta Servidores no local escolhido.",
             ),
             13.5,
-            SUB,
+            tones().sub,
         );
         let busy = self.job.is_some();
         if let Some(path) = &self.proposed {
@@ -207,7 +207,7 @@ impl Folder {
                     "O Manga confere a cópia antes de remover os arquivos da origem. Mantenha a unidade conectada.",
                 ),
                 13.,
-                SUB,
+                tones().sub,
             );
             if !busy {
                 if button(
@@ -241,7 +241,7 @@ impl Folder {
                 rect(x, y + 120., w, 35.),
                 tr("As atualizações e as métricas continuam na pasta do aplicativo."),
                 13.,
-                SUB,
+                tones().sub,
             );
             if !busy {
                 if button(
@@ -337,13 +337,13 @@ impl Folder {
 
         let policy = report.policy;
         let max = u64::from(policy.mib) * 1024 * 1024;
-        bg(ui, rect(x, y, w, 88.), 11, BODY);
+        bg(ui, rect(x, y, w, 88.), 11, tones().body);
         strong(
             ui,
             pos2(x + 18., y + 24.),
             tr("Cópias temporárias"),
             15.,
-            FG,
+            tones().fg,
         );
         text(
             ui,
@@ -355,7 +355,7 @@ impl Folder {
             accent_ink(),
         );
         let bar = rect(x + 18., y + 44., w - 36., 7.);
-        bg(ui, bar, 4, FIELD);
+        bg(ui, bar, 4, tones().field);
         if report.cached != 0 {
             let fraction = (report.cached as f32 / max as f32).clamp(0., 1.);
             bg(
@@ -370,7 +370,7 @@ impl Folder {
             pos2(x + 18., y + 67.),
             tr("Arquivos idênticos ocupam espaço uma única vez."),
             12.5,
-            MUTED,
+            tones().muted,
         );
         let width = (w - 18.) * 0.5;
         let right = x + width + 18.;
@@ -416,7 +416,7 @@ impl Folder {
                 "O Manga apaga primeiro as cópias usadas há mais tempo. Suas fotos, fundos, sons enviados, acessos e conversas ficam guardados.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         if busy {
             return;
@@ -454,7 +454,13 @@ impl Folder {
                 self.confirm = false;
             }
         } else if report.cached == 0 {
-            label(ui, pos2(x, y + 256.), tr("O cache está vazio."), 13., MUTED);
+            label(
+                ui,
+                pos2(x, y + 256.),
+                tr("O cache está vazio."),
+                13.,
+                tones().muted,
+            );
         } else if button(
             ui,
             rect(x, y + 239., 176., 37.),
@@ -476,7 +482,7 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
         pos2(x, y + 16.),
         tr("Espaço usado por arquivos"),
         16.,
-        FG,
+        tones().fg,
     );
     text(
         ui,
@@ -494,7 +500,7 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
             "Cada linha mostra os arquivos daquele perfil. O total em disco conta somente uma cópia de cada arquivo e inclui as fotos escolhidas.",
         ),
         13.,
-        SUB,
+        tones().sub,
     );
     let columns = [0.55, 0.76, 0.96];
     for (f, name) in columns
@@ -508,7 +514,7 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
             name,
             BOLD,
             11.,
-            MUTED,
+            tones().muted,
         );
     }
     let list = rect(x, y + 110., w, r.height() - 146.);
@@ -522,7 +528,16 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
                 if !ui.is_rect_visible(row) {
                     continue;
                 }
-                bg(ui, row, 8, if resp.hovered() { FIELD } else { BODY });
+                bg(
+                    ui,
+                    row,
+                    8,
+                    if resp.hovered() {
+                        tones().field
+                    } else {
+                        tones().body
+                    },
+                );
                 resp.on_hover_text(&usage.name);
                 let y = row.center().y;
                 strong(
@@ -530,7 +545,7 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
                     pos2(x + 12., y),
                     &fit(ui, &usage.name, w * 0.35 - 12., BOLD, 13.),
                     13.,
-                    FG,
+                    tones().fg,
                 );
                 for (f, count) in columns
                     .into_iter()
@@ -543,7 +558,11 @@ fn usage(ui: &mut Ui, r: Rect, report: &Report) {
                         &bytes(count),
                         NORMAL,
                         13.,
-                        if count == 0 { MUTED } else { SUB },
+                        if count == 0 {
+                            tones().muted
+                        } else {
+                            tones().sub
+                        },
                     );
                 }
             }

@@ -101,9 +101,9 @@ impl Setup {
             let fg = if selected {
                 accent_ink()
             } else if creating {
-                SUB
+                tones().sub
             } else {
-                DIM
+                tones().dim
             };
             bg(
                 ui,
@@ -112,9 +112,9 @@ impl Setup {
                 if selected {
                     accent_surface()
                 } else if hit.as_ref().is_some_and(|a| a.hovered()) {
-                    OVER
+                    tones().over
                 } else {
-                    FIELD
+                    tones().field
                 },
             );
             if selected {
@@ -167,7 +167,7 @@ impl Setup {
                 "Internet via Iroh. Participantes do mesmo canal podem optar por repassar o vídeo cifrado mesmo sem assistir. O conteúdo continua restrito aos espectadores.",
             ),
         };
-        paragraph(ui, rect(x, y + 202., w, 50.), detail, 13., SUB);
+        paragraph(ui, rect(x, y + 202., w, 50.), detail, 13., tones().sub);
     }
 }
 
@@ -273,7 +273,7 @@ impl App {
             }
         } else {
             let row = rect(x, y + 69., split - 12., 40.);
-            bg(ui, row, 8, FIELD);
+            bg(ui, row, 8, tones().field);
             glyph(
                 ui,
                 row.left_center() + vec2(20., 0.),
@@ -286,7 +286,7 @@ impl App {
                 row.left_center() + vec2(40., 0.),
                 &fit(ui, &f.name, row.width() - 52., BOLD, 14.),
                 14.,
-                FG,
+                tones().fg,
             );
         }
         caption(ui, x + split, y + 53., tr("SEU NOME NESTE SERVIDOR"));
@@ -300,7 +300,7 @@ impl App {
         );
         if !f.advanced {
             let box_area = rect(x, y + 133., w, 85.);
-            bg(ui, box_area, 11, rgb(0x2b263d));
+            bg(ui, box_area, 11, tones().panel);
             glyph(
                 ui,
                 pos2(x + 24., y + 157.),
@@ -313,7 +313,7 @@ impl App {
                 pos2(x + 46., y + 157.),
                 tr("Internet   ·   Modo híbrido"),
                 14.,
-                FG,
+                tones().fg,
             );
             paragraph(
                 ui,
@@ -328,7 +328,7 @@ impl App {
                     )
                 },
                 13.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -350,7 +350,7 @@ impl App {
                     &label_text,
                     NORMAL,
                     12.5,
-                    MUTED,
+                    tones().muted,
                 );
             }
         } else {
@@ -368,7 +368,7 @@ impl App {
                 );
             } else {
                 let row = rect(x, y + 251., w, 37.);
-                bg(ui, row, 8, FIELD);
+                bg(ui, row, 8, tones().field);
                 glyph(
                     ui,
                     pos2(x + 18., row.center().y),
@@ -382,7 +382,13 @@ impl App {
                     "peer-relay-only",
                     &mut f.choices.relay_only,
                 );
-                strong(ui, pos2(x + 34., row.center().y), tr("Só relay"), 13.5, FG);
+                strong(
+                    ui,
+                    pos2(x + 34., row.center().y),
+                    tr("Só relay"),
+                    13.5,
+                    tones().fg,
+                );
                 label(
                     ui,
                     pos2(x + 108., row.center().y),
@@ -392,7 +398,7 @@ impl App {
                         tr("Só tentar a conexão direta já pode revelar seu IP.")
                     },
                     12.6,
-                    SUB,
+                    tones().sub,
                 );
             }
             if creating {
@@ -404,7 +410,13 @@ impl App {
                         &mut f.copy_channels,
                     );
                 } else {
-                    strong(ui, pos2(x, y + 316.), tr("Canais iniciais"), 13.5, FG);
+                    strong(
+                        ui,
+                        pos2(x, y + 316.),
+                        tr("Canais iniciais"),
+                        13.5,
+                        tones().fg,
+                    );
                 }
                 label(
                     ui,
@@ -417,7 +429,7 @@ impl App {
                         tr("Você começa com geral, Gameplay e Resenha. Edite os canais depois.")
                     },
                     12.5,
-                    MUTED,
+                    tones().muted,
                 );
             } else {
                 let key = match f.origin {
@@ -433,14 +445,14 @@ impl App {
                         tr("Acesso a um canal")
                     },
                     13.5,
-                    FG,
+                    tones().fg,
                 );
                 let key = key.to_string();
                 let short = interpolate(
                     "Identidade    {}  {}  {}  {}",
                     &[&&key[..4], &&key[4..8], &&key[8..12], &&key[12..16]],
                 );
-                label(ui, pos2(x, y + 341.), &short, 12.6, MUTED);
+                label(ui, pos2(x, y + 341.), &short, 12.6, tones().muted);
                 if button(
                     ui,
                     rect(r.right() - 144., y + 305., 144., 36.),
@@ -453,7 +465,7 @@ impl App {
                     self.notify(tr("Chave pública copiada."));
                 }
             }
-            line(ui, pos2(x, y + 364.), pos2(x + w, y + 364.), LINE);
+            line(ui, pos2(x, y + 364.), pos2(x + w, y + 364.), tones().line);
             row_switch(
                 ui,
                 rect(x, y + 373., w, 32.),
@@ -473,7 +485,7 @@ impl App {
                     tr("Sem gravação de voz, imagem ou mensagens. O envio é manual.")
                 },
                 12.5,
-                MUTED,
+                tones().muted,
             );
         }
         let action = if creating {

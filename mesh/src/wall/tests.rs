@@ -31,7 +31,7 @@ fn revoking_the_current_slide_advances_while_other_removals_keep_the_phase() {
     assert_eq!(show.slides, ["b"]);
     assert_eq!(show.position(t), (0, 4_000));
     show.remove("b", t);
-    assert_eq!(show.slides, ["manga"]);
+    assert_eq!(show.slides, ["vale"]);
     let mut wrap = display(vec!["a".into(), "b".into(), "c".into()]);
     wrap.remove("c", 111_000);
     assert_eq!(wrap.position(111_000), (0, 5_000));

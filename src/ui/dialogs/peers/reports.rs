@@ -74,7 +74,7 @@ impl App {
             }
         }
         let top = rect(x, y + 104., w, 91.);
-        bg(ui, top, 10, FIELD);
+        bg(ui, top, 10, tones().field);
         glyph(
             ui,
             pos2(x + 27., top.center().y),
@@ -107,14 +107,14 @@ impl App {
                 pos2(x + 54., y + 132.),
                 tr("Salvar métricas deste servidor"),
                 14.,
-                FG,
+                tones().fg,
             );
             label(
                 ui,
                 pos2(x + 54., y + 160.),
                 tr("Desativar descarta a coleta em andamento."),
                 12.6,
-                SUB,
+                tones().sub,
             );
             if switch(
                 ui,
@@ -130,14 +130,14 @@ impl App {
                 pos2(x + 54., y + 132.),
                 tr("As métricas são opcionais"),
                 14.,
-                FG,
+                tones().fg,
             );
             label(
                 ui,
                 pos2(x + 54., y + 160.),
                 tr("Ative a coleta em Rede e contribuição nos servidores que quiser medir."),
                 12.6,
-                SUB,
+                tones().sub,
             );
         }
         let active = self.mesh.as_ref().and_then(|c| c.view().current_recording);
@@ -155,7 +155,7 @@ impl App {
                 "A cada 10 segundos, conexão, tráfego, falhas, FPS, resolução, espectadores, CPU e memória. Sem nomes, IPs, chaves, mensagens, imagens ou áudio.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         if f.confirm {
             paragraph(
@@ -199,7 +199,7 @@ impl App {
                     pos2(x, y + 375.),
                     &fit(ui, prompt, lead - 10., BOLD, 13.2),
                     13.2,
-                    FG,
+                    tones().fg,
                 );
                 let marks = [
                     (Issue::Voice, tr("Voz"), ic::MICROPHONE),
@@ -231,7 +231,7 @@ impl App {
                     },
                     12.6,
                     if f.picker.scope != Scope::All {
-                        SUB
+                        tones().sub
                     } else {
                         GOLD
                     },
@@ -253,7 +253,7 @@ impl App {
                     if f.picker.scope == Scope::All {
                         GOLD
                     } else {
-                        SUB
+                        tones().sub
                     },
                 );
             }

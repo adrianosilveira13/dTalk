@@ -97,6 +97,22 @@ impl Desktop {
         state["photo"] = visible.into();
         state["sharePhoto"] = sharing.into();
         state["crop"] = page.crop.is_some().into();
+        if tag.starts_with("server-") {
+            let live = page.guild();
+            let saved = self.saved.first();
+            state["serverIcon"] = live.map(|s| s.icon).into();
+            state["serverPhoto"] = live.is_some_and(|s| s.photo.is_some()).into();
+            state["savedServerIcon"] = saved.map(|s| s.icon).into();
+            state["savedServerPhoto"] = saved.is_some_and(|s| s.photo.is_some()).into();
+            state["serverMatches"] = live
+                .zip(saved)
+                .is_some_and(|(a, b)| a.name == b.name && a.icon == b.icon && a.photo == b.photo)
+                .into();
+            state["serverRenamed"] = saved.is_some_and(|s| s.name == "Orbit QA").into();
+            state["cropError"] = page.crop.as_ref().is_some_and(|e| e.failed()).into();
+            state["serverDraft"] =
+                matches!(&page.dialog, Some(Dialog::Create(form)) if form.preview_photo()).into();
+        }
         if let Some(Dialog::Soundboard(board)) = &page.dialog
             && let Some(mesh) = &page.mesh
         {

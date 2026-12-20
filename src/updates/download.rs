@@ -11,6 +11,9 @@ use std::{
     time::Duration,
 };
 
+#[cfg(target_os = "linux")]
+pub(super) const INDEX: &str = "linux-x64.json";
+#[cfg(not(target_os = "linux"))]
 pub(super) const INDEX: &str = "windows-x64.json";
 
 fn allowed(url: &Url) -> bool {
@@ -42,7 +45,7 @@ impl Feed {
             .clone()
             .install_default();
         let client = Client::builder()
-            .user_agent("dTalk-Windows-Updater/1")
+            .user_agent("dTalk-Desktop-Updater/1")
             .https_only(true)
             .referer(false)
             .connect_timeout(Duration::from_secs(10))

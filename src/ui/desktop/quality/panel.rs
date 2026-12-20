@@ -17,7 +17,7 @@ impl Check {
         if scope == Scope::Local {
             return (
                 tr("Somente neste PC. O modo de conexão atual impede testes externos."),
-                SUB,
+                tones().sub,
             );
         }
         if let Some(note) = self.notice {
@@ -27,13 +27,13 @@ impl Check {
             Pause::Busy => {
                 return (
                     tr("Teste externo em pausa durante a conexão, chamada ou transmissão."),
-                    SUB,
+                    tones().sub,
                 );
             }
             Pause::Update => {
                 return (
                     tr("Aguardando a verificação de atualizações terminar."),
-                    SUB,
+                    tones().sub,
                 );
             }
             Pause::None => {}
@@ -49,7 +49,7 @@ impl Check {
             ),
             Access::Unknown => (
                 tr("O sistema não informou o custo desta rede. O teste externo exige um clique."),
-                SUB,
+                tones().sub,
             ),
             Access::Online if self.result.is_some() => (
                 tr("Teste concluído. As condições podem mudar durante uma chamada."),
@@ -57,7 +57,7 @@ impl Check {
             ),
             Access::Online => (
                 tr("Você pode medir a conexão agora, sem entrar em uma chamada."),
-                SUB,
+                tones().sub,
             ),
         }
     }
@@ -94,7 +94,7 @@ impl Check {
             // The system and external probes have no reliable percentage.
             // Indicate activity without implying an amount remaining.
             let track = rect(x, y + 65., w, 3.);
-            bg(ui, track, 2, FIELD);
+            bg(ui, track, 2, tones().field);
             let phase = if ui.ctx().global_style().animation_time == 0. {
                 0.5
             } else {
@@ -114,7 +114,7 @@ impl Check {
             ..Default::default()
         });
         let (level, tint) = match sample.congestion {
-            None => ("—", MUTED),
+            None => ("—", tones().muted),
             Some(Congestion::Low) => (tr("Baixo"), GREEN),
             Some(Congestion::Possible) => (tr("Possível"), GOLD),
             Some(Congestion::High) => (tr("Alto"), CORAL),
@@ -170,16 +170,16 @@ impl Check {
             let dx = x + (width + 12.) * (i % 3) as f32;
             let dy = y + 75. + 91. * (i / 3) as f32;
             let tile = rect(dx, dy, width, 80.);
-            bg(ui, tile, 11, FIELD);
+            bg(ui, tile, 11, tones().field);
             glyph(ui, pos2(dx + 23., dy + 23.), icon, 18., accent_ink());
             let tile_title = fit(ui, title, width - 47., BOLD, 12.5);
-            strong(ui, pos2(dx + 39., dy + 23.), &tile_title, 12.5, SUB);
+            strong(ui, pos2(dx + 39., dy + 23.), &tile_title, 12.5, tones().sub);
             let col = if i == 5 {
                 tint
             } else if value == "—" {
-                MUTED
+                tones().muted
             } else {
-                FG
+                tones().fg
             };
             text(
                 ui,
@@ -213,8 +213,8 @@ impl Check {
         } else {
             tr("Estimativas locais do sistema. Podem incluir tráfego da rede local. Os traços indicam medições indisponíveis.").to_owned()
         };
-        paragraph(ui, rect(x, y + 258., w, 39.), &note, 12.5, SUB);
-        line(ui, pos2(x, y + 303.), pos2(x + w, y + 303.), LINE);
+        paragraph(ui, rect(x, y + 258., w, 39.), &note, 12.5, tones().sub);
+        line(ui, pos2(x, y + 303.), pos2(x + w, y + 303.), tones().line);
         let mut automatic = self.automatic;
         row(ui, rect(x, y + 313., w, 29.), &mut automatic);
         if automatic != self.automatic {
@@ -236,7 +236,7 @@ impl Check {
             rect(x, y + 345., w, 40.),
             disclosure,
             12.5,
-            if self.error { GOLD } else { SUB },
+            if self.error { GOLD } else { tones().sub },
         );
         let local = scope == Scope::Local || self.local.access == Access::Offline;
         let running = self.testing && self.job.is_some();
@@ -271,14 +271,14 @@ impl Check {
             pos2(x + 9., r.bottom() - 20.),
             ic::LOCK_SIMPLE,
             16.,
-            MUTED,
+            tones().muted,
         );
         label(
             ui,
             pos2(x + 26., r.bottom() - 20.),
             tr("Resultados só nesta sessão. Sem histórico."),
             12.,
-            MUTED,
+            tones().muted,
         );
     }
 }
@@ -289,7 +289,7 @@ fn row(ui: &Ui, r: Rect, automatic: &mut bool) {
         pos2(r.left(), r.center().y),
         tr("Testar a internet ao abrir o Manga"),
         13.5,
-        FG,
+        tones().fg,
     );
     switch(
         ui,

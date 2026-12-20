@@ -40,12 +40,13 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `route` | Subject device | Address advertisement JSON | 512 |
 | `history` | Authorized device | Note JSON | 7,168 |
 | `profile-photo` | Author device | PhotoUpdate JSON | 384 |
+| `server-image` | Server owner | [ServerPicture](sessions.md#optional-server-image) JSON | 13,312 |
 | `wall-gallery` | Server owner | [WallGallery](wall.md) JSON | 8,192 |
 | `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
 | `noise-xx` | Either endpoint | Its fresh Noise static public key for this connection | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |
 
-Only the first eight rows use envelopes. Noise proofs and video signatures are binary. Stable document domains keep the owner's signed grants and historical content verifiable when an author is offline. The only valid live route and invitation domains are the new ones. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
+Only the first nine rows use envelopes. Noise proofs and video signatures are binary. Stable document domains keep the owner's signed grants and historical content verifiable when an author is offline. The only valid live route and invitation domains are the new ones. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
 
 ## Identifiers and authority
 

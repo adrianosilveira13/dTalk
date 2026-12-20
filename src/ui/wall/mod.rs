@@ -54,7 +54,7 @@ fn scene_for(hash: &str) -> Scene {
         .position(|&item| item == hash)
         .map_or_else(
             || Scene::Image(hash.to_owned()),
-            |index| Scene::PRESETS[index].clone(),
+            |index| Scene::SERVER_PRESETS[index].clone(),
         )
 }
 
@@ -185,7 +185,7 @@ impl Deck {
     pub(super) fn record(&self, state: &mut serde_json::Value) {
         state["wallKind"] = match self.wall.scenes[self.index] {
             Scene::Manga => "Manga",
-            Scene::Valley => tr("Vale"),
+            Scene::Sky => tr("Céu"),
             Scene::Farol => tr("Farol"),
             Scene::Aurora => tr("Aurora"),
             Scene::Image(_) => tr("Imagem"),
@@ -319,13 +319,8 @@ impl Deck {
                 self.saved = None;
             } else {
                 let pill = rect(stage.right() - 153., stage.top() + 15., 137., 36.);
-                bg(
-                    ui,
-                    pill,
-                    12,
-                    Color32::from_rgba_unmultiplied(15, 13, 30, 220),
-                );
-                border(ui, pill, 12, Color32::from_white_alpha(40));
+                bg(ui, pill, 12, glass(tones().base, 224));
+                border(ui, pill, 12, rim());
                 glyph(
                     ui,
                     pill.left_center() + vec2(21., 0.),
@@ -339,7 +334,7 @@ impl Deck {
                     tr("Fundo salvo"),
                     BOLD,
                     13.,
-                    FG,
+                    tones().fg,
                 );
                 ui.ctx().request_repaint_after(left);
             }
@@ -349,8 +344,8 @@ impl Deck {
             return;
         }
         let r = rect(stage.left() + 16., stage.top() + 15., 158., 36.);
-        bg(ui, r, 12, Color32::from_rgba_unmultiplied(15, 13, 30, 211));
-        border(ui, r, 12, Color32::from_white_alpha(40));
+        bg(ui, r, 12, glass(tones().base, 224));
+        border(ui, r, 12, rim());
         let i = self.wanted.unwrap_or(self.index);
         let c = r.left_center();
         middle(
@@ -359,7 +354,7 @@ impl Deck {
             &format!("{} / {n}", i + 1),
             BOLD,
             12.5,
-            FG,
+            tones().fg,
         );
         if icon_btn(
             ui,
@@ -367,7 +362,7 @@ impl Deck {
             "wall-prev",
             ic::CARET_LEFT,
             tr("Imagem anterior"),
-            FG,
+            tones().fg,
         ) {
             self.change((i + n - 1) % n);
         }
@@ -377,7 +372,7 @@ impl Deck {
             "wall-next",
             ic::CARET_RIGHT,
             tr("Próxima imagem"),
-            FG,
+            tones().fg,
         ) {
             self.change((i + 1) % n);
         }
@@ -392,7 +387,7 @@ impl Deck {
             "wall-pause",
             symbol,
             hint,
-            FG,
+            tones().fg,
         ) {
             self.paused = !self.paused;
         }
@@ -433,7 +428,7 @@ impl App {
             } else {
                 tr("Fundos do servidor e deste PC")
             },
-            SUB,
+            tones().sub,
         );
         if pending {
             ui.painter()

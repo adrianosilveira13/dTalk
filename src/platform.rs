@@ -25,6 +25,7 @@ mod links;
 pub use links::PackageLink;
 mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
+pub mod brand;
 pub mod entry;
 pub mod peers;
 #[cfg(windows)]
@@ -359,12 +360,7 @@ pub fn run() -> Result<()> {
     } else {
         "Manga"
     };
-    let img = image::load_from_memory(include_bytes!("../assets/manga.png"))?.into_rgba8();
-    let icon = egui::IconData {
-        width: img.width(),
-        height: img.height(),
-        rgba: img.into_raw(),
-    };
+    let icon = brand::icon(brand::DEFAULT);
     let mut size = [1380., 860.];
     let zoom = if qa { 1. } else { fit_screen(&mut size) };
     if qa
@@ -401,7 +397,10 @@ pub fn run() -> Result<()> {
         options,
         Box::new(move |cc| Ok(Box::new(crate::ui::Desktop::new(cc, launch)?))),
     )
-    .map_err(|e| anyhow::anyhow!(e.to_string()))
+    .map_err(|e| anyhow::anyhow!(e.to_string()))?;
+    #[cfg(target_os = "linux")]
+    updates::finish(_instance);
+    Ok(())
 }
 
 #[cfg(windows)]

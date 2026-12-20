@@ -17,6 +17,10 @@ pub(super) enum Activity {
 }
 
 impl Activity {
+    fn one_click(self) -> bool {
+        cfg!(target_os = "linux") && self == Self::Idle
+    }
+
     // Desktop::on_exit stops voice and capture before handing off to the installer.
     fn can_restart(self) -> bool {
         self != Self::Connecting
@@ -35,6 +39,7 @@ impl Activity {
 }
 
 struct Worker {
+    restart_when_ready: bool,
     cancel: Arc<AtomicBool>,
     percent: Arc<AtomicU8>,
     result: mpsc::Receiver<Result<Option<Staged>>>,
@@ -111,14 +116,12 @@ impl Updates {
 
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
         let channel = Channel::embedded().ok().flatten();
-        let disabled = if cfg!(target_os = "linux") {
-            Some(
-                "Versão para Linux. Instale as próximas versões substituindo a pasta do aplicativo. Os dados do seu perfil ficam separados.",
-            )
-        } else if unattended || !platform::updates::installed() {
-            Some(
-                "As atualizações automáticas estão disponíveis na instalação pelo assistente do Windows.",
-            )
+        let disabled = if unattended || !platform::updates::installed() {
+            Some(if cfg!(target_os = "linux") {
+                "Para atualizar pelo aplicativo, execute bash instalar.sh na pasta extraída e abra o Manga pelo menu de aplicativos."
+            } else {
+                "As atualizações automáticas estão disponíveis na instalação pelo assistente do Windows."
+            })
         } else if channel.is_none() {
             Some(
                 "Esta compilação não possui uma chave de atualização configurada. Nenhum contato com o GitHub foi feito.",
@@ -211,6 +214,7 @@ impl Updates {
         let cancel = Arc::new(AtomicBool::new(false));
         let percent = Arc::new(AtomicU8::new(0));
         let worker = Worker {
+            restart_when_ready: false,
             cancel: cancel.clone(),
             percent: percent.clone(),
             result,
@@ -254,6 +258,44 @@ impl Updates {
             && idle
             && Instant::now() >= self.next
             && matches!(self.state, State::Idle | State::Failed | State::Current)
+    }
+
+    // Only an explicit Linux button press in an idle desktop may restart
+    // automatically. A background download can install on exit, never restart.
+    fn check_now(&mut self, activity: Activity) {
+        if self.busy() {
+            return;
+        }
+        self.start();
+        if let State::Checking(worker) = &mut self.state {
+            worker.restart_when_ready = activity.one_click();
+        }
+    }
+
+    pub(super) fn tick(&mut self, ctx: &Context, idle: bool, viewing_updates: bool) -> bool {
+        let restart = if let State::Checking(worker) = &mut self.state {
+            // Leaving this page or starting a call permanently revokes the
+            // request for an immediate restart, even if the user returns.
+            worker.restart_when_ready &= idle && viewing_updates;
+            worker.restart_when_ready
+        } else {
+            false
+        };
+        let notify = self.poll(idle);
+        if restart && !self.attempted && matches!(self.state, State::Ready(_)) {
+            self.request_restart(ctx);
+            return false;
+        }
+        notify
+    }
+
+    fn request_restart(&mut self, ctx: &Context) {
+        if platform::updates::guide_available() {
+            self.restart = true;
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        } else {
+            self.error = Some("Feche o guia local antes de instalar a atualização.");
+        }
     }
 
     pub(super) fn poll(&mut self, idle: bool) -> bool {
@@ -310,7 +352,7 @@ impl Updates {
             self.advance_preview();
         }
 
-        let linux = cfg!(target_os = "linux") && self.disabled.is_some();
+        let linux = cfg!(target_os = "linux");
         let header = rect(x, y, w, 54.);
         bg(ui, header, 12, accent_surface().gamma_multiply(0.6));
         border(ui, header, 12, rim());
@@ -320,7 +362,7 @@ impl Updates {
             pos2(x + 51., y + 27.),
             &format!("Manga {CURRENT}"),
             16.,
-            FG,
+            tones().fg,
         );
         let (platform, icon) = if linux {
             ("Linux  ·  x64", ic::LINUX_LOGO)
@@ -334,13 +376,19 @@ impl Updates {
             platform,
             BOLD,
             13.,
-            SUB,
+            tones().sub,
         );
-        glyph(ui, system.left_center() - vec2(17., 0.), icon, 19., SUB);
+        glyph(
+            ui,
+            system.left_center() - vec2(17., 0.),
+            icon,
+            19.,
+            tones().sub,
+        );
         spoken_text(ui, system, platform);
 
         let options = rect(x, y + 66., w, 108.);
-        bg(ui, options, 12, BODY);
+        bg(ui, options, 12, tones().body);
         border(ui, options, 12, rim());
         if let Some(reason) = self.disabled {
             glyph(
@@ -355,7 +403,7 @@ impl Updates {
                 rect(x + 53., options.top() + 19., w - 72., 70.),
                 tr(reason),
                 14.,
-                SUB,
+                tones().sub,
             );
             return;
         }
@@ -371,7 +419,7 @@ impl Updates {
             pos2(x + 49., y + 92.),
             tr("Atualizações automáticas"),
             15.,
-            FG,
+            tones().fg,
         );
         let mut automatic = self.automatic;
         if switch(
@@ -382,7 +430,15 @@ impl Updates {
         ) {
             self.preference(automatic);
         }
-        let description = if self.automatic {
+        let description = if linux && self.automatic {
+            tr(
+                "O Manga verifica ao abrir e a cada 6 horas. A instalação ocorre ao sair. O GitHub recebe seu IP, sem dados das salas.",
+            )
+        } else if linux {
+            tr(
+                "A busca é manual. O Manga confere a assinatura antes de instalar. O GitHub recebe seu IP, sem dados das salas.",
+            )
+        } else if self.automatic {
             tr(
                 "O Manga busca atualizações ao abrir e a cada 6 horas. Para instalar, escolha Sair do Manga na bandeja. O GitHub recebe seu IP, sem dados das salas.",
             )
@@ -396,7 +452,7 @@ impl Updates {
             rect(x + 16., y + 114., w - 32., 55.),
             description,
             13.,
-            SUB,
+            tones().sub,
         );
         self.status(&ctx, ui, rect(x, y + 186., w, 147.), activity);
         if let Some(message) = self.error {
@@ -422,7 +478,7 @@ impl Updates {
                 Status::Checking(0) => Status::Checking(64),
                 Status::Checking(_) => {
                     self.on_exit = self.automatic;
-                    Status::Ready("2.0.1-qa")
+                    Status::Ready("2.0.2-qa")
                 }
                 _ => return,
             };
@@ -431,10 +487,15 @@ impl Updates {
 
     fn status(&mut self, ctx: &Context, ui: &Ui, r: Rect, activity: Activity) {
         let (x, y, w) = (r.left() + 16., r.top() + 16., r.width() - 32.);
-        bg(ui, r, 12, BODY);
+        bg(ui, r, 12, tones().body);
         border(ui, r, 12, rim());
         let state = self.state.status();
         let (icon, tint, summary) = match state {
+            Status::Idle if activity.one_click() => (
+                ic::ARROWS_CLOCKWISE,
+                accent_ink(),
+                tr("Se houver uma nova versão, o Manga vai instalá-la e reiniciar.").into(),
+            ),
             Status::Idle => (
                 ic::ARROWS_CLOCKWISE,
                 accent_ink(),
@@ -451,7 +512,11 @@ impl Updates {
                 tr("Não foi possível obter uma atualização válida. Tente novamente mais tarde.")
                     .into(),
             ),
-            Status::Cancelling => (ic::ARROWS_CLOCKWISE, MUTED, tr("Cancelando…").into()),
+            Status::Cancelling => (
+                ic::ARROWS_CLOCKWISE,
+                tones().muted,
+                tr("Cancelando…").into(),
+            ),
             Status::Checking(0) => (
                 ic::ARROWS_CLOCKWISE,
                 accent_ink(),
@@ -463,8 +528,12 @@ impl Updates {
                 interpolate("Baixando atualização · {p}%", &[&p]),
             ),
             Status::Ready(version) => {
-                let status = if self.on_exit {
+                let status = if self.on_exit && cfg!(target_os = "linux") {
+                    tr("Instalação agendada ao sair do Manga.")
+                } else if self.on_exit {
                     tr("Na bandeja, escolha Sair do Manga para instalar.")
+                } else if self.attempted && cfg!(target_os = "linux") {
+                    tr("A instalação anterior não foi concluída. Tente novamente.")
                 } else if self.attempted {
                     tr("A instalação anterior não foi concluída. Feche o guia e tente de novo.")
                 } else {
@@ -478,7 +547,13 @@ impl Updates {
             }
         };
         glyph(ui, pos2(x + 12., y + 14.), icon, 24., tint);
-        paragraph(ui, rect(x + 35., y + 4., w - 35., 42.), &summary, 14., FG);
+        paragraph(
+            ui,
+            rect(x + 35., y + 4., w - 35., 42.),
+            &summary,
+            14.,
+            tones().fg,
+        );
         let right = rect(x + w - 225., r.bottom() - 56., 225., 40.);
         match state {
             Status::Checking(_) | Status::Cancelling => {
@@ -487,7 +562,7 @@ impl Updates {
                     && p != 0
                 {
                     let track = rect(x, y + 50., w, 6.);
-                    bg(ui, track, 3, FIELD);
+                    bg(ui, track, 3, tones().field);
                     bg(
                         ui,
                         rect(x, track.top(), w * f32::from(p.min(100)) / 100., 6.),
@@ -532,17 +607,26 @@ impl Updates {
                     if matches!(self.state, State::Preview(_)) {
                         return;
                     }
-                    if platform::updates::guide_available() {
-                        self.restart = true;
-                        ctx.send_viewport_cmd(ViewportCommand::Close);
-                    } else {
-                        self.error = Some("Feche o guia local antes de instalar a atualização.");
-                    }
+                    self.request_restart(ctx);
                 }
             }
             _ => {
-                if button(ui, right, "check", "", tr("Verificar e baixar"), Btn::Main) {
-                    self.start();
+                let label = if activity.one_click() {
+                    if !matches!(state, Status::Idle) {
+                        paragraph(
+                            ui,
+                            rect(x, y + 45., w, 32.),
+                            tr("Se houver uma nova versão, o Manga vai instalá-la e reiniciar."),
+                            12.5,
+                            tones().sub,
+                        );
+                    }
+                    tr("Verificar e atualizar")
+                } else {
+                    tr("Verificar e baixar")
+                };
+                if button(ui, right, "check", "", label, Btn::Main) {
+                    self.check_now(activity);
                 }
             }
         }
@@ -552,6 +636,13 @@ impl Updates {
         // Collect a completed download even if the window closed between frames.
         self.poll(false);
         self.cancel();
+        #[cfg(target_os = "linux")]
+        if (self.on_exit || self.restart)
+            && matches!(self.state, State::Ready(_))
+            && let State::Ready(staged) = std::mem::replace(&mut self.state, State::Idle)
+        {
+            platform::updates::schedule(staged, self.restart);
+        }
         #[cfg(windows)]
         if let State::Ready(staged) = &self.state
             && (self.on_exit || self.restart)
@@ -671,6 +762,7 @@ mod tests {
         let cancel = Arc::new(AtomicBool::new(false));
         let (send, result) = mpsc::channel();
         ui.state = State::Checking(Worker {
+            restart_when_ready: false,
             cancel: cancel.clone(),
             percent: Arc::new(AtomicU8::new(0)),
             result,
@@ -687,5 +779,32 @@ mod tests {
         assert!(!ui.poll(true) && matches!(ui.state, State::Idle));
         fs::remove_dir_all(root)?;
         Ok(())
+    }
+
+    #[test]
+    fn only_explicit_idle_checks_can_restart_and_the_request_can_be_revoked() {
+        assert_eq!(Activity::Idle.one_click(), cfg!(target_os = "linux"));
+        for activity in [Activity::Connecting, Activity::Calling, Activity::Sharing] {
+            assert!(!activity.one_click());
+        }
+        let root = std::env::temp_dir().join(format!("dtalk-restart-{}", moxim::core::random_id()));
+        for (idle, viewing) in [(false, true), (true, false), (false, false)] {
+            let mut ui = Updates::configured(&root, None, None);
+            let (send, result) = mpsc::channel();
+            ui.state = State::Checking(Worker {
+                restart_when_ready: true,
+                cancel: Arc::new(AtomicBool::new(false)),
+                percent: Arc::new(AtomicU8::new(25)),
+                result,
+            });
+            let ctx = Context::default();
+            assert!(!ui.tick(&ctx, idle, viewing));
+            assert!(!ui.tick(&ctx, true, true));
+            assert!(matches!(&ui.state, State::Checking(w) if !w.restart_when_ready));
+            assert!(send.send(Ok(None)).is_ok());
+            assert!(!ui.tick(&ctx, true, true));
+            assert!(!ui.restart && matches!(ui.state, State::Current));
+        }
+        assert!(!root.exists());
     }
 }

@@ -28,6 +28,7 @@ pub(super) enum Confirm {
     StopGuest(Screen),
 }
 pub(super) struct Edit {
+    photo: Option<Box<manage::Photo>>,
     id: Option<Uid>,
     name: String,
     icon: u8,
@@ -109,7 +110,7 @@ impl Dialog {
                     tr("Editar servidor")
                 },
                 424.,
-                300.,
+                382.,
             ),
             Self::Confirm(_) => ("confirm", tr("Confirmar ação"), 456., 220.),
             Self::Preferences(_) => ("prefs", tr("Configurações"), 998., 658.),
@@ -162,7 +163,7 @@ impl App {
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
         let modal = Modal::new(self.scope.with(("dialog", key)))
-            .backdrop_color(Color32::from_rgba_unmultiplied(4, 6, 29, 148))
+            .backdrop_color(glass(tones().base, 160))
             .frame(frosted_frame(20).inner_margin(if panel { 0 } else { PANEL_INSET as i8 }));
         let response = modal.show(ctx, |ui| {
             if let Dialog::Preferences(form) = &mut dialog {
@@ -185,7 +186,7 @@ impl App {
                 title,
                 HEAVY,
                 21.,
-                FG,
+                tones().fg,
             );
             if icon_btn(
                 ui,
@@ -193,7 +194,7 @@ impl App {
                 "close-modal",
                 ic::X,
                 tr("Fechar   Esc"),
-                SUB,
+                tones().sub,
             ) {
                 close = true;
             }
@@ -254,7 +255,7 @@ impl App {
             let a = action(ui, square(c, 40.), ("em", i));
             a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), *s));
             if a.hovered() {
-                bg(ui, a.rect, 8, OVER);
+                bg(ui, a.rect, 8, tones().over);
             }
             middle(
                 ui,
@@ -262,7 +263,11 @@ impl App {
                 s,
                 NORMAL,
                 22.,
-                if a.hovered() { FG } else { accent_ink() },
+                if a.hovered() {
+                    tones().fg
+                } else {
+                    accent_ink()
+                },
             );
             if a.clicked() {
                 let draft = self.drafts.entry(self.thread()).or_default();
@@ -287,14 +292,14 @@ impl App {
             pos2(x, t + 51.),
             &fit(ui, &m.profile.name, w - 80., BOLD, 13.),
             13.,
-            avatar_colors(m.profile.avatar).0,
+            accent_ink(),
         );
         label(
             ui,
             pos2(who.right() + 12., t + 51.),
             &platform::formatted_time(m.time),
             12.,
-            MUTED,
+            tones().muted,
         );
         for idx in 0..6 {
             let c = pos2(x + 25. + idx as f32 * 58.5, t + 94.);
@@ -303,7 +308,16 @@ impl App {
                 Rect::from_center_size(c, vec2(50., 40.)),
                 ("reaction", idx),
             );
-            bg(ui, a.rect, 9, if a.hovered() { OVER } else { FIELD });
+            bg(
+                ui,
+                a.rect,
+                9,
+                if a.hovered() {
+                    tones().over
+                } else {
+                    tones().field
+                },
+            );
             solid(ui, c, reaction_symbol(idx), 22., reaction_color(idx));
             if a.clicked() {
                 self.chat_action(DirectAction::React { id, icon: idx });
@@ -329,7 +343,7 @@ impl App {
                 rect(x, y, w, 37.),
                 title,
                 ico,
-                if i == 3 { CORAL } else { SUB },
+                if i == 3 { CORAL } else { tones().sub },
             ) {
                 match i {
                     0 => {
@@ -371,7 +385,7 @@ fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
     let a = action(ui, r, ("menu", title));
     a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
     if a.hovered() {
-        bg(ui, r, 8, OVER);
+        bg(ui, r, 8, tones().over);
     }
     glyph(ui, pos2(r.left() + 19., r.center().y), ico, 19., col);
     strong(
@@ -379,7 +393,11 @@ fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
         pos2(r.left() + 41., r.center().y),
         title,
         13.5,
-        if a.hovered() && col == SUB { FG } else { col },
+        if a.hovered() && col == tones().sub {
+            tones().fg
+        } else {
+            col
+        },
     );
     a.clicked()
 }
@@ -412,7 +430,15 @@ fn page_content(
 }
 
 fn caption(ui: &Ui, x: f32, y: f32, s: &str) {
-    text(ui, pos2(x, y), Align2::LEFT_CENTER, s, HEAVY, 11.5, MUTED);
+    text(
+        ui,
+        pos2(x, y),
+        Align2::LEFT_CENTER,
+        s,
+        HEAVY,
+        11.5,
+        tones().muted,
+    );
 }
 fn tabs(ui: &Ui, r: Rect, key: &str, labels: &[&str], active: &mut usize) {
     segments(ui, r, key, labels, &[], active);
@@ -427,7 +453,7 @@ pub(super) fn segments(
     active: &mut usize,
 ) {
     const GAP: f32 = 5.;
-    bg(ui, r, 10, BASE);
+    bg(ui, r, 10, tones().base);
     let inner = r.shrink(4.);
     let mut x = inner.left();
     let extra = if icons.is_empty() { 0. } else { 34. };
@@ -442,13 +468,14 @@ pub(super) fn segments(
         }
         let amount = transition(ui.ctx(), a.id.with("selected"), *active == i, 0.16);
         let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
-        let base = BASE.lerp_to_gamma(FIELD, hover);
+        let base = tones().base.lerp_to_gamma(tones().field, hover);
         bg(ui, b, 7, base.lerp_to_gamma(accent_surface(), amount));
         if amount > 0. {
-            border(ui, b, 7, rgb(0x634e8b).gamma_multiply(amount));
+            border(ui, b, 7, accent_ink().gamma_multiply(amount * 0.55));
         }
-        let color = SUB
-            .lerp_to_gamma(FG, hover)
+        let color = tones()
+            .sub
+            .lerp_to_gamma(tones().fg, hover)
             .lerp_to_gamma(accent_ink(), amount);
         let mut center = b.center();
         if let Some(icon) = icons.get(i) {
@@ -465,7 +492,7 @@ pub(super) fn segments(
     }
 }
 fn row_switch(ui: &Ui, r: Rect, title: &str, v: &mut bool) {
-    strong(ui, pos2(r.left(), r.center().y), title, 13.5, FG);
+    strong(ui, pos2(r.left(), r.center().y), title, 13.5, tones().fg);
     switch(
         ui,
         Rect::from_center_size(pos2(r.right() - 20., r.center().y), vec2(44., 29.)),
@@ -488,8 +515,8 @@ fn footer(ui: &Ui, r: Rect, ok: &str) -> (bool, bool) {
     (cancel, submit)
 }
 pub(super) fn cycle(ui: &Ui, r: Rect, id: &str, name: &str, n: usize, active: &mut usize) {
-    bg(ui, r, 9, BASE);
-    border(ui, r, 9, LINE);
+    bg(ui, r, 9, tones().base);
+    border(ui, r, 9, tones().line);
     let c = r.center();
     let a = action(ui, r, ("cycle", id));
     a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), name));
@@ -498,7 +525,7 @@ pub(super) fn cycle(ui: &Ui, r: Rect, id: &str, name: &str, n: usize, active: &m
         qa::target(format!("{id}-prev"), r.left_center() + vec2(16., 0.));
         qa::target(format!("{id}-next"), r.right_center() - vec2(16., 0.));
     }
-    let col = if a.hovered() { FG } else { SUB };
+    let col = if a.hovered() { tones().fg } else { tones().sub };
     glyph(ui, pos2(r.left() + 18., c.y), ic::CARET_LEFT, 15., col);
     glyph(ui, pos2(r.right() - 18., c.y), ic::CARET_RIGHT, 15., col);
     middle(

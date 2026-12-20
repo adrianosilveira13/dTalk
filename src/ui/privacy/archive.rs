@@ -8,7 +8,7 @@ pub(in crate::ui) struct Transfer {
 
 fn password(ui: &mut Ui, id: &str, text: &mut String, caption: &str) {
     let r = row(ui, 41.);
-    bg(ui, r, 9, BASE);
+    bg(ui, r, 9, tones().base);
     let response = ui.place(
         r.shrink2(vec2(14., 2.)),
         TextEdit::singleline(text)
@@ -19,7 +19,7 @@ fn password(ui: &mut Ui, id: &str, text: &mut String, caption: &str) {
             .hint_text(caption)
             .desired_width(r.width() - 28.)
             .font(font(NORMAL, 14.))
-            .text_color(FG)
+            .text_color(tones().fg)
             .frame(egui::Frame::NONE),
     );
     // TextEdit's undo history outlives a closed modal by default.
@@ -61,14 +61,14 @@ impl Panel {
             tr(
                 "A cópia inclui sua identidade, acessos, histórico dos canais e arquivos próprios. Guarde a senha e a cópia separadamente. O Manga não recupera senhas perdidas.",
             ),
-            SUB,
+            tones().sub,
         );
         note(
             ui,
             tr(
                 "Use a identidade em um PC por vez. Para ter acessos separados, peça outro convite. Para retirar o acesso antigo, peça ao proprietário que remova o dispositivo.",
             ),
-            SUB,
+            tones().sub,
         );
         if item(
             ui,
@@ -95,7 +95,7 @@ impl Panel {
             tr(
                 "Para servidores com relay próprio, importe primeiro o código de rede original. Ele não faz parte da cópia.",
             ),
-            MUTED,
+            tones().muted,
         );
     }
 
@@ -121,7 +121,7 @@ impl Panel {
                     "Use uma senha longa e exclusiva. A cópia inclui seus acessos. Quem tiver o arquivo e a senha poderá usar sua identidade.",
                 )
             },
-            SUB,
+            tones().sub,
         );
         password(
             ui,
@@ -163,7 +163,7 @@ impl Panel {
             r.left_center() + vec2(33., 0.),
             acknowledgement,
             13.5,
-            FG,
+            tones().fg,
         );
         if a.clicked() {
             self.confirmed = !self.confirmed;

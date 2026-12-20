@@ -213,7 +213,7 @@ impl Picker {
             tr("Escolha a fonte no seletor do sistema"),
             BOLD,
             18.,
-            FG,
+            tones().fg,
         );
         middle(
             ui,
@@ -221,7 +221,7 @@ impl Picker {
             tr("Confira a prévia no Manga antes de transmitir."),
             NORMAL,
             13.,
-            SUB,
+            tones().sub,
         );
         ui.ctx().request_repaint_after(Duration::from_millis(80));
         if button(
@@ -274,7 +274,7 @@ impl Picker {
                 tr("Você está compartilhando a tela inteira"),
                 HEAVY,
                 16.,
-                FG,
+                tones().fg,
             );
             middle(
                 ui,
@@ -282,7 +282,7 @@ impl Picker {
                 tr("Outras pessoas poderão ver a lista e as prévias."),
                 NORMAL,
                 13.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -321,7 +321,7 @@ impl Picker {
                 "refresh",
                 ic::ARROWS_CLOCKWISE,
                 tr("Atualizar janelas"),
-                SUB,
+                tones().sub,
             );
             self.linux.list(ui, qa, refresh);
         }
@@ -353,7 +353,7 @@ impl Picker {
                 tr("Nenhum resultado para a busca"),
                 HEAVY,
                 17.,
-                FG,
+                tones().fg,
             );
             if button(
                 ui,
@@ -373,14 +373,14 @@ impl Picker {
                 area.left_top() + vec2(0., 16.),
                 tr("Janelas abertas"),
                 14.,
-                FG,
+                tones().fg,
             );
             label(
                 ui,
                 area.left_top() + vec2(0., 39.),
                 tr("Confirme a janela no seletor do sistema para ver a prévia."),
                 12.5,
-                SUB,
+                tones().sub,
             );
             let mut child =
                 ui.new_child(UiBuilder::new().max_rect(area.with_min_y(area.top() + 60.)));
@@ -409,7 +409,7 @@ impl Picker {
                             if a.hovered() || a.has_focus() {
                                 accent_surface()
                             } else {
-                                FIELD
+                                tones().field
                             },
                         );
                         glyph(
@@ -424,14 +424,14 @@ impl Picker {
                             r.left_center() + vec2(46., 0.),
                             &fit(ui, title, r.width() - 78., BOLD, 13.),
                             13.,
-                            FG,
+                            tones().fg,
                         );
                         glyph(
                             ui,
                             r.right_center() - vec2(17., 0.),
                             ic::ARROW_UP_RIGHT,
                             15.,
-                            SUB,
+                            tones().sub,
                         );
                         request |=
                             tip(a, &format!("{title}\n{}", tr("Abrir o seletor do sistema")))
@@ -456,16 +456,16 @@ impl Picker {
                     tr("Escolher tela"),
                 )
             };
-            bg(ui, area.with_min_y(area.top() + 38.), 12, FIELD);
+            bg(ui, area.with_min_y(area.top() + 38.), 12, tones().field);
             glyph(ui, c - vec2(0., 56.), icon, 38., accent_ink());
-            middle(ui, c - vec2(0., 7.), title, HEAVY, 16., FG);
+            middle(ui, c - vec2(0., 7.), title, HEAVY, 16., tones().fg);
             middle(
                 ui,
                 c + vec2(0., 19.),
                 tr("Confira a prévia aqui antes de transmitir."),
                 NORMAL,
                 13.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -536,12 +536,21 @@ impl Picker {
                     );
                     let selected = self.linux.selected == Some(card.index);
                     let a = action(ui, r, ("authorize", card.index));
-                    bg(ui, r, 10, if selected { accent_surface() } else { FIELD });
+                    bg(
+                        ui,
+                        r,
+                        10,
+                        if selected {
+                            accent_surface()
+                        } else {
+                            tones().field
+                        },
+                    );
                     if selected || a.hovered() || a.has_focus() {
-                        border(ui, r, 10, if selected { accent_ink() } else { SUB });
+                        border(ui, r, 10, if selected { accent_ink() } else { tones().sub });
                     }
                     let view = r.shrink(7.).with_max_y(r.bottom() - 40.);
-                    bg(ui, view, 6, BASE);
+                    bg(ui, view, 6, tones().base);
                     if let Some(texture) = &card.texture {
                         let size = vec2(16., 9.) * (view.width() / 16.).min(view.height() / 9.);
                         ui.painter().image(
@@ -556,7 +565,7 @@ impl Picker {
                         } else {
                             tr("Prévia indisponível")
                         };
-                        middle(ui, view.center(), msg, NORMAL, 13., SUB);
+                        middle(ui, view.center(), msg, NORMAL, 13., tones().sub);
                     }
                     let x = r.left_bottom() + vec2(20., -20.);
                     glyph(
@@ -568,14 +577,14 @@ impl Picker {
                             ic::CIRCLE
                         },
                         18.,
-                        if selected { accent_ink() } else { SUB },
+                        if selected { accent_ink() } else { tones().sub },
                     );
                     strong(
                         ui,
                         x + vec2(18., 0.),
                         &fit(ui, &card.label, r.width() - 78., BOLD, 13.),
                         13.,
-                        FG,
+                        tones().fg,
                     );
                     if icon_btn(
                         ui,
@@ -583,7 +592,7 @@ impl Picker {
                         &format!("remove-source-{}", card.index),
                         ic::X,
                         tr("Fechar esta prévia"),
-                        SUB,
+                        tones().sub,
                     ) {
                         remove = Some(card.index);
                     } else if a.clicked() {

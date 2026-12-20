@@ -2,6 +2,35 @@ use super::*;
 mod strip;
 pub(super) use strip::Strip;
 
+// Keep both device menus on their own button, with a little extra clearance
+// before the next one. Even diameters keep popover anchors on whole points.
+fn call_buttons(r: Rect, board: bool) -> impl Iterator<Item = Rect> {
+    let count = if board { 6 } else { 5 };
+    let n = count as f32;
+    let (diameter, spacing) = if r.height() < 78. {
+        (46., 16.)
+    } else {
+        (54., 20.)
+    };
+    // Each device button is two points larger, plus six for its caret.
+    let extra = 2. * (2. + 6.);
+    let radius = ((r.width() - extra - (n - 1.) * 16.) / (2. * n)).floor();
+    let size = (2. * radius).clamp(32., diameter);
+    let gap = ((r.width() - extra - n * size) / (n - 1.)).min(spacing);
+    let width = n * size + extra + (n - 1.) * gap;
+    let mut left = r.center().x - width / 2.;
+    (0..count).map(move |index| {
+        let (side, offset) = if index < 2 {
+            (size + 2., gap + 6.)
+        } else {
+            (size, gap)
+        };
+        let button = square(pos2(left + side / 2., r.center().y), side);
+        left += side + offset;
+        button
+    })
+}
+
 impl App {
     pub(super) fn stream_action(&mut self) {
         if self.on_air() {
@@ -72,17 +101,12 @@ impl App {
         }
     }
     fn call_controls(&mut self, ui: &Ui, r: Rect) {
-        let c = r.center();
         let board = self.mesh.is_some();
-        let count = if board { 6. } else { 5. };
-        let size =
-            ((r.width() - 128.) / count).clamp(31., if r.height() < 78. { 42. } else { 48. });
-        let delta = size + 10.;
         let mic = self.mic();
         let mic_tip = self.mic_tip();
         let deaf = self.deaf();
         let live = self.on_air();
-        for (i, ico, title) in [
+        let controls = [
             (
                 0,
                 if mic {
@@ -125,50 +149,46 @@ impl App {
                 ic::PHONE_DISCONNECT,
                 tr("Desconectar da voz   Ctrl+Shift+H"),
             ),
-        ] {
-            if i == 5 && !board {
-                continue;
-            }
-            let index = match i {
-                5 => 3,
-                3 | 4 if board => i + 1,
-                _ => i,
-            };
-            let offset = match i {
-                0 => -35.,
-                1 => -6.,
-                4 => 35.,
-                _ => 23.,
-            };
-            let center = c + vec2((index as f32 - (count - 1.) / 2.) * delta + offset, 0.);
-            let rr = square(center, size);
+        ];
+        for ((i, ico, title), rr) in controls
+            .into_iter()
+            .filter(|(i, _, _)| *i != 5 || board)
+            .zip(call_buttons(r, board))
+        {
+            let center = rr.center();
+            let size = rr.width();
+            #[cfg(debug_assertions)]
             if i == 5 {
-                if let Some(Dialog::Soundboard(panel)) = self.dialog.as_mut() {
-                    panel.button = rr;
-                }
-                #[cfg(debug_assertions)]
-                {
-                    self.checks.sound_button = center;
-                }
+                self.checks.sound_button = center;
             }
             let a = action(ui, rr, ("controle", i));
+            let board_open = i == 5 && self.soundboard_button(&a, board::Origin::Call);
             let active = i == 0 && !mic || i == 1 && deaf;
             let mut fill = if i == 4 {
                 RED
-            } else if i == 2 && live || i == 5 && matches!(self.dialog, Some(Dialog::Soundboard(_)))
-            {
+            } else if i == 2 && live || board_open {
                 accent_fill()
             } else if active {
-                rgb(0x3b2932)
+                tones().panel.lerp_to_gamma(RED, 0.14)
+            } else if i < 2 {
+                tones().field.lerp_to_gamma(accent_fill(), 0.14)
             } else {
-                FIELD
+                glass(tones().over, 170)
             };
             if a.hovered() {
-                fill = if i == 4 { rgb(0xed5666) } else { rgb(0x424352) };
+                fill = if i == 4 { RED_HOVER } else { tones().over };
             }
-            ui.painter().circle_filled(center, size / 2., fill);
+            let border = if a.has_focus() {
+                Stroke::new(2., tones().fg)
+            } else if i < 2 {
+                Stroke::new(1., glass(if active { CORAL } else { accent_ink() }, 96))
+            } else {
+                Stroke::new(1., glass(tones().fg, if i == 4 { 65 } else { 19 }))
+            };
+            ui.painter().circle(center, size / 2., fill, border);
+            let icon_size = size * 0.47;
             if i == 4 {
-                solid(ui, center, ico, 23., FG);
+                solid(ui, center, ico, icon_size, tones().fg);
             } else {
                 let color = if active {
                     CORAL
@@ -179,29 +199,26 @@ impl App {
                         GREEN
                     }
                 } else {
-                    FG
+                    tones().fg
                 };
-                glyph(ui, center, ico, 22., color);
+                glyph(ui, center, ico, icon_size, color);
             }
-            if i < 2 {
-                self.audio_arrow(
+            let menu = i < 2
+                && self.audio_arrow(
                     ui,
-                    rect(rr.right() + 5., center.y - 15., 29., 30.),
+                    &a,
                     if i == 0 {
                         dialogs::AudioButton::CallMic
                     } else {
                         dialogs::AudioButton::CallHeadphones
                     },
-                    a.secondary_clicked(),
                 );
-            }
-            if tip(a, title).clicked() {
+            if tip(a, title).clicked() && !menu && i != 5 {
                 match i {
                     0 => self.toggle_mic(),
                     1 => self.toggle_deaf(),
                     2 => self.stream_action(),
                     3 => self.dialog = Some(Dialog::Volume),
-                    5 => self.dialog = Some(Dialog::Soundboard(Box::new(board::Board::new(rr)))),
                     _ => self.disconnect(),
                 }
             }
@@ -239,7 +256,7 @@ impl App {
             };
             let c = r.center();
             glyph(ui, c - vec2(0., 45.), ic::BROADCAST, 38., accent_ink());
-            middle(ui, c, title, HEAVY, 21., FG);
+            middle(ui, c, title, HEAVY, 21., tones().fg);
             if !available
                 && button(
                     ui,
@@ -262,7 +279,7 @@ impl App {
         gradient(
             ui,
             rect(r.left(), r.top(), r.width(), 80.),
-            Color32::from_black_alpha(192),
+            glass(tones().base, 224),
             CLEAR,
             true,
         );
@@ -270,7 +287,7 @@ impl App {
             ui,
             rect(r.left(), r.bottom() - 83., r.width(), 83.),
             CLEAR,
-            Color32::from_black_alpha(210),
+            glass(tones().base, 232),
             true,
         );
         let (x, y) = (r.left() + 17., r.top() + 25.);
@@ -291,7 +308,7 @@ impl App {
             pos2(x + 67., y),
             &fit(ui, &label, r.width() - 205., BOLD, 14.),
             14.,
-            FG,
+            tones().fg,
         );
         let elapsed = now().saturating_sub(live.since) / 1000;
         text(
@@ -306,7 +323,7 @@ impl App {
             ),
             BOLD,
             13.,
-            FG,
+            tones().fg,
         );
         let y = r.bottom() - 27.;
         let fps = if mine {
@@ -322,7 +339,7 @@ impl App {
         } else {
             format!("{}p  ·  {:.0} FPS", live.quality.height, fps)
         };
-        let end = strong(ui, pos2(x, y), &info, 12., FG);
+        let end = strong(ui, pos2(x, y), &info, 12., tones().fg);
         if tip(
             action(ui, end.expand(5.), "open-stats"),
             tr("Estatísticas de transmissão"),
@@ -342,7 +359,7 @@ impl App {
                 ic::CORNERS_OUT
             },
             tr("Tela cheia   F11"),
-            FG,
+            tones().fg,
         ) {
             self.fullscreen(ui.ctx(), !full);
         }
@@ -357,7 +374,7 @@ impl App {
                 ic::SPEAKER_HIGH
             },
             tr("Volume"),
-            FG,
+            tones().fg,
         ) {
             self.dialog = Some(Dialog::Volume);
         }
@@ -369,7 +386,7 @@ impl App {
                 "preview",
                 if available { ic::EYE_SLASH } else { ic::EYE },
                 tr("Alternar prévia"),
-                FG,
+                tones().fg,
             ) {
                 self.preview_on = !self.preview_on;
                 self.act(Action::Preview(self.preview_on));
@@ -394,7 +411,7 @@ impl App {
                     "stop-watching",
                     ic::EYE_SLASH,
                     tr("Parar de assistir"),
-                    FG,
+                    tones().fg,
                 );
                 x -= 41.;
                 stop
@@ -413,7 +430,7 @@ impl App {
                 "change-stream",
                 ic::GEAR_SIX,
                 tr("Mudar fonte, som ou qualidade"),
-                FG,
+                tones().fg,
             ) {
                 self.show_picker();
             }
@@ -433,6 +450,35 @@ impl App {
                 self.act(Action::StopOwnStream);
             } else {
                 self.dialog = Some(Dialog::Confirm(dialogs::Confirm::StopGuest(live.screen())));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn call_bar_stays_centered_and_clickable_with_or_without_soundboard() {
+        for width in [362., 434., 842.] {
+            for height in [69., 88.] {
+                for board in [true, false] {
+                    let area = rect(282., 551., width, height);
+                    let buttons: Vec<_> = call_buttons(area, board).collect();
+                    assert_eq!(buttons.len(), if board { 6 } else { 5 });
+                    let bounds = buttons[0].union(*buttons.last().unwrap());
+                    assert!(area.expand(0.01).contains_rect(bounds));
+                    assert!(area.center().distance(bounds.center()) < 0.01);
+                    for b in &buttons {
+                        assert!(b.width() >= 44. - 0.01);
+                        assert_eq!(b.height() % 2., 0.);
+                        assert_eq!(b.center().y, area.center().y);
+                    }
+                    for pair in buttons.windows(2) {
+                        assert!(pair[1].left() - pair[0].right() >= 16.);
+                    }
+                }
             }
         }
     }

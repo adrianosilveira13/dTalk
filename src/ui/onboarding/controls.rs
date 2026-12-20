@@ -1,8 +1,6 @@
 use super::*;
 use art::Ink;
 
-pub(super) const LABEL_COLOR: Color32 = rgb(0xf3f0ff);
-
 #[derive(Clone, Copy, Default)]
 pub(super) enum Kind {
     #[default]
@@ -120,11 +118,11 @@ impl Controls {
             Kind::Primary => {
                 art::shadow(ui, r, radius, s * 0.4);
                 bg(ui, r, radius, self.ink.deep);
-                border(ui, r, radius, Color32::from_white_alpha(68));
+                border(ui, r, radius, glass(tones().fg, 68));
             }
             Kind::Outline | Kind::Language(_) => {
-                bg(ui, r, radius, rgb(0xefedff).gamma_multiply(0.047));
-                border(ui, r, radius, rgb(0xeceaff).gamma_multiply(0.19));
+                bg(ui, r, radius, tones().fg.gamma_multiply(0.047));
+                border(ui, r, radius, tones().sub.gamma_multiply(0.19));
             }
             Kind::Toggle(true) => {
                 bg(ui, r, radius, self.ink.selected);
@@ -138,7 +136,7 @@ impl Controls {
         if a.has_focus() {
             focus(ui, r, radius, s);
         }
-        let color = LABEL_COLOR;
+        let color = tones().fg;
         if btn.icon_only {
             glyph(ui, r.center(), btn.before, 24. * s, color);
             return tip(a, btn.label);
@@ -238,7 +236,7 @@ impl Controls {
                 "Manga",
                 HEAVY,
                 34. * s,
-                rgb(0xfbfaff),
+                tones().fg,
             );
         }
         let mut item = |w: f32, h: f32| {
@@ -261,10 +259,10 @@ impl Controls {
                 .width(281. * s)
                 .frame(
                     egui::Frame::NONE
-                        .fill(rgb(0x1a1737))
+                        .fill(tones().side)
                         .corner_radius(12)
                         .inner_margin(6)
-                        .stroke(Stroke::new(1., rgb(0x52497c))),
+                        .stroke(Stroke::new(1., tones().line)),
                 )
                 .show(|ui| {
                     ScrollArea::vertical().max_height(350. * s).show(ui, |ui| {
@@ -339,7 +337,7 @@ impl Controls {
             let color = if active {
                 self.ink.lit
             } else {
-                rgb(0xdfd9ff).gamma_multiply(0.31)
+                tones().sub.gamma_multiply(0.31)
             };
             let bar = rect(x, y - 5. * dot_scale, w, 10. * dot_scale);
             bg(ui, bar, 16, color);
@@ -374,7 +372,7 @@ impl Controls {
             if active {
                 ui.painter()
                     .circle_stroke(c, 38.5 * s, Stroke::new(3. * s, Color32::WHITE));
-                glyph(ui, c, ic::CHECK, 25. * s, rgb(0x121221));
+                glyph(ui, c, ic::CHECK, 25. * s, tones().base);
             }
             if hit.has_focus() {
                 focus(ui, square(c, 70. * s), 8, s);

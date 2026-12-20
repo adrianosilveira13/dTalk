@@ -1,6 +1,15 @@
-# Testes do Manga 2.0.0
+# Testes do Manga 2.0.1
 
-## Verificações da versão 2
+## Verificações da versão 2.0.1
+
+- Em um perfil de teste no Linux, abrimos o seletor de arquivos pelo menu do servidor, carregamos uma foto, aplicamos o recorte e salvamos. Após encerrar e reabrir o cliente, a foto continuou na barra de servidores e no editor. Também testamos trocar o símbolo sem renomear o servidor, cancelar a edição e voltar da foto ao símbolo.
+- Em uma rede local de teste, três participantes receberam as mudanças do ícone. Conferimos a entrada de um membro após a troca, a reabertura do servidor e a rejeição de uma foto sem autorização. A versão 2.0.0 continua a exibir o símbolo de reserva.
+- Conferimos as oito paletas nos menus, nos painéis e no ícone do aplicativo. Testamos o fundo original e verificamos que uma escolha explícita do proprietário continua valendo.
+- Disparamos seis reproduções pelo atalho lateral do Soundboard. Pelo botão central, pausamos três cópias do mesmo efeito. Ao voltar à lateral, as três continuavam pausadas e puderam ser retomadas. A prévia particular permaneceu fora da chamada.
+- Testamos o atualizador no Linux com perfis descartáveis, um servidor HTTPS local e uma chave de teste. O ensaio usou um cliente com o novo atualizador e um número de versão anterior. Validamos assinatura inválida, cancelamento, instalação ao sair e reinício pela tela de atualizações. A versão pública 2.0.0 do Linux ainda exige a primeira instalação manual.
+- Os testes do executável Windows x64 foram feitos com Wine em Linux. Continuam pendentes os testes com dispositivos físicos em Windows nativo.
+
+## Verificações da versão 2.0.0
 
 - Conferimos o guia de seis etapas, as oito paletas, os seis idiomas, as abas à esquerda e o chat da sala à direita. Os testes de teclado cobriram as setas, Tab, Enter, atalhos de chamada e Esc. O serviço AT-SPI do Linux identificou rótulos e permitiu ajustar o ganho do microfone.
 - Em uma rede de teste, a troca de dispositivo pausou a conexão até a confirmação. Com a rede externa indisponível, cancelar a mudança para Híbrido manteve o modo Somente relay. Repetir a conexão manteve a mesma preferência.

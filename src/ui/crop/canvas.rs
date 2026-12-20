@@ -142,7 +142,7 @@ fn gestures(ui: &Ui, r: Rect, side: f32, t: &mut Transform, size: Vec2) {
 
 impl Editor {
     pub(super) fn canvas(&mut self, ui: &Ui, area: Rect, preview: Rect) {
-        bg(ui, area, 12, rgb(0x0c0d14));
+        bg(ui, area, 12, tones().base);
         let Some(draft) = self.draft.as_mut() else {
             middle(
                 ui,
@@ -154,7 +154,7 @@ impl Editor {
                 },
                 BOLD,
                 14.,
-                SUB,
+                tones().sub,
             );
             return;
         };
@@ -189,7 +189,7 @@ impl Editor {
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(2, 3, 0);
         p.add(mesh);
-        let round = self.profile.is_some();
+        let round = self.destination.round();
         shade(&p, area, square(area.center(), side), round);
         thumbnail(ui, preview, round, id, *t, size);
         if self.job.is_some() {
@@ -204,7 +204,7 @@ impl Editor {
                 },
                 BOLD,
                 14.,
-                FG,
+                tones().fg,
             );
         }
     }

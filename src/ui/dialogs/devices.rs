@@ -215,13 +215,13 @@ impl DeviceList {
                             ui.scroll_to_rect(b, None);
                         }
                     } else if a.hovered() {
-                        bg(ui, b, 7, FIELD);
+                        bg(ui, b, 7, tones().field);
                     }
                     if a.has_focus() {
-                        border(ui, b, 7, FG);
+                        border(ui, b, 7, tones().fg);
                     }
                     let cy = b.center().y;
-                    let color = if selected { accent_ink() } else { SUB };
+                    let color = if selected { accent_ink() } else { tones().sub };
                     let icon = if key.is_empty() {
                         if cfg!(target_os = "windows") {
                             ic::WINDOWS_LOGO
@@ -243,7 +243,11 @@ impl DeviceList {
                         &visible,
                         face,
                         13.,
-                        if selected || a.hovered() { FG } else { SUB },
+                        if selected || a.hovered() {
+                            tones().fg
+                        } else {
+                            tones().sub
+                        },
                     );
                     if selected {
                         solid(
@@ -268,7 +272,7 @@ impl DeviceList {
                     } else {
                         tr("Nenhuma entrada ativa. Conecte um microfone.")
                     };
-                    middle(ui, inset.center(), msg, NORMAL, 13., MUTED);
+                    middle(ui, inset.center(), msg, NORMAL, 13., tones().muted);
                 }
             });
         if self.loading.is_none() {
@@ -314,8 +318,8 @@ impl DeviceList {
             w,
             r.height() - if self.output { 257. } else { 234. },
         );
-        bg(ui, card, 11, BASE);
-        border(ui, card, 11, LINE);
+        bg(ui, card, 11, tones().base);
+        border(ui, card, 11, tones().line);
         let pick = self.options(ui, card.shrink(5.), id);
         if let Some(next) = pick
             && next != *id
@@ -353,7 +357,7 @@ impl DeviceList {
                 if let Some(err) = self.error.as_deref() {
                     (err, CORAL)
                 } else if self.loading.is_some() {
-                    (tr("Consultando o sistema…"), MUTED)
+                    (tr("Consultando o sistema…"), tones().muted)
                 } else if self.output {
                     (
                         tr("Saída indisponível. Selecione outra ou reconecte seus fones."),
@@ -375,7 +379,7 @@ impl DeviceList {
                 pos2(x, area.center().y),
                 tr("A voz e o som do jogo usam a saída selecionada."),
                 12.3,
-                SUB,
+                tones().sub,
             );
         } else {
             if let Some(test) = &self.meter {
@@ -495,7 +499,7 @@ impl DeviceList {
                         ui,
                         rect(left + i as f32 * step, y - 6., step - 3., 12.),
                         2,
-                        if filled { GREEN } else { rgb(0x393b46) },
+                        if filled { GREEN } else { tones().field },
                     );
                 }
                 let time = moxim::i18n::decimal(format!("{seconds:.1} s"));
@@ -506,7 +510,7 @@ impl DeviceList {
                     &time,
                     BOLD,
                     12.5,
-                    SUB,
+                    tones().sub,
                 );
                 if phase == Recording {
                     tr("Fale por até 8 s. Clique em Concluir para terminar antes.")
@@ -520,7 +524,7 @@ impl DeviceList {
                     pos2(x + 123., y),
                     tr("Grave até 8 s para ouvir sua voz."),
                     13.,
-                    SUB,
+                    tones().sub,
                 );
                 tr("A amostra fica na memória deste PC até você sair desta seção.")
             }
@@ -530,7 +534,11 @@ impl DeviceList {
             pos2(x, r.bottom() + 19.),
             self.error.as_deref().unwrap_or(message),
             12.3,
-            if self.error.is_some() { CORAL } else { MUTED },
+            if self.error.is_some() {
+                CORAL
+            } else {
+                tones().muted
+            },
         );
     }
 }

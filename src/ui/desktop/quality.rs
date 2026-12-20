@@ -219,6 +219,7 @@ mod tests {
             server: key,
             name: String::new(),
             icon: 0,
+            photo: None,
             policy,
             owner: true,
             scope: 0,

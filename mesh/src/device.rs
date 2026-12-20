@@ -25,6 +25,9 @@ pub struct Summary {
     /// entries and invitations show the default until a charter is verified.
     #[serde(default)]
     pub icon: u8,
+    /// Closed-server display cache. Restore derives this from a signed record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<room_model::ServerImage>,
     pub policy: Policy,
     pub owner: bool,
     pub scope: Id,
@@ -56,6 +59,7 @@ pub(crate) struct Membership {
     pub trust: crate::security::Trust,
     pub proof: Signed,
     pub directory: Directory,
+    pub server_image: Option<std::sync::Arc<Signed>>,
     pub contacts: Contacts,
     pub aliases: BTreeMap<PublicKey, String>,
     pub profiles: BTreeMap<PublicKey, SavedProfile>,
@@ -141,6 +145,7 @@ impl Membership {
             trust: Default::default(),
             proof,
             directory,
+            server_image: None,
             contacts: Contacts::default(),
             aliases: Default::default(),
             profiles: Default::default(),
@@ -195,6 +200,8 @@ struct Snapshot {
     serial: u64,
     proof: Signed,
     catalog: Catalog,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    server_image: Option<std::sync::Arc<Signed>>,
     contacts: Vec<Card>,
     #[serde(default)]
     aliases: BTreeMap<PublicKey, String>,
@@ -266,6 +273,7 @@ impl RelaySet {
             server,
             name,
             icon: membership.directory.charter.icon,
+            photo: None,
             policy,
             owner: true,
             network: self.network(policy),
@@ -289,6 +297,7 @@ impl RelaySet {
             server: invitation.server(),
             name: invitation.name().into(),
             icon: 0,
+            photo: None,
             policy,
             owner: false,
             network: self.network(policy),
@@ -415,6 +424,11 @@ impl RelaySet {
         // The index is only a display cache. A recovered legacy or stale
         // summary must always derive the icon from the authenticated charter.
         info.icon = directory.charter.icon;
+        info.photo = stored
+            .server_image
+            .as_deref()
+            .map(|proof| directory.read_image(proof))
+            .transpose()?;
         ensure!(
             stored.history.len() <= MAX_ROOMS && stored.contacts.len() <= MAX_DEVICES,
             "Snapshot limits exceeded"
@@ -521,6 +535,7 @@ impl RelaySet {
             me,
             proof: stored.proof,
             directory,
+            server_image: stored.server_image,
             aliases: stored
                 .aliases
                 .into_iter()
@@ -569,7 +584,13 @@ fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> 
         format: 2,
         trust: Some(m.trust.clone()),
         seed: Seed::export(key),
-        summary: info.clone(),
+        // Only the encrypted quick index needs the display cache. Restore the
+        // thumbnail in a full snapshot from its owner-signed record alone.
+        summary: Summary {
+            photo: None,
+            ..info.clone()
+        },
+        server_image: m.server_image.clone(),
         serial: m.serial,
         aliases: m.aliases.clone(),
         profiles: m.profiles.clone(),

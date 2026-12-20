@@ -157,7 +157,7 @@ impl Form {
         let busy = self.loading.is_some();
         let empty = self.frames == 0;
         let (x, y) = (r.left(), r.top());
-        strong(ui, pos2(x, y + 10.), tr("Áudio"), 13., SUB);
+        strong(ui, pos2(x, y + 10.), tr("Áudio"), 13., tones().sub);
         let file = rect(x, y + 26., r.width(), 54.);
         let mut choose = false;
         if add && !busy {
@@ -171,7 +171,11 @@ impl Form {
             } else {
                 tr("Trocar arquivo")
             };
-            let color = if a.hovered() { FG } else { accent_ink() };
+            let color = if a.hovered() {
+                tones().fg
+            } else {
+                accent_ink()
+            };
             glyph(
                 ui,
                 a.rect.left_center() + vec2(13., 0.),
@@ -190,17 +194,27 @@ impl Form {
             );
             choose = a.clicked();
         }
-        bg(ui, file, 10, BODY);
+        bg(ui, file, 10, tones().body);
         border(
             ui,
             file,
             10,
-            if self.error.is_empty() { LINE } else { CORAL },
+            if self.error.is_empty() {
+                tones().line
+            } else {
+                CORAL
+            },
         );
         let c = pos2(x + 28., file.center().y);
         if busy {
             glyph(ui, c, ic::WAVEFORM, 22., accent_ink());
-            strong(ui, c + vec2(26., 0.), tr("Preparando áudio…"), 13., SUB);
+            strong(
+                ui,
+                c + vec2(26., 0.),
+                tr("Preparando áudio…"),
+                13.,
+                tones().sub,
+            );
         } else if empty {
             let a = action(ui, file, "choose-sound");
             if a.hovered() {
@@ -212,14 +226,14 @@ impl Form {
                 c + vec2(24., 0.),
                 tr("Escolher arquivo de áudio"),
                 13.,
-                FG,
+                tones().fg,
             );
             glyph(
                 ui,
                 file.right_center() - vec2(24., 0.),
                 ic::FOLDER_OPEN,
                 19.,
-                SUB,
+                tones().sub,
             );
             choose |= a.clicked();
         } else {
@@ -229,9 +243,9 @@ impl Form {
                 c + vec2(26., -10.),
                 &fit(ui, &self.file, r.width() - 144., BOLD, 13.5),
                 13.5,
-                FG,
+                tones().fg,
             );
-            label(ui, c + vec2(26., 10.), player.status(), 12., SUB);
+            label(ui, c + vec2(26., 10.), player.status(), 12., tones().sub);
             let time = player.time(self.frames);
             text(
                 ui,
@@ -240,7 +254,7 @@ impl Form {
                 &time,
                 NORMAL,
                 12.,
-                SUB,
+                tones().sub,
             );
         }
         if choose {
@@ -254,7 +268,11 @@ impl Form {
         } else {
             tr("A edição mantém o áudio original e a autoria.")
         };
-        let color = if self.error.is_empty() { MUTED } else { CORAL };
+        let color = if self.error.is_empty() {
+            tones().muted
+        } else {
+            CORAL
+        };
         let line = label(
             ui,
             pos2(x, y + 96.),
@@ -276,7 +294,7 @@ impl Form {
         let library = &view.soundboard;
         let x = r.left();
         let y = r.top();
-        strong(ui, pos2(x, y + 9.), tr("Nome do som"), 13., SUB);
+        strong(ui, pos2(x, y + 9.), tr("Nome do som"), 13., tones().sub);
         input(
             ui,
             rect(x, y + 25., 184., 37.),
@@ -286,11 +304,20 @@ impl Form {
             32,
         );
         let x = x + 198.;
-        strong(ui, pos2(x, y + 9.), tr("Categoria"), 13., SUB);
+        strong(ui, pos2(x, y + 9.), tr("Categoria"), 13., tones().sub);
         let field = rect(x, y + 25., r.right() - x - 43., 37.);
         let a = action(ui, field, "form-category");
-        bg(ui, field, 8, BASE);
-        border(ui, field, 8, if a.hovered() { DIM } else { LINE });
+        bg(ui, field, 8, tones().base);
+        border(
+            ui,
+            field,
+            8,
+            if a.hovered() {
+                tones().dim
+            } else {
+                tones().line
+            },
+        );
         let name = fit(
             ui,
             category_label(&self.labels.category),
@@ -298,13 +325,19 @@ impl Form {
             NORMAL,
             13.,
         );
-        label(ui, field.left_center() + vec2(10., 0.), &name, 13., FG);
+        label(
+            ui,
+            field.left_center() + vec2(10., 0.),
+            &name,
+            13.,
+            tones().fg,
+        );
         glyph(
             ui,
             field.right_center() - vec2(17., 0.),
             ic::CARET_DOWN,
             15.,
-            SUB,
+            tones().sub,
         );
         if let Some(name) = grid::categories(&a, 214., &library.categories, &self.labels.category) {
             self.labels.category = name;
@@ -319,12 +352,12 @@ impl Form {
         {
             self.texture = thumbnail(ui.ctx(), photo);
         }
-        strong(ui, pos2(x, y + 14.), tr("Ícone"), 13., SUB);
+        strong(ui, pos2(x, y + 14.), tr("Ícone"), 13., tones().sub);
         let picture = matches!(self.labels.icon, Icon::Photo(_));
         let mut pick = false;
         let mut adjust = false;
         let tabs = rect(r.right() - 174., y - 2., 174., 32.);
-        bg(ui, tabs, 8, BASE);
+        bg(ui, tabs, 8, tones().base);
         for (i, (title, symbol)) in [(tr("Emoji"), ic::SMILEY), (tr("Foto"), ic::CAMERA)]
             .into_iter()
             .enumerate()
@@ -333,9 +366,18 @@ impl Form {
             let a = action(ui, tab, ("icon-type", i));
             let active = picture == (i == 1);
             if active || a.hovered() {
-                bg(ui, tab, 6, if active { accent_surface() } else { FIELD });
+                bg(
+                    ui,
+                    tab,
+                    6,
+                    if active {
+                        accent_surface()
+                    } else {
+                        tones().field
+                    },
+                );
             }
-            let fg = if active { accent_ink() } else { SUB };
+            let fg = if active { accent_ink() } else { tones().sub };
             glyph(ui, tab.center() - vec2(21., 0.), symbol, 15., fg);
             middle(ui, tab.center() + vec2(10., 0.), title, BOLD, 12.5, fg);
             if a.clicked() {
@@ -350,7 +392,7 @@ impl Form {
         }
         let row = rect(x, y + 40., r.width(), 72.);
         if picture {
-            bg(ui, row, 10, BODY);
+            bg(ui, row, 10, tones().body);
             badge(
                 ui,
                 square(row.left_center() + vec2(38., 0.), 48.),
@@ -392,15 +434,15 @@ impl Form {
                     if current {
                         accent_surface()
                     } else if a.hovered() {
-                        OVER
+                        tones().over
                     } else {
-                        BODY
+                        tones().body
                     },
                 );
                 if current {
                     border(ui, item, 7, accent_ink());
                 }
-                middle(ui, item.center(), icon, NORMAL, 20., FG);
+                middle(ui, item.center(), icon, NORMAL, 20., tones().fg);
                 if a.clicked() {
                     self.emoji = i as u8;
                     self.labels.icon = Icon::Emoji(self.emoji);
@@ -417,7 +459,7 @@ impl Form {
             }
         }
         let sample = rect(x, y + 125., r.width(), 49.);
-        bg(ui, sample, 10, FIELD);
+        bg(ui, sample, 10, tones().field);
         badge(
             ui,
             square(sample.left_center() + vec2(27., 0.), 32.),
@@ -431,7 +473,7 @@ impl Form {
             sample.left_center() + vec2(54., -9.),
             &fit(ui, &name, 218., BOLD, 13.),
             13.,
-            FG,
+            tones().fg,
         );
         let desc = if self.frames > 0 {
             format!(
@@ -447,7 +489,7 @@ impl Form {
             sample.left_center() + vec2(54., 9.),
             &fit(ui, &desc, 218., NORMAL, 12.),
             12.,
-            SUB,
+            tones().sub,
         );
         text(
             ui,
@@ -456,7 +498,7 @@ impl Form {
             tr("Na biblioteca"),
             NORMAL,
             12.,
-            SUB,
+            tones().sub,
         );
     }
 }

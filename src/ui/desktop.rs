@@ -49,9 +49,13 @@ pub struct Desktop {
     tour: Option<onboarding::Tour>,
     first_frame: bool,
     tray: Option<platform::Tray>,
+    brand_color: Option<[u8; 3]>,
+    #[cfg(target_os = "linux")]
+    launcher: Option<platform::Launcher>,
     updates: updates::Updates,
     quality: quality::Check,
     saved: Vec<Summary>,
+    server_icons: server_icon::Visible,
     unreadable: usize,
     open: BTreeMap<KeyId, App>,
     active: Option<KeyId>,
@@ -83,9 +87,13 @@ impl Desktop {
             updates: updates::Updates::new(&dir, qa || peer.is_some()),
             home: App::home(cc, dir, qa, zoom)?,
             tray: None,
+            brand_color: None,
+            #[cfg(target_os = "linux")]
+            launcher: (!qa && peer.is_none()).then(platform::Launcher::default),
             tour: None,
             first_frame: false,
             saved: Vec::new(),
+            server_icons: Default::default(),
             unreadable: 0,
             open: Default::default(),
             active: None,
@@ -432,9 +440,10 @@ impl eframe::App for Desktop {
         self.poll_archive(ctx);
         self.poll_calls(ctx);
         let idle = self.update_activity() == updates::Activity::Idle;
-        if self.updates.poll(idle) && !self.current().viewing_updates() {
+        let viewing_updates = self.current().viewing_updates();
+        if self.updates.tick(ctx, idle, viewing_updates) && !viewing_updates {
             self.current_mut()
-                .notify(tr("Atualização pronta. Veja Início → Atualizações."));
+                .notify(tr("Atualização pronta. Veja Configurações → Atualizações."));
         }
         self.quality
             .poll(ctx, self.probe_scope(), self.probe_pause());
@@ -451,10 +460,21 @@ impl eframe::App for Desktop {
         if ctx.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_click()) {
             self.current_mut().last_motion = Instant::now();
         }
-        bg(ui, root, 0, BODY);
+        bg(ui, root, 0, tones().body);
         let in_call = self.call().is_some();
+        let [red, green, blue, _] = logo_fill().to_array();
+        let color = [red, green, blue];
+        if self.brand_color != Some(color) {
+            let icon = Arc::new(platform::brand::icon(color));
+            #[cfg(target_os = "linux")]
+            if let Some(launcher) = &mut self.launcher {
+                launcher.theme(self.home.prefs.appearance.palette, icon.clone());
+            }
+            ctx.send_viewport_cmd(ViewportCommand::Icon(Some(icon)));
+            self.brand_color = Some(color);
+        }
         if let Some(tray) = self.tray.as_mut() {
-            tray.update(in_call);
+            tray.update(in_call, color);
         }
         if let Some(action) = platform::next_tray_request()
             && in_call
@@ -573,6 +593,8 @@ impl eframe::App for Desktop {
         if let Some(gl) = gl {
             self.home.renderer.destroy(gl);
         }
+        #[cfg(target_os = "linux")]
+        drop(self.launcher.take());
         self.updates.exit();
     }
 }

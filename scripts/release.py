@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare signed Windows updates and verify the release assets for both platforms."""
+"""Prepare, sign and verify desktop updates for Windows and Linux."""
 from __future__ import annotations
 
 import argparse
@@ -23,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CHANNEL = ROOT / "installer/update-channel.json"
 DIST = ROOT / "dist"
 MANIFEST = "windows-x64.json"
+LINUX_MANIFEST = "linux-x64.json"
+WINDOWS = "windows-x86_64"
+LINUX = "linux-x86_64"
 DOMAIN = b"dTalk desktop update v1\0"
 LIMIT = 256 * 1024 * 1024
 LIFETIME = 90 * 86400
@@ -76,21 +79,25 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def record(config, version, installer, issued):
+def record(config, version, installer, issued, *, target=WINDOWS):
     check_channel(config)
     version_tuple(version)
     require(installer.is_file() and not installer.is_symlink(), "Use a regular installer file")
     size = installer.stat().st_size
     require(0 < size <= LIMIT, "Installer outside the permitted size range")
     with installer.open("rb") as stream:
-        require(stream.read(2) == b"MZ", "Expected a Windows installer")
+        if target == LINUX:
+            require(installer.name == f"Manga-Linux-{version}-x86_64.tar.gz"
+                    and stream.read(3) == b"\x1f\x8b\x08", "Expected the Linux x86-64 archive")
+        else:
+            require(target == WINDOWS and stream.read(2) == b"MZ", "Expected a Windows installer")
     return {"schema": 1, "product": config["product"], "repository": config["repository"],
-            "channel": "stable", "target": "windows-x86_64", "version": version,
+            "channel": "stable", "target": target, "version": version,
             "published": issued, "expires": issued + LIFETIME, "size": size, "sha256": digest(installer)}
 
 
-def sign(config, version, installer, key, issued):
-    release = record(config, version, installer, issued)
+def sign(config, version, installer, key, issued, *, target=WINDOWS):
+    release = record(config, version, installer, issued, target=target)
     public = key.public_key().public_bytes_raw().hex()
     require(public == config["public_key"], "The private key does not match the embedded channel")
     signed = json.dumps(release, sort_keys=True, separators=(",", ":"))
@@ -98,7 +105,7 @@ def sign(config, version, installer, key, issued):
     return (json.dumps({"signed": signed, "signature": signature}, indent=2) + "\n").encode()
 
 
-def verify(config, version, installer, manifest, now):
+def verify(config, version, installer, manifest, now, *, target=WINDOWS):
     check_channel(config)
     require(len(manifest) <= 16 * 1024, "Oversized update metadata")
     env = json.loads(manifest.decode("utf-8"), object_pairs_hook=unique_fields)
@@ -109,7 +116,8 @@ def verify(config, version, installer, manifest, now):
     release = json.loads(env["signed"], object_pairs_hook=unique_fields)
     issued = release["published"]
     require(type(issued) is int and 0 < issued <= now + 300, "Invalid publication time")
-    require(release == record(config, version, installer, issued), "Installer or channel does not match")
+    require(release == record(config, version, installer, issued, target=target),
+            "Installer or channel does not match")
     require(now < release["expires"], "Expired manifest")
     return release
 
@@ -134,7 +142,7 @@ def setup_name(version):
     return f"Manga-Setup-{version}-x64.exe"
 
 
-def prepare(config, key_path, ffmpeg, *, read_password=getpass.getpass):
+def prepare(config, key_path, ffmpeg, *, linux=False, read_password=getpass.getpass):
     check_channel(config)
     head = revision()
     ffmpeg = ffmpeg.resolve(strict=True)
@@ -149,17 +157,31 @@ def prepare(config, key_path, ffmpeg, *, read_password=getpass.getpass):
         [sys.executable, "scripts/installer.py"],
     ]:
         subprocess.run(cmd, cwd=ROOT, check=True)
+    if linux:
+        subprocess.run(["bash", "scripts/build_linux.sh"], cwd=ROOT, check=True)
     require(revision() == head, "Source changed while building")
-    installer = DIST / setup_name(VERSION)
     prompt = read_password("Release key passphrase: ").encode()
     key = serialization.load_pem_private_key(key_path.read_bytes(), password=prompt)
     require(isinstance(key, Ed25519PrivateKey), "Expected an Ed25519 key")
+    prepare_manifests(config, key, head, linux=linux)
+    print(f"Prepared {'Windows and Linux' if linux else 'Windows'} {VERSION} at {head}. No upload was made.")
+
+
+def prepare_manifests(config, key, head, *, linux=False):
+    """Build the platform-specific envelopes only after all packages are ready."""
+    installer = DIST / setup_name(VERSION)
     stamp = int(time.time())
     data = sign(config, VERSION, installer, key, stamp)
     verify(config, VERSION, installer, data, stamp)
+    if linux:
+        archive, _, _ = linux_assets(DIST)
+        linux_data = sign(config, VERSION, archive, key, stamp, target=LINUX)
+        verify(config, VERSION, archive, linux_data, stamp, target=LINUX)
+    require(revision() == head, "Source changed while signing")
+    if linux:
+        (DIST / LINUX_MANIFEST).write_bytes(linux_data)
     (DIST / MANIFEST).write_bytes(data)
     (DIST / "release-commit.txt").write_text(head + "\n", encoding="ascii")
-    print(f"Prepared Windows {VERSION} at {head}. No upload was made.")
 
 
 def linux_assets(folder):
@@ -176,7 +198,9 @@ def linux_assets(folder):
     with tarfile.open(archive, "r:gz") as bundle:
         for item in bundle:
             parts = PurePosixPath(item.name).parts
-            require(item.isfile() and len(parts) >= 2 and parts[0] == root and ".." not in parts
+            require(item.isfile() and not item.pax_headers and len(parts) >= 2
+                    and parts[0] == root and ".." not in parts
+                    and str(PurePosixPath(item.name)) == item.name and "\\" not in item.name
                     and item.name not in names, "Unexpected Linux archive entry")
             names.add(item.name)
             if item.name == f"{root}/Manga":
@@ -188,6 +212,14 @@ def linux_assets(folder):
                  "licencas/dependencias.txt", "docs/quickstart.txt")),
             "Incomplete Linux package")
     return archive, checksum, sha
+
+
+def signed_linux_assets(folder, config):
+    archive, checksum, sha = linux_assets(folder)
+    manifest = folder / LINUX_MANIFEST
+    require(manifest.is_file() and not manifest.is_symlink(), "Missing Linux update manifest")
+    verify(config, VERSION, archive, manifest.read_bytes(), int(time.time()), target=LINUX)
+    return archive, checksum, sha, manifest
 
 
 def portable_asset(folder, build_root=ROOT):
@@ -280,8 +312,8 @@ def publish(config, cli, notes, ffmpeg_source=None, *, linux=False, portable=Fal
             "The Moxim compatibility installer must be identical to the Manga installer")
     assets = [installer, legacy, signed]
     if linux:
-        archive, checksum, linux_digest = linux_assets(DIST)
-        assets.extend((archive, checksum))
+        archive, checksum, linux_digest, linux_manifest = signed_linux_assets(DIST, config)
+        assets.extend((archive, checksum, linux_manifest))
         body += f"\nSHA-256 of `{archive.name}`\n\n`{linux_digest}`\n"
     if ffmpeg_source is not None:
         require(ffmpeg_source.is_file() and not ffmpeg_source.is_symlink()
@@ -312,7 +344,8 @@ def publish(config, cli, notes, ffmpeg_source=None, *, linux=False, portable=Fal
         for asset in (installer, legacy):
             verify(config, VERSION, Path(folder) / asset.name, downloaded, int(time.time()))
         if linux:
-            require(linux_assets(Path(folder))[2] == linux_digest, "The draft Linux archive changed")
+            require(signed_linux_assets(Path(folder), config)[2] == linux_digest,
+                    "The draft Linux archive changed")
         if ffmpeg_source is not None:
             require(digest(Path(folder) / ffmpeg_source.name) == source_digest,
                     "The draft FFmpeg source archive changed")
@@ -327,12 +360,14 @@ def main():
     local = actions.add_parser("prepare", help="Test, build and sign locally")
     local.add_argument("--key", required=True, type=Path)
     local.add_argument("--ffmpeg", required=True, type=Path)
-    actions.add_parser("verify", help="Verify the local installer and manifest")
+    local.add_argument("--linux", action="store_true", help="Also build and sign the Linux archive")
+    check = actions.add_parser("verify", help="Verify the local installer and manifest")
+    check.add_argument("--linux", action="store_true", help="Also verify Linux archive, checksum and signature")
     upload = actions.add_parser("publish", help="Upload, re-download, verify and publish a signed build")
     upload.add_argument("--gh", default="gh", help="GitHub CLI or an account-specific wrapper")
     upload.add_argument("--notes", required=True, type=Path, help="English release notes in Markdown")
     upload.add_argument("--ffmpeg-source", type=Path, help="Also upload and verify the matching FFmpeg source ZIP")
-    upload.add_argument("--linux", action="store_true", help="Include the Linux archive and checksum from dist")
+    upload.add_argument("--linux", action="store_true", help="Include the signed Linux update and checksum")
     upload.add_argument("--portable", action="store_true", help="Include the checked Windows portable ZIP")
     upload.add_argument("--developer-tools", action="store_true",
                         help="Include matching source, protocol SDK and private relay packages")
@@ -344,10 +379,13 @@ def main():
         print("Public verification key for installer/update-channel.json")
         print(generate(args.key, secret.encode()))
     elif args.action == "prepare":
-        prepare(config, args.key, args.ffmpeg)
+        prepare(config, args.key, args.ffmpeg, linux=args.linux)
     elif args.action == "verify":
         verify(config, VERSION, DIST / setup_name(VERSION), (DIST / MANIFEST).read_bytes(), int(time.time()))
         print(f"Verified Windows {VERSION}")
+        if args.linux:
+            signed_linux_assets(DIST, config)
+            print(f"Verified Linux {VERSION}")
     else:
         publish(config, args.gh, args.notes.read_text(encoding="utf-8"), args.ffmpeg_source,
                 linux=args.linux, portable=args.portable, developer_tools=args.developer_tools)

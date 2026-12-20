@@ -28,7 +28,13 @@ impl Picker {
         .iter()
         .enumerate()
         {
-            strong(ui, pos2(x, y + 9. + step * i as f32), title, 12.5, SUB);
+            strong(
+                ui,
+                pos2(x, y + 9. + step * i as f32),
+                title,
+                12.5,
+                tones().sub,
+            );
         }
         tabs(
             ui,
@@ -51,32 +57,62 @@ impl Picker {
         let control = rect(x, y + step * 2. + 24., w, 40.);
         self.preset_menu(ui, control, adaptive);
         let hint = hint(Rate::ALL[self.rate]);
-        paragraph(ui, rect(x, control.bottom() + 7., w, 35.), hint, 12., SUB);
+        paragraph(
+            ui,
+            rect(x, control.bottom() + 7., w, 35.),
+            hint,
+            12.,
+            tones().sub,
+        );
         let divider = control.bottom() + 38. + gap * 0.5;
-        line(ui, pos2(x, divider), pos2(r.right(), divider), LINE);
+        line(ui, pos2(x, divider), pos2(r.right(), divider), tones().line);
         let sound_y = divider + gap * 0.55 + 21.;
         if self.tab == 2 {
-            glyph(ui, pos2(x + 10., sound_y), ic::SPEAKER_SLASH, 20., MUTED);
-            strong(ui, pos2(x + 29., sound_y), tr("Teste sem áudio"), 13.5, SUB);
+            glyph(
+                ui,
+                pos2(x + 10., sound_y),
+                ic::SPEAKER_SLASH,
+                20.,
+                tones().muted,
+            );
+            strong(
+                ui,
+                pos2(x + 29., sound_y),
+                tr("Teste sem áudio"),
+                13.5,
+                tones().sub,
+            );
             paragraph(
                 ui,
                 rect(x, sound_y + 16., w, 39.),
                 tr("O teste usa apenas um padrão de cores em movimento."),
                 12.,
-                MUTED,
+                tones().muted,
             );
         } else {
             #[cfg(target_os = "linux")]
             if self.tab == 0 {
-                glyph(ui, pos2(x + 10., sound_y), ic::SPEAKER_SLASH, 19., MUTED);
+                glyph(
+                    ui,
+                    pos2(x + 10., sound_y),
+                    ic::SPEAKER_SLASH,
+                    19.,
+                    tones().muted,
+                );
                 label(
                     ui,
                     pos2(x + 29., sound_y),
                     tr("Janela sem áudio"),
                     13.5,
-                    SUB,
+                    tones().sub,
                 );
-                glyph(ui, pos2(x + 10., sound_y + 39.), ic::CURSOR, 19., SUB);
+                glyph(
+                    ui,
+                    pos2(x + 10., sound_y + 39.),
+                    ic::CURSOR,
+                    19.,
+                    tones().sub,
+                );
                 row_switch(
                     ui,
                     rect(x + 29., sound_y + 23., w - 29., 32.),
@@ -104,7 +140,7 @@ impl Picker {
                     &mut self.cursor,
                 ),
             ] {
-                glyph(ui, pos2(x + 10., cy), symbol, 19., SUB);
+                glyph(ui, pos2(x + 10., cy), symbol, 19., tones().sub);
                 row_switch(ui, rect(x + 29., cy - 16., w - 29., 32.), title, value);
             }
         }
@@ -114,17 +150,17 @@ impl Picker {
         let a = action(ui, r, "stream-preset");
         let rate = Rate::ALL[self.rate];
         let menu = Popup::menu(&a).width(r.width()).gap(4.);
-        bg(ui, r, 9, BASE);
+        bg(ui, r, 9, tones().base);
         border(
             ui,
             r,
             9,
             if menu.is_open() {
-                accent_fill()
+                accent_ink()
             } else if a.hovered() {
-                DIM
+                tones().dim
             } else {
-                rgb(0x40414c)
+                tones().line
             },
         );
         strong(
@@ -132,7 +168,7 @@ impl Picker {
             pos2(r.left() + 13., r.center().y),
             rate.label(),
             13.5,
-            FG,
+            tones().fg,
         );
         glyph(
             ui,
@@ -143,17 +179,17 @@ impl Picker {
                 ic::CARET_DOWN
             },
             16.,
-            SUB,
+            tones().sub,
         );
         if !menu.is_open() {
             tip(a, &rate.title(self.quality));
         }
         menu.frame(
             egui::Frame::NONE
-                .fill(SIDE)
+                .fill(tones().side)
                 .corner_radius(10)
                 .inner_margin(5)
-                .stroke(Stroke::new(1., rgb(0x464753))),
+                .stroke(Stroke::new(1., tones().line)),
         )
         .show(|ui| {
             ui.spacing_mut().item_spacing.y = 4.;
@@ -165,7 +201,16 @@ impl Picker {
                 let response = action(ui, item, ("preset", i));
                 let selected = self.rate == i;
                 if response.hovered() || selected {
-                    bg(ui, item, 7, if selected { accent_surface() } else { OVER });
+                    bg(
+                        ui,
+                        item,
+                        7,
+                        if selected {
+                            accent_surface()
+                        } else {
+                            tones().over
+                        },
+                    );
                 }
                 let rate = Rate::ALL[i];
                 let title = rate.label();
@@ -175,10 +220,10 @@ impl Picker {
                     pos2(x, item.top() + 14.),
                     title,
                     13.,
-                    if selected { accent_ink() } else { FG },
+                    if selected { accent_ink() } else { tones().fg },
                 );
                 let info = fit(ui, hint(rate), item.width() - 35., NORMAL, 11.5);
-                label(ui, pos2(x, item.top() + 32.), &info, 11.5, SUB);
+                label(ui, pos2(x, item.top() + 32.), &info, 11.5, tones().sub);
                 if selected {
                     glyph(
                         ui,
@@ -218,12 +263,12 @@ impl Picker {
             ),
             2 => (
                 ic::EYE,
-                SUB,
+                tones().sub,
                 tr("O vídeo de teste não captura sua tela nem o som do computador."),
             ),
             _ => (
                 ic::EYE,
-                SUB,
+                tones().sub,
                 if self.audio() {
                     tr(
                         "Só a janela selecionada ficará visível. O som pode incluir outras janelas do mesmo aplicativo.",
@@ -237,7 +282,7 @@ impl Picker {
         };
         glyph(ui, pos2(x + 9., y - 55.), icon, 17., color);
         label(ui, pos2(x + 29., y - 55.), info, 12.5, color);
-        line(ui, pos2(x, y - 35.), pos2(r.right(), y - 35.), LINE);
+        line(ui, pos2(x, y - 35.), pos2(r.right(), y - 35.), tones().line);
         if let Some(source) = self.target {
             #[cfg(windows)]
             self.live.icon(ui, source, pos2(x + 12., y));
@@ -254,7 +299,7 @@ impl Picker {
                 accent_ink(),
             );
             let title = fit(ui, self.title(), w - 332., BOLD, 14.);
-            strong(ui, pos2(x + 36., y - 9.), &title, 14., FG);
+            strong(ui, pos2(x + 36., y - 9.), &title, 14., tones().fg);
             let sound = if !self.audio() {
                 tr("Sem áudio")
             } else if self.tab == 1 {
@@ -269,9 +314,9 @@ impl Picker {
                 q.fps,
                 Rate::ALL[self.rate].label()
             );
-            label(ui, pos2(x + 36., y + 10.), &info, 12., SUB);
+            label(ui, pos2(x + 36., y + 10.), &info, 12., tones().sub);
         } else {
-            glyph(ui, pos2(x + 10., y), ic::CURSOR, 20., MUTED);
+            glyph(ui, pos2(x + 10., y), ic::CURSOR, 20., tones().muted);
             label(
                 ui,
                 pos2(x + 31., y),
@@ -281,7 +326,7 @@ impl Picker {
                     tr("Selecione uma tela para transmitir.")
                 },
                 13.,
-                SUB,
+                tones().sub,
             );
         }
         let send = rect(r.right() - 149., r.bottom() - 41., 149., 41.);

@@ -12,6 +12,7 @@ pub(super) fn group(
     sounds: &mut Vec<peer_rooms::Controller>,
 ) -> Result<Vec<Session>> {
     let ticket = Invitation::parse(code)?;
+    let sidebar = std::env::args().any(|a| a == "--test=p2p-board-sidebar");
     let mut guests = vec![];
     for (i, name) in ["Nina", "Caio", "Bia", "André", "Sofia", "Alexis"]
         .into_iter()
@@ -55,9 +56,9 @@ pub(super) fn group(
                 super::wall::guest(&control)?;
             }
             sounds.push(control);
-        } else if std::env::args().any(|a| a == "--test=p2p-soundboard") {
+        } else if sidebar || std::env::args().any(|a| a == "--test=p2p-soundboard") {
             if i == 0 {
-                super::soundboard::guest(&control)?;
+                super::soundboard::guest(&control, sidebar)?;
             }
             sounds.push(control);
         } else if std::env::args().any(|a| a == "--test=p2p-soundboard-recovery") {

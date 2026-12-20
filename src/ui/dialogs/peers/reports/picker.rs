@@ -84,7 +84,7 @@ impl Picker {
             area.width(),
             48.,
         );
-        bg(ui, row, 9, BODY);
+        bg(ui, row, 9, tones().body);
         let count = if saved.len() == 1 {
             tr("1 sessão neste PC").to_owned()
         } else {
@@ -96,7 +96,7 @@ impl Picker {
             row.left_center() + vec2(14., 0.),
             &fit(ui, &count, row.width() - width - 30., BOLD, 13.5),
             13.5,
-            FG,
+            tones().fg,
         );
         let Some((_, selection)) = current else {
             text(
@@ -106,7 +106,7 @@ impl Picker {
                 tr("Até 30 sessões por até 30 dias"),
                 NORMAL,
                 12.7,
-                MUTED,
+                tones().muted,
             );
             return false;
         };
@@ -129,7 +129,7 @@ impl Picker {
             return self.expanded;
         }
         let list = Rect::from_min_max(row.left_bottom() + vec2(0., 7.), area.max - vec2(0., 49.));
-        bg(ui, list, 10, BASE);
+        bg(ui, list, 10, tones().base);
         let mut column = ui.new_child(
             UiBuilder::new()
                 .max_rect(list.shrink(6.))
@@ -177,7 +177,7 @@ impl Picker {
             area.left_bottom() - vec2(0., 19.),
             tr("Até 30 sessões por até 30 dias"),
             12.7,
-            MUTED,
+            tones().muted,
         );
         if button(
             ui,

@@ -4,17 +4,8 @@ use egui_phosphor::regular as ic;
 pub const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
-pub const BASE: Color32 = rgb(0x101333);
-pub const BODY: Color32 = rgb(0x171a41);
-pub const SIDE: Color32 = rgb(0x1d2049);
-pub const PANEL: Color32 = rgb(0x23234c);
-pub const FIELD: Color32 = rgb(0x30305a);
-pub const LINE: Color32 = rgb(0x45456d);
-pub const OVER: Color32 = rgb(0x3f3d6e);
-pub const FG: Color32 = rgb(0xf9f8ff);
-pub const SUB: Color32 = rgb(0xd4d5ee);
-pub const MUTED: Color32 = rgb(0xb6b9d9);
-pub const DIM: Color32 = rgb(0x9195bb);
+mod palette;
+pub use palette::{glass, tones};
 pub const GREEN: Color32 = rgb(0x26ecab);
 pub const CORAL: Color32 = rgb(0xff91a1);
 pub const RED: Color32 = rgb(0xc63655);
@@ -28,7 +19,7 @@ pub const PALETTES: [Color32; 8] = [
     rgb(0xff913c),
     rgb(0xef5472),
     rgb(0xf579ca),
-    rgb(0x9ba7bf),
+    rgb(0xb0b0b0),
 ];
 
 // Saturated swatches on dark glass need a darker variant under white labels.
@@ -40,18 +31,19 @@ pub(in crate::ui) const PRIMARY: [Color32; 8] = [
     rgb(0xa84509),
     rgb(0xbd2247),
     rgb(0xa82c7b),
-    rgb(0x505f7d),
+    rgb(0x5a5a5a),
 ];
 thread_local! {
     static PALETTE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 pub fn set_palette(ctx: &Context, index: u8) {
-    let index = usize::from(index).min(PALETTES.len() - 1);
+    let index = if usize::from(index) < PALETTES.len() {
+        usize::from(index)
+    } else {
+        0
+    };
     if PALETTE.replace(index) != index {
-        ctx.global_style_mut(|s| {
-            s.visuals.selection.bg_fill = accent_fill();
-            s.visuals.widgets.active.bg_fill = accent_surface();
-        });
+        ctx.global_style_mut(|s| palette::apply(&mut s.visuals));
         ctx.request_repaint();
     }
 }
@@ -65,13 +57,18 @@ pub fn accent_hover() -> Color32 {
     accent_fill().lerp_to_gamma(accent(), 0.10)
 }
 pub fn accent_ink() -> Color32 {
-    accent().lerp_to_gamma(FG, 0.52)
+    accent().lerp_to_gamma(tones().fg, 0.52)
 }
 pub fn accent_surface() -> Color32 {
-    PANEL.lerp_to_gamma(accent(), 0.32)
+    tones().panel.lerp_to_gamma(accent(), 0.26)
 }
 pub fn rim() -> Color32 {
-    Color32::from_rgba_unmultiplied(215, 206, 255, 59)
+    glass(tones().sub, 59)
+}
+pub fn frost(radius: u8) -> Color32 {
+    // The title bar has no rounded corners and shows a little more of the
+    // artwork. Even an entirely white background must keep labels readable.
+    glass(tones().body, if radius == 0 { 212 } else { 220 })
 }
 pub const CLEAR: Color32 = Color32::TRANSPARENT;
 pub const NORMAL: &str = "corpo";
@@ -142,17 +139,7 @@ pub fn fonts(ctx: &Context) {
     ctx.set_theme(egui::ThemePreference::Dark);
     ctx.global_style_mut(|s| {
         s.visuals = Visuals::dark();
-        s.visuals.override_text_color = Some(FG);
-        s.visuals.weak_text_color = Some(MUTED);
-        s.visuals.panel_fill = BODY;
-        s.visuals.window_fill = PANEL;
-        s.visuals.extreme_bg_color = BASE;
-        s.visuals.selection.bg_fill = accent_fill();
-        s.visuals.selection.stroke = Stroke::new(1.5, FG);
-        s.visuals.widgets.inactive.fg_stroke = Stroke::new(1., SUB);
-        s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1., MUTED);
-        s.visuals.widgets.hovered.bg_fill = OVER;
-        s.visuals.widgets.active.bg_fill = accent_surface();
+        palette::apply(&mut s.visuals);
         s.spacing.item_spacing = vec2(0., 0.);
         s.spacing.scroll.bar_width = 5.;
         s.spacing.scroll.floating_allocated_width = 0.;
@@ -161,15 +148,14 @@ pub fn fonts(ctx: &Context) {
     });
 }
 use std::sync::Arc;
-pub fn texture(ctx: &Context, bytes: &[u8], name: &str) -> TextureHandle {
-    let image = image::load_from_memory(bytes)
-        .expect("imagem incorporada")
-        .into_rgba8();
-    let size = [image.width() as usize, image.height() as usize];
+// Upload the linework once and tint its background with the active palette.
+pub fn logo_texture(ctx: &Context) -> TextureHandle {
+    let mark = crate::platform::brand::mark();
+    let size = [mark.width as usize, mark.height as usize];
     ctx.load_texture(
-        name,
-        ColorImage::from_rgba_unmultiplied(size, image.as_raw()),
-        TextureOptions::LINEAR,
+        "Manga",
+        ColorImage::from_rgba_unmultiplied(size, &mark.rgba),
+        TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)),
     )
 }
 pub fn font(name: &'static str, size: f32) -> FontId {
@@ -187,7 +173,7 @@ pub fn bg(ui: &Ui, r: Rect, radius: u8, color: Color32) {
 
 pub fn frosted_frame(radius: u8) -> egui::Frame {
     egui::Frame::NONE
-        .fill(Color32::from_rgba_unmultiplied(27, 28, 65, 250))
+        .fill(glass(tones().side, 249))
         .stroke(Stroke::new(1., rim()))
         .corner_radius(radius)
         .shadow(epaint::Shadow {
@@ -254,7 +240,7 @@ pub fn solid(ui: &Ui, p: Pos2, t: &str, size: f32, c: Color32) {
 }
 pub fn width(ui: &Ui, t: &str, face: &'static str, size: f32) -> f32 {
     ui.painter()
-        .layout_no_wrap(t.into(), font(face, size), FG)
+        .layout_no_wrap(t.into(), font(face, size), tones().fg)
         .size()
         .x
 }
@@ -283,8 +269,17 @@ pub fn art(ui: &Ui, img: &TextureHandle, r: Rect, radius: u8, uv: Rect) {
         .corner_radius(radius)
         .paint_at(ui, r);
 }
+pub fn logo_fill() -> Color32 {
+    // Keep a white mark readable, even in the lightest swatches.
+    if PALETTE.get() == 0 {
+        accent()
+    } else {
+        accent_fill().lerp_to_gamma(accent(), 0.30)
+    }
+}
 pub fn app_logo(ui: &Ui, logo: &TextureHandle, r: Rect) {
-    art(ui, logo, r, (r.width() * 0.25).round() as u8, full_uv());
+    bg(ui, r, (r.width() * 0.25).round() as u8, logo_fill());
+    art(ui, logo, r, 0, full_uv());
 }
 pub fn full_uv() -> Rect {
     Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))
@@ -305,7 +300,7 @@ fn landscape_frame(r: Rect, aspect: f32, radius: u8) -> (Rect, Rect) {
 
 pub fn landscape(ui: &Ui, img: &TextureHandle, r: Rect, radius: u8) {
     let (scene, uv) = landscape_frame(r, img.aspect_ratio(), radius);
-    let dusk = rgb(0x101339);
+    let dusk = tones().base;
     if scene != r {
         bg(ui, r, radius, dusk);
     }
@@ -376,7 +371,7 @@ pub fn tip(resp: Response, line: &str) -> Response {
         {
             resp.widget_info(|| WidgetInfo::labeled(Role::Button, resp.enabled(), line));
         }
-        resp.on_hover_text(RichText::new(line).font(font(BOLD, 12.)).color(FG))
+        resp.on_hover_text(RichText::new(line).font(font(BOLD, 12.)).color(tones().fg))
     }
 }
 /// Easing after linear interpolation keeps the panel in place when the user
@@ -401,14 +396,14 @@ pub fn icon_btn(ui: &Ui, r: Rect, id: &str, ico: &str, title: &str, color: Color
         0.14,
     );
     if hover > 0. {
-        bg(ui, r, 7, OVER.gamma_multiply(hover));
+        bg(ui, r, 7, tones().over.gamma_multiply(hover));
     }
     glyph(
         ui,
         r.center(),
         ico,
         (r.height() * 0.62).clamp(15., 23.),
-        color.lerp_to_gamma(FG, hover),
+        color.lerp_to_gamma(tones().fg, hover),
     );
     tip(a, title).clicked()
 }
@@ -432,15 +427,15 @@ pub fn button(ui: &Ui, r: Rect, id: &str, ico: &str, title: &str, kind: Btn) -> 
     let (idle, active) = match kind {
         Btn::Main => (accent_fill(), accent_hover()),
         Btn::Danger => (RED, RED_HOVER),
-        Btn::Sub => (Color32::from_white_alpha(19), Color32::from_white_alpha(39)),
+        Btn::Sub => (glass(tones().field, 205), tones().over),
         Btn::Soft => (accent_surface().gamma_multiply(0.65), accent_surface()),
-        Btn::Ghost => (CLEAR, OVER),
+        Btn::Ghost => (CLEAR, tones().over),
     };
     let fill = idle.lerp_to_gamma(active, hover);
     let color = match kind {
         Btn::Soft => accent_ink(),
-        Btn::Ghost => SUB.lerp_to_gamma(FG, hover),
-        _ => FG,
+        Btn::Ghost => tones().sub.lerp_to_gamma(tones().fg, hover),
+        _ => tones().fg,
     };
     let mut sz = if r.height() >= 40. { 14. } else { 13. };
     let offset = if ico.is_empty() { 0. } else { sz + 12. };
@@ -503,13 +498,17 @@ pub fn switch(ui: &Ui, r: Rect, id: &str, on: &mut bool) -> bool {
     });
     let rr = Rect::from_center_size(r.center(), vec2(38., 22.));
     let position = transition(ui.ctx(), a.id.with("switch"), *on, 0.15);
-    let off = if a.hovered() { DIM } else { rgb(0x56577c) };
+    let off = if a.hovered() {
+        tones().dim
+    } else {
+        tones().line
+    };
     bg(ui, rr, 11, off.lerp_to_gamma(accent(), position));
     if a.has_focus() {
-        border(ui, rr.expand(3.), 14, FG);
+        border(ui, rr.expand(3.), 14, tones().fg);
     }
     ui.painter()
-        .circle_filled(rr.center() + vec2(16. * position - 8., 0.), 8., FG);
+        .circle_filled(rr.center() + vec2(16. * position - 8., 0.), 8., tones().fg);
     a.clicked()
 }
 pub fn masked_code(
@@ -537,7 +536,7 @@ pub fn masked_field(
     if ui.is_rect_visible(field) {
         super::qa::target(id, field.center());
     }
-    bg(ui, field, 8, BASE);
+    bg(ui, field, 8, tones().base);
     let response = ui.place(
         field.shrink2(vec2(12., 1.)),
         TextEdit::singleline(code)
@@ -549,16 +548,16 @@ pub fn masked_field(
             .desired_width(field.width() - 24.)
             .char_limit(limit)
             .hint_text(hint.to_owned())
-            .text_color(FG),
+            .text_color(tones().fg),
     );
     border(
         ui,
         field,
         8,
         if response.has_focus() {
-            accent_fill()
+            accent_ink()
         } else {
-            LINE
+            tones().line
         },
     );
     ui.ctx()
@@ -594,7 +593,7 @@ pub fn input(
     if ui.is_rect_visible(r) {
         super::qa::target(id, r.center());
     }
-    bg(ui, r, 8, BASE);
+    bg(ui, r, 8, tones().base);
     let result = ui.place(
         r.shrink2(vec2(12., 1.)),
         TextEdit::singleline(value)
@@ -605,7 +604,7 @@ pub fn input(
             .desired_width(r.width() - 24.)
             .char_limit(limit)
             .hint_text(hint.to_owned())
-            .text_color(FG),
+            .text_color(tones().fg),
     );
     ui.ctx()
         .accesskit_node_builder(result.id, |node| node.set_label(hint));
@@ -614,9 +613,9 @@ pub fn input(
         r,
         8,
         if result.has_focus() {
-            accent_fill()
+            accent_ink()
         } else {
-            LINE
+            tones().line
         },
     );
     result
@@ -627,7 +626,7 @@ pub fn avatar_colors(id: u8) -> (Color32, Color32) {
         (0x5adfc2, 0x23766f),
         (0xffa776, 0xa14168),
         (0x70c8ff, 0x3c4ca6),
-        (0xf283b5, 0x913889),
+        (0xff9fc4, 0x913889),
         (0xf2ce7d, 0x995924),
         (0xb4ea77, 0x357054),
         (0x99a3c0, 0x41465d),
@@ -648,7 +647,7 @@ pub fn status_dot(
     let (label, color) = match status {
         Online => ("Online", GREEN),
         Away => ("Ausente", GOLD),
-        Offline => ("Offline", MUTED),
+        Offline => ("Offline", tones().muted),
     };
     ui.painter().circle_filled(c, 6., outer);
     ui.painter().circle_filled(c, 4., color);
@@ -730,8 +729,8 @@ mod tests {
         let mut output = ctx.run_ui(input, |ui| {
             let style = ui.ctx().global_style();
             assert!(style.visuals.dark_mode);
-            assert_eq!(style.visuals.weak_text_color(), MUTED);
-            assert_eq!(style.visuals.extreme_bg_color, BASE);
+            assert_eq!(style.visuals.weak_text_color(), tones().muted);
+            assert_eq!(style.visuals.extreme_bg_color, tones().base);
         });
         output.textures_delta.clear();
     }

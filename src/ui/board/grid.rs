@@ -100,7 +100,11 @@ pub(super) fn categories(
                             ui,
                             r.shrink(1.),
                             6,
-                            if selected { accent_surface() } else { FIELD },
+                            if selected {
+                                accent_surface()
+                            } else {
+                                tones().field
+                            },
                         );
                     }
                     let display = category_label(name);
@@ -110,7 +114,7 @@ pub(super) fn categories(
                         r.left_center() + vec2(10., 0.),
                         &shortened,
                         13.,
-                        if selected { accent_ink() } else { FG },
+                        if selected { accent_ink() } else { tones().fg },
                     );
                     if selected {
                         glyph(
@@ -133,8 +137,8 @@ pub(super) fn categories(
 
 pub(super) fn plus(ui: &Ui, r: Rect, view: &View) -> bool {
     if let Some(reason) = view.soundboard.category_limit(view.device) {
-        bg(ui, r, 7, FIELD);
-        glyph(ui, r.center(), ic::PLUS, 18., MUTED);
+        bg(ui, r, 7, tones().field);
+        glyph(ui, r.center(), ic::PLUS, 18., tones().muted);
         tip(
             ui.interact(r, ui.scope_id().with("full-category"), Sense::hover()),
             &reason,
@@ -159,7 +163,7 @@ pub(super) fn plus(ui: &Ui, r: Rect, view: &View) -> bool {
 impl Board {
     fn tabs(&mut self, ui: &Ui, r: Rect, view: &View) {
         let library = &view.soundboard;
-        bg(ui, r, 9, BODY);
+        bg(ui, r, 9, tones().body);
         let row = r.shrink(3.);
         let choices = &library.categories;
         let overflow = choices.len() > 3;
@@ -180,7 +184,16 @@ impl Board {
             let a = action(ui, item, ("sound-category", i));
             let active = self.filter == tab;
             if active || a.hovered() {
-                bg(ui, item, 7, if active { accent_surface() } else { FIELD });
+                bg(
+                    ui,
+                    item,
+                    7,
+                    if active {
+                        accent_surface()
+                    } else {
+                        tones().field
+                    },
+                );
             }
             let name = if tab.is_empty() {
                 tr("Todos")
@@ -196,9 +209,9 @@ impl Board {
                 if active {
                     accent_ink()
                 } else if a.hovered() {
-                    FG
+                    tones().fg
                 } else {
-                    SUB
+                    tones().sub
                 },
             );
             if tip(a, name).clicked() {
@@ -209,9 +222,9 @@ impl Board {
             let more = square(row.right_center() - vec2(52., 0.), 30.);
             let a = action(ui, more, "more-categories");
             if a.hovered() {
-                bg(ui, more, 7, FIELD);
+                bg(ui, more, 7, tones().field);
             }
-            glyph(ui, more.center(), ic::CARET_DOWN, 16., SUB);
+            glyph(ui, more.center(), ic::CARET_DOWN, 16., tones().sub);
             if let Some(value) = categories(&a, 238., choices, &self.filter) {
                 selected = Some(value);
             }
@@ -335,9 +348,9 @@ impl Board {
             if selected {
                 accent_surface()
             } else if hover {
-                OVER
+                tones().over
             } else {
-                FIELD
+                tones().field
             },
         );
         border(
@@ -345,7 +358,7 @@ impl Board {
             r,
             11,
             if body.has_focus() {
-                FG
+                tones().fg
             } else if activity.playing > 0 || recent {
                 GREEN
             } else if activity.held > 0 {
@@ -353,7 +366,7 @@ impl Board {
             } else if selected {
                 accent_ink()
             } else if hover {
-                MUTED
+                tones().muted
             } else {
                 rim()
             },
@@ -376,11 +389,11 @@ impl Board {
             &fit(ui, &sound.labels.name, r.width() - 10., BOLD, 13.),
             BOLD,
             13.,
-            FG,
+            tones().fg,
         );
         let status = match state {
             Availability::Downloading => Some((ic::ARROWS_CLOCKWISE, accent_ink())),
-            Availability::Remote => Some((ic::CLOUD_ARROW_DOWN, SUB)),
+            Availability::Remote => Some((ic::CLOUD_ARROW_DOWN, tones().sub)),
             Availability::Unavailable => Some((ic::WARNING_CIRCLE, GOLD)),
             Availability::Local if recent || activity.playing > 0 => Some((ic::BROADCAST, GREEN)),
             Availability::Local => None,
@@ -401,13 +414,13 @@ impl Board {
                 )
             });
             let color = if control.hovered() || control.has_focus() {
-                FG
+                tones().fg
             } else if paused {
                 GOLD
             } else {
                 GREEN
             };
-            ui.painter().circle_filled(c, 10., BODY);
+            ui.painter().circle_filled(c, 10., tones().body);
             ui.painter().circle_stroke(
                 c,
                 10.,
@@ -416,7 +429,7 @@ impl Board {
             glyph(ui, c, if paused { ic::PLAY } else { ic::PAUSE }, 14., color);
             if activity.mine > 1 {
                 let badge = rect(r.left() + 2., r.top() + 27., 24., 14.);
-                bg(ui, badge, 7, BODY);
+                bg(ui, badge, 7, tones().body);
                 let count = if activity.mine > 99 {
                     "99+".to_owned()
                 } else {
@@ -460,7 +473,7 @@ impl Board {
             } else if over {
                 accent_hover()
             } else {
-                BODY
+                tones().body
             },
         );
         glyph(
@@ -468,10 +481,15 @@ impl Board {
             c,
             ic::HEADPHONES,
             14.,
-            if playing || over { FG } else { accent_ink() },
+            if playing || over {
+                tones().fg
+            } else {
+                accent_ink()
+            },
         );
         if focus {
-            ui.painter().circle_stroke(c, 11., Stroke::new(1.5, FG));
+            ui.painter()
+                .circle_stroke(c, 11., Stroke::new(1.5, tones().fg));
         }
         let hint = if playing {
             tr("Pausar prévia")
@@ -532,7 +550,7 @@ impl Board {
                 "find-sound",
                 ic::MAGNIFYING_GLASS,
                 tr("Buscar som ou categoria   Ctrl+F"),
-                SUB,
+                tones().sub,
             );
         if start {
             self.search.get_or_insert_with(String::new);
@@ -544,13 +562,13 @@ impl Board {
             return;
         };
         let close = ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
-        bg(ui, row, 9, BODY);
+        bg(ui, row, 9, tones().body);
         glyph(
             ui,
             row.left_center() + vec2(17., 0.),
             ic::MAGNIFYING_GLASS,
             16.,
-            SUB,
+            tones().sub,
         );
         let field = row.shrink2(vec2(33., 1.));
         let edit = ui.place(
@@ -563,7 +581,7 @@ impl Board {
                 .desired_width(field.width())
                 .char_limit(80)
                 .hint_text(tr("Buscar som ou categoria"))
-                .text_color(FG),
+                .text_color(tones().fg),
         );
         if start {
             edit.request_focus();
@@ -577,7 +595,7 @@ impl Board {
             if edit.has_focus() {
                 accent_fill()
             } else {
-                LINE
+                tones().line
             },
         );
         if close
@@ -587,7 +605,7 @@ impl Board {
                 "clear-sounds",
                 ic::X,
                 tr("Fechar busca   Esc"),
-                SUB,
+                tones().sub,
             )
         {
             self.search = None;
@@ -630,7 +648,7 @@ impl Board {
                 },
                 HEAVY,
                 16.,
-                FG,
+                tones().fg,
             );
             middle(
                 ui,
@@ -642,7 +660,7 @@ impl Board {
                 },
                 NORMAL,
                 12.5,
-                SUB,
+                tones().sub,
             );
             return;
         }
@@ -715,7 +733,7 @@ impl Board {
                 "edit-sound",
                 ic::PENCIL_SIMPLE,
                 tr("Editar som"),
-                SUB,
+                tones().sub,
             ) {
                 self.player.pause();
                 self.form = Some(Form::edit(sound));
@@ -766,7 +784,7 @@ impl Board {
                 12.5,
             ),
             12.5,
-            FG,
+            tones().fg,
         );
         text(
             ui,
@@ -775,7 +793,7 @@ impl Board {
             &time,
             NORMAL,
             12.,
-            SUB,
+            tones().sub,
         );
         if previewing {
             self.player
@@ -804,14 +822,14 @@ impl Board {
             pos2(x + 6., origin.y),
             if mine { ic::USER } else { ic::LOCK_SIMPLE },
             13.,
-            SUB,
+            tones().sub,
         );
         label(
             ui,
             origin,
             &fit(ui, &by, right - origin.x, NORMAL, 12.),
             12.,
-            SUB,
+            tones().sub,
         );
         let hover = ui.interact(
             rect(x, origin.y - 9., right - x, 18.),
@@ -846,15 +864,22 @@ impl Board {
             "sound-rules",
             ic::SHIELD_CHECK,
             tr("Permissões"),
-            SUB,
+            tones().sub,
         ) {
             self.player.pause();
             self.rules = Some(library.permissions);
         }
         let add = rect(r.right() - 181., r.top() + 2., 108., 35.);
         if let Some(reason) = library.sound_limit(view.device) {
-            bg(ui, add, 9, FIELD);
-            middle(ui, add.center(), tr("Limite de sons"), BOLD, 12.5, SUB);
+            bg(ui, add, 9, tones().field);
+            middle(
+                ui,
+                add.center(),
+                tr("Limite de sons"),
+                BOLD,
+                12.5,
+                tones().sub,
+            );
             tip(
                 ui.interact(add, ui.scope_id().with("full-library"), Sense::hover()),
                 &reason,
@@ -925,7 +950,7 @@ impl Board {
                     12.5,
                 ),
                 12.5,
-                SUB,
+                tones().sub,
             );
         }
         if !ui.input(|i| i.pointer.primary_down()) {

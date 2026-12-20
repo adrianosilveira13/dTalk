@@ -3,23 +3,23 @@
 use super::*;
 use peer_rooms::soundboard::{Clip, Icon, Labels, RATE, Request};
 
-pub(super) fn guest(control: &peer_rooms::Controller) -> Result<()> {
+pub(super) fn guest(control: &peer_rooms::Controller, sidebar: bool) -> Result<()> {
     let silence = Clip::encode(&vec![[0; 2]; RATE * 6])?;
-    for (emoji, name, section) in [
-        (13, "Acerto", "Jogos"),
-        (12, "Bolhas", "Efeitos"),
-        (8, "Buzina", "Reações"),
-        (11, "Nível +1", "Jogos"),
-        (6, "Magia", "Efeitos"),
-        (1, "Vitória", "Jogos"),
-        (4, "Sino", "Reações"),
-        (5, "Decolar", "Efeitos"),
-        (7, "Moeda", "Jogos"),
-        (3, "Rufar", "Efeitos"),
-        (2, "Aplausos", "Reações"),
+    for (emoji, name, example, section) in [
+        (13, "Acerto", "Bullseye", "Jogos"),
+        (12, "Bolhas", "Bubbles", "Efeitos"),
+        (8, "Buzina", "Air horn", "Reações"),
+        (11, "Nível +1", "Level up", "Jogos"),
+        (6, "Magia", "Magic", "Efeitos"),
+        (1, "Vitória", "Victory", "Jogos"),
+        (4, "Sino", "Bell", "Reações"),
+        (5, "Decolar", "Lift off", "Efeitos"),
+        (7, "Moeda", "Coin", "Jogos"),
+        (3, "Rufar", "Drum roll", "Efeitos"),
+        (2, "Aplausos", "Applause", "Reações"),
     ] {
         let labels = Labels {
-            name: name.into(),
+            name: if sidebar { example } else { name }.into(),
             category: section.into(),
             icon: Icon::Emoji(emoji),
         };
@@ -28,6 +28,45 @@ pub(super) fn guest(control: &peer_rooms::Controller) -> Result<()> {
             .recv_timeout(Duration::from_secs(5))??;
     }
     Ok(())
+}
+
+/// Exercise both entry points while the same effects are still playing.
+pub(super) fn sidebar() -> Vec<(f32, Step)> {
+    vec![
+        (0.45, Await(Await::Ready)),
+        (0.70, JoinVoice),
+        (1.20, EnrollPair),
+        (1.42, Await(Await::Invite)),
+        (1.63, OpenGroup(2, 0)),
+        (1.96, Await(Await::Three)),
+        (2.25, Await(Await::Sounds(11))),
+        (2.58, Tap("soundboard-sidebar")),
+        (3.02, Shot("side-library")),
+        (3.25, Tap("board-preview-0")),
+        (3.58, Await(Await::Playing)),
+        (3.88, Shot("side-preview")),
+        (4.15, Tap("board-card-0")),
+        (4.32, Tap("board-card-0")),
+        (4.47, Tap("board-card-0")),
+        (4.62, Tap("board-card-1")),
+        (4.79, Tap("board-card-1")),
+        (4.96, Tap("board-card-2")),
+        (5.14, Await(Await::PlayingEffects(6))),
+        (5.40, Shot("side-overlap")),
+        (5.63, Hit(Key::Escape)),
+        (5.96, ClickSoundboard),
+        (6.30, Shot("side-reopened")),
+        (6.49, Tap("board-pause-0")),
+        (6.78, Await(Await::PlayingEffects(3))),
+        (7.02, Shot("side-paused")),
+        (7.20, Hit(Key::Escape)),
+        (7.50, Tap("soundboard-sidebar")),
+        (7.85, Shot("side-held")),
+        (8.06, Tap("board-pause-0")),
+        (8.25, Await(Await::PlayingEffects(6))),
+        (8.46, Shot("side-resumed")),
+        (8.70, Close),
+    ]
 }
 
 pub(super) fn library() -> Vec<(f32, Step)> {

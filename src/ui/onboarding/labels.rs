@@ -50,7 +50,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "Escolha sua cor.",
-                "O violeta é a cor padrão. Experimente outras cores para os controles deste dispositivo.",
+                "Violeta é o tema padrão. Escolha as cores do Manga neste dispositivo.",
             ),
             (
                 "Vamos conversar?",
@@ -106,7 +106,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "Pick your color.",
-                "Violet is the default. Try other colors for the controls on this device.",
+                "Violet is the default theme. Choose how Manga looks on this device.",
             ),
             (
                 "Ready to talk?",
@@ -155,7 +155,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "Elige tu color.",
-                "El violeta es el color predeterminado. Prueba otros colores en este dispositivo.",
+                "Violeta es el tema predeterminado. Elige los colores de Manga en este dispositivo.",
             ),
             (
                 "¿Hablamos?",
@@ -211,7 +211,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "Choisissez votre couleur.",
-                "Le violet est la couleur par défaut. Essayez d’autres couleurs pour cet appareil.",
+                "Le thème par défaut est Violet. Choisissez les couleurs de Manga sur cet appareil.",
             ),
             (
                 "On discute ?",
@@ -267,7 +267,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "选择你的颜色。",
-                "默认为紫色。试试为此设备的控件设置其他颜色。",
+                "默认主题为紫罗兰。选择此设备上 Manga 的界面配色。",
             ),
             (
                 "准备好聊天了吗？",
@@ -323,7 +323,7 @@ pub(super) const LABELS: [Labels; 6] = [
             ),
             (
                 "好きな色を選ぼう。",
-                "標準はバイオレットです。この端末の操作ボタンに別の色を試してみましょう。",
+                "標準テーマはバイオレットです。この端末で使う Manga の配色を選びましょう。",
             ),
             (
                 "さあ、話そう。",

@@ -1,7 +1,8 @@
 //! Keep the network and media workers alive when the user closes the window.
 //! An explicit quit follows the normal eframe exit path, including staged updates.
+use super::brand;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use std::{path::Path, ptr};
+use std::{cell::RefCell, path::Path, ptr, rc::Rc};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
     System::LibraryLoader::GetModuleHandleW,
@@ -19,19 +20,105 @@ const LEAVE: usize = 0x4D05;
 static IN_CALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const PROFILE: *const u16 = windows_sys::w!("Manga.Desktop.Profile");
 
-pub struct Tray(HWND, u8);
+// Only the root window installs this subclass. Its thread keeps the icon
+// available when Explorer restarts, including while the window is hidden.
+thread_local! {
+    static IMAGE: RefCell<Option<Rc<WindowIcons>>> = const { RefCell::new(None) };
+}
+
+struct WindowIcons {
+    taskbar: NativeIcon,
+    tray: NativeIcon,
+}
+
+struct NativeIcon(HICON);
+
+impl Drop for NativeIcon {
+    fn drop(&mut self) {
+        // SAFETY: exactly one NativeIcon owns each successful CreateIcon.
+        unsafe {
+            DestroyIcon(self.0);
+        }
+    }
+}
+
+fn themed_icon(color: [u8; 3], width: u32, height: u32) -> Option<NativeIcon> {
+    let mut bgra = brand::small(color, width, height).rgba;
+    let width = width as usize;
+    // CreateIcon's monochrome AND rows are padded to 16-bit boundaries.
+    let stride = width.div_ceil(16) * 2;
+    let mut mask = vec![0u8; stride * height as usize];
+    for (i, pixel) in bgra.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        if pixel[3] == 0 {
+            let x = i % width;
+            mask[(i / width) * stride + x / 8] |= 0x80 >> (x % 8);
+            pixel.fill(0);
+        }
+        pixel.swap(0, 2);
+    }
+    // SAFETY: both buffers have a complete row for every scan line.
+    // CreateIcon copies them and returns an independently owned handle.
+    let handle = unsafe {
+        CreateIcon(
+            ptr::null_mut(),
+            width as i32,
+            height as i32,
+            1,
+            32,
+            mask.as_ptr(),
+            bgra.as_ptr(),
+        )
+    };
+    (!handle.is_null()).then(|| NativeIcon(handle))
+}
+
+fn set_color(hwnd: HWND, color: [u8; 3]) {
+    // SAFETY: the two metric queries require no input pointers.
+    let (width, height) = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
+    if let Some(tray) = themed_icon(
+        color,
+        width.clamp(16, 256) as u32,
+        height.clamp(16, 256) as u32,
+    ) && let Some(taskbar) = themed_icon(color, 256, 256)
+    {
+        // winit's set_window_icon updates ICON_SMALL only. Keep both large
+        // icons alive across WM_SETICON, even if the window is reentered.
+        let next = Rc::new(WindowIcons { taskbar, tray });
+        let previous = IMAGE.replace(Some(next.clone()));
+        // SAFETY: the window belongs to this thread and next owns the icon.
+        unsafe {
+            SendMessageW(hwnd, WM_SETICON, ICON_BIG as usize, next.taskbar.0 as isize);
+        }
+        drop(previous);
+    }
+}
+
+pub struct Tray {
+    window: HWND,
+    language: u8,
+    color: [u8; 3],
+    in_call: bool,
+}
 
 impl Tray {
-    pub fn update(&mut self, in_call: bool) {
+    pub fn update(&mut self, in_call: bool, color: [u8; 3]) {
         let language = moxim::i18n::language();
-        if self.1 != language && register(self.0) {
-            self.1 = language;
+        if self.in_call != in_call {
+            self.in_call = in_call;
+            IN_CALL.store(in_call, std::sync::atomic::Ordering::Relaxed);
         }
-        IN_CALL.store(in_call, std::sync::atomic::Ordering::Relaxed);
+        if self.color != color || self.language != language {
+            if self.color != color {
+                set_color(self.window, color);
+                self.color = color;
+            }
+            self.language = language;
+            register(self.window);
+        }
     }
     pub fn hide(&self) -> bool {
         // Queue the same close action used by Alt+F4, outside the drawing pass.
-        unsafe { PostMessageW(self.0, WM_SYSCOMMAND, SC_CLOSE as usize, 0) != 0 }
+        unsafe { PostMessageW(self.window, WM_SYSCOMMAND, SC_CLOSE as usize, 0) != 0 }
     }
 }
 
@@ -91,20 +178,27 @@ fn register(hwnd: HWND) -> bool {
     {
         *out = unit;
     }
-    // SAFETY: group 1 is an embedded icon, shared for the module lifetime.
+    // Hold the icon across Shell calls without holding a RefCell borrow
+    // through reentrant window messages. The fallback resource is shared.
+    let image = IMAGE.with_borrow(Clone::clone);
+    // SAFETY: a live owned HICON or shared module resource is used here.
     unsafe {
-        let module = GetModuleHandleW(ptr::null());
-        if module.is_null() {
-            return false;
-        }
-        icon.hIcon = LoadImageW(
-            module,
-            ICON as *const u16,
-            IMAGE_ICON,
-            GetSystemMetrics(SM_CXSMICON),
-            GetSystemMetrics(SM_CYSMICON),
-            LR_SHARED,
-        );
+        icon.hIcon = if let Some(image) = &image {
+            image.tray.0
+        } else {
+            let module = GetModuleHandleW(ptr::null());
+            if module.is_null() {
+                return false;
+            }
+            LoadImageW(
+                module,
+                ICON as *const u16,
+                IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON),
+                GetSystemMetrics(SM_CYSMICON),
+                LR_SHARED,
+            )
+        };
         !icon.hIcon.is_null()
             && (Shell_NotifyIconW(NIM_MODIFY, &icon) != 0 || Shell_NotifyIconW(NIM_ADD, &icon) != 0)
     }
@@ -226,8 +320,11 @@ unsafe extern "system" fn message(
             }
             WM_NCDESTROY => {
                 Shell_NotifyIconW(NIM_DELETE, &data(hwnd));
+                let _icons = IMAGE.take();
+                IN_CALL.store(false, std::sync::atomic::Ordering::Relaxed);
                 RemovePropW(hwnd, PROFILE);
                 RemoveWindowSubclass(hwnd, Some(message), id);
+                return DefSubclassProc(hwnd, event, w, l);
             }
             _ if created != 0
                 && event as usize == created
@@ -256,7 +353,126 @@ pub fn install(window: &impl HasWindowHandle, dir: &Path, unattended: bool) -> O
             return None;
         }
         SetPropW(hwnd, PROFILE, ptr::without_provenance_mut(profile_tag(dir)));
+        set_color(hwnd, brand::DEFAULT);
         register(hwnd);
     }
-    Some(Tray(hwnd, moxim::i18n::language()))
+    Some(Tray {
+        window: hwnd,
+        language: moxim::i18n::language(),
+        color: brand::DEFAULT,
+        in_call: false,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::Graphics::Gdi::*;
+
+    // Read only the synthetic icon's bitmap, never a desktop or other window.
+    fn pixels(icon: &NativeIcon, size: i32) -> Vec<u8> {
+        let mut info = ICONINFO::default();
+        let mut image = BITMAPINFO::default();
+        image.bmiHeader.biSize = size_of::<BITMAPINFOHEADER>() as u32;
+        image.bmiHeader.biWidth = size;
+        image.bmiHeader.biHeight = -size;
+        image.bmiHeader.biPlanes = 1;
+        image.bmiHeader.biBitCount = 32;
+        let mut buffer = vec![0u8; (size * size * 4) as usize];
+        // SAFETY: one owned pair of bitmaps and a top-down 32-bit target.
+        let rows = unsafe {
+            assert_ne!(GetIconInfo(icon.0, &mut info), 0);
+            let dc = CreateCompatibleDC(ptr::null_mut());
+            let n = GetDIBits(
+                dc,
+                info.hbmColor,
+                0,
+                size as u32,
+                buffer.as_mut_ptr().cast(),
+                &mut image,
+                DIB_RGB_COLORS,
+            );
+            DeleteDC(dc);
+            DeleteObject(info.hbmMask);
+            DeleteObject(info.hbmColor);
+            n
+        };
+        assert_eq!(rows, size);
+        for pixel in buffer.as_chunks_mut::<4>().0 {
+            pixel.swap(0, 2);
+        }
+        buffer
+    }
+
+    #[test]
+    fn native_tray_bitmaps_have_themed_background_and_white_mark() {
+        for color in crate::ui::test_logo_colors() {
+            for size in [16, 20, 24, 32, 48, 64] {
+                let native = themed_icon(color, size, size).unwrap();
+                let actual = pixels(&native, size as i32);
+                let expected = brand::small(color, size, size);
+                for (pixel, theme) in actual
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .zip(expected.rgba.as_chunks::<4>().0.iter())
+                {
+                    assert_eq!(pixel[3], theme[3]);
+                    if theme[3] == 255 {
+                        assert_eq!(pixel, theme);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "run only on an isolated Windows desktop"]
+    fn taskbar_restart_keeps_the_palette_and_releases_replaced_icons() {
+        use raw_window_handle::{Win32WindowHandle, WindowHandle};
+        use std::num::NonZeroIsize;
+        // SAFETY: the test owns this hidden window and its subclass on this thread.
+        unsafe {
+            let hwnd = CreateWindowExW(
+                0,
+                windows_sys::w!("STATIC"),
+                windows_sys::w!("Tray test"),
+                WS_POPUP,
+                0,
+                0,
+                32,
+                32,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                GetModuleHandleW(ptr::null()),
+                ptr::null(),
+            );
+            let raw = Win32WindowHandle::new(NonZeroIsize::new(hwnd as isize).unwrap());
+            let window = WindowHandle::borrow_raw(RawWindowHandle::Win32(raw));
+            let mut tray = install(&window, Path::new("tray-fixture"), false).unwrap();
+            let restart = RegisterWindowMessageW(windows_sys::w!("TaskbarCreated"));
+            let current = || IMAGE.with_borrow(|item| Rc::downgrade(item.as_ref().unwrap()));
+            let mut previous = None::<std::rc::Weak<WindowIcons>>;
+            for color in crate::ui::test_logo_colors() {
+                tray.update(false, color);
+                if let Some(old) = previous.take() {
+                    assert!(old.upgrade().is_none());
+                }
+                let active = current();
+                let large = SendMessageW(hwnd, WM_GETICON, ICON_BIG as usize, 0);
+                assert_ne!(large, 0);
+                assert_eq!(large, active.upgrade().unwrap().taskbar.0 as isize);
+                tray.update(true, color);
+                tray.update(true, color);
+                assert!(active.ptr_eq(&current()));
+                SendMessageW(hwnd, restart, 0, 0);
+                assert_eq!(SendMessageW(hwnd, WM_GETICON, ICON_BIG as usize, 0), large);
+                assert!(active.ptr_eq(&current()));
+                previous = Some(active);
+            }
+            assert_ne!(DestroyWindow(hwnd), 0);
+            assert!(previous.unwrap().upgrade().is_none());
+            assert!(IMAGE.with_borrow(Option::is_none));
+        }
+    }
 }

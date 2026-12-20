@@ -228,6 +228,9 @@ def vectors():
         dict(t="wall", frame=dict(kind="catalog", update=sign(owner, "wall-gallery", gallery))),
         dict(t="wall", frame=dict(kind="have", revision=1, available=1)),
         dict(t="wall", frame=dict(kind="review", seen=9, pending=[])),
+        dict(t="ping", nonce=int.from_bytes(b"dTsrv001", "big")),
+        dict(t="server_image", proof=sign(owner, "server-image", dict(
+            charter_signature=catalog["seal"]["sig"], image=encode(bytes([146, 102, 255, 255]) * 48 * 48)))),
     ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)

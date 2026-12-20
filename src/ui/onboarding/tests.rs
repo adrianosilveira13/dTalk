@@ -291,14 +291,17 @@ fn primary_label_keeps_its_contrast_while_hovered() {
         let [r, g, b, _] = egui::Rgba::from(color).to_array();
         0.2126 * r + 0.7152 * g + 0.0722 * b
     };
+    let ctx = Context::default();
     for (palette, base) in PRIMARY.iter().enumerate() {
+        set_palette(&ctx, palette as u8);
         for hover in [0., 0.5, 1.] {
             let fill = base.blend(controls::Kind::Primary.hover_overlay(hover));
-            let ratio = (luminance(controls::LABEL_COLOR) + 0.05) / (luminance(fill) + 0.05);
+            let ratio = (luminance(tones().fg) + 0.05) / (luminance(fill) + 0.05);
             assert!(
                 ratio >= 4.5,
                 "palette {palette} with hover {hover}: {ratio}"
             );
         }
     }
+    set_palette(&ctx, 0);
 }

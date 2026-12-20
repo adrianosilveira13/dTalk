@@ -15,6 +15,7 @@ mod privacy;
 #[cfg(debug_assertions)]
 mod qa;
 mod renderer;
+mod server_icon;
 mod shell;
 mod theme;
 mod voice;
@@ -47,6 +48,20 @@ use std::{
     time::{Duration, Instant},
 };
 use theme::*;
+
+#[cfg(test)]
+pub(crate) fn test_logo_colors() -> Vec<[u8; 3]> {
+    let ctx = Context::default();
+    let colors = (0..PALETTES.len())
+        .map(|i| {
+            set_palette(&ctx, i as u8);
+            let [r, g, b, _] = logo_fill().to_array();
+            [r, g, b]
+        })
+        .collect();
+    set_palette(&ctx, 0);
+    colors
+}
 
 /// Errors surfaced by the peer worker can carry URLs, a decoder's input or
 /// a remote reason. Only complete, known diagnostic literals may be echoed.
@@ -300,7 +315,7 @@ impl App {
         )
         .map_err(anyhow::Error::msg)?;
         let art = wall::Picture::manga(ctx);
-        let logo = texture(ctx, include_bytes!("../../assets/manga.png"), "Manga");
+        let logo = logo_texture(ctx);
 
         if matches!(prefs.forward_percent, Some(0 | 101..)) {
             prefs.forward_percent = Some(peer_rooms::upload::DEFAULT_PERCENT);
@@ -883,16 +898,23 @@ impl App {
             let g = p.layout(
                 t.clone(),
                 font(BOLD, 13.),
-                FG,
+                tones().fg,
                 (root.width() - 60.).min(520.),
             );
-            let r = Rect::from_center_size(
-                root.center_bottom() - vec2(0., 60.),
-                g.size() + vec2(42., 24.),
-            );
-            p.rect_filled(r, 10, rgb(0x353544));
-            p.rect_stroke(r, 10, Stroke::new(1., rgb(0x515064)), StrokeKind::Inside);
-            p.galley(r.min + vec2(21., 12.), g, FG);
+            let size = g.size() + vec2(42., 24.);
+            let in_call = self.voice != 0 && self.focus == self.voice && self.inbox.open.is_none();
+            let center = if in_call && self.dialog.is_none() {
+                // Leave the title bar, channel header and call controls visible,
+                // including when the encoder falls back during screen sharing.
+                let top = if self.fullscreen { 60. } else { 116. };
+                root.center_top() + vec2(0., top + size.y / 2.)
+            } else {
+                root.center_bottom() - vec2(0., 60.)
+            };
+            let r = Rect::from_center_size(center, size);
+            p.rect_filled(r, 10, tones().panel);
+            p.rect_stroke(r, 10, Stroke::new(1., tones().line), StrokeKind::Inside);
+            p.galley(r.min + vec2(21., 12.), g, tones().fg);
         }
     }
 }

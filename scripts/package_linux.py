@@ -71,7 +71,8 @@ def package(binary: Path, output: Path):
         with (
             archive.open("wb") as raw,
             gzip.GzipFile(filename="", fileobj=raw, mode="wb", compresslevel=6, mtime=timestamp) as compressed,
-            tarfile.open(fileobj=compressed, mode="w") as bundle,
+            # The native updater accepts regular USTAR files only.
+            tarfile.open(fileobj=compressed, mode="w", format=tarfile.USTAR_FORMAT) as bundle,
         ):
             for path in sorted(app.rglob("*")):
                 if path.is_file():

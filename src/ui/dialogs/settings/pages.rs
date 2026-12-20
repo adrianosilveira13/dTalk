@@ -30,7 +30,7 @@ pub(super) fn sounds(ui: &Ui, r: Rect, prefs: &mut audio::SoundSettings) -> Opti
                 ui,
                 pos2(x, y - height / 2.),
                 pos2(right, y - height / 2.),
-                LINE,
+                tones().line,
             );
         }
         let mut enabled = prefs.enabled(cue);
@@ -41,14 +41,18 @@ pub(super) fn sounds(ui: &Ui, r: Rect, prefs: &mut audio::SoundSettings) -> Opti
             pos2(x + 13., y),
             icon,
             21.,
-            if enabled { accent_ink() } else { MUTED },
+            if enabled { accent_ink() } else { tones().muted },
         );
         strong(
             ui,
             pos2(x + 37., y),
             title,
             14.,
-            if enabled || label.hovered() { FG } else { SUB },
+            if enabled || label.hovered() {
+                tones().fg
+            } else {
+                tones().sub
+            },
         );
         let preview = square(pos2(right - 81., y), 31.);
         if enabled && prefs.volume > 0. {
@@ -58,12 +62,12 @@ pub(super) fn sounds(ui: &Ui, r: Rect, prefs: &mut audio::SoundSettings) -> Opti
                 &format!("listen-{index}"),
                 ic::PLAY,
                 &interpolate("Ouvir · {title}", &[&title]),
-                SUB,
+                tones().sub,
             ) {
                 play = Some(cue);
             }
         } else {
-            glyph(ui, preview.center(), ic::PLAY, 19., DIM);
+            glyph(ui, preview.center(), ic::PLAY, 19., tones().dim);
         }
         if label.clicked() {
             enabled = !enabled;
@@ -93,7 +97,7 @@ impl Preferences {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let preview = rect(x, y, w, r.height() - 231.);
         landscape(ui, &app.art, preview, 13);
-        let shade = Color32::from_black_alpha(172);
+        let shade = glass(tones().base, 218);
         let strip = rect(x, preview.bottom() - 57., w, 57.);
         ui.painter().rect_filled(
             strip,
@@ -106,7 +110,7 @@ impl Preferences {
             shade,
         );
         let c = pos2(x + 61., strip.top());
-        ui.painter().circle_filled(c, 44., PANEL);
+        ui.painter().circle_filled(c, 44., tones().panel);
         app.photo.draw(ui, c, 80., draft.profile.avatar);
         app.photo_controls(ui, strip);
         let name = clean_name(&self.name).unwrap_or_else(|| draft.profile.name.clone());
@@ -117,7 +121,7 @@ impl Preferences {
             &fit(ui, &name, (w - 372.).max(65.), HEAVY, 19.),
             HEAVY,
             19.,
-            FG,
+            tones().fg,
         );
         let top = preview.bottom() + 29.;
         caption(ui, x, top, tr("NOME DE EXIBIÇÃO"));
@@ -145,7 +149,7 @@ impl Preferences {
             &count,
             BOLD,
             12.,
-            MUTED,
+            tones().muted,
         );
         label(
             ui,
@@ -156,7 +160,7 @@ impl Preferences {
                 tr("Digite um nome válido. Seu nome anterior foi mantido.")
             },
             12.5,
-            if valid { MUTED } else { GOLD },
+            if valid { tones().muted } else { GOLD },
         );
         caption(ui, x, top + 116., tr("AVATAR PADRÃO"));
         let step = (w - 64.) / 7.;
@@ -183,18 +187,18 @@ impl Preferences {
                     Stroke::new(
                         2.,
                         if a.has_focus() {
-                            FG
+                            tones().fg
                         } else if current {
                             accent_ink()
                         } else {
-                            DIM
+                            tones().dim
                         },
                     ),
                 );
             }
             if current {
                 let tick = c + vec2(20., 19.);
-                ui.painter().circle_filled(tick, 11., PANEL);
+                ui.painter().circle_filled(tick, 11., tones().panel);
                 solid(ui, tick, ic::CHECK_CIRCLE, 19., accent_ink());
             }
         }
@@ -223,7 +227,7 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
         pos2(x, y + 94.),
         tr("Se o codificador da placa de vídeo não iniciar, o Manga tenta usar a CPU."),
         13.,
-        SUB,
+        tones().sub,
     );
     let left = (w - 20.) * 0.56;
     caption(ui, x, y + 139., tr("RESOLUÇÃO"));
@@ -252,7 +256,12 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
         height: [720, 1080, 1440][res],
         fps: [30, 60][fps],
     };
-    line(ui, pos2(x, y + 228.), pos2(r.right(), y + 228.), LINE);
+    line(
+        ui,
+        pos2(x, y + 228.),
+        pos2(r.right(), y + 228.),
+        tones().line,
+    );
     toggle(
         ui,
         rect(x, y + 246., w, 32.),
@@ -269,7 +278,7 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
             tr("Os participantes veem o ponteiro da janela ou tela compartilhada.")
         },
         13.,
-        SUB,
+        tones().sub,
     );
     toggle(
         ui,
@@ -283,7 +292,7 @@ pub(super) fn video(ui: &Ui, r: Rect, draft: &mut Settings) {
         pos2(x, y + 369.),
         tr("Exibe as mensagens ao lado do vídeo na sua janela."),
         13.,
-        SUB,
+        tones().sub,
     );
 }
 
@@ -305,7 +314,7 @@ pub(super) fn voice(ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) -> bool
         Direct => tr("Transmite o sinal do microfone sem os filtros do Manga."),
         Custom => tr("Escolha os filtros. O Manga lembra sua combinação ao trocar de perfil."),
     };
-    label(ui, pos2(x, y + 70.), description, 13., SUB);
+    label(ui, pos2(x, y + 70.), description, 13., tones().sub);
     let mut effects = profile.processing();
     for (i, (title, hint, setting)) in [
         (
@@ -328,19 +337,29 @@ pub(super) fn voice(ui: &Ui, r: Rect, profile: &mut audio::VoiceProfile) -> bool
     .enumerate()
     {
         let top = y + 100. + 78. * i as f32;
-        line(ui, pos2(x, top - 6.), pos2(r.right(), top - 6.), LINE);
+        line(
+            ui,
+            pos2(x, top - 6.),
+            pos2(r.right(), top - 6.),
+            tones().line,
+        );
         let id = ["voice-isolation", "voice-echo", "voice-gain"][i];
         toggle(ui, rect(x, top + 3., w, 33.), id, title, setting);
-        label(ui, pos2(x, top + 49.), hint, 12.8, SUB);
+        label(ui, pos2(x, top + 49.), hint, 12.8, tones().sub);
     }
     profile.edit(effects);
-    line(ui, pos2(x, y + 330.), pos2(r.right(), y + 330.), LINE);
+    line(
+        ui,
+        pos2(x, y + 330.),
+        pos2(r.right(), y + 330.),
+        tones().line,
+    );
     label(
         ui,
         pos2(x, y + 361.),
         tr("Mudar um filtro ativa o perfil Personalizado."),
         12.5,
-        MUTED,
+        tones().muted,
     );
     button(
         ui,
@@ -366,9 +385,9 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
         pos2(x, y + 46.),
         tr("Os atalhos do jogo controlam a chamada ativa em qualquer servidor."),
         13.,
-        SUB,
+        tones().sub,
     );
-    line(ui, pos2(x, y + 65.), pos2(r.right(), y + 65.), LINE);
+    line(ui, pos2(x, y + 65.), pos2(r.right(), y + 65.), tones().line);
     toggle(
         ui,
         rect(x, y + 75., w, 32.),
@@ -401,7 +420,7 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
             tr("Segure a tecla para falar, inclusive no jogo. Solte para silenciar.")
         },
         13.,
-        SUB,
+        tones().sub,
     );
     let microphone = if draft.talk.enabled {
         tr("Pausar ou retomar a tecla de fala")
@@ -424,21 +443,30 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
             caption(ui, x + w - 268., top - 23., tr("NO JOGO"));
             caption(ui, x + w - 124., top - 23., tr("NO MANGA"));
         }
-        line(ui, pos2(x, top - 5.), pos2(r.right(), top - 5.), LINE);
-        label(ui, pos2(x, top + 16.), action, 13.5, FG);
+        line(
+            ui,
+            pos2(x, top - 5.),
+            pos2(r.right(), top - 5.),
+            tones().line,
+        );
+        label(ui, pos2(x, top + 16.), action, 13.5, tones().fg);
         for (key, left, color) in [
             (
                 global,
                 r.right() - 268.,
-                if draft.game_keys { accent_ink() } else { MUTED },
+                if draft.game_keys {
+                    accent_ink()
+                } else {
+                    tones().muted
+                },
             ),
-            (local, r.right() - 124., SUB),
+            (local, r.right() - 124., tones().sub),
         ] {
             if key.is_empty() {
-                label(ui, pos2(left + 8., top + 16.), "—", 13., MUTED);
+                label(ui, pos2(left + 8., top + 16.), "—", 13., tones().muted);
             } else {
                 let keycap = rect(left, top + 2., 124., 28.);
-                bg(ui, keycap, 6, FIELD);
+                bg(ui, keycap, 6, tones().field);
                 middle(
                     ui,
                     keycap.center(),
@@ -450,12 +478,17 @@ pub(super) fn shortcuts(ui: &Ui, r: Rect, draft: &mut Settings) {
             }
         }
     }
-    line(ui, pos2(x, y + 354.), pos2(r.right(), y + 354.), LINE);
+    line(
+        ui,
+        pos2(x, y + 354.),
+        pos2(r.right(), y + 354.),
+        tones().line,
+    );
     label(
         ui,
         pos2(x, y + 374.),
         tr("Ctrl + F busca ajustes. F1 na janela principal mostra os demais atalhos."),
         12.5,
-        SUB,
+        tones().sub,
     );
 }

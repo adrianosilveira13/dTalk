@@ -6,4 +6,5 @@ description = "Local data model for dTalk clients"
 license = "MIT"
 
 [dependencies]
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }

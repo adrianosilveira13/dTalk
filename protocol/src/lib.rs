@@ -3,6 +3,9 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+mod server_image;
+pub use server_image::ServerImage;
+
 pub const PORT: u16 = 3876;
 pub const MAX_CHAT: usize = 200;
 pub const MAX_TEXT: usize = 1500;
@@ -100,6 +103,8 @@ impl Broadcast {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Guild {
     pub id: Id,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<ServerImage>,
     pub name: String,
     pub icon: u8,
 }
@@ -193,6 +198,8 @@ pub enum Client {
     },
     SaveGuild {
         guild: Option<Id>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        photo: Option<ServerImage>,
         name: String,
         icon: u8,
     },

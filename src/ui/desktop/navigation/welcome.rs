@@ -20,12 +20,12 @@ impl Desktop {
             tr("Início"),
             HEAVY,
             21.,
-            FG,
+            tones().fg,
         );
         let profile = rect(content.right() - 206., y - 22., 206., 44.);
         let user = action(ui, profile, "home-settings");
         if user.hovered() || user.has_focus() {
-            bg(ui, profile, 12, OVER);
+            bg(ui, profile, 12, tones().over);
         }
         self.home.photo.draw(
             ui,
@@ -38,21 +38,21 @@ impl Desktop {
             profile.left_center() + vec2(50., -8.),
             &fit(ui, &self.home.prefs.profile.name, 119., BOLD, 14.),
             14.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
             profile.left_center() + vec2(50., 9.),
             tr("Meu perfil"),
             12.,
-            SUB,
+            tones().sub,
         );
         glyph(
             ui,
             profile.right_center() - vec2(18., 0.),
             ic::GEAR_SIX,
             21.,
-            SUB,
+            tones().sub,
         );
         if tip(user, tr("Configurações do Manga")).clicked() {
             self.home.settings_dialog();
@@ -70,7 +70,7 @@ impl Desktop {
             "home-video",
             ic::MONITOR_PLAY,
             tr("Transmissão"),
-            SUB,
+            tones().sub,
         ) {
             self.home.video_preferences();
         }
@@ -131,26 +131,26 @@ impl Desktop {
                 ui,
                 r,
                 14,
-                Color32::from_white_alpha(13 + (hover * 15.) as u8),
+                glass(tones().field, 188).lerp_to_gamma(tones().over, hover),
             );
             border(ui, r, 14, rim().lerp_to_gamma(accent_ink(), hover));
             let c = r.left_center() + vec2(38., 0.);
             bg(ui, square(c, 43.), 13, accent_surface());
             glyph(ui, c, ico, 25., accent_ink());
-            strong(ui, c + vec2(35., -13.), title, 15., FG);
+            strong(ui, c + vec2(35., -13.), title, 15., tones().fg);
             glyph(
                 ui,
                 r.right_center() - vec2(20., 0.),
                 ic::CARET_RIGHT,
                 17.,
-                SUB,
+                tones().sub,
             );
             paragraph(
                 ui,
                 rect(c.x + 35., c.y + 2., r.width() - 110., 39.),
                 detail,
                 13.,
-                SUB,
+                tones().sub,
             );
             if hit.clicked() {
                 if i == 0 {
@@ -167,7 +167,7 @@ impl Desktop {
             tr("FERRAMENTAS"),
             HEAVY,
             12.,
-            SUB,
+            tones().sub,
         );
         if button(
             ui,
@@ -224,10 +224,7 @@ impl Desktop {
                 (r.left() + r.width() * 0.37, 176),
                 (r.right() - edge, 17),
             ] {
-                veil.colored_vertex(
-                    pos2(x, y),
-                    Color32::from_rgba_unmultiplied(11, 10, 34, alpha),
-                );
+                veil.colored_vertex(pos2(x, y), glass(tones().base, alpha));
             }
             if first >= 3 {
                 for k in first..first + 2 {
@@ -237,7 +234,7 @@ impl Desktop {
             }
         }
         ui.painter().add(veil);
-        border(ui, r, 18, Color32::from_white_alpha(24));
+        border(ui, r, 18, rim());
         let call = self.call();
         let recent = call.or(self.recent);
         let server = recent
@@ -267,7 +264,7 @@ impl Desktop {
             eyebrow,
             HEAVY,
             11.5,
-            if started { GREEN } else { rgb(0xd7caff) },
+            if started { GREEN } else { accent_ink() },
         );
         let sz = (r.width() * 0.045).clamp(30., 43.);
         let name = fit(ui, title, r.width() - margin * 2., HEAVY, sz);
@@ -278,7 +275,7 @@ impl Desktop {
             &name,
             HEAVY,
             sz,
-            FG,
+            tones().fg,
         );
         let desc = if started {
             tr("A chamada continua enquanto você navega pelos servidores.")
@@ -292,7 +289,7 @@ impl Desktop {
             rect(x, y - 8., (r.width() * 0.73).min(454.), 47.),
             desc,
             14.,
-            rgb(0xe7e4fc),
+            tones().fg,
         );
         let b = rect(x, y + 42., 202., 43.);
         match server {
@@ -326,7 +323,7 @@ impl Desktop {
                     "home-options",
                     ic::DOTS_THREE,
                     tr("Opções do servidor"),
-                    FG,
+                    tones().fg,
                 ) {
                     self.home
                         .server_options(s.clone(), self.open.contains_key(&key), false);

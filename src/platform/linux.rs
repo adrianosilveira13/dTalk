@@ -16,6 +16,8 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+mod launcher;
+pub use launcher::Launcher;
 mod tray;
 pub use tray::{Tray, install as install_tray};
 mod shortcuts;
@@ -97,7 +99,11 @@ pub(in crate::platform) fn exclusive(key: peer_rooms::PublicKey) -> Result<Insta
 }
 
 pub fn report(detail: &str) {
-    let detail = super::startup_message(detail);
+    show_error(super::startup_message(detail));
+}
+
+// Only pass UI strings here. Raw errors can include local paths or room data.
+fn show_error(detail: &str) {
     eprintln!("Manga · {detail}");
     if !(cfg!(debug_assertions) && env::args().any(|v| v == "--qa"))
         && (env::var_os("DISPLAY").is_some() || env::var_os("WAYLAND_DISPLAY").is_some())
@@ -245,13 +251,46 @@ pub fn away() -> Option<bool> {
     }
 }
 
-// The signed installer channel is exclusively for the Windows package.
 pub mod updates {
-    pub fn installed() -> bool {
-        false
-    }
+    use super::{Instance, show_error};
+    use moxim::{i18n::tr, updates::Staged};
+    use std::{os::unix::process::CommandExt, process::Command, sync::Mutex};
+
+    pub use moxim::updates::linux::installed;
+
+    // One desktop per process. Hand off only a verified download, never a path
+    // from command-line arguments, a shared room, or the previous session.
+    static PENDING: Mutex<Option<(Box<Staged>, bool)>> = Mutex::new(None);
+
     pub fn guide_available() -> bool {
-        false
+        true
+    }
+
+    pub fn schedule(staged: Box<Staged>, restart: bool) {
+        *PENDING.lock().unwrap() = Some((staged, restart));
+    }
+
+    pub(in crate::platform) fn finish(instance: Option<Instance>) {
+        let Some((staged, restart)) = PENDING.lock().unwrap().take() else {
+            return;
+        };
+        // Keep the profile lock through extraction and the atomic menu switch.
+        // The window, tray socket, voice and worker threads have already closed.
+        let Ok(executable) = staged.install_linux() else {
+            show_error(tr(
+                "Não foi possível instalar a atualização. Abra o Manga pelo menu e tente de novo em Configurações → Atualizações.",
+            ));
+            return;
+        };
+        if restart {
+            drop(instance);
+            // Replace this process instead of opening a second instance that
+            // could race the old one or be terminated with its systemd scope.
+            let _ = Command::new(executable).exec();
+            show_error(tr(
+                "Atualização instalada. Abra o Manga pelo menu de aplicativos para continuar.",
+            ));
+        }
     }
 }
 

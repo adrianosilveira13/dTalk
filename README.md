@@ -6,19 +6,22 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.0.0
+## Manga 2.0.1
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Setup-2.0.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Windows-2.0.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.0/Manga-Linux-2.0.0-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Setup-2.0.1-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Windows-2.0.1-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Linux-2.0.1-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
 
-**Upgrade the whole group before reconnecting.** Version 2 uses Draft 2 on both local and Internet connections. Existing memberships and retained history migrate on the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code to reconnect a device.
+**Upgrading from 2.0.0?** Keep your servers, profile and invitations. On Linux, install 2.0.1 once with `bash instalar.sh` from the extracted folder to enable [in-app updates](docs/screens/updates-linux.png). Windows installations can update in the app.
+
+**Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
 - Switch servers at the top. Use **Channels** or **Members** on the left. The right side is for room chat. Press **F1** for the six-step tour, keyboard shortcuts and downloads.
-- Choose from [eight color palettes](docs/screens/appearance.png), reduce motion and switch between Brazilian Portuguese, English, Spanish, French, Simplified Chinese and Japanese during a call.
+- Pick one of [eight color palettes](docs/screens/appearance.png). Panels, menus, controls and the app icon follow the theme. Choose reduced motion or change the language during a call.
+- Owners can open **Edit server** to [crop a photo or pick a symbol](docs/screens/server-photo.png). It appears at the top for members using 2.0.1 or later.
 - Open **Privacy** to compare device codes over a trusted channel. **Relay only** keeps direct connections disabled if the relay fails. A relay can observe your IP address, timing and traffic volume. See the [protocol limits](docs/protocol/conformance.md#security-boundaries).
 - Before changing computers, create a password-protected recovery file. Store the password separately. Restore into an empty profile and use that identity on one computer at a time. See [recovery and storage](docs/local-privacy.md) and [network privacy](docs/network-privacy.md) in Portuguese.
-- Click a [Soundboard tile](docs/screens/soundboard.png) to play immediately. Repeated clicks overlap. Pause all your copies of that sound with the top-left control. Use the headphones for a private preview. A participant with a verified copy can supply it while the author is away.
+- Open the Soundboard from the call controls or the shortcut beside **Share screen** on the left. Click a [Soundboard tile](docs/screens/soundboard.png) to play immediately. Repeated clicks overlap. Pause all your copies of that sound with the top-left control. Use the headphones for a private preview. A participant with a verified copy can supply it while the author is away.
 - Submit a [background](docs/windows.md#voice-channel-backgrounds) to the owner. The owner approves pictures and chooses the shared image, a slideshow or individual backgrounds.
 
 ## Run a local demo
@@ -78,11 +81,13 @@ Keep the application, FFmpeg and the voice model together when using a portable 
 
 The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose devices, set input and output gain, test a [voice profile](docs/windows.md#voice-profiles) and configure [push-to-talk](docs/windows.md#push-to-talk). The [network and contribution settings](docs/windows.md#personal-network-settings) control forwarding limits and local metrics. See also [connection checks](docs/windows.md#connection-check) and [notification sounds](docs/windows.md#notification-sounds).
 
-## Windows updates
+## Desktop updates
 
-**Installed Manga 1.20.0** can verify 2.0.0 with its existing update key. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) manually under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies of 1.20.0 and 2.0.0 use the same verification key as 2.0.1. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1) under the same Windows account. Keep your profile and server folders in place.
 
-The [signed updater](docs/updates.md) checks GitHub on startup and every six hours when idle. It downloads a verified release in the background and installs it on normal exit. **Home → Updates** keeps your existing preference. Portable copies and Linux packages require manual installation.
+On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
+
+The [signed updater](docs/updates.md) checks GitHub on startup and every six hours when idle. Automatic updates install on quit. **Settings → Updates** keeps your existing preference. Portable copies on either system need manual installation.
 
 Forks can [set up an independent channel](docs/updates.md#set-up-a-channel) or leave updates off. Protocol compatibility is independent of the publisher and signing key.
 

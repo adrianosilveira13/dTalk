@@ -27,7 +27,7 @@ impl Picker {
                 "refresh",
                 ic::ARROWS_CLOCKWISE,
                 tr("Atualizar fontes"),
-                SUB,
+                tones().sub,
             );
             if reload || self.inspected.elapsed() > Duration::from_secs(2) {
                 self.refresh(qa);
@@ -51,7 +51,7 @@ impl Picker {
                 tr("Você está compartilhando a tela inteira"),
                 HEAVY,
                 16.,
-                FG,
+                tones().fg,
             );
             middle(
                 ui,
@@ -59,7 +59,7 @@ impl Picker {
                 tr("As outras pessoas podem ver as prévias que você abrir."),
                 NORMAL,
                 13.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -121,9 +121,9 @@ impl Picker {
                     ic::MONITOR
                 },
                 33.,
-                MUTED,
+                tones().muted,
             );
-            middle(ui, c - vec2(0., 6.), message, HEAVY, 16., FG);
+            middle(ui, c - vec2(0., 6.), message, HEAVY, 16., tones().fg);
             if searching {
                 if button(
                     ui,
@@ -146,7 +146,7 @@ impl Picker {
                     },
                     NORMAL,
                     13.,
-                    SUB,
+                    tones().sub,
                 );
             }
             return;
@@ -198,12 +198,14 @@ impl Picker {
                     ui,
                     card,
                     12,
-                    FIELD
-                        .lerp_to_gamma(OVER, hover)
+                    tones()
+                        .field
+                        .lerp_to_gamma(tones().over, hover)
                         .lerp_to_gamma(accent_surface(), active),
                 );
-                let stroke = rgb(0x41424d)
-                    .lerp_to_gamma(rgb(0x706381), hover)
+                let stroke = tones()
+                    .line
+                    .lerp_to_gamma(tones().dim, hover)
                     .lerp_to_gamma(accent_ink(), active);
                 ui.painter().rect_stroke(
                     card,
@@ -218,21 +220,21 @@ impl Picker {
                         && self.live.show(ui, host, target, picture)
                 });
                 if !preview {
-                    bg(ui, picture, platform::previews::RADIUS, BASE);
+                    bg(ui, picture, platform::previews::RADIUS, tones().base);
                     middle(
                         ui,
                         picture.center(),
                         tr("Prévia indisponível"),
                         NORMAL,
                         13.,
-                        MUTED,
+                        tones().muted,
                     );
                 }
                 let cy = card.bottom() - 26.5;
                 let x = card.left() + 43.;
                 self.live.icon(ui, target, pos2(card.left() + 22., cy));
                 let title = fit(ui, &source.label, width - 82., BOLD, 13.5);
-                strong(ui, pos2(x, cy - 9.), &title, 13.5, FG);
+                strong(ui, pos2(x, cy - 9.), &title, 13.5, tones().fg);
                 let detail = format!(
                     "{}  ·  {} × {}",
                     self.live.name(target),
@@ -244,19 +246,23 @@ impl Picker {
                     pos2(x, cy + 9.),
                     &fit(ui, &detail, width - 78., NORMAL, 12.),
                     12.,
-                    SUB,
+                    tones().sub,
                 );
                 let dot = pos2(card.right() - 21., cy);
                 if active > 0. {
                     ui.painter().circle_filled(dot, 10. * active, accent_fill());
-                    glyph(ui, dot, ic::CHECK, 14., FG.gamma_multiply(active));
+                    glyph(ui, dot, ic::CHECK, 14., tones().fg.gamma_multiply(active));
                 } else {
                     glyph(
                         ui,
                         dot,
                         ic::CIRCLE,
                         17.,
-                        if a.hovered() { accent_ink() } else { DIM },
+                        if a.hovered() {
+                            accent_ink()
+                        } else {
+                            tones().dim
+                        },
                     );
                 }
                 if title != source.label {
@@ -268,13 +274,13 @@ impl Picker {
 }
 
 pub(super) fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
-    bg(ui, r, 9, BASE);
+    bg(ui, r, 9, tones().base);
     glyph(
         ui,
         pos2(r.left() + 18., r.center().y),
         ic::MAGNIFYING_GLASS,
         17.,
-        MUTED,
+        tones().muted,
     );
     let field = r.shrink2(vec2(33., 1.));
     #[cfg(debug_assertions)]
@@ -293,16 +299,16 @@ pub(super) fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
             } else {
                 tr("Buscar aplicativo ou janela")
             })
-            .text_color(FG),
+            .text_color(tones().fg),
     );
     border(
         ui,
         r,
         9,
         if edit.has_focus() {
-            accent_fill()
+            accent_ink()
         } else {
-            rgb(0x393a44)
+            tones().line
         },
     );
     if !value.is_empty()
@@ -312,7 +318,7 @@ pub(super) fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
             "clear-search",
             ic::X,
             tr("Limpar busca"),
-            SUB,
+            tones().sub,
         )
     {
         value.clear();
@@ -323,7 +329,7 @@ pub(super) fn search(ui: &mut Ui, r: Rect, value: &mut String) -> bool {
 }
 
 pub(super) fn demo(ui: &mut Ui, r: Rect) {
-    bg(ui, r, 12, FIELD);
+    bg(ui, r, 12, tones().field);
     let boxx = r.shrink(6.).with_max_y(r.bottom() - 55.);
     let mut child = ui.new_child(UiBuilder::new().max_rect(boxx));
     child.shrink_clip_rect(boxx);
@@ -353,8 +359,8 @@ pub(super) fn demo(ui: &mut Ui, r: Rect) {
                 boxx.width() * 0.4 * t.sin(),
                 boxx.height() * 0.25 * (t * 2.).cos(),
             );
-        child.painter().circle_filled(point, 19., BASE);
-        child.painter().circle_filled(point, 15., FG);
+        child.painter().circle_filled(point, 19., tones().base);
+        child.painter().circle_filled(point, 15., tones().fg);
         ui.ctx().request_repaint_after(Duration::from_millis(33));
     }
     glyph(
@@ -369,6 +375,6 @@ pub(super) fn demo(ui: &mut Ui, r: Rect) {
         pos2(r.left() + 49., r.bottom() - 27.),
         tr("Padrão de cores em movimento"),
         14.,
-        FG,
+        tones().fg,
     );
 }

@@ -59,13 +59,13 @@ impl Preferences {
         if !self.query.is_empty() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             self.query.clear();
         }
-        bg(ui, r, 9, BASE);
+        bg(ui, r, 9, tones().base);
         glyph(
             ui,
             pos2(r.left() + 19., r.center().y),
             ic::MAGNIFYING_GLASS,
             18.,
-            MUTED,
+            tones().muted,
         );
         let placeholder = tr("Buscar ajustes");
         let shortcut =
@@ -89,10 +89,10 @@ impl Preferences {
                 .hint_text(
                     RichText::new(placeholder)
                         .font(font(NORMAL, 13.5))
-                        .color(MUTED),
+                        .color(tones().muted),
                 )
                 .char_limit(60)
-                .text_color(FG),
+                .text_color(tones().fg),
         );
         #[cfg(debug_assertions)]
         qa::target("find-settings", response.rect.center());
@@ -106,9 +106,9 @@ impl Preferences {
             r,
             9,
             if response.has_focus() {
-                accent_fill()
+                accent_ink()
             } else {
-                LINE
+                tones().line
             },
         );
         if shortcut {
@@ -119,7 +119,7 @@ impl Preferences {
                 "Ctrl F",
                 BOLD,
                 11.5,
-                MUTED,
+                tones().muted,
             );
         } else if !self.query.is_empty()
             && icon_btn(
@@ -128,7 +128,7 @@ impl Preferences {
                 "reset-search",
                 ic::X,
                 tr("Limpar busca"),
-                SUB,
+                tones().sub,
             )
         {
             self.query.clear();
@@ -178,9 +178,9 @@ impl Preferences {
                 ne: 0,
                 se: 0,
             },
-            BODY,
+            tones().body,
         );
-        line(ui, side.right_top(), side.right_bottom(), LINE);
+        line(ui, side.right_top(), side.right_bottom(), tones().line);
         let layout = SidebarLayout::new(side);
         if let Some(center) = layout.title {
             glyph(ui, pos2(x + 16., center), ic::GEAR_SIX, 23., accent_ink());
@@ -191,7 +191,7 @@ impl Preferences {
                 tr("Configurações"),
                 HEAVY,
                 19.,
-                FG,
+                tones().fg,
             );
         }
         let found = self.search(ui, layout.search);
@@ -233,10 +233,11 @@ impl Preferences {
                 .accesskit_node_builder(a.id, |node| node.set_selected(current));
             let active = transition(ui.ctx(), a.id.with("active"), current, 0.16);
             let hover = transition(ui.ctx(), a.id.with("hover"), a.hovered(), 0.11);
-            let base = BODY.lerp_to_gamma(FIELD, hover);
+            let base = tones().body.lerp_to_gamma(tones().field, hover);
             bg(ui, item, 8, base.lerp_to_gamma(accent_surface(), active));
-            let color = SUB
-                .lerp_to_gamma(FG, hover)
+            let color = tones()
+                .sub
+                .lerp_to_gamma(tones().fg, hover)
                 .lerp_to_gamma(accent_ink(), active);
             glyph(ui, pos2(x + 18., item.center().y), page.icon(), 18., color);
             let room = w - 54.;
@@ -247,7 +248,7 @@ impl Preferences {
                 pos2(x + 35., item.center().y - 0.75),
                 &visible,
                 size,
-                color.lerp_to_gamma(FG, active),
+                color.lerp_to_gamma(tones().fg, active),
             );
             if active > 0. {
                 border(
@@ -265,8 +266,12 @@ impl Preferences {
                 );
             }
             if a.has_focus() {
-                ui.painter()
-                    .rect_stroke(item, 8, Stroke::new(1.5, FG), StrokeKind::Outside);
+                ui.painter().rect_stroke(
+                    item,
+                    8,
+                    Stroke::new(1.5, tones().fg),
+                    StrokeKind::Outside,
+                );
             }
             if visible != title {
                 tip(a, title);
@@ -279,7 +284,7 @@ impl Preferences {
                 pos2(x + 9., top + 14.),
                 tr("Nenhum resultado"),
                 13.,
-                MUTED,
+                tones().muted,
             );
         }
         let foot = layout.footer;
@@ -287,7 +292,7 @@ impl Preferences {
             ui,
             pos2(x, layout.divider),
             pos2(x + w, layout.divider),
-            LINE,
+            tones().line,
         );
         let global = self.page.global() || app.mesh.is_none();
         let name = if global {
@@ -306,7 +311,7 @@ impl Preferences {
             pos2(x + 50., foot - 9.),
             &fit(ui, name, w - 50., BOLD, 13.5),
             13.5,
-            FG,
+            tones().fg,
         );
         label(
             ui,
@@ -319,7 +324,7 @@ impl Preferences {
                 tr("Neste servidor")
             },
             12.,
-            MUTED,
+            tones().muted,
         );
         found
     }

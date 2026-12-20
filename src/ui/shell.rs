@@ -95,7 +95,7 @@ impl App {
         let status = rect(right - size - 42., y - 17., size + 42., 34.);
         let response = action(ui, status, "link-status");
         if response.hovered() {
-            bg(ui, status, 10, OVER);
+            bg(ui, status, 10, tones().over);
         }
         if self.mesh.is_some() && self.connected {
             signal(ui, status.left_center() + vec2(9., 0.), color);
@@ -117,7 +117,7 @@ impl App {
             status.left_center() + vec2(32., 0.),
             &fit(ui, label, size, BOLD, 13.),
             13.,
-            FG,
+            tones().fg,
         );
         if tip(response, route).clicked() {
             if needs_review {
@@ -136,7 +136,7 @@ impl App {
                 ic::SHIELD_CHECK
             },
             tr("Privacidade"),
-            if needs_review { GOLD } else { SUB },
+            if needs_review { GOLD } else { tones().sub },
         ) {
             self.privacy_dialog();
         }
@@ -152,7 +152,7 @@ impl App {
             "ajuda",
             ic::QUESTION,
             tr("Ajuda e atalhos   F1"),
-            MUTED,
+            tones().muted,
         ) {
             self.dialog = Some(Dialog::Help);
         }
@@ -186,14 +186,14 @@ impl App {
             );
             let a = action(ui, b, ("win", i));
             if a.hovered() {
-                bg(ui, b, 0, if i == 0 { RED } else { OVER });
+                bg(ui, b, 0, if i == 0 { RED } else { tones().over });
             }
             glyph(
                 ui,
                 b.center(),
                 s,
                 if i == 1 { 13. } else { 16. },
-                if a.hovered() { FG } else { SUB },
+                if a.hovered() { tones().fg } else { tones().sub },
             );
             if i == 0 {
                 if tip(a, tr("Minimizar para a bandeja · Shift + clique para sair")).clicked() {
@@ -267,12 +267,7 @@ impl App {
             return;
         };
         let title = rect(r.left() + 10., r.top() + 10., r.width() - 20., 41.);
-        bg(
-            ui,
-            title,
-            12,
-            Color32::from_rgba_unmultiplied(8, 12, 48, 130),
-        );
+        bg(ui, title, 12, glass(tones().base, 162));
         border(ui, title, 12, rim());
         let half = (title.width() - 9.) / 2.;
         let slide = transition(
@@ -349,9 +344,13 @@ impl App {
                 }
             }
             if a.hovered() && !selected {
-                bg(ui, tab, 9, Color32::from_white_alpha(16));
+                bg(ui, tab, 9, glass(tones().sub, 22));
             }
-            let color = if selected || a.hovered() { FG } else { SUB };
+            let color = if selected || a.hovered() {
+                tones().fg
+            } else {
+                tones().sub
+            };
             let size = if half < 104. { 12. } else { 13.5 };
             let unread = members && self.direct_unread() > 0;
             let full = width(ui, name, BOLD, size);
@@ -451,7 +450,7 @@ impl App {
                                 ic::CARET_DOWN
                             },
                             12.,
-                            MUTED,
+                            tones().muted,
                         );
                         text(
                             ui,
@@ -460,7 +459,11 @@ impl App {
                             section,
                             HEAVY,
                             11.,
-                            if a.hovered() { FG } else { MUTED },
+                            if a.hovered() {
+                                tones().fg
+                            } else {
+                                tones().muted
+                            },
                         );
                         if a.clicked() {
                             self.collapsed[idx] = !self.collapsed[idx];
@@ -472,7 +475,7 @@ impl App {
                                 if idx == 0 { "add-text" } else { "add-voice" },
                                 ic::PLUS,
                                 tr("Criar canal"),
-                                SUB,
+                                tones().sub,
                             )
                         {
                             self.edit_channel(None, kind);
@@ -504,15 +507,15 @@ impl App {
                             let _ = index;
                             let unread = self.unread.get(&room.id).copied().unwrap_or(0);
                             let tone = if current || a.hovered() || unread > 0 {
-                                FG
+                                tones().fg
                             } else {
-                                SUB
+                                tones().sub
                             };
                             if current {
                                 bg(ui, row, 10, accent_surface());
                                 border(ui, row, 10, rim());
                             } else if a.hovered() {
-                                bg(ui, row, 8, FIELD);
+                                bg(ui, row, 8, tones().field);
                             }
                             let cy = row.center().y;
                             let sym = if kind == Kind::Text {
@@ -525,7 +528,7 @@ impl App {
                                 pos2(x + 20., cy),
                                 sym,
                                 20.,
-                                if current { FG } else { SUB },
+                                if current { tones().fg } else { tones().sub },
                             );
                             let right = if unread > 0 || !room.broadcasts.is_empty() {
                                 66.
@@ -555,7 +558,7 @@ impl App {
                                     pos2(x + w - 18., cy),
                                     ic::GEAR_SIX,
                                     17.,
-                                    if edit { FG } else { MUTED },
+                                    if edit { tones().fg } else { tones().muted },
                                 );
                             } else if !room.broadcasts.is_empty() {
                                 live_badge(ui, pos2(row.right() - 34., cy));
@@ -572,7 +575,7 @@ impl App {
                                     &unread.min(99).to_string(),
                                     HEAVY,
                                     10.,
-                                    FG,
+                                    tones().fg,
                                 );
                             } else if kind == Kind::Voice && !room.members.is_empty() {
                                 middle(
@@ -581,7 +584,7 @@ impl App {
                                     &room.members.len().to_string(),
                                     BOLD,
                                     12.5,
-                                    SUB,
+                                    tones().sub,
                                 );
                             }
                             if kind == Kind::Voice && room.id != self.voice && a.hovered() && !edit
@@ -603,7 +606,7 @@ impl App {
                                     ("voice-member", person.id),
                                 );
                                 if a.hovered() {
-                                    bg(ui, a.rect, 7, FIELD);
+                                    bg(ui, a.rect, 7, tones().field);
                                 }
                                 if self.speaker(person.id) {
                                     ui.painter().circle_stroke(
@@ -631,7 +634,7 @@ impl App {
                                     pos2(x + 62., c.y),
                                     &name,
                                     13.5,
-                                    if a.hovered() { FG } else { SUB },
+                                    if a.hovered() { tones().fg } else { tones().sub },
                                 );
                                 if person.host {
                                     solid(
@@ -652,7 +655,7 @@ impl App {
                                             ic::MICROPHONE_SLASH
                                         },
                                         15.,
-                                        MUTED,
+                                        tones().muted,
                                     );
                                 }
                                 if a.clicked() || a.secondary_clicked() {
@@ -700,7 +703,7 @@ impl App {
         self.profile_bar(ui, rect(r.left(), bottom, r.width(), 70.));
     }
     fn voice_status(&mut self, ui: &Ui, r: Rect) {
-        line(ui, r.left_top(), r.right_top(), LINE);
+        line(ui, r.left_top(), r.right_top(), tones().line);
         let (x, y) = (r.left() + 15., r.top() + 20.);
         let name = self
             .channel(self.voice)
@@ -720,7 +723,7 @@ impl App {
             NORMAL,
             11.5,
         );
-        label(ui, pos2(x, y + 19.), &sub, 11.5, MUTED);
+        label(ui, pos2(x, y + 19.), &sub, 11.5, tones().muted);
         if action(ui, rect(x, y - 11., r.width() - 67., 42.), "return-call").clicked() {
             self.choose(self.voice);
         }
@@ -730,12 +733,18 @@ impl App {
             "leave-left",
             ic::PHONE_DISCONNECT,
             tr("Desconectar da voz"),
-            SUB,
+            tones().sub,
         ) {
             self.disconnect();
         }
         let on = self.on_air();
-        let button_area = rect(r.left() + 13., r.bottom() - 39., r.width() - 26., 32.);
+        let mut button_area = rect(r.left() + 13., r.bottom() - 39., r.width() - 26., 32.);
+        let shortcut = self.mesh.is_some().then(|| {
+            let width = (button_area.width() * 0.25).clamp(42., 66.);
+            let shortcut = button_area.with_min_x(button_area.right() - width);
+            button_area.max.x = shortcut.left() - 7.;
+            shortcut
+        });
         if button(
             ui,
             button_area,
@@ -754,9 +763,33 @@ impl App {
         ) {
             self.stream_action();
         }
+        if let Some(area) = shortcut {
+            let a = action(ui, area, "soundboard-sidebar");
+            let title = tr("Abrir Soundboard");
+            let selected = self.soundboard_button(&a, board::Origin::Sidebar);
+            a.widget_info(|| WidgetInfo::labeled(Role::Button, a.enabled(), title));
+            ui.ctx()
+                .accesskit_node_builder(a.id, |node| node.set_expanded(selected));
+            let fill = if selected {
+                accent_fill()
+            } else if a.hovered() || a.has_focus() {
+                tones().over
+            } else {
+                glass(tones().field, 205)
+            };
+            bg(ui, area, 10, fill);
+            border(
+                ui,
+                area,
+                10,
+                if a.has_focus() { accent_ink() } else { rim() },
+            );
+            glyph(ui, area.center(), ic::CONFETTI, 21., tones().fg);
+            tip(a, title);
+        }
     }
     fn profile_bar(&mut self, ui: &Ui, r: Rect) {
-        line(ui, r.left_top(), r.right_top(), LINE);
+        line(ui, r.left_top(), r.right_top(), tones().line);
         let (x, y) = (r.left(), r.center().y);
         let compact = r.width() < 230.;
         let c = pos2(x + if compact { 22. } else { 26. }, y);
@@ -764,7 +797,7 @@ impl App {
         let limit = r.right() - if self.other_call { 42. } else { 112. };
         let a = action(ui, rect(x + 5., y - 24., limit - x - 5., 48.), "profile");
         if a.hovered() {
-            bg(ui, a.rect, 8, FIELD);
+            bg(ui, a.rect, 8, tones().field);
         }
         self.photo.draw(
             ui,
@@ -772,17 +805,22 @@ impl App {
             if compact { 31. } else { 35. },
             self.prefs.profile.avatar,
         );
-        let availability = status_dot(ui, c + vec2(12., 12.), SIDE, self.availability(self.me));
+        let availability = status_dot(
+            ui,
+            c + vec2(12., 12.),
+            tones().side,
+            self.availability(self.me),
+        );
         strong(
             ui,
             pos2(left, y - 8.),
             &fit(ui, &self.prefs.profile.name, limit - left - 2., BOLD, 13.5),
             13.5,
-            FG,
+            tones().fg,
         );
         let talk = self.prefs.talk;
         let (status, color) = if self.voice == 0 {
-            (availability, MUTED)
+            (availability, tones().muted)
         } else if self.deaf() {
             (tr("Sem som"), CORAL)
         } else if self.mic_volume_warning() {
@@ -821,7 +859,7 @@ impl App {
             "group-settings",
             ic::GEAR_SIX,
             tr("Configurações deste servidor"),
-            SUB,
+            tones().sub,
         ) {
             self.settings_dialog();
         }
@@ -876,7 +914,7 @@ impl App {
                 ic::SIDEBAR_SIMPLE
             },
             tr("Alternar lista de canais"),
-            MUTED,
+            tones().muted,
         ) {
             self.compact = !self.compact;
             ui.ctx().request_repaint();
@@ -889,7 +927,11 @@ impl App {
                 "toggle-members",
                 ic::USERS,
                 tr("Mostrar membros"),
-                if self.members_open { FG } else { MUTED },
+                if self.members_open {
+                    tones().fg
+                } else {
+                    tones().muted
+                },
             ) {
                 self.compact = false;
                 self.members_open = true;
@@ -903,7 +945,7 @@ impl App {
                 "toggle-chat",
                 ic::CHAT_TEXT,
                 tr("Abrir chat"),
-                SUB,
+                tones().sub,
             ) {
                 self.toggle_chat();
                 ui.ctx().request_repaint();
@@ -927,7 +969,14 @@ impl App {
                     Btn::Ghost,
                 )
             } else {
-                icon_btn(ui, invite, "invite-header", ic::USER_PLUS, title, SUB)
+                icon_btn(
+                    ui,
+                    invite,
+                    "invite-header",
+                    ic::USER_PLUS,
+                    title,
+                    tones().sub,
+                )
             } {
                 self.invite_dialog();
             }
@@ -940,7 +989,7 @@ impl App {
                 "search-main",
                 ic::MAGNIFYING_GLASS,
                 tr("Pesquisar mensagens"),
-                SUB,
+                tones().sub,
             ) {
                 self.search = Some(String::new());
                 self.search_focus = true;
@@ -953,7 +1002,7 @@ impl App {
                 "expand-main",
                 ic::CORNERS_OUT,
                 tr("Tela cheia   F11"),
-                SUB,
+                tones().sub,
             ) {
                 self.fullscreen(ui.ctx(), true);
             }
@@ -969,7 +1018,7 @@ impl App {
             pos2(x, y),
             if is_text { ic::HASH } else { ic::SPEAKER_HIGH },
             22.,
-            SUB,
+            tones().sub,
         );
         let name = fit(ui, &channel.name, (title_w - 137.).max(38.), HEAVY, 15.);
         let title = text(
@@ -979,27 +1028,27 @@ impl App {
             &name,
             HEAVY,
             15.,
-            FG,
+            tones().fg,
         );
         if !is_text && title.right() + 62. < right {
             let l = title.right() + 16.;
-            line(ui, pos2(l, y - 9.), pos2(l, y + 9.), LINE);
-            glyph(ui, pos2(l + 22., y), ic::USERS, 18., MUTED);
+            line(ui, pos2(l, y - 9.), pos2(l, y + 9.), tones().line);
+            glyph(ui, pos2(l + 22., y), ic::USERS, 18., tones().muted);
             strong(
                 ui,
                 pos2(l + 36., y),
                 &channel.members.len().to_string(),
                 13.,
-                SUB,
+                tones().sub,
             );
         }
         if is_text {
-            line(ui, r.left_bottom(), r.right_bottom(), LINE);
+            line(ui, r.left_bottom(), r.right_bottom(), tones().line);
         }
     }
     fn route_label(&self) -> (&'static str, Color32) {
         if self.mesh.is_none() {
-            return (tr("Servidores neste PC"), MUTED);
+            return (tr("Servidores neste PC"), tones().muted);
         }
         if !self.connected {
             return (tr("Desconectado"), CORAL);
@@ -1019,7 +1068,7 @@ impl App {
                 (tr("P2P · rotas mistas"), GREEN)
             };
         }
-        (tr("Neste PC"), MUTED)
+        (tr("Neste PC"), tones().muted)
     }
 
     pub(super) fn connecting(&mut self, ui: &mut Ui, r: Rect) {
@@ -1031,7 +1080,7 @@ impl App {
             tr("Conectando ao servidor…"),
             HEAVY,
             21.,
-            FG,
+            tones().fg,
         );
         middle(
             ui,
@@ -1039,7 +1088,7 @@ impl App {
             tr("Verificando seu acesso e procurando participantes."),
             NORMAL,
             13.5,
-            SUB,
+            tones().sub,
         );
         if button(
             ui,
@@ -1057,12 +1106,7 @@ impl App {
     pub(super) fn offline(&mut self, ui: &mut Ui, r: Rect) {
         let c = r.center();
         let panel = Rect::from_center_size(c, vec2(r.width().min(540.), 322.));
-        bg(
-            ui,
-            panel,
-            20,
-            Color32::from_rgba_unmultiplied(20, 22, 59, 242),
-        );
+        bg(ui, panel, 20, glass(tones().side, 242));
         border(ui, panel, 20, rim());
         glyph(ui, c - vec2(0., 112.), ic::WIFI_SLASH, 42., CORAL);
         middle(
@@ -1071,7 +1115,7 @@ impl App {
             tr("Servidor desconectado"),
             HEAVY,
             22.,
-            FG,
+            tones().fg,
         );
         let message = self.connection_error.as_deref().unwrap_or(tr(
             "Não foi possível manter a conexão. Confira sua rede e tente novamente.",
@@ -1082,7 +1126,7 @@ impl App {
             rect(c.x - width / 2., c.y - 18., width, 92.),
             message,
             14.,
-            SUB,
+            tones().sub,
         );
         let Some(mesh) = &self.mesh else {
             return;
@@ -1157,5 +1201,5 @@ impl App {
 }
 pub(super) fn live_badge(ui: &Ui, c: Pos2) {
     bg(ui, Rect::from_center_size(c, vec2(55., 18.)), 5, RED);
-    middle(ui, c, tr("AO VIVO"), HEAVY, 10., FG);
+    middle(ui, c, tr("AO VIVO"), HEAVY, 10., tones().fg);
 }

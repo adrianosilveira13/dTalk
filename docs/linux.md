@@ -19,23 +19,27 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-2.0.0-x86_64.tar.gz.sha256
-./Manga-Linux-2.0.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.1-x86_64.tar.gz.sha256
+./Manga-Linux-2.0.1-x86_64/Manga
 ```
 
-To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. Updates are manual. Quit Manga before replacing the release folder.
+To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. A portable copy requires manual updates. Quit it before replacing the release folder.
 
 ## Upgrading and using Manga 2
 
-Choose **Quit Manga** in the tray before updating. Run `bash instalar.sh` in the extracted directory to update the launcher. Use the same login and unlock the same Secret Service keyring to migrate existing profiles and memberships. All participants need a Draft 2 client. Owners create new `P2P2-` invitations and existing contacts exchange `P2PR2-` reconnection codes when needed.
+**From 2.0.0 or earlier**, choose **Quit Manga** in the tray. Extract the official release and run `bash instalar.sh` in the extracted directory once, as your regular user. Start Manga from the applications menu. Use the same login and unlock the same Secret Service keyring to migrate existing profiles and memberships. Draft 2 contacts and invitations from 2.0.0 continue to work. Groups upgrading from 1.x need Draft 2 clients and new `P2P2-` invitations.
 
-Servers are at the top. **Channels** and **Members** are tabs on the left. Room chat stays on the right. Press **F1** to replay the six-step introduction. Appearance settings include eight palettes and reduced motion. You can switch languages during a call. The archive includes `docs/quickstart.txt` in all six languages.
+**Starting with 2.0.1**, open **Settings → Updates**. Use **Check and update** and stay on the page to verify, install and restart. Leaving the page or starting a call cancels the immediate restart. During a call or a screen share use **Check and download**. Choose when to restart or install on quit. Closing to the tray keeps the call running.
+
+Automatic checks run when idle at startup and every six hours. You can disable them on the same page. GitHub receives the network address and requested files. Room data stays out of these requests. Manga keeps the previous version directory when it switches the menu to a [verified update](updates.md). After a failed install, reopen the current version from the menu and retry.
+
+Servers are at the top. **Channels** and **Members** are tabs on the left. Room chat stays on the right. Press **F1** to replay the six-step introduction. Appearance settings include eight full palettes and reduced motion. The app icon follows the palette. Open the Soundboard from the waveform in the call or the shortcut beside Share screen. Owners can choose Edit server from the active server menu, crop a photo or choose an icon, then save to share it with members. You can switch languages during a call. The archive includes `docs/quickstart.txt` in all six languages.
 
 Use **Privacy** to compare device codes and choose your route. A direct connection attempt can reveal your IP to peers even if traffic ultimately goes through the relay. **Relay only** keeps direct paths disabled even during a relay outage. To move memberships to another computer, first [create an encrypted recovery file](local-privacy.md) while you can still unlock the old account. Keep the password separately. Restore to an empty profile and use the recovered device identity on one computer at a time.
 
 ## Desktop services
 
-For an optional per-user installation, run `bash instalar.sh` inside the extracted folder without sudo. It copies the application to a versioned folder in `~/.local/opt` and adds Manga to the XDG applications menu. Run it again from a later release to update the launcher. Older folders and profiles stay in place.
+For an optional per-user installation, run `bash instalar.sh` inside the extracted folder without sudo. It copies the application to a versioned folder in `~/.local/opt` and adds Manga to the XDG applications menu. Keep the launcher pointing at this installation to receive signed updates. Older folders and profiles stay in place.
 
 | Feature | Requirements and behavior |
 | --- | --- |

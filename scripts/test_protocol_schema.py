@@ -57,6 +57,15 @@ class SchemaTests(unittest.TestCase):
         self.document("Channel", json.loads(catalog["entries"][0]))
         self.document("Note", decode(ops["history"]["events"][0]["body"]["data"]))
 
+    def test_server_picture_is_fixed_size_and_binds_the_charter(self):
+        ops = {op["t"]: op for op in self.fixtures["control"]}
+        image = decode(ops["server_image"]["proof"]["data"])
+        self.document("ServerPicture", image)
+        self.assertEqual(image["charter_signature"], ops["directory"]["catalog"]["seal"]["sig"])
+        for value in ("", image["image"][:-1], image["image"] + "B", "=" * 12288):
+            with self.assertRaises(ValidationError):
+                self.document("ServerPicture", dict(image, image=value))
+
     def test_server_gallery_and_preview(self):
         frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "wall"]
         self.assertEqual({f["kind"] for f in frames},

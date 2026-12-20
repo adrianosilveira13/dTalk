@@ -20,7 +20,7 @@ A conversa se apaga quando um dos dois sai.	The chat clears when either of you l
 Boas-vindas a #{name}!	Welcome to #{name}!	¡Te damos la bienvenida a #{name}!	Bienvenue dans #{name} !	欢迎来到 #{name}！	#{name} へようこそ！
 Este é o início do canal de texto.	This is the start of the text channel.	Este es el inicio del canal de texto.	C’est le début du salon textuel.	这是文字频道的起点。	ここがテキストチャンネルの始まりです。
 Não foi possível acompanhar o upload deste PC.	Could not monitor upload traffic on this PC.	No se pudo medir la subida de este equipo.	Impossible de mesurer le débit montant de ce PC.	无法监测此电脑的上传流量。	このパソコンの送信量を監視できませんでした。
-Atualização pronta. Veja Início → Atualizações.	Update ready. See Home → Updates.	Actualización lista. Ve a Inicio → Actualizaciones.	Mise à jour prête. Voir Accueil → Mises à jour.	更新已就绪。请前往首页 → 更新。	更新の準備ができました。ホーム → 更新をご覧ください。
+Atualização pronta. Veja Configurações → Atualizações.	Update ready. See Settings → Updates.	Actualización lista. Ve a Configuración → Actualizaciones.	Mise à jour prête. Voir Paramètres → Mises à jour.	更新已就绪。请前往设置 → 更新。	更新の準備ができました。設定 → 更新をご覧ください。
 Parando as coletas e apagando os registros…	Stopping collection and deleting records…	Deteniendo la recopilación y eliminando registros…	Arrêt de la collecte et suppression des données…	正在停止收集并删除记录…	収集を停止し、記録を削除しています…
 Aguarde a mudança de chamada.	Wait for the call to switch.	Espera a que termine el cambio de llamada.	Attendez la fin du changement d’appel.	请等待通话切换完成。	通話の切り替えをお待ちください。
 outro servidor	another server	otro servidor	un autre serveur	另一个服务器	別のサーバー
@@ -100,6 +100,18 @@ NOME DO SERVIDOR	SERVER NAME	NOMBRE DEL SERVIDOR	NOM DU SERVEUR	服务器名称	
 Nome do canal	Channel name	Nombre del canal	Nom du salon	频道名称	チャンネル名
 Nome do servidor	Server name	Nombre del servidor	Nom du serveur	服务器名称	サーバー名
 ÍCONE	ICON	ICONO	ICÔNE	图标	アイコン
+Troféu	Trophy	Trofeo	Trophée	奖杯	トロフィー
+Fones de ouvido	Headphones	Auriculares	Casque	耳机	ヘッドホン
+Café	Coffee	Café	Café	咖啡	コーヒー
+Foguete	Rocket	Cohete	Fusée	火箭	ロケット
+Quebra-cabeça	Puzzle	Puzle	Puzzle	拼图	パズル
+Música	Music	Música	Musique	音乐	音楽
+Fantasma	Ghost	Fantasma	Fantôme	幽灵	おばけ
+Foto do servidor	Server photo	Foto del servidor	Photo du serveur	服务器图片	サーバー画像
+Usar foto	Use photo	Usar foto	Utiliser la photo	使用照片	写真を使う
+Ícone do servidor	Server icon	Icono del servidor	Icône du serveur	服务器图标	サーバーアイコン
+Ajustar foto do servidor	Adjust server photo	Ajustar foto del servidor	Ajuster la photo du serveur	调整服务器图片	サーバー画像を調整
+Ao salvar, todos no servidor verão o ícone escolhido.	Once saved, everyone on the server will see this icon.	Al guardar, todos en el servidor verán este icono.	Une fois enregistrée, cette icône sera visible par tous les membres.	保存后，服务器中的所有人都将看到此图标。	保存すると、サーバーの全員にこのアイコンが表示されます。
 Voz, transmissões e chat da chamada.	Voice, screen sharing and in-call chat.	Voz, pantalla compartida y chat de la llamada.	Voix, partage d’écran et chat de l’appel.	语音、屏幕共享和通话聊天。	音声、画面共有、通話中のチャット。
 Mensagens de texto com histórico local.	Text messages with local history.	Mensajes de texto con historial local.	Messages écrits avec historique local.	文字消息及本地历史记录。	テキストメッセージとローカル履歴。
 Excluir	Delete	Eliminar	Supprimer	删除	削除

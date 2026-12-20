@@ -42,7 +42,7 @@ impl App {
             &interpolate("MEMBROS  •  {}", &[&matches.len()]),
             HEAVY,
             11.,
-            MUTED,
+            tones().muted,
         );
         tip(
             ui.interact(title, ui.scope_id().with("members-info"), Sense::hover()),
@@ -55,7 +55,7 @@ impl App {
                 list.shrink(8.),
                 tr("Nenhum membro encontrado."),
                 13.,
-                SUB,
+                tones().sub,
             );
         }
         let mut area = ui.new_child(UiBuilder::new().max_rect(list).id_salt("server-members"));
@@ -174,9 +174,9 @@ impl App {
         let fill = if active {
             accent_surface()
         } else if hot {
-            FIELD
+            tones().field
         } else {
-            SIDE
+            tones().side
         };
         if active || hot {
             bg(ui, row, 8, fill);
@@ -194,20 +194,20 @@ impl App {
             if person.status == Availability::Away {
                 GOLD
             } else {
-                MUTED
+                tones().muted
             },
         );
         let suffix = if own { tr(" (você)") } else { "" };
         let name = format!("{}{suffix}", person.profile.name);
         let w = row.width() - 75. - if person.host { 21. } else { 0. };
         let color = if person.status == Availability::Offline {
-            MUTED
+            tones().muted
         } else if active {
             accent_ink()
         } else if hot || count > 0 {
-            FG
+            tones().fg
         } else {
-            SUB
+            tones().sub
         };
         let name = text(
             ui,
@@ -245,7 +245,7 @@ impl App {
         } else if typing {
             glyph(ui, end, ic::DOTS_THREE, 18., accent_ink());
         } else if self.overrides.board.muted.contains(&person.device) {
-            glyph(ui, end, ic::SPEAKER_SLASH, 16., MUTED);
+            glyph(ui, end, ic::SPEAKER_SLASH, 16., tones().muted);
         }
 
         if !a.hovered() {

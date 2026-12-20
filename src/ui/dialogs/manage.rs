@@ -1,7 +1,163 @@
 use super::*;
+use moxim::core::ServerImage;
+
+pub(super) struct Photo {
+    preview: server_icon::Thumbnail,
+    crop: Option<crop::Draft>,
+    active: bool,
+}
+
+impl Photo {
+    fn new(image: ServerImage, crop: Option<crop::Draft>) -> Box<Self> {
+        Box::new(Self {
+            preview: server_icon::Thumbnail::new(image),
+            crop,
+            active: true,
+        })
+    }
+}
+
+impl Edit {
+    #[cfg(debug_assertions)]
+    pub(in crate::ui) fn preview_photo(&self) -> bool {
+        self.chosen_photo().is_some()
+    }
+
+    pub(in crate::ui) fn apply_server_photo(&mut self, image: ServerImage, crop: crop::Draft) {
+        self.photo = Some(Photo::new(image, Some(crop)));
+    }
+
+    fn chosen_photo(&self) -> Option<ServerImage> {
+        self.photo
+            .as_ref()
+            .filter(|photo| photo.active)
+            .map(|photo| photo.preview.image.clone())
+    }
+
+    fn choose_symbol(&mut self, symbol: u8) {
+        self.icon = symbol;
+        if let Some(photo) = &mut self.photo {
+            photo.active = false;
+        }
+    }
+
+    fn choose_icon(&mut self, app: &mut App, ui: &Ui, r: Rect) {
+        let (x, y, w) = (r.left(), r.top(), r.width());
+        caption(ui, x, y + 159., tr("ÍCONE"));
+        let picture = self.photo.as_ref().is_some_and(|photo| photo.active);
+        for i in 0..8 {
+            let b = square(pos2(x + 23. + f32::from(i) * 54., y + 203.), 43.);
+            let hit = action(ui, b, ("guild-icon", i));
+            let selected = !picture && i == self.icon;
+            let label = server_icon::preset_name(i);
+            hit.widget_info(|| {
+                WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), selected, label)
+            });
+            server_icon::draw(ui, &app.art, b, i, None);
+            if selected || hit.hovered() || hit.has_focus() {
+                border(
+                    ui,
+                    b.expand(3.),
+                    14,
+                    if selected {
+                        accent_ink()
+                    } else {
+                        tones().muted
+                    },
+                );
+            }
+            if tip(hit, label).clicked() {
+                self.choose_symbol(i);
+            }
+        }
+
+        let row = rect(x, y + 242., w, 43.);
+        if let Some(photo) = &mut self.photo {
+            let preview = square(row.left_center() + vec2(23., 0.), 43.);
+            let hit = action(ui, preview, "guild-photo");
+            hit.widget_info(|| {
+                WidgetInfo::selected(
+                    Role::RadioButton,
+                    ui.is_enabled(),
+                    photo.active,
+                    tr("Foto do servidor"),
+                )
+            });
+            server_icon::draw(ui, &app.art, preview, 0, Some(&mut photo.preview));
+            if photo.active || hit.hovered() || hit.has_focus() {
+                border(
+                    ui,
+                    preview.expand(3.),
+                    14,
+                    if photo.active {
+                        accent_ink()
+                    } else {
+                        tones().muted
+                    },
+                );
+            }
+            if tip(hit, tr("Usar foto")).clicked() {
+                photo.active = true;
+            }
+            if button(
+                ui,
+                rect(x + 61., row.top(), 167., 43.),
+                "guild-photo-file",
+                ic::IMAGE,
+                tr("Trocar foto"),
+                Btn::Sub,
+            ) {
+                app.edit_server_photo(self.name.clone(), None, None);
+            }
+            if button(
+                ui,
+                rect(x + 237., row.top(), 135., 43.),
+                "guild-photo-edit",
+                ic::CROP,
+                tr("Ajustar"),
+                Btn::Sub,
+            ) {
+                app.edit_server_photo(
+                    self.name.clone(),
+                    photo.crop.clone(),
+                    Some(&photo.preview.image),
+                );
+            }
+            if icon_btn(
+                ui,
+                square(row.right_center() - vec2(21., 0.), 42.),
+                "guild-photo-remove",
+                ic::TRASH,
+                tr("Remover foto"),
+                CORAL,
+            ) {
+                self.photo = None;
+            }
+        } else if button(
+            ui,
+            row,
+            "guild-photo-file",
+            ic::IMAGE,
+            tr("Escolher foto do PC"),
+            Btn::Soft,
+        ) {
+            app.edit_server_photo(self.name.clone(), None, None);
+        }
+        glyph(ui, pos2(x + 10., y + 309.), ic::USERS, 17., accent_ink());
+        paragraph(
+            ui,
+            rect(x + 27., y + 300., w - 27., 36.),
+            tr("Ao salvar, todos no servidor verão o ícone escolhido."),
+            13.,
+            tones().sub,
+        );
+    }
+}
+
 impl App {
     pub(in crate::ui) fn edit_guild(&mut self, g: Option<Guild>) {
         let mut form = Edit {
+            photo: None,
             id: None,
             kind: None,
             name: String::new(),
@@ -11,12 +167,14 @@ impl App {
         if let Some(g) = g {
             form.name = g.name;
             form.id = Some(g.id);
+            form.photo = g.photo.map(|image| Photo::new(image, None));
             form.icon = g.icon;
         }
         self.dialog = Some(Dialog::Create(form));
     }
     pub(in crate::ui) fn edit_channel(&mut self, room: Option<Room>, kind: Kind) {
         let mut form = Edit {
+            photo: None,
             id: None,
             kind: Some(kind),
             name: String::new(),
@@ -35,7 +193,7 @@ impl App {
             return true;
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
-        label(ui, pos2(x, y + 47.), &guild.name, 14., MUTED);
+        label(ui, pos2(x, y + 47.), &guild.name, 14., tones().muted);
         let actions = if self.admin() {
             vec![
                 (ic::USER_PLUS, tr("Convidar amigos")),
@@ -68,7 +226,7 @@ impl App {
                 } else if idx == 0 {
                     accent_ink()
                 } else {
-                    SUB
+                    tones().sub
                 },
             ) {
                 match *ico {
@@ -122,42 +280,14 @@ impl App {
             form.focus = false;
         }
         if form.kind.is_none() {
-            caption(ui, x, y + 159., tr("ÍCONE"));
-            for i in 0..8 {
-                let b = square(pos2(x + 23. + i as f32 * 54., y + 203.), 43.);
-                let a = action(ui, b, ("guild-icon", i));
-                let (fg, bg_col) = avatar_colors(i);
-                if i == 0 {
-                    art(
-                        ui,
-                        &self.art,
-                        b,
-                        12,
-                        Rect::from_min_size(pos2(0.525, 0.025), vec2(0.328, 0.582)),
-                    );
-                } else {
-                    bg(ui, b, 12, bg_col);
-                    solid(ui, b.center(), room_symbol(i), 25., fg);
-                }
-                if i == form.icon || a.hovered() {
-                    border(
-                        ui,
-                        b.expand(3.),
-                        15,
-                        if i == form.icon { accent_ink() } else { MUTED },
-                    );
-                }
-                if a.clicked() {
-                    form.icon = i;
-                }
-            }
+            form.choose_icon(self, ui, r);
         } else {
             let explanation = if form.kind == Some(Kind::Voice) {
                 tr("Voz, transmissões e chat da chamada.")
             } else {
                 tr("Mensagens de texto com histórico local.")
             };
-            label(ui, pos2(x, top + 84.), explanation, 13., SUB);
+            label(ui, pos2(x, top + 84.), explanation, 13., tones().sub);
         }
         if let Some(id) = form.id
             && form.kind.is_some()
@@ -204,6 +334,7 @@ impl App {
                 });
             } else {
                 self.send(Client::SaveGuild {
+                    photo: form.chosen_photo(),
                     guild: form.id,
                     name,
                     icon: form.icon,
@@ -287,8 +418,8 @@ impl App {
             ),
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
-        strong(ui, pos2(x, y + 66.), title, 16., FG);
-        paragraph(ui, rect(x, y + 84., w, 55.), description, 13.5, SUB);
+        strong(ui, pos2(x, y + 66.), title, 16., tones().fg);
+        paragraph(ui, rect(x, y + 84., w, 55.), description, 13.5, tones().sub);
         if button(
             ui,
             rect(r.right() - 267., r.bottom() - 39., 100., 39.),
@@ -327,20 +458,20 @@ impl App {
     }
     fn effect_setting(&mut self, ui: &Ui, row: Rect, key: peer_rooms::PublicKey) {
         let mut muted = self.overrides.board.muted.contains(&key);
-        bg(ui, row, 9, BODY);
+        bg(ui, row, 9, tones().body);
         strong(
             ui,
             row.min + vec2(12., 16.),
             tr("Silenciar efeitos sonoros"),
             14.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
             row.min + vec2(12., 35.),
             tr("Só o Soundboard desta pessoa neste PC"),
             12.,
-            SUB,
+            tones().sub,
         );
         let caption = Rect::from_min_max(row.min, row.max - vec2(56., 0.));
         let clicked = action(ui, caption, "mute-effects-label").clicked();
@@ -374,7 +505,7 @@ impl App {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let c = pos2(x + 35., y + 93.);
         self.member_avatar(ui, c, 68., id, profile.avatar);
-        status_dot(ui, c + vec2(24., 23.), PANEL, self.availability(id));
+        status_dot(ui, c + vec2(24., 23.), tones().panel, self.availability(id));
         let title = fit(ui, &profile.name, w - 102., HEAVY, 19.);
         text(
             ui,
@@ -383,7 +514,7 @@ impl App {
             &title,
             HEAVY,
             19.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
@@ -421,9 +552,9 @@ impl App {
                 ic::MICROPHONE_SLASH
             },
             18.,
-            MUTED,
+            tones().muted,
         );
-        label(ui, pos2(x + 27., y + 159.), status, 13., SUB);
+        label(ui, pos2(x + 27., y + 159.), status, 13., tones().sub);
         let b = rect(x, r.bottom() - 38., w, 38.);
         if member.id == self.me {
             paragraph(
@@ -431,7 +562,7 @@ impl App {
                 rect(x, y + 190., w, 55.),
                 tr("Ajuste seu apelido, avatar e microfone nas configurações."),
                 13.,
-                MUTED,
+                tones().muted,
             );
             if button(
                 ui,
@@ -457,14 +588,20 @@ impl App {
             }
             let mut enabled = self.wind.contains(&member.id);
             let row = rect(x, y + 251., w, 49.);
-            bg(ui, row, 9, BODY);
-            strong(ui, pos2(x + 12., y + 267.), tr("Reduzir vento"), 14., FG);
+            bg(ui, row, 9, tones().body);
+            strong(
+                ui,
+                pos2(x + 12., y + 267.),
+                tr("Reduzir vento"),
+                14.,
+                tones().fg,
+            );
             label(
                 ui,
                 pos2(x + 12., y + 286.),
                 tr("Só nesta voz, no seu PC"),
                 12.,
-                SUB,
+                tones().sub,
             );
             let caption = Rect::from_min_max(row.min, row.max - vec2(56., 0.));
             let clicked = action(ui, caption, "wind-label").clicked();

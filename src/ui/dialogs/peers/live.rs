@@ -18,7 +18,7 @@ pub(crate) struct Recovery {
 use paths::ping_label;
 
 fn card(ui: &Ui, r: Rect, title: &str, value: &str, color: Color32) {
-    bg(ui, r, 10, FIELD);
+    bg(ui, r, 10, tones().field);
     caption(ui, r.left() + 14., r.top() + 18., title);
     text(
         ui,
@@ -119,7 +119,7 @@ impl App {
             pos2(x + 56., y + 128.),
             &fit(ui, &s.info.name, w - 245., BOLD, 15.),
             15.,
-            FG,
+            tones().fg,
         );
         let server = s.info.server.to_string();
         let stamp = format!(
@@ -161,7 +161,7 @@ impl App {
             rect(x, y + 192., each, 71.),
             tr("ONLINE"),
             &interpolate("{} de 12", &[&s.online]),
-            FG,
+            tones().fg,
         );
         card(
             ui,
@@ -175,7 +175,7 @@ impl App {
             rect(x + 2. * each + 20., y + 192., each, 71.),
             tr("MAIOR LATÊNCIA"),
             &ping,
-            FG,
+            tones().fg,
         );
         let leader = self
             .person(s.coordinator)
@@ -215,7 +215,7 @@ impl App {
         ];
         for (i, (name, value)) in rows.iter().enumerate() {
             let y = y + 292. + i as f32 * 30.;
-            label(ui, pos2(x + 3., y), name, 13., SUB);
+            label(ui, pos2(x + 3., y), name, 13., tones().sub);
             text(
                 ui,
                 pos2(r.right() - 3., y),
@@ -223,16 +223,21 @@ impl App {
                 value,
                 BOLD,
                 13.,
-                FG,
+                tones().fg,
             );
         }
-        line(ui, pos2(x, y + 436.), pos2(r.right(), y + 436.), LINE);
+        line(
+            ui,
+            pos2(x, y + 436.),
+            pos2(r.right(), y + 436.),
+            tones().line,
+        );
         paragraph(
             ui,
             rect(x, y + 452., w - 322., 46.),
             tr("Em Ver rotas, confira se os colegas já se encontraram antes de sair da voz."),
             12.7,
-            MUTED,
+            tones().muted,
         );
     }
 
@@ -268,7 +273,7 @@ impl App {
             pos2(x + 52., y + 125.),
             tr("Chave pública deste dispositivo"),
             14.,
-            FG,
+            tones().fg,
         );
         let stamp = format!(
             "{}   {}   {}   {}",
@@ -294,7 +299,7 @@ impl App {
             pos2(x, y + 204.),
             tr("O grupo ficou offline e os endereços mudaram?"),
             16.,
-            FG,
+            tones().fg,
         );
         paragraph(
             ui,
@@ -303,7 +308,7 @@ impl App {
                 "Envie seu código em particular para alguém que já tem acesso ao mesmo canal. Ele inclui sua rota de conexão e só funciona entre membros deste servidor.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         if button(
             ui,
@@ -321,7 +326,12 @@ impl App {
                 Err(e) => self.notify(e.to_string()),
             }
         }
-        line(ui, pos2(x, y + 339.), pos2(r.right(), y + 339.), LINE);
+        line(
+            ui,
+            pos2(x, y + 339.),
+            pos2(r.right(), y + 339.),
+            tones().line,
+        );
         caption(ui, x, y + 365., tr("RECEBEU UM CÓDIGO DE RECONEXÃO?"));
         let entry = masked_code(
             ui,

@@ -1,4 +1,4 @@
-Manga 2.0.0  •  Windows 11 x64
+Manga 2.0.1  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -47,9 +47,14 @@ na prévia remove uma foto do servidor após confirmação.
 Usar fundos locais libera a aba Só neste PC. Ela mantém suas escolhas
 particulares por servidor e canal, sem envio automático.
 
+IMAGEM DO SERVIDOR
+O proprietário pode clicar no nome do servidor e abrir Editar servidor.
+Selecione um símbolo ou clique em Escolher foto do PC. Ajuste o recorte,
+confira a prévia e clique em Salvar. Os membros recebem a miniatura.
+
 SONS DO SERVIDOR
-Na chamada, clique nas ondas ao lado do botão de transmissão para abrir
-o Soundboard. Use + para criar uma categoria e Adicionar para escolher
+Na chamada, clique nas ondas ou no atalho ao lado de Transmitir tela
+na barra lateral para abrir o Soundboard. Use + para criar uma categoria e Adicionar para escolher
 um MP3, WAV ou OGG de até 1 minuto. Use um emoji ou recorte uma foto.
 Todos podem enviar. Só quem enviou pode excluir o próprio som.
 Clique no cartão para tocar no canal. Cada clique inicia outra reprodução,
@@ -106,16 +111,16 @@ Para reduzir o movimento dos painéis, desative os efeitos de animação
 nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
-A 1.20.0 instalada já reconhece a chave de atualizações da 2.0.0.
+As versões instaladas 1.20.0 e 2.0.0 já reconhecem a chave da 2.0.1.
 Da 1.19.0 ou anterior, instale manualmente uma vez. Feche o guia, use Sair do Manga na bandeja e execute
-Manga-Setup-2.0.0-x64.exe na mesma conta do Windows. Mantenha a pasta
-do perfil e dos servidores. A nova chave vale para as próximas versões.
+Manga-Setup-2.0.1-x64.exe na mesma conta do Windows. Mantenha a pasta
+do perfil e dos servidores. A chave de verificação continua a mesma.
 Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
 O Manga consulta o GitHub ao abrir e a cada seis horas, fora das chamadas.
 O GitHub recebe seu IP. O atualizador não envia dados das salas.
 O Manga baixa a versão verificada em segundo plano e instala ao sair.
 Se você já escolheu o modo manual, ele continua ativo. Para mudar de modo,
-adiar a instalação ou reiniciar, abra Início → Atualizações.
+adiar a instalação ou reiniciar, abra Configurações → Atualizações.
 Você pode baixar a atualização durante a chamada. Feche o guia antes
 de instalar. A partir do Moxim 1.6.0, clicar em Reiniciar e atualizar
 encerra a chamada e a transmissão automaticamente. O Manga instala a

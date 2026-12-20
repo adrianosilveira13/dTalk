@@ -570,6 +570,7 @@ fn saved_server_icons_follow_only_the_verified_charter() -> Result<()> {
     command(
         &owner,
         Client::SaveGuild {
+            photo: None,
             guild: Some(1),
             name: "New name".into(),
             icon: 3,

@@ -149,6 +149,10 @@ fn cross_language_control_and_history() -> Result<()> {
                 )?;
                 assert_eq!(guest.permit.device, f.device);
             }
+            Op::ServerImage { proof } => {
+                let picture = directory.as_ref().unwrap().read_image(&proof)?;
+                assert_eq!(picture.rgba(), [146, 102, 255, 255].repeat(48 * 48));
+            }
             Op::History { events, room, .. } => {
                 let d = directory.as_ref().unwrap();
                 for event in events {

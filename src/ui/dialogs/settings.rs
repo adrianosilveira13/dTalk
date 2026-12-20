@@ -285,14 +285,14 @@ impl App {
             "prefs-close",
             ic::X,
             tr("Fechar   Esc"),
-            SUB,
+            tones().sub,
         );
         let footer_y = r.bottom() - 44.;
         line(
             ui,
             pos2(x, footer_y - 35.),
             pos2(body.right(), footer_y - 35.),
-            LINE,
+            tones().line,
         );
         let close = button(
             ui,
@@ -333,14 +333,21 @@ impl App {
                 39.,
                 accent_ink(),
             );
-            middle(ui, c, tr("Nenhum ajuste encontrado"), HEAVY, 21., FG);
+            middle(
+                ui,
+                c,
+                tr("Nenhum ajuste encontrado"),
+                HEAVY,
+                21.,
+                tones().fg,
+            );
             middle(
                 ui,
                 c + vec2(0., 32.),
                 tr("Tente outro termo, como microfone, volume ou vídeo."),
                 NORMAL,
                 14.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -372,13 +379,19 @@ impl App {
                 form.page.title(),
                 HEAVY,
                 21.,
-                FG,
+                tones().fg,
             );
             let hint = form.page.hint(self.mesh.is_some(), self.on_air());
             if width(ui, hint, NORMAL, 13.) > body.width() {
-                paragraph(ui, rect(x, y + 55., body.width(), 36.), hint, 13., SUB);
+                paragraph(
+                    ui,
+                    rect(x, y + 55., body.width(), 36.),
+                    hint,
+                    13.,
+                    tones().sub,
+                );
             } else {
-                label(ui, pos2(x, y + 70.), hint, 13., SUB);
+                label(ui, pos2(x, y + 70.), hint, 13., tones().sub);
             }
             match form.page {
                 Page::Profile => {
@@ -515,21 +528,22 @@ impl App {
                 if label.clicked() {
                     *value = !*value;
                 }
-                label.on_hover_text(RichText::new(hint).font(font(BOLD, 12.)).color(FG));
+                label.on_hover_text(RichText::new(hint).font(font(BOLD, 12.)).color(tones().fg));
                 if width(ui, title, BOLD, 13.) <= area.width() {
-                    strong(ui, area.left_center(), title, 13., FG);
+                    strong(ui, area.left_center(), title, 13., tones().fg);
                 } else {
                     let mut job = egui::text::LayoutJob::simple(
                         title.into(),
                         font(BOLD, 12.),
-                        FG,
+                        tones().fg,
                         area.width(),
                     );
                     job.sections[0].format.line_height = Some(13.);
                     job.wrap.max_rows = 2;
                     let title = ui.painter().layout_job(job);
                     let offset = vec2(0., title.size().y / 2.);
-                    ui.painter().galley(area.left_center() - offset, title, FG);
+                    ui.painter()
+                        .galley(area.left_center() - offset, title, tones().fg);
                 }
                 switch(
                     ui,
@@ -582,7 +596,7 @@ impl App {
                         ic::CHECK_CIRCLE
                     },
                     18.,
-                    if pending { MUTED } else { GREEN },
+                    if pending { tones().muted } else { GREEN },
                 );
                 label(
                     ui,
@@ -593,7 +607,7 @@ impl App {
                         tr("Salvamento automático")
                     },
                     12.5,
-                    SUB,
+                    tones().sub,
                 );
             }
         }
@@ -719,7 +733,7 @@ impl App {
         let spacing = if upload.is_some() { 30. } else { 33. };
         for (i, (label, value)) in items.iter().chain(upload.iter()).enumerate() {
             let y = t + 66. + i as f32 * spacing;
-            strong(ui, pos2(x, y), label, 13., SUB);
+            strong(ui, pos2(x, y), label, 13., tones().sub);
             text(
                 ui,
                 pos2(r.right(), y),
@@ -727,11 +741,11 @@ impl App {
                 value,
                 BOLD,
                 13.5,
-                if i == 2 { GREEN } else { FG },
+                if i == 2 { GREEN } else { tones().fg },
             );
-            line(ui, pos2(x, y + 16.), pos2(x + w, y + 16.), LINE);
+            line(ui, pos2(x, y + 16.), pos2(x + w, y + 16.), tones().line);
         }
-        label(ui, pos2(x, t + 371.), &status.note, 12., MUTED);
+        label(ui, pos2(x, t + 371.), &status.note, 12., tones().muted);
         false
     }
 }
@@ -771,7 +785,7 @@ fn named_switch(ui: &Ui, r: Rect, _id: &str, title: &str, value: &mut bool) {
 }
 
 pub(super) fn toggle(ui: &Ui, r: Rect, id: &str, title: &str, value: &mut bool) {
-    strong(ui, r.left_center(), title, 13.5, FG);
+    strong(ui, r.left_center(), title, 13.5, tones().fg);
     named_switch(
         ui,
         Rect::from_center_size(r.right_center() - vec2(20., 0.), vec2(44., 29.)),
@@ -909,7 +923,7 @@ fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f3
         pos2(r.left(), r.top() + 11.),
         title,
         13.5,
-        if max == 2. { FG } else { SUB },
+        if max == 2. { tones().fg } else { tones().sub },
     );
     text(
         ui,
@@ -925,9 +939,9 @@ fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f3
         v,
         3,
         if max == 2. {
-            rgb(0x7776a0).gamma_multiply(0.67)
+            tones().line
         } else {
-            BASE
+            tones().base
         },
     );
     bg(
@@ -941,9 +955,13 @@ fn slider_range(ui: &Ui, r: Rect, v: Rect, title: &str, value: &mut f32, max: f3
     ui.painter().circle_filled(
         center,
         radius + 2.,
-        if a.has_focus() { accent_ink() } else { BASE },
+        if a.has_focus() {
+            accent_ink()
+        } else {
+            tones().base
+        },
     );
-    ui.painter().circle_filled(center, radius, FG);
+    ui.painter().circle_filled(center, radius, tones().fg);
     if max == 2. {
         tip(a, tr("0% a 200% · Clique duas vezes para voltar a 100%"));
     }

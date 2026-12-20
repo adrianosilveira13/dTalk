@@ -3490,7 +3490,7 @@ dependencies = [
 
 [[package]]
 name = "moxim"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "age",
  "anyhow",
@@ -3528,6 +3528,7 @@ dependencies = [
  "sha2 0.11.3",
  "sonora",
  "symphonia",
+ "tempfile",
  "tokio",
  "url",
  "wasapi",
@@ -5147,6 +5148,7 @@ dependencies = [
 name = "room-model"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "serde",
 ]
 

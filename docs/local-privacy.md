@@ -5,8 +5,10 @@ O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar
 ## Ao atualizar da versão 1.20.0
 
 1. Feche o Manga e mantenha a pasta de dados na conta original do sistema. Se quiser preservar a opção de voltar à versão antiga, guarde uma cópia protegida da pasta completa e da pasta externa de servidores, quando houver. Essa cópia ainda depende do cofre original e pode incluir as preferências antigas em texto legível.
-2. Abra a versão 2.0.0 na mesma conta. No Linux, desbloqueie o cofre da sessão. O Manga conserva a referência `.cofre` e a chave correspondente. No Windows, usa a proteção da mesma conta. As preferências de `perfil.json` passam para `perfil.mgp` com verificação antes de apagar o original.
-3. Confira seus servidores, histórico e arquivos. Crie a cópia de recuperação com senha descrita abaixo. Uma versão antiga pode deixar de ler dados gravados pela versão 2.0.0. Evite alternar as duas versões na mesma pasta.
+2. Abra a versão 2.0.1 na mesma conta. No Linux, desbloqueie o cofre da sessão. O Manga conserva a referência `.cofre` e a chave correspondente. No Windows, usa a proteção da mesma conta. As preferências de `perfil.json` passam para `perfil.mgp` com verificação antes de apagar o original.
+3. Confira seus servidores, histórico e arquivos. Crie a cópia de recuperação com senha descrita abaixo. Uma versão antiga pode deixar de ler dados gravados pela versão 2.0.1. Evite alternar as duas versões na mesma pasta.
+
+A foto do servidor é escolhida pelo proprietário. Depois de salvar, o Manga compartilha com os membros uma miniatura de 48 × 48 pixels e a assinatura vinculada à revisão do servidor. O caminho, a foto original e os metadados ficam fora desse envio. Os membros podem repassar a miniatura enquanto o proprietário estiver offline. Escolher e salvar um símbolo substitui a foto na próxima sincronização. Cópias de recuperação anteriores ainda podem conter a miniatura.
 
 Se o cofre falhar, feche o Manga e confira se entrou com a conta correta. Preserve a referência, a chave e a pasta de dados. Se a chave se perdeu, use a cópia com senha em um perfil separado. Quem não tem uma cópia pode solicitar um novo convite, que cria outra identidade e não recupera os dados locais antigos.
 

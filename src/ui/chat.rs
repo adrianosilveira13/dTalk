@@ -12,7 +12,7 @@ impl App {
         let w = r.width() - pad * 2.;
         if side {
             let y = r.top() + 29.;
-            glyph(ui, pos2(x + 11., y), ic::CHAT_TEXT, 21., SUB);
+            glyph(ui, pos2(x + 11., y), ic::CHAT_TEXT, 21., tones().sub);
             text(
                 ui,
                 pos2(x + 31., y),
@@ -20,7 +20,7 @@ impl App {
                 &fit(ui, tr("Chat da sala"), r.right() - x - 110., HEAVY, 15.),
                 HEAVY,
                 15.,
-                FG,
+                tones().fg,
             );
             if icon_btn(
                 ui,
@@ -28,7 +28,7 @@ impl App {
                 "search-side",
                 ic::MAGNIFYING_GLASS,
                 tr("Buscar no chat   Ctrl+F"),
-                MUTED,
+                tones().muted,
             ) {
                 self.search_focus = self.search.is_none();
                 self.search = if self.search.is_some() {
@@ -43,7 +43,7 @@ impl App {
                 "chat-close",
                 ic::X,
                 tr("Fechar chat"),
-                MUTED,
+                tones().muted,
             ) {
                 self.toggle_chat();
                 ui.ctx().request_repaint();
@@ -52,7 +52,7 @@ impl App {
                 ui,
                 pos2(r.left(), r.top() + 58.),
                 pos2(r.right(), r.top() + 58.),
-                LINE,
+                tones().line,
             );
             top += 58.;
         }
@@ -75,7 +75,7 @@ impl App {
                 "clear-query",
                 ic::X,
                 tr("Sair da busca"),
-                MUTED,
+                tones().muted,
             ) {
                 self.search = None;
             }
@@ -89,7 +89,7 @@ impl App {
             .filter(|d| !d.is_empty())
             .map(|d| {
                 ui.painter()
-                    .layout(d.clone(), font(NORMAL, 14.), FG, w - 90.)
+                    .layout(d.clone(), font(NORMAL, 14.), tones().fg, w - 90.)
                     .size()
                     .y
             })
@@ -119,7 +119,7 @@ impl App {
                 "cancel-edit",
                 ic::X,
                 tr("Cancelar edição"),
-                SUB,
+                tones().sub,
             ) {
                 self.cancel_edit();
             }
@@ -134,7 +134,7 @@ impl App {
                     &[&fit(ui, &p.name, w - 110., BOLD, 12.)],
                 ),
                 12.,
-                MUTED,
+                tones().muted,
             );
         }
         let area = rect(r.left() + 4., top, r.width() - 8., end - top);
@@ -153,14 +153,20 @@ impl App {
         if filtered.is_empty() {
             if !term.is_empty() {
                 let c = area.center();
-                glyph(ui, c - vec2(0., 29.), ic::MAGNIFYING_GLASS, 33., DIM);
+                glyph(
+                    ui,
+                    c - vec2(0., 29.),
+                    ic::MAGNIFYING_GLASS,
+                    33.,
+                    tones().dim,
+                );
                 middle(
                     ui,
                     c + vec2(0., 10.),
                     tr("Nenhum resultado"),
                     BOLD,
                     15.,
-                    SUB,
+                    tones().sub,
                 );
             } else if side {
                 let c = area.center() - vec2(0., 14.);
@@ -171,7 +177,7 @@ impl App {
                     tr("Comece a conversa"),
                     HEAVY,
                     16.,
-                    FG,
+                    tones().fg,
                 );
                 middle(
                     ui,
@@ -179,7 +185,7 @@ impl App {
                     tr("Envie uma mensagem para a sala."),
                     NORMAL,
                     13.,
-                    MUTED,
+                    tones().muted,
                 );
             } else {
                 welcome(
@@ -229,7 +235,7 @@ impl App {
                         let g = ui.painter().layout(
                             shown,
                             font(NORMAL, if side { 13.5 } else { 14.5 }),
-                            rgb(0xd9dae2),
+                            tones().sub,
                             max_w,
                         );
                         let h = g.size().y;
@@ -244,7 +250,7 @@ impl App {
                             continue;
                         }
                         if hot {
-                            bg(ui, row, 7, FIELD);
+                            bg(ui, row, 7, tones().field);
                         }
                         let hit = action(ui, row, ("msg", m.id));
                         #[cfg(debug_assertions)]
@@ -269,27 +275,21 @@ impl App {
                                 m.profile.avatar,
                             );
                             let name = fit(ui, &m.profile.name, max_w - 73., BOLD, 13.5);
-                            let title = strong(
-                                ui,
-                                pos2(msg_x, y + 8.),
-                                &name,
-                                13.5,
-                                avatar_colors(m.profile.avatar).0,
-                            );
+                            let title = strong(ui, pos2(msg_x, y + 8.), &name, 13.5, accent_ink());
                             label(
                                 ui,
                                 pos2(title.right() + 9., y + 9.),
                                 &platform::formatted_time(m.time),
                                 11.,
-                                MUTED,
+                                tones().muted,
                             );
                             y += 22.;
                         }
-                        ui.painter().galley(pos2(msg_x, y), g, FG);
+                        ui.painter().galley(pos2(msg_x, y), g, tones().fg);
                         if hot {
                             let c = pos2(x + w - 9., row.top() + 10.);
-                            bg(ui, square(c, 23.), 6, OVER);
-                            glyph(ui, c, ic::DOTS_THREE, 16., FG);
+                            bg(ui, square(c, 23.), 6, tones().over);
+                            glyph(ui, c, ic::DOTS_THREE, 16., tones().fg);
                         }
                         y += h + 6.;
                         if !m.reactions.is_empty() {
@@ -302,9 +302,23 @@ impl App {
                                 let rr = rect(px, y, 41., 23.);
                                 let hit = action(ui, rr, ("react", m.id, reply.icon));
                                 let active = reply.users.contains(&self.me);
-                                bg(ui, rr, 7, if active { accent_surface() } else { FIELD });
+                                bg(
+                                    ui,
+                                    rr,
+                                    7,
+                                    if active {
+                                        accent_surface()
+                                    } else {
+                                        tones().field
+                                    },
+                                );
                                 if hit.hovered() || active {
-                                    border(ui, rr, 7, if active { accent_fill() } else { DIM });
+                                    border(
+                                        ui,
+                                        rr,
+                                        7,
+                                        if active { accent_fill() } else { tones().dim },
+                                    );
                                 }
                                 solid(
                                     ui,
@@ -319,7 +333,7 @@ impl App {
                                     &reply.users.len().to_string(),
                                     BOLD,
                                     11.,
-                                    FG,
+                                    tones().fg,
                                 );
                                 if hit.clicked() {
                                     react = Some((m.id, reply.icon));
@@ -345,7 +359,7 @@ impl App {
     }
     fn composer(&mut self, ui: &mut Ui, r: Rect, side: bool, name: &str) {
         let y = r.center().y;
-        bg(ui, r, 12, Color32::from_white_alpha(20));
+        bg(ui, r, 12, glass(tones().field, 203));
         border(ui, r, 12, rim());
         let mut show_emoji = false;
         let mut send = false;
@@ -356,7 +370,7 @@ impl App {
             "emoji",
             ic::SMILEY,
             tr("Inserir emoji"),
-            SUB,
+            tones().sub,
         ) {
             show_emoji = true;
         }
@@ -403,8 +417,8 @@ impl App {
                         .align(Align2::LEFT_CENTER)
                         .char_limit(MAX_TEXT)
                         .frame(egui::Frame::NONE)
-                        .hint_text(RichText::new(hint).color(MUTED))
-                        .text_color(FG),
+                        .hint_text(RichText::new(hint).color(tones().muted))
+                        .text_color(tones().fg),
                 )
             })
             .inner;
@@ -414,7 +428,7 @@ impl App {
             response.request_focus();
         }
         let focused = response.has_focus();
-        border(ui, r, 12, if focused { accent_fill() } else { rim() });
+        border(ui, r, 12, if focused { accent_ink() } else { rim() });
         let valid = !draft.trim().is_empty();
         let c = pos2(r.right() - 22., y);
         let a = action(ui, square(c, 31.), "send");
@@ -440,7 +454,7 @@ impl App {
             },
             17.,
             if valid || a.hovered() {
-                FG
+                tones().fg
             } else {
                 accent_ink()
             },
@@ -497,7 +511,7 @@ impl App {
         }
         let expand = square(r.right_top() + vec2(-52., 17.), 29.);
         let close = square(r.right_top() + vec2(-18., 17.), 29.);
-        bg(ui, expand.union(close), 9, Color32::from_black_alpha(174));
+        bg(ui, expand.union(close), 9, glass(tones().base, 213));
         glyph(ui, expand.center(), ic::ARROWS_OUT, 18., Color32::WHITE);
         if a.clicked() {
             self.choose(self.voice);
@@ -512,7 +526,7 @@ impl App {
             } else {
                 tr("Parar de assistir")
             },
-            FG,
+            tones().fg,
         ) {
             if mine {
                 self.preview_on = false;
@@ -529,21 +543,16 @@ impl App {
 
 pub(super) fn chat_art(ui: &Ui, c: Pos2) {
     let p = ui.painter();
-    p.circle_filled(c, 47., Color32::from_white_alpha(11));
-    solid(
-        ui,
-        c + vec2(12., 5.),
-        ic::CHAT_CIRCLE,
-        59.,
-        accent_fill().gamma_multiply(0.9),
-    );
+    p.circle_filled(c, 47., glass(tones().sub, 14));
+    let back = accent().lerp_to_gamma(accent_ink(), 0.16);
+    solid(ui, c + vec2(12., 5.), ic::CHAT_CIRCLE, 59., back);
     solid(ui, c + vec2(-10., -8.), ic::CHAT_CIRCLE, 62., accent_ink());
     for i in -1..=1 {
         p.circle_filled(c + vec2(-10. + i as f32 * 9., -8.), 2.7, accent_surface());
     }
     solid(ui, c + vec2(45., -25.), ic::SPARKLE, 17., accent_ink());
-    solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., accent_hover());
-    p.circle_filled(c + vec2(-42., -28.), 2., rgb(0xe5b7ff));
+    solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., back);
+    p.circle_filled(c + vec2(-42., -28.), 2., accent_ink());
 }
 fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
     if let Some(person) = person {
@@ -562,26 +571,26 @@ fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
             &name,
             HEAVY,
             24.,
-            FG,
+            tones().fg,
         );
         label(
             ui,
             pos2(r.left(), r.top() + 115.),
             tr("As mensagens vão apenas para essa pessoa."),
             13.,
-            SUB,
+            tones().sub,
         );
         label(
             ui,
             pos2(r.left(), r.top() + 135.),
             tr("A conversa se apaga quando um dos dois sai."),
             13.,
-            MUTED,
+            tones().muted,
         );
         return;
     }
     let c = pos2(r.left() + 29., r.top() + 34.);
-    ui.painter().circle_filled(c, 29., FIELD);
+    ui.painter().circle_filled(c, 29., tones().field);
     glyph(ui, c, ic::HASH, 34., accent_ink());
     let title = fit(
         ui,
@@ -597,13 +606,13 @@ fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
         &title,
         HEAVY,
         24.,
-        FG,
+        tones().fg,
     );
     label(
         ui,
         pos2(r.left(), r.top() + 122.),
         tr("Este é o início do canal de texto."),
         14.,
-        MUTED,
+        tones().muted,
     );
 }

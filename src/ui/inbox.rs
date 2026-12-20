@@ -220,7 +220,7 @@ impl App {
             status_dot(
                 ui,
                 pos2(x + 21., y + 11.),
-                BODY,
+                tones().body,
                 self.availability(self.inbox.open.unwrap_or(0)),
             );
             strong(
@@ -228,10 +228,16 @@ impl App {
                 pos2(x + 39., y - 9.),
                 &fit(ui, &profile.name, header.width() - 235., BOLD, 16.),
                 16.,
-                FG,
+                tones().fg,
             );
             let server = self.guild().map_or("", |g| g.name.as_str());
-            glyph(ui, pos2(x + 45., y + 11.), ic::LOCK_SIMPLE, 13., MUTED);
+            glyph(
+                ui,
+                pos2(x + 45., y + 11.),
+                ic::LOCK_SIMPLE,
+                13.,
+                tones().muted,
+            );
             label(
                 ui,
                 pos2(x + 57., y + 11.),
@@ -243,7 +249,7 @@ impl App {
                     12.,
                 ),
                 12.,
-                MUTED,
+                tones().muted,
             );
             if icon_btn(
                 ui,
@@ -251,23 +257,34 @@ impl App {
                 "dm-search",
                 ic::MAGNIFYING_GLASS,
                 tr("Pesquisar   Ctrl+F"),
-                SUB,
+                tones().sub,
             ) {
                 self.search = Some(String::new());
                 self.search_focus = true;
             }
         } else {
-            glyph(ui, pos2(x + 7., y), ic::CHATS_CIRCLE, 22., SUB);
-            strong(ui, pos2(x + 30., y), tr("Mensagens diretas"), 16., FG);
+            glyph(ui, pos2(x + 7., y), ic::CHATS_CIRCLE, 22., tones().sub);
+            strong(
+                ui,
+                pos2(x + 30., y),
+                tr("Mensagens diretas"),
+                16.,
+                tones().fg,
+            );
         }
-        line(ui, header.left_bottom(), header.right_bottom(), LINE);
+        line(
+            ui,
+            header.left_bottom(),
+            header.right_bottom(),
+            tones().line,
+        );
         if icon_btn(
             ui,
             square(header.right_center() - vec2(27., 0.), 32.),
             "dm-close",
             ic::X,
             tr("Voltar ao canal   Esc"),
-            SUB,
+            tones().sub,
         ) {
             self.close_inbox();
             return;
@@ -288,7 +305,7 @@ impl App {
                 },
                 HEAVY,
                 21.,
-                FG,
+                tones().fg,
             );
             middle(
                 ui,
@@ -300,7 +317,7 @@ impl App {
                 },
                 NORMAL,
                 14.,
-                MUTED,
+                tones().muted,
             );
             if empty
                 && self.admin()
@@ -320,7 +337,7 @@ impl App {
 }
 
 pub(super) fn unread_dot(ui: &Ui, c: Pos2, n: u32) {
-    ui.painter().circle_filled(c, 12., BASE);
+    ui.painter().circle_filled(c, 12., tones().base);
     ui.painter().circle_filled(c, 10., RED);
     middle(
         ui,
@@ -328,6 +345,6 @@ pub(super) fn unread_dot(ui: &Ui, c: Pos2, n: u32) {
         &if n > 99 { "99+".into() } else { n.to_string() },
         HEAVY,
         10.,
-        FG,
+        tones().fg,
     );
 }

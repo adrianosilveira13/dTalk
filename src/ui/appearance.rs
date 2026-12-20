@@ -85,34 +85,47 @@ pub(super) fn colors(ui: &Ui, r: Rect, next: &mut Appearance) {
             row,
             12,
             if on {
-                PANEL.lerp_to_gamma(*tone, 0.20)
+                tones().panel.lerp_to_gamma(*tone, 0.20)
             } else if a.hovered() {
-                OVER
+                tones().over
             } else {
-                FIELD
+                tones().field
             },
         );
         border(ui, row, 12, if on || a.has_focus() { *tone } else { rim() });
         let center = row.center() - vec2(0., 10.);
         ui.painter().circle_filled(center, 16., *tone);
         if on {
-            glyph(ui, center, ic::CHECK, 20., BASE);
+            glyph(ui, center, ic::CHECK, 20., tones().base);
         }
-        middle(ui, row.center_bottom() - vec2(0., 17.), name, BOLD, 13., FG);
+        middle(
+            ui,
+            row.center_bottom() - vec2(0., 17.),
+            name,
+            BOLD,
+            13.,
+            tones().fg,
+        );
         if a.clicked() {
             next.palette = idx as u8;
             set_palette(ui.ctx(), next.palette);
         }
     }
     let top = y + 188.;
-    line(ui, pos2(x, top), pos2(r.right(), top), LINE);
-    strong(ui, pos2(x, top + 29.), tr("Reduzir movimento"), 15., FG);
+    line(ui, pos2(x, top), pos2(r.right(), top), tones().line);
+    strong(
+        ui,
+        pos2(x, top + 29.),
+        tr("Reduzir movimento"),
+        15.,
+        tones().fg,
+    );
     label(
         ui,
         pos2(x, top + 51.),
         tr("A preferência do sistema também é respeitada."),
         13.,
-        SUB,
+        tones().sub,
     );
     switch(
         ui,
@@ -153,9 +166,9 @@ pub(super) fn languages(ui: &Ui, r: Rect, next: &mut Appearance) {
             if on {
                 accent_surface()
             } else if a.hovered() {
-                OVER
+                tones().over
             } else {
-                FIELD
+                tones().field
             },
         );
         border(
@@ -173,9 +186,9 @@ pub(super) fn languages(ui: &Ui, r: Rect, next: &mut Appearance) {
             row.left_center() + vec2(26., 0.),
             if on { ic::CHECK_CIRCLE } else { ic::CIRCLE },
             19.,
-            if on { FG } else { MUTED },
+            if on { tones().fg } else { tones().muted },
         );
-        strong(ui, row.left_center() + vec2(47., 0.), name, 15., FG);
+        strong(ui, row.left_center() + vec2(47., 0.), name, 15., tones().fg);
         if a.clicked() {
             next.language = Some(i as u8);
         }
@@ -187,14 +200,14 @@ pub(super) fn languages(ui: &Ui, r: Rect, next: &mut Appearance) {
         pos2(r.left(), y + 12.),
         tr("Usar idioma do sistema"),
         14.,
-        FG,
+        tones().fg,
     );
     label(
         ui,
         pos2(r.left(), y + 34.),
         i18n::NAMES[usize::from(i18n::system())],
         13.,
-        SUB,
+        tones().sub,
     );
     if switch(
         ui,
@@ -209,7 +222,7 @@ pub(super) fn languages(ui: &Ui, r: Rect, next: &mut Appearance) {
         rect(r.left(), y + 68., r.width(), 50.),
         tr("Nome, mensagens e arquivos mantêm o idioma original."),
         13.,
-        SUB,
+        tones().sub,
     );
 }
 
@@ -265,12 +278,12 @@ mod tests {
                     RED.lerp_to_gamma(RED_HOVER, t),
                 ] {
                     assert!(
-                        (luminance(FG) + 0.05) / (luminance(fill) + 0.05) >= 4.5,
+                        (luminance(tones().fg) + 0.05) / (luminance(fill) + 0.05) >= 4.5,
                         "palette {i}, state {step}"
                     );
                 }
             }
-            assert!((luminance(accent_ink()) + 0.05) / (luminance(PANEL) + 0.05) >= 4.5);
+            assert!((luminance(accent_ink()) + 0.05) / (luminance(tones().panel) + 0.05) >= 4.5);
         }
         set_palette(&ctx, 0);
     }

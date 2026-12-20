@@ -25,7 +25,7 @@ impl App {
             pos2(x, y + 51.),
             tr("Cole o convite que você recebeu de um amigo."),
             13.5,
-            SUB,
+            tones().sub,
         );
         caption(ui, x, y + 84., tr("CÓDIGO DO CONVITE"));
         let response = masked_code(
@@ -55,7 +55,7 @@ impl App {
         } else if value.is_empty() {
             (
                 tr("Você poderá conferir o servidor e escolher seu apelido antes de entrar."),
-                MUTED,
+                tones().muted,
             )
         } else if !value.starts_with(peer_rooms::PREFIX) {
             (
@@ -65,7 +65,7 @@ impl App {
         } else {
             (
                 tr("Só aceite convites de pessoas que você conhece. O código fica oculto."),
-                SUB,
+                tones().sub,
             )
         };
         paragraph(ui, rect(x, y + 156., w, 52.), hint, 13., color);

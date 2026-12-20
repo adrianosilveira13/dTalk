@@ -178,7 +178,7 @@ fn owner_reviews_then_helpers_restore_the_gallery_without_the_author() -> Result
         let g = gallery(n);
         g.images.is_empty()
             && g.picture(&id).is_none()
-            && g.display.as_ref().is_some_and(|d| d.slides == ["manga"])
+            && g.display.as_ref().is_some_and(|d| d.slides == ["vale"])
     };
     wait(5, || reverted(&helper))?;
     let newcomer = receiver.resume()?;
@@ -269,7 +269,7 @@ fn owner_failure_never_announces_and_an_offline_submission_remains_private() -> 
             let view = gallery(node);
             view.images.is_empty()
                 && view.picture(&hash).is_none()
-                && view.display.as_ref().is_some_and(|d| d.slides == ["manga"])
+                && view.display.as_ref().is_some_and(|d| d.slides == ["vale"])
         })
     })?;
     for n in [&guest, &helper, &owner, &unrelated] {

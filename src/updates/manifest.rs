@@ -4,6 +4,10 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 
 const DOMAIN: &[u8] = b"dTalk desktop update v1\0";
+#[cfg(target_os = "linux")]
+pub(super) const TARGET: &str = "linux-x86_64";
+#[cfg(not(target_os = "linux"))]
+pub(super) const TARGET: &str = "windows-x86_64";
 pub(super) const MAX_INDEX: u64 = 16 * 1024;
 pub(super) const MAX_INSTALLER: u64 = 256 * 1024 * 1024;
 const MAX_VALIDITY: u64 = 90 * 86400;
@@ -120,7 +124,7 @@ impl Channel {
             r.schema == 1
                 && r.product == self.product
                 && r.repository == self.repository
-                && r.target == "windows-x86_64"
+                && r.target == TARGET
                 && r.channel == "stable",
             "Wrong update channel"
         );
@@ -164,6 +168,10 @@ impl Release {
     }
 
     pub(super) fn asset(&self) -> String {
-        format!("Manga-Setup-{}-x64.exe", self.version)
+        if cfg!(target_os = "linux") {
+            format!("Manga-Linux-{}-x86_64.tar.gz", self.version)
+        } else {
+            format!("Manga-Setup-{}-x64.exe", self.version)
+        }
     }
 }

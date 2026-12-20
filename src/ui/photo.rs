@@ -48,7 +48,7 @@ impl Photo {
 }
 
 fn draw_texture(ui: &Ui, c: Pos2, size: f32, texture: &TextureHandle) {
-    ui.painter().circle_filled(c, size * 0.5, PANEL);
+    ui.painter().circle_filled(c, size * 0.5, tones().panel);
     ui.painter().image(
         texture.id(),
         square(c, size),
@@ -191,7 +191,7 @@ impl App {
                 tr("Aguarde…"),
                 BOLD,
                 13.,
-                SUB,
+                tones().sub,
             );
             return;
         }
@@ -207,7 +207,7 @@ impl App {
                 r.left_center() + vec2(13., 0.),
                 tr("Compartilhar foto"),
                 13.5,
-                FG,
+                tones().fg,
             );
             if label.clicked() {
                 on = !on;
@@ -239,7 +239,7 @@ impl App {
                 "restore-photo",
                 ic::ARROW_COUNTER_CLOCKWISE,
                 tr("Usar a foto do perfil geral"),
-                FG,
+                tones().fg,
             ) {
                 change = Some(PhotoChange::Restore);
             }

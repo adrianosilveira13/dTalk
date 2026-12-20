@@ -67,7 +67,7 @@ impl App {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let (title, detail, col) = contact_status(s);
         let eligible = s.gauges.voice >= 3;
-        bg(ui, rect(x, y + 104., w, 88.), 10, FIELD);
+        bg(ui, rect(x, y + 104., w, 88.), 10, tones().field);
         strong(ui, pos2(x + 16., y + 127.), &title, 14., col);
         paragraph(
             ui,
@@ -79,7 +79,7 @@ impl App {
             ),
             detail,
             12.8,
-            SUB,
+            tones().sub,
         );
         if eligible {
             let check = rect(r.right() - 154., y + 129., 138., 38.);
@@ -113,14 +113,14 @@ impl App {
         caption(ui, r.right() - 111., y + 216., tr("IDA E VOLTA"));
         let list = rect(x, y + 236., w, 201.);
         if s.links.is_empty() {
-            bg(ui, list, 12, BODY);
+            bg(ui, list, 12, tones().body);
             middle(
                 ui,
                 list.center(),
                 tr("As rotas vão aparecer quando alguém se conectar."),
                 NORMAL,
                 13.,
-                SUB,
+                tones().sub,
             );
         } else {
             let mut column = ui.new_child(UiBuilder::new().max_rect(list).id_salt("routes"));
@@ -134,7 +134,7 @@ impl App {
                             vec2(ui.available_width() - 9., 46.),
                             Sense::hover(),
                         );
-                        bg(ui, row, 8, BODY);
+                        bg(ui, row, 8, tones().body);
                         let p = row.left_center();
                         let user = self.person(link.id);
                         let name = user.map_or(tr("Conectando…"), |p| p.profile.name.as_str());
@@ -150,7 +150,7 @@ impl App {
                             p + vec2(49., 0.),
                             &fit(ui, name, w - 427., BOLD, 13.5),
                             13.5,
-                            FG,
+                            tones().fg,
                         );
                         if link.in_voice {
                             let role = match link.video {
@@ -165,7 +165,7 @@ impl App {
                         let (path, color) = match link.path {
                             PathKind::Direct => (tr("Direta"), GREEN),
                             PathKind::Relay => (tr("Relay"), GOLD),
-                            PathKind::Pending => (tr("Verificando…"), SUB),
+                            PathKind::Pending => (tr("Verificando…"), tones().sub),
                         };
                         strong(ui, pos2(r.right() - 266., p.y), path, 13., color);
                         text(
@@ -175,7 +175,7 @@ impl App {
                             &ping_label(link.rtt_ms),
                             BOLD,
                             13.,
-                            FG,
+                            tones().fg,
                         );
                     }
                 });
@@ -187,7 +187,7 @@ impl App {
                 "A rota indica como seu PC chega a cada pessoa. O repasse de vídeo é independente. A consulta de contatos vale por 15 segundos.",
             ),
             12.3,
-            MUTED,
+            tones().muted,
         );
         button(
             ui,

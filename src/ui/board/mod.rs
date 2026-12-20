@@ -52,8 +52,51 @@ struct Category {
     focus: bool,
     error: String,
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Origin {
+    Call,
+    Sidebar,
+}
+
+impl Origin {
+    fn anchor(self, button: Rect, viewport: Rect) -> (Align2, Vec2) {
+        match self {
+            Self::Call => (
+                Align2::CENTER_BOTTOM,
+                button.center_top() - viewport.center_bottom() - vec2(0., 10.),
+            ),
+            Self::Sidebar => (
+                Align2::LEFT_BOTTOM,
+                button.right_bottom() - viewport.left_bottom() + vec2(22., 0.),
+            ),
+        }
+    }
+}
+
+impl App {
+    // The same panel follows its opener through resizing and all subdialogs.
+    // The other shortcut can be visible at the same time.
+    pub(super) fn soundboard_button(&mut self, button: &Response, origin: Origin) -> bool {
+        if button.clicked() && self.dialog.is_none() && self.mesh.is_some() && self.voice != 0 {
+            self.dialog = Some(Dialog::Soundboard(Box::new(Board::new(
+                button.rect,
+                origin,
+            ))));
+        }
+        if let Some(Dialog::Soundboard(board)) = self.dialog.as_mut()
+            && board.origin == origin
+        {
+            board.button = button.rect;
+            return true;
+        }
+        false
+    }
+}
+
 pub(super) struct Board {
-    pub(super) button: Rect,
+    origin: Origin,
+    button: Rect,
     #[cfg(debug_assertions)]
     bounds: Rect,
     filter: String,
@@ -125,15 +168,16 @@ fn badge(ui: &Ui, r: Rect, icon: &Icon, texture: Option<&TextureHandle>) {
     } else if let Icon::Emoji(i) = icon
         && let Some(s) = EMOJI.get(*i as usize)
     {
-        middle(ui, r.center(), s, NORMAL, r.width() * 0.84, FG);
+        middle(ui, r.center(), s, NORMAL, r.width() * 0.84, tones().fg);
     } else {
         glyph(ui, r.center(), ic::WAVEFORM, r.width() * 0.8, accent_ink());
     }
 }
 
 impl Board {
-    pub(super) fn new(button: Rect) -> Self {
+    fn new(button: Rect, origin: Origin) -> Self {
         Self {
+            origin,
             button,
             #[cfg(debug_assertions)]
             bounds: Rect::ZERO,
@@ -350,15 +394,14 @@ impl Board {
         let r = ctx.content_rect();
         let w = 392.;
         let id = app.scope.with(("soundboard", mode));
-        // Follow the waveform button even as the sidebars animate or the window resizes.
-        let delta = self.button.center_top() - r.center_bottom() - vec2(0., 10.);
+        let (align, delta) = self.origin.anchor(self.button, r);
         let size = vec2(w, h);
         let area = Modal::default_area(id)
-            .anchor(Align2::CENTER_BOTTOM, delta)
+            .anchor(align, delta)
             .default_size(size + Vec2::splat(36.));
         let modal = Modal::new(id)
             .area(area)
-            .backdrop_color(Color32::from_black_alpha(68))
+            .backdrop_color(glass(tones().base, 85))
             .frame(frosted_frame(18).inner_margin(17));
         let saving = self.saving.is_some();
         let response = modal.show(ctx, |ui| {
@@ -402,6 +445,9 @@ impl Board {
         state["boardX"] = self.bounds.center().x.into();
         state["boardButtonX"] = self.button.center().x.into();
         state["boardGap"] = (self.button.top() - self.bounds.bottom()).into();
+        state["boardSidebar"] = (self.origin == Origin::Sidebar).into();
+        state["boardSideGap"] = (self.bounds.left() - self.button.right()).into();
+        state["boardSideOffset"] = (self.bounds.bottom() - self.button.bottom()).into();
         state["soundLocal"] = view
             .sound_status
             .values()

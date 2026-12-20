@@ -14,7 +14,7 @@ impl Panel {
             tr(
                 "Escolha um membro. Compare os oito grupos do código no outro dispositivo por um canal de confiança. O nome do perfil pode ser copiado por outra pessoa.",
             ),
-            SUB,
+            tones().sub,
         );
         let mut shown = BTreeSet::new();
         let devices = v
@@ -43,7 +43,7 @@ impl Panel {
             } else if v.security.failed.contains(&device) {
                 (ic::WARNING, tr("Falha na conexão protegida"), GOLD)
             } else if !v.security.confirmable.contains(&device) {
-                (ic::CLOCK, tr("Aguardando contato"), SUB)
+                (ic::CLOCK, tr("Aguardando contato"), tones().sub)
             } else if v.security.verified.contains(&device) {
                 (ic::CHECK_CIRCLE, tr("Conferido por você"), GREEN)
             } else {
@@ -67,7 +67,7 @@ impl Panel {
             note(
                 ui,
                 tr("Quando outro membro entrar, o dispositivo dele aparecerá aqui."),
-                MUTED,
+                tones().muted,
             );
         }
         if item(
@@ -93,20 +93,20 @@ impl Panel {
             tr(
                 "O código recebido pertence a outro dispositivo. A conexão com a chave apresentada está pausada. A confiança da chave anterior permanece separada.",
             ),
-            SUB,
+            tones().sub,
         );
         for (title, key) in [
             (tr("Chave esperada"), change.expected),
             (tr("Chave apresentada"), change.presented),
         ] {
             let r = row(ui, 53.);
-            strong(ui, r.left_center() - vec2(0., 11.), title, 13., SUB);
+            strong(ui, r.left_center() - vec2(0., 11.), title, 13., tones().sub);
             label(
                 ui,
                 r.left_center() + vec2(0., 8.),
                 &key.to_string(),
                 13.,
-                FG,
+                tones().fg,
             );
         }
         ui.add_space(12.);
@@ -126,7 +126,7 @@ impl Panel {
             ic::LOCK,
             tr("Voltar sem aceitar"),
             tr("Manter a conexão pausada"),
-            SUB,
+            tones().sub,
         ) {
             self.go(Screen::Center);
         }
@@ -187,7 +187,7 @@ impl Panel {
                 tr(
                     "Ainda não há um contato autorizado com este dispositivo. A verificação e a reconexão ficam disponíveis após o primeiro contato válido.",
                 ),
-                SUB,
+                tones().sub,
             );
             let r = row(ui, 39.);
             if member.is_some()
@@ -210,11 +210,11 @@ impl Panel {
             tr(
                 "Compare todos os oito grupos por outro canal. Confirme apenas se forem idênticos no dispositivo da outra pessoa.",
             ),
-            SUB,
+            tones().sub,
         );
         let code = peer_rooms::verification_code(v.info.server, v.device, device);
         let card = row(ui, 84.);
-        bg(ui, card, 12, BASE);
+        bg(ui, card, 12, tones().base);
         border(ui, card, 12, rim());
         spoken_text(ui, card, &code);
         for (n, part) in code.split_whitespace().enumerate() {
@@ -225,7 +225,7 @@ impl Panel {
                 part,
                 DISPLAY,
                 16.,
-                FG,
+                tones().fg,
             );
         }
         ui.add_space(9.);
@@ -262,7 +262,7 @@ impl Panel {
                 r.left_center() + vec2(34., 0.),
                 tr("Os oito grupos conferem"),
                 13.5,
-                FG,
+                tones().fg,
             );
             if toggle.clicked() {
                 self.confirmed = !self.confirmed;
@@ -332,7 +332,7 @@ impl Panel {
             tr(
                 "O bloqueio local impede a conexão com essa chave neste PC. Só o proprietário pode revogar o acesso ao servidor. Outros membros ainda podem manter cópias compartilhadas.",
             ),
-            MUTED,
+            tones().muted,
         );
     }
 }

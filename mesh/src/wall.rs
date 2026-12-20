@@ -23,7 +23,9 @@ pub const MAX_APPROVED: usize = 24;
 pub const MAX_PENDING: usize = 12;
 pub const MAX_SLIDES: usize = 12;
 pub const INTERVALS: [u16; 5] = [5, 10, 30, 60, 300];
-pub const PRESETS: [&str; 4] = ["manga", "aurora", "farol", "vale"];
+// Existing catalog IDs and their order stay stable across desktop upgrades.
+const DEFAULT_PRESET: &str = "vale";
+pub const PRESETS: [&str; 4] = ["manga", "aurora", "farol", DEFAULT_PRESET];
 pub(crate) const CHUNK: usize = 12 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,7 +138,7 @@ impl Display {
         let (current, remaining) = self.position(at);
         self.slides.remove(deleted);
         if self.slides.is_empty() {
-            self.slides.push(PRESETS[0].to_owned());
+            self.slides.push(DEFAULT_PRESET.to_owned());
         }
         let next = (current - usize::from(deleted < current)) % self.slides.len();
         let step = u64::from(self.seconds) * 1000;

@@ -2,48 +2,8 @@ use super::*;
 
 mod welcome;
 
-fn initials(name: &str) -> String {
-    let mut words = name.split_whitespace();
-    let mut chars = words.next().unwrap_or_default().chars();
-    let first = chars.next().unwrap_or('?');
-    let second = words
-        .next()
-        .and_then(|s| s.chars().next())
-        .or_else(|| chars.next());
-    std::iter::once(first)
-        .chain(second)
-        .flat_map(char::to_uppercase)
-        .take(2)
-        .collect()
-}
-
 const GAP: f32 = 11.;
 const TILE: f32 = 38.;
-
-fn server_mark(ui: &Ui, r: Rect, info: &Summary, selected: bool, icon: u8) {
-    let (ink, base) = avatar_colors(info.server.as_bytes()[0]);
-    let fill = if selected { accent_fill() } else { base };
-    bg(ui, r, 10, fill);
-    bg(ui, r.shrink(1.), 9, Color32::from_white_alpha(14));
-    if icon != 0 {
-        solid(ui, r.center(), room_symbol(icon), r.height() * 0.62, FG);
-    } else {
-        let letters = fit(ui, &initials(&info.name), r.width() - 4., HEAVY, 14.);
-        middle(
-            ui,
-            r.center(),
-            &letters,
-            HEAVY,
-            14.,
-            if selected {
-                FG
-            } else {
-                ink.lerp_to_gamma(FG, 0.5)
-            },
-        );
-    }
-    border(ui, r, 10, rim());
-}
 
 enum Hit {
     Select(KeyId),
@@ -54,30 +14,34 @@ enum Hit {
 
 impl Desktop {
     pub(super) fn navigation(&mut self, ui: &mut Ui, bar: Rect, body: Rect) {
-        let c = bar.left_center();
-        let mut x = bar.left() + 14.;
-        let y = c.y;
-        let brand = if bar.width() < 620. { 112. } else { 135. };
-        let home = action(ui, rect(x - 4., y - 22., brand, 44.), "desktop-home");
-        if home.hovered() {
-            bg(ui, home.rect, 11, Color32::from_white_alpha(18));
+        let logo = square(bar.left_center() + vec2(32., 0.), 36.);
+        let y = logo.center().y;
+        let home = action(ui, logo.expand(4.), "desktop-home");
+        home.widget_info(|| {
+            WidgetInfo::labeled(
+                Role::Button,
+                ui.is_enabled(),
+                format!("Manga · {}", tr("Início")),
+            )
+        });
+        if home.hovered() || home.has_focus() {
+            bg(ui, home.rect, 11, glass(tones().field, 195));
         }
-        app_logo(ui, &self.home.logo, square(pos2(x + 18., y), 36.));
-        text(
-            ui,
-            pos2(x + 47., y),
-            Align2::LEFT_CENTER,
-            "Manga",
-            DISPLAY,
-            19.,
-            FG,
-        );
+        app_logo(ui, &self.home.logo, logo);
+        if home.has_focus() {
+            border(ui, home.rect, 11, accent_ink());
+        }
         if tip(home, tr("Início")).clicked() {
             self.current_mut().nav = Some(Nav::Home);
         }
-        x += brand + 3.;
-        line(ui, pos2(x, y - 18.), pos2(x, y + 18.), rim());
-        x += 16.;
+        let divider = logo.right() + GAP;
+        line(
+            ui,
+            pos2(divider, logo.top()),
+            pos2(divider, logo.bottom()),
+            rim(),
+        );
+        let mut x = divider + GAP;
         let mut end = bar.right();
         if let Some(key) = self.call().filter(|key| Some(*key) != self.active) {
             end -= 150.;
@@ -90,8 +54,14 @@ impl Desktop {
             match hit {
                 Hit::Select(key) => self.current_mut().nav = Some(Nav::Select(key)),
                 Hit::Options(index) => {
-                    let info = self.saved[index].clone();
-                    let opened = self.open.contains_key(&info.server);
+                    let mut info = self.saved[index].clone();
+                    let opened = self.open.get(&info.server);
+                    if let Some(guild) = opened.and_then(App::guild) {
+                        info.name.clone_from(&guild.name);
+                        info.icon = guild.icon;
+                        info.photo.clone_from(&guild.photo);
+                    }
+                    let opened = opened.is_some();
                     let calling = self.call() == Some(info.server);
                     self.current_mut().server_options(info, opened, calling);
                 }
@@ -113,11 +83,11 @@ impl Desktop {
                 if hit.hovered() {
                     accent_surface()
                 } else {
-                    Color32::from_white_alpha(18)
+                    glass(tones().field, 195)
                 },
             );
             border(ui, r, 11, rim());
-            glyph(ui, r.center(), ico, 21., FG);
+            glyph(ui, r.center(), ico, 21., tones().fg);
             if tip(hit, title).clicked() {
                 if i == 0 {
                     self.current_mut().create_peer();
@@ -138,7 +108,7 @@ impl Desktop {
                 Align2::CENTER_CENTER,
                 tr("Abrindo servidor…"),
                 font(BOLD, 13.),
-                FG,
+                tones().fg,
             );
         }
     }
@@ -156,12 +126,18 @@ impl Desktop {
             })
             .collect();
         let entries: Vec<_> = self.saved.iter().chain(&waiting).collect();
+        self.server_icons.begin_frame();
         let available = area.width();
         let selected = self.active;
         let y = area.center().y;
         let target = entries.iter().find(|s| Some(s.server) == selected);
         let active_width = target.map_or(TILE, |s| {
-            (width(ui, &s.name, HEAVY, 14.) + 80.)
+            let server = self
+                .open
+                .get(&s.server)
+                .and_then(App::guild)
+                .map_or(&s.name, |g| &g.name);
+            (width(ui, server, HEAVY, 14.) + 80.)
                 .clamp(112., 206.)
                 .min(available.max(TILE))
         });
@@ -200,7 +176,10 @@ impl Desktop {
             }
             let rect = rect(sx, y - TILE / 2., w, TILE);
             let hit = action(ui, rect, ("server", key));
-            tab_state(&hit, &info.name, on);
+            let page = self.open.get(&key);
+            let live = page.and_then(App::guild);
+            let server = live.map_or(&info.name, |g| &g.name);
+            tab_state(&hit, server, on);
             #[cfg(debug_assertions)]
             {
                 qa::target(format!("server-{}", i + 1), hit.rect.center());
@@ -208,8 +187,6 @@ impl Desktop {
                     qa::target("active-server", hit.rect.center());
                 }
             }
-            let page = self.open.get(&key);
-            let icon = page.and_then(App::guild).map_or(info.icon, |g| g.icon);
             let hot = transition(
                 ui.ctx(),
                 hit.id.with("hover"),
@@ -224,16 +201,13 @@ impl Desktop {
                     accent_surface().lerp_to_gamma(accent_fill(), hot * 0.4),
                 );
                 border(ui, rect, 12, accent_ink().gamma_multiply(0.68));
-                server_mark(
+                self.server_icons.draw(
                     ui,
+                    &self.home.art,
                     square(rect.left_center() + vec2(20., 0.), 31.),
                     info,
-                    true,
-                    icon,
+                    live,
                 );
-                let server = page
-                    .and_then(App::guild)
-                    .map_or(info.name.as_str(), |g| g.name.as_str());
                 text(
                     ui,
                     pos2(sx + 44., y),
@@ -241,17 +215,17 @@ impl Desktop {
                     &fit(ui, server, w - 72., HEAVY, 14.),
                     HEAVY,
                     14.,
-                    FG,
+                    tones().fg,
                 );
                 glyph(
                     ui,
                     rect.right_center() - vec2(16., 0.),
                     ic::CARET_DOWN,
                     15.,
-                    FG,
+                    tones().fg,
                 );
             } else {
-                server_mark(ui, rect, info, false, icon);
+                self.server_icons.draw(ui, &self.home.art, rect, info, live);
                 if hot > 0. {
                     border(ui, rect.expand(1.5), 12, accent_ink().gamma_multiply(hot));
                 }
@@ -265,8 +239,8 @@ impl Desktop {
                 Some(p) if p.on_air() => (tr("Ao vivo"), CORAL),
                 Some(p) if p.voice != 0 => (tr("Em chamada"), GREEN),
                 Some(_) => (tr("Conectado"), GREEN),
-                None if info.owner => (tr("Seu servidor"), MUTED),
-                None => (tr("Salvo neste PC"), MUTED),
+                None if info.owner => (tr("Seu servidor"), tones().muted),
+                None => (tr("Salvo neste PC"), tones().muted),
             };
             let unread = page.map_or(0, |p| {
                 p.unread
@@ -275,7 +249,7 @@ impl Desktop {
             });
             if !on && (page.is_some() || pending) {
                 let dot = rect.right_bottom() - vec2(4., 4.);
-                ui.painter().circle_filled(dot, 6., BASE);
+                ui.painter().circle_filled(dot, 6., tones().base);
                 ui.painter().circle_filled(dot, 4., color);
             }
             if unread > 0 {
@@ -291,7 +265,7 @@ impl Desktop {
                 hit,
                 &format!(
                     "{} · {} · ID {}{}",
-                    info.name,
+                    server,
                     status,
                     &key.to_string()[..6],
                     extra
@@ -311,7 +285,7 @@ impl Desktop {
         self.reveal = None;
         let more = action(ui, square(pos2(sx + 16., y), 32.), "all-servers");
         if more.hovered() || more.has_focus() {
-            bg(ui, more.rect, 10, OVER);
+            bg(ui, more.rect, 10, tones().over);
         }
         glyph(
             ui,
@@ -324,7 +298,11 @@ impl Desktop {
                 ic::DOTS_THREE
             },
             19.,
-            if self.unreadable > 0 { GOLD } else { SUB },
+            if self.unreadable > 0 {
+                GOLD
+            } else {
+                tones().sub
+            },
         );
         let more = tip(more, tr("Servidores neste PC"));
         Popup::menu(&more)
@@ -338,7 +316,7 @@ impl Desktop {
                     r.left_center() + vec2(6., 0.),
                     tr("Servidores neste PC"),
                     15.,
-                    FG,
+                    tones().fg,
                 );
                 if icon_btn(
                     ui,
@@ -346,7 +324,7 @@ impl Desktop {
                     "reload-saved",
                     ic::ARROW_CLOCKWISE,
                     tr("Atualizar servidores deste PC"),
-                    SUB,
+                    tones().sub,
                 ) {
                     result = Some(Hit::Refresh);
                 }
@@ -367,7 +345,7 @@ impl Desktop {
                         r.left_center(),
                         tr("Crie um servidor ou entre com um convite."),
                         13.,
-                        SUB,
+                        tones().sub,
                     );
                 }
                 ScrollArea::vertical()
@@ -387,21 +365,23 @@ impl Desktop {
                             if open.hovered() || Some(info.server) == selected {
                                 bg(ui, row, 10, accent_surface());
                             }
-                            server_mark(
+                            let live = self.open.get(&info.server).and_then(App::guild);
+                            let server = live.map_or(&info.name, |g| &g.name);
+                            self.server_icons.draw(
                                 ui,
+                                &self.home.art,
                                 square(row.left_center() + vec2(24., 0.), 32.),
                                 info,
-                                Some(info.server) == selected,
-                                info.icon,
+                                live,
                             );
                             strong(
                                 ui,
                                 row.left_center() + vec2(50., 0.),
-                                &fit(ui, &info.name, 217., BOLD, 14.),
+                                &fit(ui, server, 217., BOLD, 14.),
                                 14.,
-                                FG,
+                                tones().fg,
                             );
-                            if tip(open, &info.name).clicked() {
+                            if tip(open, server).clicked() {
                                 result = Some(Hit::Select(info.server));
                             }
                             if i < self.saved.len()
@@ -411,7 +391,7 @@ impl Desktop {
                                     &format!("options-{i}"),
                                     ic::DOTS_THREE,
                                     tr("Opções do servidor"),
-                                    SUB,
+                                    tones().sub,
                                 )
                             {
                                 result = Some(Hit::Options(i));
@@ -432,7 +412,7 @@ impl Desktop {
             .map(|g| g.name.as_str())
             .unwrap_or(tr("Servidor"));
         let live = page.on_air();
-        bg(ui, r, 11, Color32::from_rgba_unmultiplied(24, 82, 82, 155));
+        bg(ui, r, 11, glass(tones().panel, 232));
         border(ui, r, 11, rim());
         let c = pos2(r.left() + 20., r.center().y);
         let go = icon_btn(
@@ -455,7 +435,7 @@ impl Desktop {
                 ic::MICROPHONE_SLASH
             },
             &page.mic_tip(),
-            if mic { FG } else { CORAL },
+            if mic { tones().fg } else { CORAL },
         ) {
             page.toggle_mic();
         }
@@ -469,7 +449,7 @@ impl Desktop {
                 ic::HEADPHONES
             },
             tr("Som da chamada"),
-            if deaf { CORAL } else { FG },
+            if deaf { CORAL } else { tones().fg },
         ) {
             page.toggle_deaf();
         }
@@ -487,17 +467,5 @@ impl Desktop {
         if leave {
             self.hang_up(ui.ctx(), key);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn compact_labels_preserve_unicode_and_single_word_names() {
-        assert_eq!(initials("  café  com leite "), "CC");
-        assert_eq!(initials("árvore"), "ÁR");
-        assert_eq!(initials("🦊"), "🦊");
-        assert_eq!(initials(""), "?");
     }
 }

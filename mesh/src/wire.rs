@@ -43,6 +43,10 @@ pub(crate) struct Listing {
     pub status: crate::Availability,
 }
 
+/// An inbound ping is required before sending a signed server thumbnail.
+/// Legacy links see the normal directory and its fallback icon as before.
+pub(crate) const SERVER_IMAGE_OFFER: u64 = u64::from_be_bytes(*b"dTsrv001");
+
 /// Optional screen selection. Only an inbound ping, never its
 /// ordinary pong echo, advertises support on this authenticated connection.
 pub(crate) const SCREEN_OFFER: u64 = u64::from_be_bytes(*b"dTview01");
@@ -189,6 +193,9 @@ pub(crate) enum Op {
     },
     Directory {
         catalog: Catalog,
+    },
+    ServerImage {
+        proof: Arc<Signed>,
     },
     Presence {
         state: Presence,

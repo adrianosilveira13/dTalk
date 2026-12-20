@@ -11,14 +11,17 @@ impl Engine<'_> {
         let mut charter = self.m.directory.charter.clone();
         let mut channels = self.m.directory.channels.clone();
         let mut tickets = self.m.tickets.clone();
+        let mut image = self.info.photo.clone();
         match cmd {
             Client::SaveGuild {
                 guild: Some(1),
+                photo,
                 name,
                 icon,
             } => {
                 charter.name = clean_name(&name).context("Nome do servidor inválido.")?;
                 charter.icon = icon;
+                image = photo;
             }
             Client::SaveRoom {
                 guild: 1,
@@ -85,6 +88,13 @@ impl Engine<'_> {
         let mut info = self.info.clone();
         info.name = new.charter.name.clone();
         info.icon = new.charter.icon;
+        // Rebind an existing photo when a channel, permission or name changes.
+        // Clearing it creates a new revision that rejects every old picture.
+        membership.server_image = image
+            .as_ref()
+            .map(|pixels| new.sign_image(&self.key, pixels.clone()).map(Arc::new))
+            .transpose()?;
+        info.photo = image;
         membership.tickets = tickets;
         membership.install(new);
         self.finish_backup();

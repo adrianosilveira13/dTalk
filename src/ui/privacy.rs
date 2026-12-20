@@ -237,21 +237,21 @@ impl Panel {
             tr(
                 "Cada conexão usa um canal criptografado e autenticado entre dispositivos. O relay de rede encaminha tráfego cifrado. Se a verificação falhar, o Manga interrompe a conexão.",
             ),
-            SUB,
+            tones().sub,
         );
         note(
             ui,
             tr(
                 "Participantes autorizados podem guardar e compartilhar o que recebem. Mesmo com o autor offline, outra pessoa pode repassar sons e histórico dos canais. Mensagens privadas ficam fora desse histórico.",
             ),
-            SUB,
+            tones().sub,
         );
         note(
             ui,
             tr(
                 "Um participante que só retransmite a tela recebe o vídeo cifrado. Um espectador autorizado pode ver e gravar a transmissão. Uma chamada não impede capturas ou gravações.",
             ),
-            SUB,
+            tones().sub,
         );
         if view.is_some()
             && item(
@@ -289,21 +289,21 @@ impl Panel {
             tr(
                 "O cofre do sistema protege a identidade, o perfil, o histórico e as mídias salvas pelo Manga. Quem tem acesso à sua sessão desbloqueada ainda pode acessar esses dados.",
             ),
-            SUB,
+            tones().sub,
         );
         note(
             ui,
             tr(
                 "Limpar o cache remove cópias temporárias neste PC. Os arquivos originais, os históricos e as cópias guardadas por outros membros continuam disponíveis.",
             ),
-            SUB,
+            tones().sub,
         );
         note(
             ui,
             tr(
                 "Arquivos exportados, capturas de tela e itens copiados para a área de transferência ficam fora do cofre. Compartilhe convites apenas em particular.",
             ),
-            SUB,
+            tones().sub,
         );
         if item(
             ui,
@@ -335,7 +335,7 @@ fn row(ui: &mut Ui, h: f32) -> Rect {
 fn heading(ui: &mut Ui, icon: &str, title: &str, color: Color32) {
     let r = row(ui, 38.);
     glyph(ui, r.left_center() + vec2(15., 0.), icon, 25., color);
-    strong(ui, r.left_center() + vec2(40., 0.), title, 18., FG);
+    strong(ui, r.left_center() + vec2(40., 0.), title, 18., tones().fg);
     ui.add_space(9.);
 }
 fn note(ui: &mut Ui, line: &str, color: Color32) {
@@ -368,7 +368,16 @@ fn item(
     if a.gained_focus() && !ui.clip_rect().contains_rect(r) {
         a.scroll_to_me(None);
     }
-    bg(ui, r, 12, if a.hovered() { OVER } else { FIELD });
+    bg(
+        ui,
+        r,
+        12,
+        if a.hovered() {
+            tones().over
+        } else {
+            tones().field
+        },
+    );
     border(ui, r, 12, if a.has_focus() { accent_ink() } else { rim() });
     glyph(ui, r.left_center() + vec2(28., 0.), icon, 23., color);
     let available = r.width() - 102.;
@@ -377,21 +386,21 @@ fn item(
         r.left_center() + vec2(55., -10.),
         &fit(ui, title, available, BOLD, 14.5),
         14.5,
-        FG,
+        tones().fg,
     );
     label(
         ui,
         r.left_center() + vec2(55., 11.),
         &fit(ui, hint, available, NORMAL, 12.5),
         12.5,
-        SUB,
+        tones().sub,
     );
     glyph(
         ui,
         r.right_center() - vec2(23., 0.),
         ic::CARET_RIGHT,
         16.,
-        SUB,
+        tones().sub,
     );
     ui.add_space(10.);
     tip(a, hint).clicked()

@@ -102,7 +102,7 @@ impl App {
                 "Fique online na primeira entrada. O convidado verá o histórico dos canais permitidos e poderá voltar depois que o convite vencer.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         if button(
             ui,
@@ -138,14 +138,14 @@ impl App {
                 self.notify(tr("Convite copiado. Envie em privado."));
             }
         } else {
-            bg(ui, copy, 9, FIELD);
+            bg(ui, copy, 9, tones().field);
             middle(
                 ui,
                 copy.center(),
                 tr("Gere um código para copiar"),
                 BOLD,
                 12.6,
-                MUTED,
+                tones().muted,
             );
         }
         caption(ui, x, y + 340., tr("CONVITES DESTE SERVIDOR"));
@@ -154,18 +154,18 @@ impl App {
             pos2(x, y + 363.),
             tr("Revogar impede novas entradas. Para remover um membro, use Acessos."),
             12.4,
-            MUTED,
+            tones().muted,
         );
         let list = rect(x, y + 383., w, 117.);
         if s.tickets.is_empty() {
-            bg(ui, list, 9, BODY);
+            bg(ui, list, 9, tones().body);
             middle(
                 ui,
                 list.center(),
                 tr("Nenhum convite vigente"),
                 NORMAL,
                 13.,
-                MUTED,
+                tones().muted,
             );
             return false;
         }
@@ -178,7 +178,7 @@ impl App {
                 for t in s.tickets.iter().rev() {
                     let (row, _) = ui
                         .allocate_exact_size(vec2(ui.available_width() - 9., 52.), Sense::hover());
-                    bg(ui, row, 8, FIELD);
+                    bg(ui, row, 8, tones().field);
                     let c = row.left_center() + vec2(15., 0.);
                     strong(
                         ui,
@@ -191,7 +191,7 @@ impl App {
                             13.,
                         ),
                         13.,
-                        FG,
+                        tones().fg,
                     );
                     let desc = format!(
                         "{}    ·    {}    ·    {} {}",
@@ -204,7 +204,7 @@ impl App {
                         t.uses,
                         if t.uses == 1 { tr("uso") } else { tr("usos") }
                     );
-                    label(ui, c + vec2(0., 10.), &desc, 12., MUTED);
+                    label(ui, c + vec2(0., 10.), &desc, 12., tones().muted);
                     let b = rect(row.right() - 107., row.top() + 8., 98., 36.);
                     if button(
                         ui,
@@ -235,11 +235,11 @@ impl App {
                 "Cada entrada representa uma identidade. Confira a chave antes de bloquear alguém. O nome pode mudar.",
             ),
             13.,
-            SUB,
+            tones().sub,
         );
         let list = rect(x, y + 187., w, 253.);
         if s.members.is_empty() {
-            bg(ui, list, 11, BODY);
+            bg(ui, list, 11, tones().body);
             glyph(
                 ui,
                 list.center() - vec2(0., 22.),
@@ -253,7 +253,7 @@ impl App {
                 tr("Os convidados aparecerão aqui após a primeira entrada."),
                 NORMAL,
                 13.,
-                MUTED,
+                tones().muted,
             );
         } else {
             let mut child = ui.new_child(UiBuilder::new().id_salt("members-p2p").max_rect(list));
@@ -267,12 +267,12 @@ impl App {
                             vec2(ui.available_width() - 9., 57.),
                             Sense::hover(),
                         );
-                        bg(ui, row, 8, FIELD);
+                        bg(ui, row, 8, tones().field);
                         let p = row.left_center() + vec2(33., 0.);
                         ui.painter().circle_filled(
                             p - vec2(16., 0.),
                             4.,
-                            if m.online { GREEN } else { MUTED },
+                            if m.online { GREEN } else { tones().muted },
                         );
                         let name = m.name.as_deref().unwrap_or(tr("Dispositivo"));
                         let title = format!(
@@ -289,7 +289,7 @@ impl App {
                             p - vec2(0., 10.),
                             &fit(ui, &title, row.width() - 210., BOLD, 13.5),
                             13.5,
-                            FG,
+                            tones().fg,
                         );
                         let key = m.device.to_string();
                         let detail = format!("{}   ·   {}", &key[..16], self.access_name(m.scope));
@@ -298,7 +298,7 @@ impl App {
                             p + vec2(0., 11.),
                             &fit(ui, &detail, row.width() - 185., NORMAL, 12.),
                             12.,
-                            MUTED,
+                            tones().muted,
                         );
                         if icon_btn(
                             ui,
@@ -306,7 +306,7 @@ impl App {
                             &format!("member-key-{}", m.id),
                             ic::COPY,
                             tr("Copiar chave pública deste dispositivo"),
-                            SUB,
+                            tones().sub,
                         ) {
                             ui.ctx().copy_text(key);
                             self.notify(tr("Chave pública copiada."));
@@ -331,7 +331,7 @@ impl App {
                 "Bloqueios valem ao receber a atualização. Uma parte desconectada da rede pode levar algum tempo para sincronizar.",
             ),
             12.6,
-            MUTED,
+            tones().muted,
         );
         false
     }

@@ -49,6 +49,19 @@ A nonzero room must be a known voice channel allowed to both endpoints. If the r
 
 Help is the device's current maximum offer. A helper may refuse any assignment. Set `mbps` to zero when disabled. Otherwise it is at most 200 decimal megabits per second for **forwarding**. It does not cap normal voice, the device's own broadcast or transport overhead. Validate the stream against the [media rules](media.md). The sender's short ID must match `user`. An invalid or stale presence must never authorize media.
 
+### Optional server image
+
+After authentication, send a standard ping with the unsigned big-endian value of the eight ASCII bytes `dTsrv001`. A received ping enables the extension for that link only. Answer it with an ordinary pong. A pong alone never enables the extension.
+
+A supporting member with a verified image sends it after the directory on that ordered link. Keep the original charter and its numeric fallback icon unchanged for compatibility. A member who only obtains the image later may forward it to other supporting peers in the same server. Send neither the original file nor its metadata.
+
+```text
+{"t":"server_image","proof":Envelope}
+ServerPicture = {"charter_signature":string,"image":string}
+```
+
+The owner signs the 13,312-byte maximum ServerPicture under the [server-image domain](encoding.md). Require `charter_signature` to equal the exact signature string of the current verified charter. The image consists of 48 × 48 row-major RGBA8 pixels with straight alpha encoded in unpadded base64url (12,288 characters). Accept at most one verified image per revision. A new charter clears the old image and shows the standard icon until a matching proof arrives. The owner re-signs a retained image when changing any part of the charter. To revert to a built-in icon, publish a new revision without an image. Discard mismatched or late image proofs.
+
 ### Optional member list and idle status
 
 Both endpoints can send a normal ping with the unsigned big-endian value of the eight ASCII bytes `dTlist01` after authentication. Reply with a normal pong. Only a received **ping** with that value enables these two operations on the current link. Never infer support from a pong, a version string or a previous connection. Peers without the extension continue to exchange the original presence objects.

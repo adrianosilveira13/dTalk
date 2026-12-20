@@ -257,6 +257,7 @@ fn failed_admin_writes_do_not_publish_or_consume_a_revision() -> Result<()> {
     full.store(true, Ordering::SeqCst);
     for action in [
         Client::SaveGuild {
+            photo: ServerImage::from_rgba(&[11; ServerImage::SIDE * ServerImage::SIDE * 4]),
             guild: Some(1),
             name: "Uncommitted".into(),
             icon: 1,
@@ -271,6 +272,8 @@ fn failed_admin_writes_do_not_publish_or_consume_a_revision() -> Result<()> {
         )?;
         assert_eq!(owner.control.view().tickets.len(), 1);
         assert_eq!(owner.control.view().info.name, "Arcade");
+        assert!(owner.control.view().info.photo.is_none());
+        assert!(guest.control.view().info.photo.is_none());
     }
     // A canceled kick leaves access unchanged. A new signed event confirms
     // the guest was never detached and its original room still exists.
@@ -285,6 +288,7 @@ fn failed_admin_writes_do_not_publish_or_consume_a_revision() -> Result<()> {
     command(
         owner,
         Client::SaveGuild {
+            photo: None,
             guild: Some(1),
             name: "Durable".into(),
             icon: 1,
@@ -302,5 +306,92 @@ fn failed_admin_writes_do_not_publish_or_consume_a_revision() -> Result<()> {
     assert!(view.tickets.is_empty() && view.members.is_empty());
     history(&back, room, 0)?;
     back.control.shutdown();
+    Ok(())
+}
+
+#[test]
+fn owner_can_replace_a_server_image_without_rejoining_or_losing_it_on_restart() -> Result<()> {
+    let room = Channel::new("Talk", Kind::Voice, 0);
+    let owner_store = Memory::default();
+    let guest_store = Memory::default();
+    let owner = create(Policy::Isolated, vec![room.clone()])?.start(owner_store.clone())?;
+    let guest =
+        Device::join(invite(&owner, room.id, false)?, profile(1))?.start(guest_store.clone())?;
+    wait(6, || owner.control.view().online == 2)?;
+    let picture = |value| {
+        ServerImage::from_rgba(&[value; ServerImage::SIDE * ServerImage::SIDE * 4]).unwrap()
+    };
+    let edit = |icon, photo| Client::SaveGuild {
+        guild: Some(1),
+        name: "Arcade".into(),
+        icon,
+        photo,
+    };
+    command(&guest, edit(4, Some(picture(99))))?;
+    next(&guest, |s| matches!(s, Server::Warning { .. }))?;
+    assert_eq!(owner.control.view().info.icon, 1);
+    assert!(owner.control.view().info.photo.is_none());
+
+    // Same name throughout. The client must refresh both the active badge
+    // and the saved summary even if the list order has not changed.
+    for icon in 0..ICONS as u8 {
+        command(&owner, edit(icon, None))?;
+        wait(4, || guest.control.view().info.icon == icon)?;
+        next(
+            &guest,
+            |s| matches!(s, Server::State { guilds, .. } if guilds.first().is_some_and(|g| g.icon == icon && g.photo.is_none())),
+        )?;
+    }
+    for pixel in [1, 2] {
+        let expected = picture(pixel);
+        command(&owner, edit(3, Some(expected.clone())))?;
+        wait(4, || {
+            guest.control.view().info.photo.as_ref() == Some(&expected)
+        })?;
+        next(
+            &guest,
+            |s| matches!(s, Server::State { guilds, .. } if guilds.first().is_some_and(|g| g.icon == 3 && g.photo.as_ref() == Some(&expected))),
+        )?;
+    }
+    command(
+        &owner,
+        Client::SaveRoom {
+            guild: 1,
+            room: Some(room.id),
+            name: "Lounge".into(),
+            kind: Kind::Voice,
+            icon: 1,
+        },
+    )?;
+    next(
+        &guest,
+        |s| matches!(s, Server::State { rooms, guilds, .. } if rooms[0].name == "Lounge" && guilds[0].photo == Some(picture(2))),
+    )?;
+    // A member admitted later learns the current photo after capability negotiation.
+    let later = Device::join(invite(&owner, 0, false)?, profile(2))?.start(Ephemeral)?;
+    wait(5, || later.control.view().info.photo == Some(picture(2)))?;
+    later.control.shutdown();
+    guest.control.shutdown();
+    owner.control.shutdown();
+    for storage in [&owner_store, &guest_store] {
+        let device = Device::restore(&storage.0.lock().unwrap())?;
+        assert_eq!(device.summary().photo, Some(picture(2)));
+        assert_eq!(device.summary().icon, 3);
+    }
+    let owner = owner_store.resume()?;
+    let guest = guest_store.resume()?;
+    wait(10, || owner.control.view().online == 2)?;
+    command(&owner, edit(0, None))?;
+    wait(5, || {
+        let view = guest.control.view();
+        view.info.icon == 0 && view.info.photo.is_none()
+    })?;
+    guest.control.shutdown();
+    owner.control.shutdown();
+    for storage in [&owner_store, &guest_store] {
+        let device = Device::restore(&storage.0.lock().unwrap())?;
+        assert_eq!(device.summary().icon, 0);
+        assert!(device.summary().photo.is_none());
+    }
     Ok(())
 }

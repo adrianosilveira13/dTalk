@@ -11,6 +11,7 @@ mod navigation;
 mod network;
 mod quick;
 mod screens;
+mod server_photo;
 mod settings;
 mod sidebar;
 mod soundboard;
@@ -41,6 +42,9 @@ enum Await {
     RelayUnavailable,
     Wall(usize, usize),
     WallEditor,
+    CropReady,
+    CropError,
+    ServerDraft,
     WallGallery(usize, usize, bool),
     Sounds(usize),
     Playing,
@@ -158,9 +162,13 @@ impl Checks {
             "p2p-themes" => desktop_v2::themes(),
             "p2p-theme-reset" => desktop_v2::reset_theme(),
             "p2p-actions" => desktop_v2::actions(),
+            "p2p-server-photo" => server_photo::edit(),
+            "p2p-server-photo-saved" => server_photo::reopen(),
+            "p2p-server-symbol-saved" => vec![(0.65, Shot("server-symbol-saved")), (1., Close)],
             "p2p-profile-read" => vec![(0.65, Shot("profile-read")), (1., Close)],
             "p2p-home-v2" => desktop_v2::home(),
             "p2p-soundboard" => soundboard::library(),
+            "p2p-board-sidebar" => soundboard::sidebar(),
             "p2p-soundboard-saved" => soundboard::reopened(),
             "p2p-soundboard-recovery" => soundboard::recovery(),
             "p2p-wall" => wall::customize(),
@@ -664,6 +672,12 @@ impl App {
             let mut timeout = Duration::from_secs(15);
             let ok = match condition {
                 Await::Ready => !self.rooms.is_empty(),
+                Await::CropReady => self.crop.as_ref().is_some_and(|e| e.ready()),
+                Await::CropError => self.crop.as_ref().is_some_and(|e| e.failed()),
+                Await::ServerDraft => {
+                    self.crop.is_none()
+                        && matches!(&self.dialog, Some(Dialog::Create(form)) if form.preview_photo())
+                }
                 Await::Invite => self.peer_code.is_some(),
                 Await::Three => people == 3,
                 Await::RelayUnavailable => {

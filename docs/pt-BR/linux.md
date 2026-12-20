@@ -4,12 +4,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 ## Abrir o aplicativo
 
-Baixe `Manga-Linux-2.0.0-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
+Baixe `Manga-Linux-2.0.1-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.1](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-2.0.0-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-2.0.0-x86_64.tar.gz
-./Manga-Linux-2.0.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.1-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.0.1-x86_64.tar.gz
+./Manga-Linux-2.0.1-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -18,11 +18,17 @@ Você também pode usar o aplicativo portátil. Mantenha `dfn3_ll.nnef.tar` ao l
 
 Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Manga** no ícone da bandeja. Um clique simples no **X** minimiza a janela e mantém a chamada. Em Wayland, você também pode reabrir o Manga pela barra de tarefas.
 
-## Atualizar a partir da 1.20.0
+## Atualizar o Manga
 
-Use **Sair do Manga** na bandeja. Instale a 2.0.0 na mesma conta e desbloqueie o cofre original. O aplicativo migra os acessos existentes. Todos no grupo precisam da versão 2. O proprietário gera novos convites `P2P2-` e deve ficar online para admitir cada pessoa pela primeira vez. Os códigos de reconexão começam com `P2PR2-`.
+**Da 2.0.0 ou anterior**, escolha **Sair do Manga** na bandeja. Extraia a 2.0.1, execute `bash instalar.sh` na pasta extraída e abra o Manga pelo menu de aplicativos. Use a mesma conta e desbloqueie o cofre original. Quem já usa a 2.0.0 mantém os servidores e os convites. Em grupos que vêm da 1.x, todos precisam da versão 2 e o proprietário gera novos convites `P2P2-`.
 
-Os servidores ficam no topo. À esquerda, alterne entre **Canais** e **Membros**. O chat da sala fica à direita. Para rever as seis etapas iniciais, pressione **F1**. Em **Configurações**, escolha o idioma ou abra **Aparência** para trocar a paleta e reduzir o movimento.
+**A partir da 2.0.1**, abra **Configurações → Atualizações**. Clique em **Verificar e atualizar** e fique nessa tela. Se houver uma versão nova, o Manga confere o pacote, instala e reinicia. Se mudar de tela ou entrar em uma chamada, o Manga aguarda sua decisão de reiniciar.
+
+Durante uma chamada ou transmissão, clique em **Verificar e baixar**. Para instalar mais tarde, escolha **Atualizar ao sair** e use **Sair do Manga** na bandeja ao terminar a conversa. **Reiniciar e atualizar** encerra a chamada e a transmissão.
+
+Você pode desativar as verificações automáticas na mesma tela. Por padrão, o Manga consulta o GitHub ao abrir e a cada seis horas, quando estiver livre. O GitHub recebe seu IP e o nome do arquivo solicitado. Os dados das salas ficam de fora. A pasta anterior permanece no computador e o perfil fica separado.
+
+Os servidores ficam no topo. À esquerda, alterne entre **Canais** e **Membros**. O chat da sala fica à direita. Para rever as seis etapas iniciais, pressione **F1**. Em **Configurações**, escolha o idioma ou abra **Aparência** para trocar a paleta e reduzir o movimento. O ícone do aplicativo acompanha a paleta.
 
 Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo por um canal de confiança. Conexões diretas podem revelar seu IP. Com **Somente relay**, o Manga aguarda o retorno do relay se a rota ficar indisponível. Antes de trocar de PC, crie uma cópia criptografada em **Recuperação de acesso**. Guarde a senha separada do arquivo e restaure em um perfil vazio. Consulte `docs/local-privacy.md` na pasta do aplicativo.
 
@@ -33,9 +39,13 @@ Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo
 3. Escolha um canal de texto para conversar. Ao entrar em um canal de voz, o Manga liga o microfone por padrão. Pressione **Ctrl + Shift + M** para silenciar. Use **Início → Áudio** para conferir os dispositivos.
 4. Em **Transmitir tela → Janela**, clique no título da janela desejada ou em **Escolher janela**. No KDE, confirme a fonte no seletor do sistema. Só então o Manga pode exibir uma prévia. Escolha o cartão autorizado e clique em **Transmitir**. Você também pode trocar a fonte, adicionar outra opção ou cancelar.
 
+## Imagem do servidor
+
+Se você é o proprietário, clique no nome do servidor no topo e abra **Editar servidor**. Selecione um dos oito ícones ou use **Escolher foto do PC**. Ajuste o recorte, confira a prévia e clique em **Salvar**. Os membros com a 2.0.1 recebem a miniatura. Para voltar a um ícone, selecione o símbolo e salve.
+
 ## Sons e fundos do servidor
 
-- Na chamada, abra o **Soundboard** pelo ícone de ondas. Clique no cartão para tocar. Os cliques se sobrepõem. O botão à esquerda pausa ou retoma suas repetições daquele som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
+- Na chamada, abra o **Soundboard** pelo ícone de ondas ou pelo atalho lateral ao lado de **Transmitir tela**. Clique no cartão para tocar. Os cliques se sobrepõem. O botão à esquerda pausa ou retoma suas repetições daquele som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
 - Para encontrar sons, use **Ctrl + F**. A nuvem permite baixar o som antes de tocar. Quem possui uma cópia e permite o compartilhamento pode repassá-la mesmo com o autor offline. O escudo permite ao proprietário controlar a reprodução e a edição.
 - Em **Armazenamento e dados**, ajuste **Baixar sons ao conectar** e **Compartilhar sons em cache**. **Limpar cache** remove as cópias temporárias e preserva seus envios.
 - Clique na imagem ao lado de **Convidar** e escolha **Servidor → Enviar foto**. Só você e o proprietário veem a proposta até a aprovação. Em **Meus envios**, você pode retirar uma proposta pendente. O proprietário define a imagem fixa ou a sequência de **Slides** e usa **Aplicar a todos**.
@@ -47,4 +57,4 @@ Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo
 - **Apertar para falar** funciona com o Manga em foco. Os atalhos globais dependem da autorização do ambiente gráfico.
 - A seleção de tela e a visibilidade do cursor são definidas pelo portal do sistema. Para mudar a fonte ou o cursor, abra o seletor novamente.
 - O perfil fica em `~/.local/share/Manga` ou em `$XDG_DATA_HOME/Manga`. A pasta contém referências a chaves guardadas pelo cofre do sistema. Copiar só essa pasta para outro computador não transfere os acessos.
-- As atualizações são manuais. Feche o Manga e extraia a próxima versão em uma nova pasta. O perfil fica fora da pasta do programa.
+- A cópia portátil exige atualização manual. Para ativar as atualizações pelo aplicativo, use o instalador por usuário descrito acima.

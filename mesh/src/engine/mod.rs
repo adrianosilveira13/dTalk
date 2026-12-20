@@ -54,6 +54,7 @@ struct Peer {
     permit: Permit,
     presence: Option<Presence>,
     selective: bool,
+    server_images: bool,
     photo: photos::Link,
     wall: wall::Link,
     board: soundboard::Link,

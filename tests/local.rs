@@ -63,6 +63,7 @@ fn reopening_in_reverse_preserves_each_history_and_owner_key() -> Result<()> {
     command(
         &first,
         Client::SaveGuild {
+            photo: None,
             guild: Some(1),
             name: "Renamed".into(),
             icon: 3,

@@ -39,7 +39,7 @@ fn fixture() -> Release {
         product: PRODUCT.into(),
         repository: REPO.into(),
         channel: "stable".into(),
-        target: "windows-x86_64".into(),
+        target: manifest::TARGET.into(),
         version: "1.20.0".into(),
         published,
         expires: published + 3600,
@@ -88,7 +88,13 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
     let r = fixture();
     let signed = sign(&r);
     assert_eq!(c.authenticate(&signed).unwrap(), r);
-    assert_eq!(r.asset(), "Manga-Setup-1.20.0-x64.exe");
+    if cfg!(target_os = "linux") {
+        assert_eq!(r.asset(), "Manga-Linux-1.20.0-x86_64.tar.gz");
+        assert_eq!(download::INDEX, "linux-x64.json");
+    } else {
+        assert_eq!(r.asset(), "Manga-Setup-1.20.0-x64.exe");
+        assert_eq!(download::INDEX, "windows-x64.json");
+    }
     let mut tampered: Envelope = serde_json::from_slice(&signed).unwrap();
     tampered.signed.push(' ');
     assert!(
@@ -116,6 +122,15 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
         },
         Release {
             target: "windows-x86".into(),
+            ..r.clone()
+        },
+        Release {
+            target: if cfg!(target_os = "linux") {
+                "windows-x86_64"
+            } else {
+                "linux-x86_64"
+            }
+            .into(),
             ..r.clone()
         },
         Release {
@@ -293,7 +308,7 @@ fn serve(files: Vec<(String, Vec<u8>)>) -> Result<(Feed, thread::JoinHandle<Resu
 }
 
 fn index(data: Vec<u8>) -> (String, Vec<u8>) {
-    ("latest/download/windows-x64.json".into(), data)
+    (format!("latest/download/{}", download::INDEX), data)
 }
 fn image(r: &Release, data: Vec<u8>) -> (String, Vec<u8>) {
     (format!("download/v{}/{}", r.version, r.asset()), data)
@@ -301,7 +316,7 @@ fn image(r: &Release, data: Vec<u8>) -> (String, Vec<u8>) {
 
 /// Exercise the published assets with the real HTTP client, without running the installer.
 #[test]
-#[ignore = "contacts GitHub and downloads the latest stable Windows installer"]
+#[ignore = "contacts GitHub and downloads the latest stable package for this OS"]
 fn published_release_matches_this_build() -> Result<()> {
     let folder = Folder::create();
     let channel = Channel::embedded()?.context("Missing release key")?;

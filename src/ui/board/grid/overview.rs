@@ -42,14 +42,14 @@ fn row(ui: &Ui, area: Rect, symbol: &str, ink: Color32, title: &str, detail: &st
         c + vec2(40., -8.),
         &fit(ui, title, w, BOLD, 13.),
         13.,
-        FG,
+        tones().fg,
     );
     label(
         ui,
         c + vec2(40., 9.),
         &fit(ui, detail, w, NORMAL, 12.),
         12.,
-        SUB,
+        tones().sub,
     );
 }
 

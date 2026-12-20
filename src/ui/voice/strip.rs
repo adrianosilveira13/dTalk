@@ -234,8 +234,8 @@ impl App {
         } else {
             r.center().x - total / 2.
         };
-        glyph(ui, pos2(heading + 9., y), ic::USERS, 16., SUB);
-        strong(ui, pos2(heading + 25., y), &title, 13., FG);
+        glyph(ui, pos2(heading + 9., y), ic::USERS, 16., tones().sub);
+        strong(ui, pos2(heading + 25., y), &title, 13., tones().fg);
         if let Some((label, color)) = status {
             let tag = rect(heading + heading_width + GAP, y - 12., badge, 24.);
             let button = action(ui, tag, "my-mic-status");
@@ -286,11 +286,11 @@ impl App {
                     self.strip.first + capacity < count
                 };
                 let a = square(pos2(r.right() - dx, y), 30.);
-                bg(ui, a, 8, PANEL);
-                border(ui, a, 8, LINE);
+                bg(ui, a, 8, tones().panel);
+                border(ui, a, 8, tones().line);
                 if !enabled {
-                    glyph(ui, a.center(), icon, 16., DIM);
-                } else if icon_btn(ui, a, name, icon, hint, FG) {
+                    glyph(ui, a.center(), icon, 16., tones().dim);
+                } else if icon_btn(ui, a, name, icon, hint, tones().fg) {
                     let step = self.strip.capacity as isize;
                     self.strip.move_by(count, if back { -step } else { step });
                 }
@@ -308,7 +308,7 @@ impl App {
                     &range,
                     BOLD,
                     12.,
-                    MUTED,
+                    tones().muted,
                 );
             }
         }
@@ -395,9 +395,9 @@ impl App {
         let speaking = self.speaker(member.id);
         let (light, dark) = avatar_colors(member.profile.avatar);
         let fill = if speaking {
-            rgb(0x1b3d50)
+            tones().body.lerp_to_gamma(GREEN, 0.12)
         } else {
-            PANEL.lerp_to_gamma(dark, 0.19).gamma_multiply(0.68)
+            tones().panel.lerp_to_gamma(dark, 0.19).gamma_multiply(0.68)
         };
         bg(
             ui,
@@ -416,7 +416,7 @@ impl App {
             if speaking {
                 GREEN
             } else {
-                Color32::from_white_alpha(20)
+                glass(tones().sub, 28)
             },
         );
         let c = r.center() - vec2(0., 7.);
@@ -452,11 +452,17 @@ impl App {
             } else if member.mic {
                 light
             } else {
-                SUB
+                tones().sub
             },
         );
         let name = fit(ui, &member.profile.name, r.width() - 20., BOLD, 12.);
-        strong(ui, r.left_bottom() + vec2(10., -15.), &name, 12., FG);
+        strong(
+            ui,
+            r.left_bottom() + vec2(10., -15.),
+            &name,
+            12.,
+            tones().fg,
+        );
     }
 
     fn screen_card(
@@ -483,12 +489,12 @@ impl App {
         );
         let badge = rect(r.left() + 8., r.top() + 7., 51., 16.);
         bg(ui, badge, 5, RED);
-        middle(ui, badge.center(), tr("AO VIVO"), HEAVY, 9.5, FG);
+        middle(ui, badge.center(), tr("AO VIVO"), HEAVY, 9.5, tones().fg);
         let (title, caption) = labels;
         let c = r.center();
         let width = width(ui, caption, HEAVY, 11.5) + 34.;
         let pill = Rect::from_center_size(c, vec2(width, 26.));
-        let color = if active { BASE } else { FG };
+        let color = if active { tones().base } else { tones().fg };
         bg(
             ui,
             pill,
@@ -498,11 +504,11 @@ impl App {
             } else if hovered {
                 accent_fill()
             } else {
-                rgb(0x191827)
+                tones().base
             },
         );
         if !active {
-            border(ui, pill, 14, Color32::from_white_alpha(65));
+            border(ui, pill, 14, rim());
         }
         solid(
             ui,
@@ -521,11 +527,17 @@ impl App {
             color,
         );
         let text = fit(ui, title, r.width() - 19., BOLD, 12.);
-        strong(ui, r.left_bottom() + vec2(10., -15.), &text, 12., FG);
+        strong(
+            ui,
+            r.left_bottom() + vec2(10., -15.),
+            &text,
+            12.,
+            tones().fg,
+        );
         let stroke = if active {
             Stroke::new(2., GOLD)
         } else {
-            Stroke::new(1., Color32::from_white_alpha(30))
+            Stroke::new(1., glass(tones().sub, 42))
         };
         ui.painter().rect_stroke(r, 11, stroke, StrokeKind::Inside);
     }

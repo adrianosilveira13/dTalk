@@ -15,7 +15,7 @@ impl Panel {
                 RelayStatus::Connecting => (tr("Conectando ao relay…"), accent_ink()),
                 RelayStatus::Connected => (tr("Somente relay"), GREEN),
                 RelayStatus::NotRequired if v.info.policy == peer_rooms::Policy::Isolated => {
-                    (tr("Somente rede local"), FG)
+                    (tr("Somente rede local"), tones().fg)
                 }
                 RelayStatus::NotRequired => (tr("Conexão e IP"), accent_ink()),
             };
@@ -26,7 +26,7 @@ impl Panel {
                     tr(
                         "Este servidor usa uma rede local. A conexão direta revela seu endereço local aos participantes. O modo somente relay requer um servidor com acesso à internet.",
                     ),
-                    SUB,
+                    tones().sub,
                 );
                 return;
             }
@@ -66,7 +66,7 @@ impl Panel {
                 tr(
                     "Esta escolha vale ao criar ou entrar em servidores pela internet. Os servidores salvos mantêm suas próprias preferências.",
                 ),
-                SUB,
+                tones().sub,
             );
         }
         note(
@@ -74,7 +74,7 @@ impl Panel {
             tr(
                 "Mesmo uma tentativa de conexão direta pode revelar seu IP aos participantes. Os provedores de rede veem horários e volume de tráfego. O relay vê o IP da conexão.",
             ),
-            SUB,
+            tones().sub,
         );
         for (id, on, title, description) in [
             (
@@ -100,7 +100,7 @@ impl Panel {
                 },
                 title,
                 description,
-                if on == required { GREEN } else { SUB },
+                if on == required { GREEN } else { tones().sub },
             ) && on != required
             {
                 if view.is_some() {
@@ -146,7 +146,7 @@ impl Panel {
                     "No modo híbrido, tentar uma conexão direta pode revelar seu IP aos participantes, mesmo se o tráfego acabar passando pelo relay. A escolha fica salva neste PC.",
                 )
             },
-            SUB,
+            tones().sub,
         );
         let busy = app.voice != 0 || app.on_air();
         if busy {

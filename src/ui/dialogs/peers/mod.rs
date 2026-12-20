@@ -21,6 +21,7 @@ pub(super) fn mode(policy: Policy) -> &'static str {
 }
 
 pub(crate) struct Panel {
+    photo: Option<server_icon::Thumbnail>,
     info: Summary,
     connected: bool,
     calling: bool,
@@ -50,6 +51,7 @@ impl App {
 
     pub(in crate::ui) fn server_options(&mut self, info: Summary, connected: bool, calling: bool) {
         self.dialog = Some(Dialog::PeerPanel(Box::new(Panel {
+            photo: info.photo.clone().map(server_icon::Thumbnail::new),
             info,
             connected,
             calling,
@@ -77,26 +79,22 @@ impl App {
             "{role}   ·   {connection}   ·   ID {}",
             &key.to_string()[..8]
         );
-        bg(ui, rect(x, y + 54., w, 78.), 12, FIELD);
-        glyph(
+        bg(ui, rect(x, y + 54., w, 78.), 12, tones().field);
+        server_icon::draw(
             ui,
-            pos2(x + 30., y + 93.),
-            if info.owner {
-                ic::CROWN
-            } else {
-                ic::SHIELD_CHECK
-            },
-            23.,
-            accent_ink(),
+            &self.art,
+            square(pos2(x + 30., y + 93.), 38.),
+            info.icon,
+            f.photo.as_mut(),
         );
         strong(
             ui,
             pos2(x + 58., y + 82.),
             &fit(ui, name, w - 73., BOLD, 16.),
             16.,
-            FG,
+            tones().fg,
         );
-        label(ui, pos2(x + 58., y + 105.), &detail, 12., SUB);
+        label(ui, pos2(x + 58., y + 105.), &detail, 12., tones().sub);
         if f.remove {
             strong(ui, pos2(x, y + 162.), tr("Esquecer neste PC?"), 17., CORAL);
             let warning = if info.owner {
@@ -108,13 +106,13 @@ impl App {
                     "Seu acesso e o histórico deste servidor serão apagados deste PC. Para voltar, você precisará de um novo convite.",
                 )
             };
-            paragraph(ui, rect(x, y + 182., w, 65.), warning, 13.5, SUB);
+            paragraph(ui, rect(x, y + 182., w, 65.), warning, 13.5, tones().sub);
             strong(
                 ui,
                 pos2(x, y + 256.),
                 tr("Digite o nome do servidor para confirmar"),
                 13.,
-                FG,
+                tones().fg,
             );
             input(
                 ui,
@@ -178,13 +176,13 @@ impl App {
                     "Este servidor está aberto. Você pode desconectá-lo e voltar pela barra superior. Seu acesso será mantido.",
                 )
             };
-            paragraph(ui, rect(x, y + 226., w, 72.), explanation, 14., SUB);
+            paragraph(ui, rect(x, y + 226., w, 72.), explanation, 14., tones().sub);
             label(
                 ui,
                 pos2(x, y + 310.),
                 tr("Para mudar a rede ou esquecer o servidor, desconecte primeiro."),
                 12.5,
-                MUTED,
+                tones().muted,
             );
             if button(
                 ui,
@@ -220,7 +218,7 @@ impl App {
                     "O acesso fica salvo para este usuário. Só esqueça o servidor se quiser remover o acesso deste PC.",
                 ),
                 13.,
-                MUTED,
+                tones().muted,
             );
             if button(
                 ui,

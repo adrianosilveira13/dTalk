@@ -14,7 +14,7 @@ pub(crate) struct Relays {
 }
 
 fn identity(ui: &mut Ui, r: Rect, id: &str) {
-    bg(ui, r, 9, FIELD);
+    bg(ui, r, 9, tones().field);
     label(ui, r.left_center() + vec2(14., 0.), id, 13., accent_ink());
     if icon_btn(
         ui,
@@ -22,7 +22,7 @@ fn identity(ui: &mut Ui, r: Rect, id: &str) {
         "copy-network-id",
         ic::COPY,
         tr("Copiar ID público da rede"),
-        SUB,
+        tones().sub,
     ) {
         ui.ctx().copy_text(id.to_owned());
     }
@@ -65,7 +65,7 @@ impl App {
                     tr("Conferir a rede do grupo")
                 },
                 17.,
-                FG,
+                tones().fg,
             );
             paragraph(
                 ui,
@@ -74,7 +74,7 @@ impl App {
                     "Compare o endereço e o ID completo com o operador por outro canal de confiança. O código também define o certificado aceito para este relay.",
                 ),
                 14.,
-                SUB,
+                tones().sub,
             );
             caption(ui, x, y + 194., tr("ENDEREÇO DO RELAY"));
             let url = candidate.url();
@@ -83,9 +83,13 @@ impl App {
                 ui.new_child(UiBuilder::new().id_salt("relay-address").max_rect(address));
             egui::ScrollArea::horizontal().show(&mut area, |ui| {
                 ui.add(
-                    egui::Label::new(egui::RichText::new(url).color(FG).font(font(BOLD, 14.)))
-                        .selectable(true)
-                        .extend(),
+                    egui::Label::new(
+                        egui::RichText::new(url)
+                            .color(tones().fg)
+                            .font(font(BOLD, 14.)),
+                    )
+                    .selectable(true)
+                    .extend(),
                 );
             });
             caption(ui, x, y + 266., tr("ID PÚBLICO DA REDE"));
@@ -97,7 +101,7 @@ impl App {
                     "O operador poderá ver seu IP, os horários e o volume de tráfego. Ao salvar, o código fica protegido na sua conta local. A conexão só começa ao abrir um servidor nessa rede.",
                 ),
                 13.5,
-                SUB,
+                tones().sub,
             );
             let (cancel, submit) = footer(
                 ui,
@@ -139,7 +143,7 @@ impl App {
                 tr("Esquecer o código desta rede?"),
                 HEAVY,
                 19.,
-                FG,
+                tones().fg,
             );
             middle(
                 ui,
@@ -157,7 +161,7 @@ impl App {
                     "As chamadas em andamento continuam. As identidades e conversas ficam salvas. Para reabrir os servidores dessa rede, você precisará importar o código novamente.",
                 ),
                 14.,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -193,7 +197,7 @@ impl App {
                 "Opcional para grupos que mantêm um retransmissor. Para usar a rede pública do Iroh, volte e crie um servidor normalmente.",
             ),
             14.,
-            SUB,
+            tones().sub,
         );
         caption(ui, x, y + 122., tr("CÓDIGO DE REDE DO OPERADOR"));
         masked_field(
@@ -212,20 +216,20 @@ impl App {
                 "Esse código dá acesso ao relay. Mantenha-o em segredo e cuide do histórico da área de transferência. O convite do servidor é separado.",
             ),
             13.,
-            MUTED,
+            tones().muted,
         );
-        line(ui, pos2(x, y + 253.), pos2(x + w, y + 253.), LINE);
+        line(ui, pos2(x, y + 253.), pos2(x + w, y + 253.), tones().line);
         caption(ui, x, y + 277., tr("REDES SALVAS NESTE COMPUTADOR"));
         if f.items.is_empty() {
             let empty = rect(x, y + 296., w, 87.);
-            bg(ui, empty, 10, BODY);
+            bg(ui, empty, 10, tones().body);
             middle(
                 ui,
                 empty.center(),
                 tr("Nenhum relay próprio salvo"),
                 BOLD,
                 14.,
-                MUTED,
+                tones().muted,
             );
         } else {
             let n = f.items.len();
@@ -244,7 +248,7 @@ impl App {
                 "remove-network",
                 ic::TRASH,
                 tr("Esquecer código desta rede"),
-                MUTED,
+                tones().muted,
             ) {
                 f.removing = true;
             }

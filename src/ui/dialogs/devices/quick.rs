@@ -39,8 +39,36 @@ pub(in crate::ui) struct QuickAudio {
 fn menu_button(ui: &Ui, a: &Response, title: &str) {
     a.widget_info(|| WidgetInfo::labeled(Role::Button, a.enabled(), title));
     if a.has_focus() {
-        border(ui, a.rect, 7, FG);
+        border(ui, a.rect, 7, tones().fg);
     }
+}
+
+fn arrow_target(primary: Rect) -> Rect {
+    // The visible circle overlaps the bottom-right rim. A further 3 points
+    // on each side belong to the menu, even where it overlaps the main hitbox.
+    let diameter = (primary.width() * 0.41).clamp(18., 23.);
+    let center = primary.right_bottom() - vec2(0.28, 0.41) * diameter;
+    square(center, diameter + 6.)
+}
+
+fn menu_opener(primary: &Response, arrow: &Response) -> Option<Id> {
+    // A key can arrive before window activation is reflected in has_focus,
+    // especially when an encoder starts on Windows. Use its logical target.
+    let focused = primary.ctx.memory(|mem| mem.focused());
+    let keyboard = (focused == Some(arrow.id) || focused == Some(primary.id))
+        && primary
+            .ctx
+            .input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10));
+    if primary.secondary_clicked() || (keyboard && focused == Some(primary.id)) {
+        return Some(primary.id);
+    }
+    // A press starting on the main button can end on the overlapping
+    // menu. Route that pointer click to the menu only, never mute/deafen.
+    let overlap = primary.clicked_by(PointerButton::Primary)
+        && primary
+            .interact_pointer_pos()
+            .is_some_and(|p| arrow.rect.contains(p));
+    (arrow.clicked() || arrow.secondary_clicked() || keyboard || overlap).then_some(arrow.id)
 }
 
 impl App {
@@ -64,7 +92,7 @@ impl App {
                 if selected {
                     accent_surface()
                 } else {
-                    OVER.gamma_multiply(hover)
+                    tones().over.gamma_multiply(hover)
                 },
             );
         }
@@ -98,17 +126,17 @@ impl App {
         } else if selected {
             accent_ink()
         } else {
-            SUB
+            tones().sub
         };
         glyph(
             ui,
             area.center(),
             icon,
             20.,
-            color.lerp_to_gamma(FG, hover * 0.35),
+            color.lerp_to_gamma(tones().fg, hover * 0.35),
         );
         let menu = response.secondary_clicked()
-            || (response.has_focus()
+            || (ui.memory(|m| m.has_focus(response.id))
                 && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10)));
         let label = if button.output() {
             tr("opções de saída")
@@ -133,18 +161,28 @@ impl App {
     pub(in crate::ui) fn audio_arrow(
         &mut self,
         ui: &Ui,
-        area: Rect,
+        primary: &Response,
         button: AudioButton,
-        secondary: bool,
-    ) {
+    ) -> bool {
         let selected = self
             .quick_audio
             .as_ref()
             .is_some_and(|q| q.button == button);
+        let area = arrow_target(primary.rect);
+        let diameter = area.width() - 6.;
         let a = action(ui, area, ("quick-audio", button));
-        if selected || a.hovered() {
-            bg(ui, area, 7, if selected { accent_surface() } else { OVER });
-        }
+        let fill = if selected || a.hovered() {
+            accent_fill()
+        } else {
+            tones().panel.lerp_to_gamma(accent_fill(), 0.46)
+        };
+        let outline = if a.has_focus() {
+            Stroke::new(2., tones().fg)
+        } else {
+            Stroke::new(1., glass(accent_ink(), if selected { 230 } else { 105 }))
+        };
+        ui.painter()
+            .circle(area.center(), diameter / 2., fill, outline);
         glyph(
             ui,
             area.center(),
@@ -153,27 +191,30 @@ impl App {
             } else {
                 ic::CARET_UP
             },
-            15.,
-            if a.hovered() { FG } else { accent_ink() },
+            diameter * 0.64,
+            tones().fg,
         );
         let title = if button.output() {
             tr("Opções de saída de áudio")
         } else {
             tr("Opções do microfone")
         };
-        menu_button(ui, &a, title);
+        a.widget_info(|| WidgetInfo::labeled(Role::Button, a.enabled(), title));
         ui.ctx()
             .accesskit_node_builder(a.id, |node| node.set_expanded(selected));
-        let opener = a.id;
-        self.audio_menu(button, area.center(), tip(a, title).clicked() || secondary);
-        self.audio_opener(button, opener);
+        let opener = menu_opener(primary, &a);
+        let anchor = pos2(area.center().x, primary.rect.center().y);
+        self.audio_menu(button, anchor, opener.is_some());
+        self.audio_opener(button, opener.unwrap_or(a.id));
+        tip(a, title);
+        opener.is_some()
     }
 
     fn audio_opener(&mut self, button: AudioButton, id: Id) {
         if let Some(q) = &mut self.quick_audio
             && q.button == button
         {
-            q.opener = Some(id);
+            q.opener.get_or_insert(id);
         }
     }
 
@@ -284,7 +325,7 @@ impl App {
             .show(ctx, |ui| {
                 let (r, _) = ui.allocate_exact_size(size, Sense::hover());
                 self.glass(ui, r, 10);
-                bg(ui, r, 10, PANEL.gamma_multiply(0.54));
+                bg(ui, r, 10, tones().panel.gamma_multiply(0.54));
                 border(ui, r, 10, accent_ink().gamma_multiply(0.35));
                 let previous = q.view;
                 let settings = match q.view {
@@ -339,25 +380,30 @@ fn mode_label(mode: VoiceMode) -> &'static str {
 fn row(ui: &Ui, r: Rect, id: &str, title: &str, value: &str) -> bool {
     let a = action(ui, r, id);
     if a.hovered() {
-        bg(ui, r, 7, OVER);
+        bg(ui, r, 7, tones().over);
     }
     menu_button(ui, &a, title);
     ui.ctx()
         .accesskit_node_builder(a.id, |node| node.set_description(value));
     let x = r.left() + 9.;
-    strong(ui, pos2(x, r.top() + 14.), title, 13.5, FG);
-    let mut job =
-        egui::text::LayoutJob::simple(value.to_owned(), font(NORMAL, 12.5), SUB, r.width() - 48.);
+    strong(ui, pos2(x, r.top() + 14.), title, 13.5, tones().fg);
+    let mut job = egui::text::LayoutJob::simple(
+        value.to_owned(),
+        font(NORMAL, 12.5),
+        tones().sub,
+        r.width() - 48.,
+    );
     job.wrap.max_rows = 2;
     let galley = ui.painter().layout_job(job);
     let elided = galley.elided;
-    ui.painter().galley(pos2(x, r.top() + 25.), galley, SUB);
+    ui.painter()
+        .galley(pos2(x, r.top() + 25.), galley, tones().sub);
     glyph(
         ui,
         pos2(r.right() - 16., r.center().y),
         ic::CARET_RIGHT,
         15.,
-        SUB,
+        tones().sub,
     );
     tip(a, if elided { value } else { "" }).clicked()
 }
@@ -439,7 +485,7 @@ impl QuickAudio {
                 pos2(x + 16., y + 198.),
                 tr("Nível de entrada"),
                 13.5,
-                FG,
+                tones().fg,
             );
             self.meter(ui, rect(x + 16., y + 216., w - 32., 23.));
         }
@@ -447,16 +493,16 @@ impl QuickAudio {
         line(ui, pos2(x + 10., top), pos2(r.right() - 10., top), rim());
         let a = action(ui, rect(x + 7., top + 4., w - 14., 35.), "quick-settings");
         if a.hovered() {
-            bg(ui, a.rect, 7, OVER);
+            bg(ui, a.rect, 7, tones().over);
         }
         menu_button(ui, &a, tr("Configurações de voz"));
-        solid(ui, pos2(x + 24., top + 22.), ic::GEAR_SIX, 17., FG);
+        solid(ui, pos2(x + 24., top + 22.), ic::GEAR_SIX, 17., tones().fg);
         strong(
             ui,
             pos2(x + 40., top + 22.),
             tr("Configurações de voz"),
             13.5,
-            FG,
+            tones().fg,
         );
         a.clicked()
     }
@@ -496,7 +542,7 @@ impl QuickAudio {
             "quick-back",
         );
         if a.hovered() {
-            bg(ui, a.rect, 7, OVER);
+            bg(ui, a.rect, 7, tones().over);
         }
         menu_button(ui, &a, tr("Voltar"));
         ui.ctx()
@@ -508,7 +554,13 @@ impl QuickAudio {
             16.,
             accent_ink(),
         );
-        strong(ui, pos2(r.left() + 41., r.top() + 24.), title, 13.5, FG);
+        strong(
+            ui,
+            pos2(r.left() + 41., r.top() + 24.),
+            title,
+            13.5,
+            tones().fg,
+        );
         if a.clicked() {
             self.view = View::Main;
         }
@@ -531,7 +583,7 @@ impl QuickAudio {
             "quick-refresh",
             ic::ARROWS_CLOCKWISE,
             tr("Atualizar"),
-            SUB,
+            tones().sub,
         ) {
             self.devices.refresh();
         }
@@ -541,7 +593,7 @@ impl QuickAudio {
             &mut prefs.microphone
         };
         let card = Rect::from_min_max(r.min + vec2(9., 48.), r.max - vec2(9., 9.));
-        bg(ui, card, 8, BASE);
+        bg(ui, card, 8, tones().base);
         if let Some(next) = self.devices.options(ui, card.shrink(5.), id)
             && self.devices.available(&next)
         {
@@ -578,16 +630,118 @@ impl QuickAudio {
                     accent_ink(),
                 );
             } else if a.hovered() {
-                bg(ui, b, 7, OVER);
+                bg(ui, b, 7, tones().over);
             }
             if a.has_focus() {
-                border(ui, b, 7, FG);
+                border(ui, b, 7, tones().fg);
             }
-            strong(ui, pos2(b.left() + 12., b.center().y), title, 13.5, FG);
+            strong(
+                ui,
+                pos2(b.left() + 12., b.center().y),
+                title,
+                13.5,
+                tones().fg,
+            );
             if a.clicked() {
                 profile.mode = mode;
                 self.view = View::Main;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audio_menu_target_straddles_only_its_own_lower_right_corner() {
+        for size in [46., 47., 55., 56.] {
+            let primary = square(pos2(55., 130.), size);
+            let target = arrow_target(primary);
+            assert!(target.width() >= 24.);
+            assert!(target.contains(primary.right_bottom()));
+            assert!(primary.contains(target.center()));
+            assert!(target.left() > primary.center().x);
+            assert!(target.top() > primary.center().y);
+            assert!(target.right() < primary.right() + 9.);
+            assert!(target.bottom() < primary.bottom() + 6.);
+        }
+    }
+
+    #[test]
+    fn overlapping_menu_and_primary_have_independent_pointer_and_keyboard_actions() {
+        let ctx = Context::default();
+        let main = Id::unique("main");
+        let menu = Id::unique("arrow");
+        let primary = square(pos2(150., 100.), 56.);
+        let arrow = arrow_target(primary);
+        let frame = |events: Vec<Event>| {
+            let mut result = (false, None);
+            let mut output = ctx.run_ui(
+                RawInput {
+                    // Emulate a delivered key while native activation lags.
+                    focused: !events
+                        .iter()
+                        .any(|event| matches!(event, Event::Key { key: Key::F10, .. })),
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    let p = ui.interact(primary, main, Sense::click());
+                    let a = ui.interact(arrow, menu, Sense::click());
+                    let opener = menu_opener(&p, &a);
+                    result = (p.clicked() && opener.is_none(), opener);
+                },
+            );
+            output.textures_delta.clear();
+            result
+        };
+        frame(Vec::new());
+        let click = |pos, button| {
+            let mut events = vec![Event::PointerMoved(pos)];
+            events.extend([true, false].map(|pressed| Event::PointerButton {
+                pos,
+                button,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }));
+            frame(events)
+        };
+        assert_eq!(
+            click(primary.center(), PointerButton::Primary),
+            (true, None)
+        );
+        assert_eq!(
+            click(primary.center(), PointerButton::Secondary),
+            (false, Some(main))
+        );
+        for pos in [
+            arrow.center(),
+            arrow.left_top() + vec2(1., 1.),
+            arrow.right_bottom() - vec2(1., 1.),
+        ] {
+            assert_eq!(click(pos, PointerButton::Primary), (false, Some(menu)));
+        }
+        let press = |id, key, modifiers| {
+            ctx.memory_mut(|m| m.request_focus(id));
+            frame(
+                [true, false]
+                    .map(|pressed| Event::Key {
+                        key,
+                        physical_key: Some(key),
+                        pressed,
+                        repeat: false,
+                        modifiers,
+                    })
+                    .into(),
+            )
+        };
+        assert_eq!(press(main, Key::Enter, Modifiers::NONE), (true, None));
+        assert_eq!(press(main, Key::F10, Modifiers::SHIFT), (false, Some(main)));
+        assert_eq!(
+            press(menu, Key::Space, Modifiers::NONE),
+            (false, Some(menu))
+        );
     }
 }

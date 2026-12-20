@@ -23,7 +23,7 @@ pub(super) struct Panel {
 fn id(scene: &Scene) -> String {
     match scene {
         Scene::Image(hash) => hash.clone(),
-        _ => shared::PRESETS[Scene::PRESETS
+        _ => shared::PRESETS[Scene::SERVER_PRESETS
             .iter()
             .position(|preset| preset == scene)
             .unwrap()]
@@ -64,7 +64,7 @@ impl Panel {
                 13.,
             ),
             13.,
-            SUB,
+            tones().sub,
         );
     }
     #[cfg(debug_assertions)]
@@ -193,7 +193,7 @@ impl Panel {
         } else if !self.message.is_empty() {
             (self.message, GREEN)
         } else {
-            (hint, SUB)
+            (hint, tones().sub)
         };
         label(
             ui,
@@ -213,7 +213,13 @@ impl Panel {
             }
             Some(_) => tr("Imagem fixa").to_owned(),
         };
-        strong(ui, pos2(x, y + 98.), tr("Galeria do servidor"), 15., FG);
+        strong(
+            ui,
+            pos2(x, y + 98.),
+            tr("Galeria do servidor"),
+            15.,
+            tones().fg,
+        );
         text(
             ui,
             pos2(r.right(), y + 98.),
@@ -235,7 +241,7 @@ impl Panel {
             pos2(x, y + 400.),
             tr("O proprietário escolhe o fundo e a ordem dos slides."),
             13.,
-            SUB,
+            tones().sub,
         );
         self.status(
             ui,
@@ -247,7 +253,7 @@ impl Panel {
             pos2(x, r.bottom() - 19.),
             tr("PNG, JPEG ou WebP de até 16 MiB."),
             12.5,
-            MUTED,
+            tones().muted,
         );
         if button(
             ui,
@@ -270,7 +276,7 @@ impl Panel {
                 pos2(x, y + 104.),
                 tr("Remover a foto para todos?"),
                 16.,
-                FG,
+                tones().fg,
             );
             self.photo(ui, rect(x, y + 132., w, 230.), &hash);
             label(
@@ -278,7 +284,7 @@ impl Panel {
                 pos2(x, y + 395.),
                 tr("Ela sairá da galeria e dos slides do servidor."),
                 13.,
-                SUB,
+                tones().sub,
             );
             self.status(
                 ui,
@@ -314,14 +320,14 @@ impl Panel {
             .preview(ui, frame, false, tr("Aguardando uma cópia online…"));
         if let Scene::Image(hash) = &self.selection.preview {
             let c = frame.right_top() + vec2(-23., 23.);
-            bg(ui, square(c, 32.), 10, Color32::from_black_alpha(180));
+            bg(ui, square(c, 32.), 10, glass(tones().base, 210));
             if icon_btn(
                 ui,
                 square(c, 32.),
                 "wall-remove",
                 ic::TRASH,
                 tr("Remover foto para todos"),
-                FG,
+                tones().fg,
             ) {
                 self.remove = Some(hash.clone());
                 self.message = "";
@@ -338,7 +344,7 @@ impl Panel {
                 &[&self.gallery.images.len(), &shared::MAX_APPROVED],
             )
         };
-        strong(ui, pos2(x, y + 260.), &count, 14., FG);
+        strong(ui, pos2(x, y + 260.), &count, 14., tones().fg);
         if button(
             ui,
             rect(r.right() - 158., y + 244., 158., 32.),
@@ -391,8 +397,15 @@ impl Panel {
         }
         let apply = rect(r.right() - 187., bottom, 187., 38.);
         if !valid {
-            bg(ui, apply, 9, FIELD);
-            middle(ui, apply.center(), tr("Aplicar a todos"), BOLD, 13., MUTED);
+            bg(ui, apply, 9, tones().field);
+            middle(
+                ui,
+                apply.center(),
+                tr("Aplicar a todos"),
+                BOLD,
+                13.,
+                tones().muted,
+            );
         } else if button(
             ui,
             apply,
@@ -425,7 +438,7 @@ impl Panel {
     }
 
     fn fit_photo(ui: &Ui, r: Rect, photo: Option<&TextureHandle>) {
-        bg(ui, r, 11, BODY);
+        bg(ui, r, 11, tones().body);
         if let Some(texture) = photo {
             let size = texture.resolution_vec2();
             let scale = (r.width() / size.x).min(r.height() / size.y);
@@ -437,7 +450,14 @@ impl Panel {
                 full_uv(),
             );
         } else {
-            middle(ui, r.center(), tr("Carregando foto…"), BOLD, 13., SUB);
+            middle(
+                ui,
+                r.center(),
+                tr("Carregando foto…"),
+                BOLD,
+                13.,
+                tones().sub,
+            );
         }
         border(ui, r, 11, rim());
     }
@@ -481,7 +501,7 @@ impl Panel {
                 tr("Meus envios")
             },
             15.,
-            FG,
+            tones().fg,
         );
         let page = interpolate("{} de {n}", &[&(self.pending + 1), &n]);
         dialogs::cycle(
@@ -512,7 +532,7 @@ impl Panel {
             pos2(x, y + 397.),
             &fit(ui, &caption, w, BOLD, 14.),
             14.,
-            FG,
+            tones().fg,
         );
         self.status(ui, r, tr("Apenas o autor e o proprietário veem esta foto."));
         if view.is_owner() {
@@ -558,7 +578,7 @@ impl Panel {
                 rect(x, r.bottom() - 34., w - 195., 35.),
                 tr("A retirada só vale antes da aprovação."),
                 12.5,
-                SUB,
+                tones().sub,
             );
             if button(
                 ui,
@@ -586,7 +606,42 @@ fn empty(ui: &Ui, r: Rect, icon: &str, title: &str, line1: &str, line2: &str) {
     ui.painter()
         .circle_filled(center - vec2(0., 48.), 34., accent_surface());
     glyph(ui, center - vec2(0., 48.), icon, 31., accent_ink());
-    middle(ui, center + vec2(0., 17.), title, BOLD, 17., FG);
-    middle(ui, center + vec2(0., 49.), line1, NORMAL, 13., SUB);
-    middle(ui, center + vec2(0., 70.), line2, NORMAL, 13., SUB);
+    middle(ui, center + vec2(0., 17.), title, BOLD, 17., tones().fg);
+    middle(ui, center + vec2(0., 49.), line1, NORMAL, 13., tones().sub);
+    middle(ui, center + vec2(0., 70.), line2, NORMAL, 13., tones().sub);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn original_valley_is_default_without_retargeting_saved_or_shared_slides() {
+        let valley = include_bytes!("../../../assets/vale.png").as_slice();
+        let sky = include_bytes!("../../../assets/sky.png").as_slice();
+        let default = Wallpaper::default();
+        assert_eq!(default.scenes.as_slice(), &Scene::PRESETS[..1]);
+        assert_eq!(Scene::default(), Scene::PRESETS[0]);
+        assert!(default.scenes[0].built_in() == Some(valley));
+        assert_eq!(id(&default.scenes[0]), "vale");
+        let mut unique = std::collections::HashSet::new();
+        for scene in &Scene::PRESETS {
+            assert!(unique.insert(scene.built_in().unwrap()));
+            assert_eq!(scene_for(&id(scene)), *scene);
+        }
+
+        // Both presets were selectable in 2.0.0. A saved playlist can
+        // contain both of them, a private import, and non-default settings.
+        let old = serde_json::json!({
+            "scenes": ["manga", "aurora", {"image":"saved"}, "farol", "valley"],
+            "seconds": 30, "shade": 26
+        });
+        let saved: Wallpaper = serde_json::from_value(old.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&saved).unwrap(), old);
+        assert!(saved.scenes[0].built_in() == Some(sky));
+        assert!(saved.scenes[4].built_in() == Some(valley));
+        let names = ["manga", "aurora", "saved", "farol", "vale"];
+        assert_eq!(saved.scenes.iter().map(id).collect::<Vec<_>>(), names);
+        assert_eq!(names.map(scene_for).as_slice(), saved.scenes.as_slice());
+    }
 }

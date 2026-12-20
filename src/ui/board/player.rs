@@ -127,8 +127,11 @@ impl Player {
         };
         a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
         if a.has_focus() {
-            ui.painter()
-                .circle_stroke(r.center(), r.width() / 2. + 2., Stroke::new(1.5, FG));
+            ui.painter().circle_stroke(
+                r.center(),
+                r.width() / 2. + 2.,
+                Stroke::new(1.5, tones().fg),
+            );
         }
         ui.painter().circle_filled(
             r.center(),
@@ -144,7 +147,7 @@ impl Player {
             r.center() + vec2(if playing { 0. } else { 1. }, 0.),
             if playing { ic::PAUSE } else { ic::PLAY },
             18.,
-            FG,
+            tones().fg,
         );
         if tip(a, title).clicked() {
             self.toggle(app, id);
@@ -205,9 +208,9 @@ impl Player {
             let color = if pct < played {
                 accent_ink()
             } else if self.audio.is_some() {
-                rgb(0x706490)
+                tones().dim.lerp_to_gamma(tones().line, 0.28)
             } else {
-                DIM
+                tones().dim
             };
             bg(
                 ui,

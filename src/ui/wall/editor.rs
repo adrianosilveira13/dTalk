@@ -234,7 +234,7 @@ impl Editor {
         } else {
             String::from(tr("Imagens"))
         };
-        strong(ui, pos2(x, y + 260.), &caption, 14., FG);
+        strong(ui, pos2(x, y + 260.), &caption, 14., tones().fg);
         if busy {
             label(
                 ui,
@@ -265,7 +265,10 @@ impl Editor {
         } else if !valid {
             (tr("Escolha pelo menos duas imagens para os slides."), GOLD)
         } else {
-            (tr("PNG, JPEG ou WebP de até 16 MiB por imagem."), MUTED)
+            (
+                tr("PNG, JPEG ou WebP de até 16 MiB por imagem."),
+                tones().muted,
+            )
         };
         label(
             ui,
@@ -301,8 +304,8 @@ impl Editor {
         }
         let apply = rect(r.right() - 109., top, 109., 38.);
         if !valid || busy {
-            bg(ui, apply, 9, FIELD);
-            middle(ui, apply.center(), tr("Aplicar"), BOLD, 13., MUTED);
+            bg(ui, apply, 9, tones().field);
+            middle(ui, apply.center(), tr("Aplicar"), BOLD, 13., tones().muted);
         } else if button(ui, apply, "wall-save", ic::CHECK, tr("Aplicar"), Btn::Main) {
             let source = self.source.clone();
             let wall = self.local.draft.clone();

@@ -18,7 +18,7 @@ impl Ink {
             accent,
             lit: accent.lerp_to_gamma(Color32::WHITE, 0.44),
             deep: PRIMARY[usize::from(tour.palette)],
-            selected: accent.lerp_to_gamma(rgb(0x16132d), 0.76),
+            selected: accent.lerp_to_gamma(tones().body, 0.76),
         }
     }
 }
@@ -82,29 +82,29 @@ pub(super) fn sky(ui: &Ui, r: Rect, texture: TextureId, opening: bool) {
         r,
         false,
         &[
-            (0., rgb(0x060a2a).gamma_multiply(0.19)),
+            (0., tones().base.gamma_multiply(0.19)),
             (0.24, clear),
             (0.69, clear),
-            (1., rgb(0x061133).gamma_multiply(0.23)),
+            (1., tones().base.gamma_multiply(0.23)),
         ],
     );
     if opening {
-        bg(ui, r, 0, rgb(0x161234).gamma_multiply(0.53));
+        bg(ui, r, 0, tones().body.gamma_multiply(0.53));
         glow(
             ui,
             r.center(),
             r.size() * 0.53,
-            rgb(0x332064).gamma_multiply(0.8),
-            rgb(0x0c0b23).gamma_multiply(0.933),
+            accent_surface().gamma_multiply(0.8),
+            tones().base.gamma_multiply(0.933),
         );
     } else {
         gradient(
             ui,
             r,
             false,
-            &[(0., clear), (1., rgb(0x060722).gamma_multiply(0.75))],
+            &[(0., clear), (1., tones().base.gamma_multiply(0.75))],
         );
-        let dark = rgb(0x0c0c23).gamma_multiply(0.98);
+        let dark = tones().base.gamma_multiply(0.98);
         gradient(
             ui,
             r,
@@ -112,9 +112,9 @@ pub(super) fn sky(ui: &Ui, r: Rect, texture: TextureId, opening: bool) {
             &[
                 (0., dark),
                 (0.02, dark),
-                (0.37, rgb(0x111330).gamma_multiply(0.96)),
-                (0.75, rgb(0x20184a).gamma_multiply(0.667)),
-                (1., rgb(0x16163c).gamma_multiply(0.65)),
+                (0.37, tones().base.gamma_multiply(0.96)),
+                (0.75, tones().panel.gamma_multiply(0.667)),
+                (1., tones().body.gamma_multiply(0.65)),
             ],
         );
     }
@@ -125,7 +125,7 @@ pub(super) fn shadow(ui: &Ui, r: Rect, radius: u8, scale: f32) {
         offset: [0, (25. * scale).round() as i8],
         blur: (56. * scale).round() as u8,
         spread: 0,
-        color: rgb(0x040322).gamma_multiply(0.33),
+        color: tones().base.gamma_multiply(0.33),
     };
     ui.painter().add(shade.as_shape(r, radius));
 }
@@ -136,8 +136,8 @@ fn glass(ui: &Ui, r: Rect, radius: f32, scale: f32) {
     let mut path = Vec::new();
     epaint::tessellator::path::rounded_rectangle(&mut path, epaint::RoundedRect::new(r, radius));
     let mut mesh = Mesh::default();
-    let a = rgb(0x403b54).gamma_multiply(0.88);
-    let b = rgb(0x191335).gamma_multiply(0.95);
+    let a = tones().field.gamma_multiply(0.93);
+    let b = tones().body.gamma_multiply(0.95);
     for p in path {
         let uv = (p - r.min) / r.size();
         mesh.colored_vertex(p, a.lerp_to_gamma(b, 0.43 * uv.x + 0.57 * uv.y));
@@ -146,7 +146,7 @@ fn glass(ui: &Ui, r: Rect, radius: f32, scale: f32) {
         mesh.add_triangle(0, i - 1, i);
     }
     ui.painter().add(mesh);
-    border(ui, r, round, rgb(0xefebff).gamma_multiply(0.27));
+    border(ui, r, round, tones().sub.gamma_multiply(0.27));
 }
 
 fn curve(path: &mut Vec<Pos2>, b: Pos2, c: Pos2, d: Pos2) {
@@ -202,7 +202,7 @@ fn trace(ui: &Ui, mut path: Vec<Pos2>, stroke: Stroke, fraction: f32) {
 pub(super) fn mark(ui: &Ui, center: Pos2, size: f32, seconds: f32) {
     let r = square(center, size);
     let k = size / 128.;
-    bg(ui, r, (31. * k).round() as u8, rgb(0x9266ff));
+    bg(ui, r, (31. * k).round() as u8, logo_fill());
     let p = |x, y| r.min + vec2(x, y) * k;
     let mut path = vec![p(73., 36.)];
     curve(&mut path, p(46., 29.), p(26., 47.), p(29., 70.));
@@ -300,9 +300,9 @@ pub(super) fn illustration(
         Color32::TRANSPARENT,
     );
     for (radius, thickness, color) in [
-        (256., 46. * s, rgb(0xafaaff).gamma_multiply(0.04)),
-        (303., 1., rgb(0xe4dcff).gamma_multiply(0.1)),
-        (256., 1., rgb(0xeee9ff).gamma_multiply(0.27)),
+        (256., 46. * s, ink.lit.gamma_multiply(0.04)),
+        (303., 1., tones().sub.gamma_multiply(0.1)),
+        (256., 1., tones().fg.gamma_multiply(0.27)),
     ] {
         ui.painter()
             .circle_stroke(c, radius * s, Stroke::new(thickness, color));

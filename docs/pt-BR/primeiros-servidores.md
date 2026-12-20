@@ -1,14 +1,14 @@
 # Seu primeiro servidor P2P
 
-**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra superior. Passe o mouse sobre as iniciais para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
+**Já criou ou entrou em um servidor?** Abra o Manga e clique no ícone dele na barra superior. Passe o mouse sobre o ícone para conferir o nome e use o botão direito para ver as opções. A tela **Início** também dá acesso ao último servidor usado. Clique em **Gameplay** quando quiser entrar na chamada. Por padrão, o microfone liga assim que você entra na chamada.
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.1 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-**Quem usa a versão 1.20.0 instalada pode atualizar pelo aplicativo.** O Manga 2.0.0 usa a mesma chave de verificação. Para a 1.19.0 ou anterior, encerre o aplicativo pela bandeja e abra o [instalador atual](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha a pasta do perfil e a dos servidores.
+**Quem instalou a 1.20.0 ou a 2.0.0 no Windows pode atualizar pelo aplicativo.** O Manga 2.0.1 usa a mesma chave de verificação. Para a 1.19.0 ou anterior, encerre o aplicativo pela bandeja e abra o [instalador atual](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha a pasta do perfil e a dos servidores.
 
 **Atualizem o grupo inteiro.** O Manga 2 usa o protocolo dTalk Draft 2. Seus acessos existentes e o histórico retido ficam disponíveis depois da migração. O proprietário precisa gerar novos convites `P2P2-`. Para reconectar um dispositivo, peça um código `P2PR2-` recente. Os códigos de acesso à rede de um relay particular continuam começando com `P2PN1-`.
 
@@ -26,7 +26,7 @@ Versões antigas sem o atualizador precisam de uma instalação manual inicial. 
 
 A primeira abertura apresenta um guia em seis etapas. Você pode voltar, pular ou revê-lo em **F1 → Rever boas-vindas**. Quem já tem perfil abre diretamente o aplicativo. Em **Configurações → Idioma**, escolha português do Brasil, inglês, espanhol, francês, chinês simplificado ou japonês. Nomes dos membros, arquivos e mensagens continuam no idioma original.
 
-Em **Aparência**, escolha uma das oito paletas. A mudança aparece na hora, inclusive na chamada. **Reduzir movimento** desliga as transições e **Restaurar padrão** volta ao tema violeta. O Manga também respeita a preferência de movimento do sistema.
+Em **Aparência**, escolha uma das oito paletas. A mudança aparece na hora nos painéis, menus, controles e no ícone do Manga. **Reduzir movimento** desliga as transições e **Restaurar padrão** volta ao tema violeta. O Manga também respeita a preferência de movimento do sistema.
 
 ### Privacidade e troca de computador
 
@@ -59,7 +59,7 @@ O teste externo automático exige servidores salvos com acesso à internet e uma
 
 1. Clique no **+** na barra superior ou em **Criar servidor** no Início.
 2. Digite um nome, como **Equipe Norte**, e confira seu apelido. Para a primeira chamada pela internet, pode deixar as **Opções avançadas** fechadas.
-3. Clique em **Criar e abrir**. As iniciais do grupo aparecem na barra superior. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
+3. Clique em **Criar e abrir**. O ícone do grupo aparece na barra superior. O mesmo aplicativo dá acesso ao chat **geral** e aos canais de voz **Gameplay** e **Resenha**.
 4. Abra **Gameplay**. Quando aparecer **Microfone ligado** em verde, sua voz já pode ser ouvida. Para silenciar, clique nesse aviso, no ícone do microfone ou pressione **Ctrl + Shift + M**.
 
 ![Criação da Equipe Norte com o apelido Alex e as opções avançadas recolhidas.](guide/criar.png)
@@ -71,6 +71,10 @@ Se aparecer **Microfone silenciado** em vermelho, clique no aviso para voltar a 
 Ler o chat ou abrir um servidor não liga o microfone. Se você silenciar e voltar à mesma chamada, ele continua silenciado. Ao sair e entrar de novo ou trocar de canal de voz, o microfone volta a ligar por padrão. O Manga respeita **Apertar para falar**, o som da chamada desligado e o teste privado do microfone.
 
 Você pode abrir outro servidor sem sair da chamada. Para voltar, use o aviso da chamada em andamento. Ele também reúne os controles de áudio e saída. Se escolher a voz de outro servidor, o Manga pede confirmação antes de encerrar a chamada e a transmissão atuais.
+
+### Troque o ícone do servidor
+
+Se você é o proprietário, abra o menu do servidor no topo e clique em **Editar servidor**. Escolha um dos oito símbolos ou clique em **Escolher foto do PC**. Ajuste o recorte e confira a prévia. **Salvar** compartilha a miniatura com os membros. **Cancelar** descarta a alteração. Para voltar a um símbolo, clique nele e salve.
 
 ### Escolha o fundo do canal de voz
 
@@ -99,7 +103,7 @@ Em **Meus envios**, você pode retirar uma foto que aguarda aprovação e reenvi
 
 ### Monte a biblioteca de sons do servidor
 
-Na barra da chamada, clique no ícone de ondas ao lado de **Transmitir**. O **Soundboard** abre logo acima desse botão, mesmo com a janela maximizada. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
+Para abrir o **Soundboard**, clique nas ondas na barra da chamada ou no atalho ao lado de **Transmitir tela** na lateral esquerda. Os dois botões abrem a mesma biblioteca. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
 
 1. Clique no **+** ao lado das abas, escreva um nome e confirme. Use a seta para encontrar as outras categorias.
 2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até **1 minuto** e 128 MiB. Um áudio de exatamente 1:00 é aceito.

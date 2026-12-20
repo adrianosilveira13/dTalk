@@ -154,9 +154,14 @@ impl App {
             pos2(r.left(), line_y),
             &fit(ui, &msg, r.width() - 120., NORMAL, 13.),
             13.,
-            MUTED,
+            tones().muted,
         );
-        line(ui, pos2(divide, top), pos2(divide, left.bottom()), LINE);
+        line(
+            ui,
+            pos2(divide, top),
+            pos2(divide, left.bottom()),
+            tones().line,
+        );
 
         form.gallery(ui, left, host, self.qa);
         #[cfg(target_os = "linux")]

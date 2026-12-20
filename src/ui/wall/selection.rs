@@ -67,7 +67,7 @@ impl Selection {
                 "images-prev",
                 ic::CARET_LEFT,
                 tr("Imagens anteriores"),
-                SUB,
+                tones().sub,
             ) {
                 self.first = self.first.saturating_sub(4);
             }
@@ -77,7 +77,7 @@ impl Selection {
                 "images-next",
                 ic::CARET_RIGHT,
                 tr("Próximas imagens"),
-                SUB,
+                tones().sub,
             ) {
                 self.first = (self.first + 4).min(pages);
             }
@@ -95,11 +95,11 @@ impl Selection {
             let title = match scene {
                 Scene::Manga => "Manga".to_owned(),
                 Scene::Aurora => tr("Aurora").to_owned(),
-                Scene::Valley => tr("Vale").to_owned(),
+                Scene::Sky => tr("Céu").to_owned(),
                 Scene::Farol => tr("Farol").to_owned(),
                 Scene::Image(_) => interpolate("Imagem {}", &[&(i + 1 - Scene::PRESETS.len())]),
             };
-            bg(ui, tile, 9, BODY);
+            bg(ui, tile, 9, tones().body);
             if let Some(image) = self.thumbs.get(&scene) {
                 art(ui, image, tile, 9, cover_uv(image, tile));
             }
@@ -109,8 +109,8 @@ impl Selection {
                 tile.width() - 6.,
                 19.,
             );
-            bg(ui, tag, 6, Color32::from_black_alpha(172));
-            middle(ui, tag.center(), &title, BOLD, 11., FG);
+            bg(ui, tag, 6, glass(tones().base, 210));
+            middle(ui, tag.center(), &title, BOLD, 11., tones().fg);
             if let Some(order) = selected {
                 ui.painter().rect_stroke(
                     tile,
@@ -121,12 +121,12 @@ impl Selection {
                 let c = tile.right_top() + vec2(-15., 15.);
                 ui.painter().circle_filled(c, 10., accent_fill());
                 if self.slides {
-                    middle(ui, c, &(order + 1).to_string(), HEAVY, 12., FG)
+                    middle(ui, c, &(order + 1).to_string(), HEAVY, 12., tones().fg)
                 } else {
-                    glyph(ui, c, ic::CHECK, 14., FG)
+                    glyph(ui, c, ic::CHECK, 14., tones().fg)
                 }
             } else if a.hovered() {
-                border(ui, tile, 9, FG);
+                border(ui, tile, 9, tones().fg);
             }
             if tip(a, &title).clicked() {
                 if editable {
@@ -158,7 +158,7 @@ impl Selection {
         }
     }
     pub(super) fn preview(&self, ui: &Ui, frame: Rect, busy: bool, absent: &str) {
-        bg(ui, frame, 11, BODY);
+        bg(ui, frame, 11, tones().body);
         if let Some(texture) = self.thumbs.get(&self.preview) {
             paint::preview(ui, frame, &self.preview, texture, self.draft.shade);
         } else {
@@ -168,7 +168,7 @@ impl Selection {
                 if busy { tr("Carregando…") } else { absent },
                 BOLD,
                 13.,
-                SUB,
+                tones().sub,
             );
         }
     }
@@ -179,7 +179,7 @@ impl Selection {
         } else {
             tr("A imagem cobre toda a área central do canal.")
         };
-        label(ui, pos2(x, y + 374.), info, 12.5, SUB);
+        label(ui, pos2(x, y + 374.), info, 12.5, tones().sub);
         if self.slides {
             let mut position = INTERVALS
                 .iter()
@@ -197,7 +197,7 @@ impl Selection {
                 pos2(r.right() - 248., y + 374.),
                 tr("Trocar a cada"),
                 12.,
-                SUB,
+                tones().sub,
             );
             dialogs::cycle(
                 ui,
@@ -230,8 +230,8 @@ impl Selection {
                 (((pos.x - track.left()) / track.width()).clamp(0., 1.) * 14.).round() as u8 * 5;
         }
         let value = self.draft.shade;
-        strong(ui, pos2(x, y + 412.), tr("Escurecer"), 13., FG);
-        bg(ui, track, 2, rgb(0x525267));
+        strong(ui, pos2(x, y + 412.), tr("Escurecer"), 13., tones().fg);
+        bg(ui, track, 2, tones().line);
         let end = track.left() + track.width() * f32::from(value) / 70.;
         bg(
             ui,
@@ -240,7 +240,7 @@ impl Selection {
             accent_fill(),
         );
         ui.painter()
-            .circle_filled(pos2(end, track.center().y), 6., FG);
+            .circle_filled(pos2(end, track.center().y), 6., tones().fg);
         text(
             ui,
             pos2(r.right(), y + 412.),

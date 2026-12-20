@@ -1,39 +1,45 @@
-# Manga updates for Windows
+# Manga updates for Windows and Linux
 
-Manga, the dTalk reference client for Windows, has an optional updater. dTalk rooms, relay operators and other clients have no role in choosing which software a device installs. A client in another language can use its own release system.
+Manga can install a signed update from **Settings → Updates** or **Home → Updates**. Room members and relay operators have no role in choosing which software is installed.
 
-**Upgrading to 2.0.0.** The [verification key](../installer/update-channel.json) introduced in 1.20.0 is still in use. Installed 1.20.0 clients can use the updater. Clients through 1.19.0 require a manual upgrade. Close the guide and quit Manga in the tray. Run `Manga-Setup-2.0.0-x64.exe` from the [official release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.0) using the same account. Keep your profile and server folders. Everyone must upgrade to connect. Portable Windows and [Linux packages](linux.md) require manual updates.
+## First upgrade to 2.0.1
+
+- **Linux x86-64.** Versions through 2.0.0 need one manual installation. Quit Manga from the tray, extract the [release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1), run `bash instalar.sh` inside the extracted folder without sudo and open Manga from the applications menu. Keep the same account and keyring. See [Manga for Linux](linux.md).
+- **Windows x64.** Installed builds 1.20.0 and 2.0.0 use the same [verification key](../installer/update-channel.json). Versions through 1.19.0 need one manual upgrade. Close the guide and quit Manga in the tray. Run `Manga-Setup-2.0.1-x64.exe` under the same account and keep your profile and server folders.
+- Both editions of Manga 2 use dTalk Draft 2. Existing members can keep using their 2.0.0 invitations. Groups moving from 1.x should upgrade together and owners should issue new invitations.
 
 ## What users see
 
-1. Install an official Windows x64 build that includes the verification key. Older builds without the updater need this one manual installation. The portable ZIP, QA sessions and unattended peer sessions skip update checks.
-2. Starting with 1.4.2, new installations enable automatic updates without a first-run prompt. Change **Atualizações automáticas** under **Início → Atualizações** (Home → Updates). A saved manual preference stays manual. If the preference exists but cannot be read, checks stay manual until the setting is repaired.
-3. Automatic mode checks GitHub at startup and every six hours. A scheduled check waits for calls, connection setup and capture to finish. Manual mode contacts GitHub when the user selects **Verificar e baixar** (check and download).
-4. When a download is ready, automatic mode schedules installation for normal exit. **Adiar instalação** postpones it for this session. In manual mode choose **Atualizar ao sair** to install on exit. Downloading and scheduling leave calls and streams running.
-5. **Reiniciar e atualizar** is available during a call or screen share. The normal exit path shuts down voice and capture before launching the installer with restart enabled. Wait for any pending server connection to finish and close the local help viewer first.
-
-Starting with 1.12.0, closing the main window with **X** or **Alt + F4** leaves the application in the notification area. The update waits for **Sair do Manga** in the tray menu. **Reiniciar e atualizar** quits and restarts immediately. The connection check has its own setting and waits for update downloads.
+1. **Automatic updates** are enabled by default in official installations. A saved manual preference stays manual. If the setting cannot be read, checks stay manual until it is repaired. Portable copies, QA sessions and unattended peer sessions skip checks.
+2. Automatic checks run at startup and every six hours. A scheduled check waits for calls, connection setup and screen capture to finish. A verified download installs when you quit. Use **Postpone installation** to postpone it for this session.
+3. On [Linux](screens/updates-linux.png), click **Check and update** while idle and stay on the page. If a newer version is available, Manga downloads, installs and reopens it. If you change pages or start a call, the download can finish but the immediate restart is canceled.
+4. On Windows, or while in a call on Linux, use **Check and download**. In manual mode use **Update on exit** to install when done. **Restart and update** closes the call and any screen share before starting the update. Wait for any pending server connection and close the local Windows guide first.
+5. On desktops with a system tray, closing the window can leave Manga running. Choose **Quit Manga** from the tray for a scheduled installation.
 
 If an older client reports a verification error with the current channel, follow the manual upgrade above. Never replace the trusted key in a running client or bypass verification.
 
-GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Manga\Updates`. Saved identities and conversations stay outside that folder.
+GitHub and its download infrastructure can see the network address and the requested asset. The updater sends no room identifiers, conversations, invitations, identities or access tokens. Automatic checks are optional, including for people who only use isolated rooms. Preferences and staged files live in the `Updates` directory of the [active profile](windows.md#storage-and-privacy), normally `%LOCALAPPDATA%\Manga\Updates` on Windows and `$XDG_DATA_HOME/Manga/Updates` or `~/.local/share/Manga/Updates` on Linux. Saved identities and conversations stay outside that folder.
 
 If the download fails, the installed application stays in place. A failed installer handoff requires a deliberate retry. Close the guide, check your computer clock, open **Atualizações** and try again. If verification keeps failing, stop and [report the problem privately](../SECURITY.md). Never bypass signature verification to install a rejected update.
 
 ## How an update is verified
 
-The client embeds the product identifier, GitHub repository and Ed25519 verification key at build time. It fetches `windows-x64.json` from the latest stable GitHub release over HTTPS. Only GitHub and the specific release asset hosts in [download.rs](../src/updates/download.rs) are allowed redirect targets.
+The client embeds the product identifier, GitHub repository and Ed25519 verification key at build time. It fetches `windows-x64.json` or `linux-x64.json` from the latest stable GitHub release over HTTPS. Only GitHub and the specific release asset hosts in [download.rs](../src/updates/download.rs) are allowed redirect targets.
 
-The manifest contains a `signed` JSON string and a lowercase hex `signature`. The signature covers the byte prefix `dTalk desktop update v1` followed by a single zero byte and the exact UTF-8 bytes of the string value. Reformatting the inner JSON changes the signature. The signed fields bind the product, repository, schema, stable channel, Windows x64 target, version, time window, file size and SHA-256 digest. The client derives the file path from the version.
+The manifest contains a `signed` JSON string and a lowercase hex `signature`. The signature covers the byte prefix `dTalk desktop update v1` followed by a single zero byte and the exact UTF-8 bytes of the string value. Reformatting the inner JSON changes the signature. The signed fields bind the product, repository, schema, stable channel, operating system and architecture (`windows-x86_64` or `linux-x86_64`), version, time window, file size and SHA-256 digest. The client derives the file path from the version.
 
 ```text
 /releases/latest/download/windows-x64.json
 /releases/download/vX.Y.Z/Manga-Setup-X.Y.Z-x64.exe
+/releases/latest/download/linux-x64.json
+/releases/download/vX.Y.Z/Manga-Linux-X.Y.Z-x86_64.tar.gz
 ```
 
 The publisher still verifies that the Manga and Moxim installer filenames contain identical bytes. The alias preserves download paths. Clients using the previous key require the manual installation described above.
 
-[Verification](../src/updates/manifest.rs) rejects expired metadata, a publication time more than five minutes ahead, a downgrade and a changed file for a previously accepted version. Metadata is limited to 16 KiB and installers to 256 MiB. A verified local record preserves the highest accepted version even after the record expires. The [download worker](../src/updates/mod.rs) checks the bytes before staging and again immediately before launching the installer. The installer waits up to 60 seconds for the caller to exit. It never kills another process to replace a file.
+[Verification](../src/updates/manifest.rs) rejects expired metadata, a publication time more than five minutes ahead, a downgrade and a changed file for a previously accepted version. Metadata is limited to 16 KiB and installers to 256 MiB. A verified local record preserves the highest accepted version even after the record expires. The [download worker](../src/updates/mod.rs) checks the bytes before staging and again immediately before launching the installer. The Windows installer waits up to 60 seconds for the caller to exit. It never kills another process to replace a file.
+
+The [Linux installer](../src/updates/linux.rs) recognizes the running executable and its per-user launcher. It verifies a private copy of the archive and extracts only ordinary files from the expected version directory into a new staging area. It rejects links, duplicate paths, unrecognized top-level entries, oversized output and missing program files. It checks the new executable with `--version` and atomically switches the existing desktop entry. It runs no shell scripts from the package and keeps the previous installation. If interrupted after moving the files, it only reuses an identical already-verified tree. Automatic restart replaces the old process after the instance lock is released.
 
 The manifest signature protects updates after a trusted first install. It does not provide Windows Authenticode signing, secure a compromised computer or ensure the host always serves the newest release. A network outage or missing release can delay delivery. Protect the initial installer and verification key independently.
 
@@ -53,7 +59,7 @@ For a Windows handoff test, use two builds of the **test** installer from `pytho
 1.20.0/Manga-Teste-Instalador.exe
 1.20.0/Manga-Windows-1.20.0-x64.zip
 Manga-Teste-Instalador.exe
-Manga-Windows-2.0.0-x64.zip
+Manga-Windows-2.0.1-x64.zip
 lib-tests.exe
 ```
 
@@ -68,6 +74,12 @@ python scripts/test_release.py --fixture $folder
 The harness uses a temporary verification key, the newer updater with a simulated installed version and a real local NSIS installation. To test installation alongside a portable copy, run `./scripts/test-installer.ps1 -Pasta $folder -ComAvulso`. To exercise the earlier rename, place the [Fluxo 1.3.1](https://github.com/adrianosilveira13/dTalk/tree/ad0a3e13a0d1ea3d3978dc69b74ebf3b6de67f3e) test installer and ZIP under `1.3.1/` and add `-FromFluxo131` to the installer test.
 
 The fixture generator creates a fresh key in memory. The harness uses loopback HTTPS and an isolated installation identifier. It checks locked files, the previous version, the installed client, guide, FFmpeg, microphone model and model notice hashes, preservation of an unrelated file, restart behavior and uninstall. Use only test installers that you built yourself. Keep fixtures out of release assets.
+
+For a Linux integration test with older official packages, place the extracted 1.20.0 and 2.0.0 folders and the 2.0.0 archive in `dist/`. This test uses a temporary home with spaces and shell metacharacters, a disposable signing key and the actual per-user installer.
+
+```sh
+cargo test --locked -p moxim --lib updates::linux::tests::official_packages_with_the_real_installer_and_escaped_home -- --ignored --exact
+```
 
 ## Set up a channel
 
@@ -88,9 +100,8 @@ Keep a protected offline backup. Commit only the 64 lowercase hex characters of 
 
 ```sh
 python scripts/voice_model.py
-python scripts/release.py prepare --key "$HOME/.dtalk-signing/windows.pem" --ffmpeg /path/to/ffmpeg/bin/ffmpeg.exe
-python scripts/release.py verify
-./scripts/build_linux.sh
+python scripts/release.py prepare --linux --key "$HOME/.dtalk-signing/windows.pem" --ffmpeg /path/to/ffmpeg/bin/ffmpeg.exe
+python scripts/release.py verify --linux
 ```
 
 For the optional developer downloads, use the same checkout. Install the GNU Windows and musl Linux targets with their C cross-compilers. Build both relay executables under the top-level target directory.
@@ -102,7 +113,7 @@ python scripts/package_relay.py
 ```
 
 3. Test the exact build. Publish the matching source tag so that the versioned links to the source and protocol resolve. Use English for release screenshots and capture only synthetic accounts. Verify that `dist/release-commit.txt` identifies the intended source commit and that the public source repository has that commit on `main`. Write English release notes outside the checkout, including any compatibility and third-party source information.
-4. **Only when ready for public distribution**, authenticate the GitHub CLI as the release repository owner. The following command creates a real draft, uploads the installer and signed manifest, downloads both for verification, then publishes the draft as the latest stable release. Use `--gh` to select an account-specific CLI wrapper when needed.
+4. **Only when ready for public distribution**, authenticate the GitHub CLI as the release repository owner. The following command creates a real draft, uploads the installers and signed manifests, downloads both for verification, then publishes the draft as the latest stable release. Use `--gh` to select an account-specific CLI wrapper when needed.
 
 ```sh
 python scripts/release.py publish --linux --portable --notes "$HOME/manga-release-notes.md" --ffmpeg-source /path/to/FFmpeg-8.1.2-source.zip
@@ -112,11 +123,11 @@ With `--portable`, the publisher checks the ZIP contents against the installer m
 
 With `--developer-tools`, also upload the source archive, protocol SDK and private relay ZIP. Before upload the publisher compares both source ZIPs with fresh archives from the checkout and verifies the relay executables, guides and license notices against the build tree.
 
-With `--linux`, include the matching x86-64 archive and its SHA-256 file. The publisher checks the archive layout, executable, model and notices, downloads the draft assets and verifies the digests before publication. The FFmpeg archive contains the matching sources, dependency notices, build script and checksums. A failed check leaves the draft unpublished for inspection.
+With `--linux`, include the matching x86-64 archive, its SHA-256 file and the signed `linux-x64.json` manifest. The publisher checks the archive layout, executable, model and notices, downloads the draft assets and verifies the digests before publication. The FFmpeg archive contains the matching sources, dependency notices, build script and checksums. A failed check leaves the draft unpublished for inspection.
 
 ## Check the live channel
 
-After publication, run this opt-in check from the matching source revision. It contacts GitHub, simulates a client with an older version, verifies the signed installer in a temporary directory, then checks that this version is up to date. It never launches the installer.
+After publication, run this opt-in check from the matching source revision on each supported platform. It contacts GitHub, simulates a client with an older version, verifies the signed installer in a temporary directory, then checks that this version is up to date. It never launches the installer.
 
 ```sh
 cargo test --locked -p moxim --lib updates::tests::published_release_matches_this_build -- --ignored --exact

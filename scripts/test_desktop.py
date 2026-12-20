@@ -82,11 +82,22 @@ def navigation(session):
     s.expect("glass-members", membersOpen=True, chatOpen=True, memberCount=3)
     s.expect("glass-person", modal=True, membersOpen=True)
     s.expect("glass-text", membersOpen=False, voices=1)
-    s.expect("glass-board", modal=True, voices=1)
+    s.expect("glass-board", modal=True, voices=1, board="library", boardSidebar=False)
     s.expect("glass-compact", chatOpen=False, dockFits=True)
     s.expect("glass-small-chat", chatOpen=True, dockFits=True)
     s.expect("glass-home-call", selected=False, connected=1, voices=1)
     s.expect("glass-return", selected=True, mics=1, dockFits=True)
+    for screen in ("board", "add", "back", "members", "resized", "text"):
+        tag = f"glass-side-{screen}"
+        s.expect(tag, modal=True, voices=1, mics=1, boardSidebar=True,
+                 membersOpen=screen in ("members", "resized"),
+                 board="form" if screen == "add" else "library")
+        panel = s.rows[tag]
+        if abs(panel["boardSideGap"] - 22) > 1 or abs(panel["boardSideOffset"]) > 1:
+            raise AssertionError(f"Soundboard moved away from the sidebar in {tag}")
+    for screen in ("input", "output", "output-enter"):
+        s.expect(f"glass-{screen}", quickAudio=screen.split("-")[0], voices=1, mics=1,
+                 deaf=False, modal=False)
     s.run("actions", room=True)
     s.expect("actions-thread", messages=1, roomCount=3)
     s.expect("actions-search", searching=True)
@@ -142,8 +153,57 @@ def appearance(s):
         raise AssertionError("Expected only the protected profile")
 
 
+def sidebar(s):
+    s.run("board-sidebar", room=True)
+    for tag, side, active, paused in [
+        ("library", True, 0, 0),
+        ("preview", True, 0, 0),
+        ("overlap", True, 6, 0),
+        ("reopened", False, 6, 0),
+        ("paused", False, 3, 3),
+        ("held", True, 3, 3),
+        ("resumed", True, 6, 0),
+    ]:
+        plays = 0 if tag in ("library", "preview") else 6
+        s.expect("side-" + tag, board="library", boardSidebar=side, soundLocal=11,
+                 soundLive=active, soundOwn=plays, soundHeld=paused, triggers=plays,
+                 soundAdjusting=tag == "preview", voices=1)
+
+
+def server_photo(s):
+    (s.profile / "qa-photo.png").write_bytes((ROOT / "assets" / "manga.png").read_bytes())
+    s.run("server-photo", room=True, save=True)
+    s.expect("server-photo-picker", owner=True, modal=True, serverIcon=1, serverPhoto=False)
+    s.expect("server-photo-crop", crop=True, cropError=False, serverDraft=False, serverPhoto=False)
+    for tag in ("preview", "kept"):
+        s.expect("server-photo-" + tag, crop=False, serverDraft=True, serverPhoto=False, savedServerPhoto=False)
+    s.expect("server-photo-cancelled", modal=False, serverPhoto=False, savedServerPhoto=False)
+    for tag in ("shared", "renamed"):
+        s.expect("server-photo-" + tag, modal=False, serverPhoto=True, savedServerPhoto=True,
+                 serverMatches=True, serverRenamed=tag == "renamed")
+    s.expect("server-photo-list", selected=False, savedServerPhoto=True)
+    (s.profile / "qa-photo.png").write_bytes(b"invalid-image")
+    s.run("server-photo-saved", save=True, extra=["--size=930x610"])
+    for tag in ("closed", "options"):
+        s.expect("server-photo-" + tag, saved=1, connected=0, savedServerPhoto=True, serverRenamed=True)
+    s.expect("server-photo-options", modal=True)
+    s.expect("server-photo-reopened", owner=True, serverPhoto=True, serverMatches=True)
+    s.expect("server-photo-adjust", crop=True, cropError=False, serverDraft=True)
+    s.expect("server-photo-invalid", crop=True, cropError=True, serverDraft=True, serverPhoto=True)
+    for tag in ("removed", "switch", "reselected"):
+        s.expect("server-photo-" + tag, crop=False, serverPhoto=True, serverMatches=True,
+                 serverDraft=tag == "reselected")
+    s.expect("server-photo-unchanged", modal=False, serverPhoto=True, serverMatches=True)
+    for index in range(8):
+        s.expect(f"server-symbol-{index}", modal=False, serverIcon=index, serverPhoto=False,
+                 savedServerIcon=index, savedServerPhoto=False, serverMatches=True)
+    s.run("server-symbol-saved", save=True)
+    s.expect("server-symbol-saved", saved=1, connected=0, savedServerIcon=7,
+             savedServerPhoto=False, serverRenamed=True)
+
+
 def main():
-    suites = {fn.__name__: fn for fn in (navigation, trust, appearance)}
+    suites = {fn.__name__: fn for fn in (navigation, trust, appearance, server_photo, sidebar)}
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--executable", type=Path, default=ROOT / "target" / "debug" / CLIENT)
     args.add_argument("--lang", choices=LANGUAGES, default="en")

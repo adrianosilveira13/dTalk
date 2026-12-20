@@ -18,8 +18,8 @@ fn adjacent(values: &[u32], current: u32) -> (Option<u32>, Option<u32>) {
 }
 
 fn limit(ui: &Ui, r: Rect, id: &str, values: &[u32], value: &mut u32, title: String) {
-    bg(ui, r, 9, BASE);
-    border(ui, r, 9, LINE);
+    bg(ui, r, 9, tones().base);
+    border(ui, r, 9, tones().line);
     let (less, more) = adjacent(values, *value);
     for (at, next, icon, suffix, hint) in [
         (r.left() + 22., less, ic::MINUS, "less", tr("Diminuir")),
@@ -38,10 +38,10 @@ fn limit(ui: &Ui, r: Rect, id: &str, values: &[u32], value: &mut u32, title: Str
                 *value = n;
             }
         } else {
-            glyph(ui, c, icon, 19., DIM);
+            glyph(ui, c, icon, 19., tones().dim);
         }
     }
-    middle(ui, r.center(), &title, BOLD, 14., FG);
+    middle(ui, r.center(), &title, BOLD, 14., tones().fg);
 }
 
 const PERCENTAGES: &[u32] = &[
@@ -64,7 +64,7 @@ fn speed(kbps: u32) -> String {
 fn status_line(status: peer_rooms::upload::Status) -> (String, Color32) {
     let active = status.forwarding_kbps;
     match (status.available_kbps, status.allowance_kbps) {
-        (None, Some(0)) => (tr("Aguardando estimativa de upload").into(), MUTED),
+        (None, Some(0)) => (tr("Aguardando estimativa de upload").into(), tones().muted),
         (_, Some(0)) => (tr("Repasse pausado para proteger a voz").into(), GOLD),
         (_, Some(rate)) if status.recovering => (
             interpolate("Retomada gradual · até {}", &[&speed(rate)]),
@@ -79,10 +79,10 @@ fn status_line(status: peer_rooms::upload::Status) -> (String, Color32) {
                 "Até {} de {} disponíveis",
                 &[&speed(rate), &speed(available)],
             ),
-            SUB,
+            tones().sub,
         ),
         (_, None) if active > 0 => (interpolate("Repassando {}", &[&speed(active)]), GREEN),
-        _ => (tr("Sem teto de velocidade no PC").into(), SUB),
+        _ => (tr("Sem teto de velocidade no PC").into(), tones().sub),
     }
 }
 
@@ -150,7 +150,7 @@ fn controls(ui: &Ui, r: Rect, title: &str, detail: &str, color: Color32) -> (Rec
     let y = r.center().y;
     let toggle = rect(r.right() - 136., y - 20., 136., CONTROL_HEIGHT);
     let value = rect(toggle.left() - 172., y - 20., 162., CONTROL_HEIGHT);
-    strong(ui, pos2(r.left(), y - 11.), title, 14., FG);
+    strong(ui, pos2(r.left(), y - 11.), title, 14., tones().fg);
     let width = value.left() - r.left() - 12.;
     let shown = fit(ui, detail, width, NORMAL, 12.5);
     let line = label(ui, pos2(r.left(), y + 11.), &shown, 12.5, color);
@@ -177,7 +177,7 @@ fn automatic(ui: &Ui, r: Rect, icon: &str, label: &str) {
 }
 
 fn computer(ui: &Ui, r: Rect, status: peer_rooms::upload::Status, percent: &mut Option<u8>) {
-    bg(ui, r, 11, FIELD);
+    bg(ui, r, 11, tones().field);
     let (detail, color) = status_line(status);
     let (value, toggle) = controls(
         ui,
@@ -217,7 +217,13 @@ fn computer(ui: &Ui, r: Rect, status: peer_rooms::upload::Status, percent: &mut 
 
 fn contribution(ui: &Ui, r: Rect, policy: Option<Policy>, choice: &mut Choices) {
     let (x, y, w) = (r.left(), r.top(), r.width());
-    strong(ui, pos2(x, y + 10.), tr("Quando repassar vídeo"), 14., FG);
+    strong(
+        ui,
+        pos2(x, y + 10.),
+        tr("Quando repassar vídeo"),
+        14.,
+        tones().fg,
+    );
     let scope = match policy {
         Some(policy) => interpolate("Neste servidor  ·  {}", &[&mode(policy)]),
         None => tr("Padrão para novos servidores").into(),
@@ -264,7 +270,7 @@ fn contribution(ui: &Ui, r: Rect, policy: Option<Policy>, choice: &mut Choices) 
             tr("Você pode repassar vídeo criptografado sem receber a chave para assistir.")
         }
     };
-    paragraph(ui, rect(x, y + 76., w, 34.), detail, 12.5, SUB);
+    paragraph(ui, rect(x, y + 76., w, 34.), detail, 12.5, tones().sub);
 }
 
 fn first_rate(ceiling: Option<u32>) -> u32 {
@@ -311,7 +317,7 @@ fn rate(
     } else {
         tr("Velocidade por servidor")
     };
-    let (value, toggle) = controls(ui, r, title, &detail, SUB);
+    let (value, toggle) = controls(ui, r, title, &detail, tones().sub);
     if manual {
         let label = format!("{} Mbps", choice.mbps);
         limit(ui, value, "rate", SPEEDS, &mut choice.mbps, label);
@@ -343,7 +349,7 @@ fn rate(
 
 fn quota(ui: &Ui, r: Rect, choice: &mut Choices, view: Option<&View>, last: &mut u32) {
     let paused = view.is_some_and(View::quota_paused);
-    let color = if paused { GOLD } else { SUB };
+    let color = if paused { GOLD } else { tones().sub };
     let detail = match view {
         Some(view) => {
             let total = bytes(view.contributed);
@@ -377,7 +383,7 @@ fn quota(ui: &Ui, r: Rect, choice: &mut Choices, view: Option<&View>, last: &mut
                 value.left() - r.left() - 24.,
                 4.,
             );
-            bg(ui, track, 2, BASE);
+            bg(ui, track, 2, tones().base);
             let fraction = (view.contributed as f32 / cap.max(1) as f32).min(1.);
             if fraction > 0. {
                 bg(
@@ -421,7 +427,7 @@ impl App {
         let policy = view.as_ref().map(|v| v.info.policy);
         if policy == Some(Policy::Isolated) {
             let area = rect(r.left(), r.top(), r.width(), 80.);
-            bg(ui, area, 11, FIELD);
+            bg(ui, area, 11, tones().field);
             glyph(
                 ui,
                 area.left_center() + vec2(28., 0.),
@@ -434,14 +440,14 @@ impl App {
                 area.min + vec2(54., 25.),
                 tr("Repasse desativado no modo isolado"),
                 15.,
-                FG,
+                tones().fg,
             );
             label(
                 ui,
                 area.min + vec2(54., 52.),
                 tr("Cada pessoa recebe o vídeo diretamente de quem transmite."),
                 13.,
-                SUB,
+                tones().sub,
             );
             let rest = Rect::from_min_max(area.left_bottom() + vec2(0., SECTION_GAP), r.max);
             self.diagnostics(ui, rest, view.as_ref());
@@ -463,8 +469,13 @@ impl App {
         let scope = rect(x, y + 72. + gap, w, 100.);
         contribution(ui, scope, policy, &mut chosen);
         let limits = Rect::from_min_max(scope.left_bottom() + vec2(0., gap), body.max);
-        line(ui, limits.left_top(), limits.right_top(), LINE);
-        line(ui, limits.left_center(), limits.right_center(), LINE);
+        line(ui, limits.left_top(), limits.right_top(), tones().line);
+        line(
+            ui,
+            limits.left_center(),
+            limits.right_center(),
+            tones().line,
+        );
         let row = |y| rect(x + 14., y, w - 28., limits.height() * 0.5);
         rate(ui, row(limits.top()), &mut chosen, view.as_ref(), desktop);
         quota(
@@ -499,7 +510,7 @@ impl App {
     fn diagnostics(&mut self, ui: &Ui, r: Rect, view: Option<&View>) {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let recording = rect(x, y, w, 80.);
-        bg(ui, recording, 11, FIELD);
+        bg(ui, recording, 11, tones().field);
         glyph(
             ui,
             recording.left_center() + vec2(28., 0.),
@@ -521,8 +532,8 @@ impl App {
                 tr("Escolha em cada servidor se quer registrar a conexão neste PC."),
             ),
         };
-        strong(ui, pos2(x + 54., y + 26.), title, 14., FG);
-        label(ui, pos2(x + 54., y + 52.), hint, 13., SUB);
+        strong(ui, pos2(x + 54., y + 26.), title, 14., tones().fg);
+        label(ui, pos2(x + 54., y + 52.), hint, 13., tones().sub);
         if let (Some(controller), Some(view)) = (self.mesh.clone(), view) {
             let mut enabled = view.info.choices.metrics;
             if switch(
@@ -535,8 +546,14 @@ impl App {
             }
         }
         let row = |top, heading, detail| {
-            strong(ui, pos2(x, top + 13.), heading, 14., FG);
-            paragraph(ui, rect(x, top + 30., w - 200., 42.), detail, 13., SUB);
+            strong(ui, pos2(x, top + 13.), heading, 14., tones().fg);
+            paragraph(
+                ui,
+                rect(x, top + 30., w - 200., 42.),
+                detail,
+                13.,
+                tones().sub,
+            );
             rect(r.right() - 176., top + 9., 176., CONTROL_HEIGHT)
         };
         let reports = row(
@@ -555,7 +572,12 @@ impl App {
             self.reports();
         }
         if view.is_some() {
-            line(ui, pos2(x, y + 186.), pos2(r.right(), y + 186.), LINE);
+            line(
+                ui,
+                pos2(x, y + 186.),
+                pos2(r.right(), y + 186.),
+                tones().line,
+            );
             let reconnect = row(
                 y + 207.,
                 tr("Recuperar conexão"),
