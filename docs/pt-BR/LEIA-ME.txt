@@ -1,4 +1,4 @@
-Manga 2.0.1  •  Windows 11 x64
+Manga 2.0.2  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -111,10 +111,13 @@ Para reduzir o movimento dos painéis, desative os efeitos de animação
 nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
-As versões instaladas 1.20.0 e 2.0.0 já reconhecem a chave da 2.0.1.
+A partir da 1.20.0, o Manga reconhece a chave de atualização da 2.0.2.
 Da 1.19.0 ou anterior, instale manualmente uma vez. Feche o guia, use Sair do Manga na bandeja e execute
-Manga-Setup-2.0.1-x64.exe na mesma conta do Windows. Mantenha a pasta
-do perfil e dos servidores. A chave de verificação continua a mesma.
+Manga-Setup-2.0.2-x64.exe na mesma conta do Windows. Mantenha a pasta
+do perfil e dos servidores. Se o erro surgir antes do download, confira
+a conexão, a data e a hora do PC. A 1.20.0, a 2.0.0 e a 2.0.1 podem
+recusar um registro salvo antes da troca da chave de verificação.
+Instale a 2.0.2 ou posterior e abra o Manga na mesma conta.
 Na instalação oficial, as atualizações automáticas vêm ativadas por padrão.
 O Manga consulta o GitHub ao abrir e a cada seis horas, fora das chamadas.
 O GitHub recebe seu IP. O atualizador não envia dados das salas.

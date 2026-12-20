@@ -19,8 +19,8 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-2.0.1-x86_64.tar.gz.sha256
-./Manga-Linux-2.0.1-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.2-x86_64.tar.gz.sha256
+./Manga-Linux-2.0.2-x86_64/Manga
 ```
 
 To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. A portable copy requires manual updates. Quit it before replacing the release folder.

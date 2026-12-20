@@ -1,4 +1,4 @@
-Manga 2.0.1  ·  Windows 11 x64  /  Linux x86-64
+Manga 2.0.2  ·  Windows 11 x64  /  Linux x86-64
 
 English
 Quit the app from the tray before upgrading. On Windows run the installer,

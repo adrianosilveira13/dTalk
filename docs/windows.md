@@ -8,7 +8,7 @@
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Each Windows installation of 1.20.0 or 2.0.0 recognizes the current update key. For older versions, quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
+Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
 
 On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
 
@@ -233,7 +233,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.1 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.2 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 
@@ -287,6 +287,8 @@ Review [third-party notices](../NOTICE.md) before distributing any binaries. The
 ## Updates
 
 Open **Configurações → Atualizações** (Settings → Updates) to see whether the current installation supports signed updates. New installations with a configured key check GitHub automatically on startup. Turn off **Atualizações automáticas** to switch to manual checks. Upgrades preserve your previous choice. The portable build skips these checks.
+
+If **Verificar e baixar** fails before the progress bar appears, see [Windows verification fails before the download](updates.md#windows-verification-fails-before-the-download). The 1.20.0, 2.0.0 and 2.0.1 clients can reject a local record created by 1.19.0 or earlier, even after a manual upgrade.
 
 After downloading, choose **Atualizar ao sair** to keep talking until you choose **Sair do Manga**. Hiding the window in the tray leaves the update pending. Starting with the 1.6.0 client, **Reiniciar e atualizar** ends the current call and broadcast, installs the update and reopens Manga. Close the guide first. When upgrading from 1.5.0, the older client still requires leaving the call for an immediate restart.
 

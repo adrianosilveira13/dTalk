@@ -4,12 +4,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 ## Abrir o aplicativo
 
-Baixe `Manga-Linux-2.0.1-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.1](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
+Baixe `Manga-Linux-2.0.2-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.2](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-2.0.1-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-2.0.1-x86_64.tar.gz
-./Manga-Linux-2.0.1-x86_64/Manga
+sha256sum --check Manga-Linux-2.0.2-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.0.2-x86_64.tar.gz
+./Manga-Linux-2.0.2-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -20,7 +20,7 @@ Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Man
 
 ## Atualizar o Manga
 
-**Da 2.0.0 ou anterior**, escolha **Sair do Manga** na bandeja. Extraia a 2.0.1, execute `bash instalar.sh` na pasta extraída e abra o Manga pelo menu de aplicativos. Use a mesma conta e desbloqueie o cofre original. Quem já usa a 2.0.0 mantém os servidores e os convites. Em grupos que vêm da 1.x, todos precisam da versão 2 e o proprietário gera novos convites `P2P2-`.
+**Da 2.0.0 ou anterior**, escolha **Sair do Manga** na bandeja. Extraia a 2.0.2, execute `bash instalar.sh` na pasta extraída e abra o Manga pelo menu de aplicativos. Use a mesma conta e desbloqueie o cofre original. Quem já usa a 2.0.0 mantém os servidores e os convites. Em grupos que vêm da 1.x, todos precisam da versão 2 e o proprietário gera novos convites `P2P2-`.
 
 **A partir da 2.0.1**, abra **Configurações → Atualizações**. Clique em **Verificar e atualizar** e fique nessa tela. Se houver uma versão nova, o Manga confere o pacote, instala e reinicia. Se mudar de tela ou entrar em uma chamada, o Manga aguarda sua decisão de reiniciar.
 
@@ -41,7 +41,7 @@ Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo
 
 ## Imagem do servidor
 
-Se você é o proprietário, clique no nome do servidor no topo e abra **Editar servidor**. Selecione um dos oito ícones ou use **Escolher foto do PC**. Ajuste o recorte, confira a prévia e clique em **Salvar**. Os membros com a 2.0.1 recebem a miniatura. Para voltar a um ícone, selecione o símbolo e salve.
+Se você é o proprietário, clique no nome do servidor no topo e abra **Editar servidor**. Selecione um dos oito ícones ou use **Escolher foto do PC**. Ajuste o recorte, confira a prévia e clique em **Salvar**. Os membros com a 2.0.1 ou posterior recebem a miniatura. Para voltar a um ícone, selecione o símbolo e salve.
 
 ## Sons e fundos do servidor
 

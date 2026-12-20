@@ -6,13 +6,15 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.0.1
+## Manga 2.0.2
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Setup-2.0.1-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Windows-2.0.1-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.1/Manga-Linux-2.0.1-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Setup-2.0.2-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Windows-2.0.2-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Linux-2.0.2-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
 
-**Upgrading from 2.0.0?** Keep your servers, profile and invitations. On Linux, install 2.0.1 once with `bash instalar.sh` from the extracted folder to enable [in-app updates](docs/screens/updates-linux.png). Windows installations can update in the app.
+**Windows update stuck before the download?** Manga 2.0.2 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Setup-2.0.2-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+
+**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.0.2 folder once to enable [in-app updates](docs/screens/updates-linux.png).
 
 **Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
@@ -83,7 +85,7 @@ The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose 
 
 ## Desktop updates
 
-On Windows, installed copies of 1.20.0 and 2.0.0 use the same verification key as 2.0.1. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.1) under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies since 1.20.0 use the same verification key as 2.0.2. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2) under the same Windows account. Keep your profile and server folders in place.
 
 On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
 

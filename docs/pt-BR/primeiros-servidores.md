@@ -4,11 +4,13 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.1 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.2 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
-**Quem instalou a 1.20.0 ou a 2.0.0 no Windows pode atualizar pelo aplicativo.** O Manga 2.0.1 usa a mesma chave de verificação. Para a 1.19.0 ou anterior, encerre o aplicativo pela bandeja e abra o [instalador atual](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha a pasta do perfil e a dos servidores.
+**No Windows, abra Configurações → Atualizações e clique em Verificar e baixar.** Quem ainda usa a versão 1.19.0 ou anterior precisa fazer uma instalação manual. Feche o guia, escolha **Sair do Manga** na bandeja e execute o [instalador oficial](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha as pastas do perfil e dos servidores.
+
+**A verificação falhou antes do download?** Confira a data e a hora do PC e veja se a página de versões do GitHub abre. A 1.20.0, a 2.0.0 e a 2.0.1 podem rejeitar o histórico de atualizações salvo pela 1.19.0 ou anterior. Nesse caso, instale a versão 2.0.2 ou posterior e abra o Manga novamente. A verificação bem-sucedida atualiza o histórico sozinha. Se o erro continuar, guarde a mensagem da tela e a versão do aplicativo. Não apague o perfil.
 
 **Atualizem o grupo inteiro.** O Manga 2 usa o protocolo dTalk Draft 2. Seus acessos existentes e o histórico retido ficam disponíveis depois da migração. O proprietário precisa gerar novos convites `P2P2-`. Para reconectar um dispositivo, peça um código `P2PR2-` recente. Os códigos de acesso à rede de um relay particular continuam começando com `P2PN1-`.
 

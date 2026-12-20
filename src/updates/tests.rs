@@ -56,6 +56,125 @@ fn sign(value: &Release) -> Vec<u8> {
     serde_json::to_vec(&Envelope { signed, signature }).unwrap()
 }
 
+// Published windows-x64.json for v1.19.0. Retain the original signed bytes
+// to exercise a real pre-rotation cache without the old private key.
+const PRE_ROTATION: &[u8] = br#"{
+  "signed": "{\"channel\":\"stable\",\"expires\":1805414397,\"product\":\"io.github.adrianosilveira13.dtalk.windows-reference\",\"published\":1797638397,\"repository\":\"adrianosilveira13/dTalk-releases\",\"schema\":1,\"sha256\":\"c9974d8f42b8fff003a4752f81d7018664bad51283c841e7091ab48482842086\",\"size\":65743922,\"target\":\"windows-x86_64\",\"version\":\"1.19.0\"}",
+  "signature": "bbe01dd852493f1ef8e91319e81a4ba98c2d5ef88daf3797ea55663a87fc77cf18d897f887d6898bb6f47cc833b4e89513a72ecf5a5adad6902ab29ae2b6280d"
+}"#;
+
+fn migration_fixture() -> (Channel, Release) {
+    let mut release = fixture();
+    release.product = "io.github.adrianosilveira13.dtalk.windows-reference".into();
+    release.repository = "adrianosilveira13/dTalk-releases".into();
+    release.version = "2.0.2".into();
+    let config = serde_json::json!({
+        "product": release.product, "repository": release.repository,
+        "public_key": hex(&key().verifying_key().to_bytes())
+    });
+    let c = Channel::parse(&config.to_string()).unwrap().unwrap();
+    (c, release)
+}
+
+#[test]
+fn retired_key_is_limited_to_older_local_windows_history() {
+    let (c, _) = migration_fixture();
+    assert!(c.authenticate(PRE_ROTATION).is_err());
+    assert!(c.history(PRE_ROTATION, "1.19.0").is_err());
+    assert!(channel().history(PRE_ROTATION, "2.0.0").is_err());
+    for installed in ["1.20.0", "2.0.0", "2.0.1"] {
+        let previous = c.history(PRE_ROTATION, installed);
+        assert_eq!(previous.is_ok(), cfg!(windows));
+        if let Ok(r) = previous {
+            assert_eq!(r.version, "1.19.0");
+        }
+    }
+    let mut modified: Envelope = serde_json::from_slice(PRE_ROTATION).unwrap();
+    modified.signed = modified.signed.replace("1.19.0", "1.18.0");
+    assert!(
+        c.history(&serde_json::to_vec(&modified).unwrap(), "2.0.0")
+            .is_err()
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn old_windows_cache_migrates_only_with_a_fresh_authenticated_release() -> Result<()> {
+    let folder = Folder::create();
+    let path = folder.0.join(INDEX_CACHE);
+    fs::write(&path, PRE_ROTATION)?;
+    let (c, r) = migration_fixture();
+    let (feed, server) = serve(vec![
+        index(PRE_ROTATION.to_vec()),
+        index(sign(&r)),
+        image(&r, IMAGE.to_vec()),
+        index(sign(&r)),
+    ])?;
+    // Never trust the former key for the online feed, even on an older install.
+    let error = c
+        .stage(&folder.0, "1.4.0", &feed, |_, _| true)
+        .err()
+        .unwrap();
+    assert_eq!(UpdateIssue::classify(&error), UpdateIssue::Verification);
+    assert_eq!(fs::read(&path)?, PRE_ROTATION);
+    assert!(!folder.0.join(PAYLOAD).exists());
+    let staged = c
+        .stage(&folder.0, "2.0.0", &feed, |_, _| true)?
+        .context("Expected upgrade")?;
+    assert_eq!(fs::read(&path)?, sign(&r));
+    staged.verify("2.0.0")?;
+    // An old index cannot approve a staged installer, even after a manual install.
+    fs::write(&path, PRE_ROTATION)?;
+    assert!(staged.verify("2.0.0").is_err());
+    assert!(
+        c.stage(&folder.0, &r.version, &feed, |_, _| true)?
+            .is_none()
+    );
+    assert_eq!(fs::read(path)?, sign(&r));
+    assert!(!folder.0.join(PAYLOAD).exists());
+    server.join().unwrap()?;
+    Ok(())
+}
+
+#[test]
+fn invalid_history_and_stale_metadata_are_distinct_and_leave_the_cache_alone() -> Result<()> {
+    let folder = Folder::create();
+    let path = folder.0.join(INDEX_CACHE);
+    let (c, r) = migration_fixture();
+    let expired = Release {
+        published: r.published - 3600,
+        expires: r.published - 1,
+        ..r.clone()
+    };
+    let newer = Release {
+        version: "2.0.3".into(),
+        ..r.clone()
+    };
+    let (feed, server) = serve(vec![
+        index(sign(&r)),
+        index(sign(&r)),
+        index(sign(&expired)),
+        index(sign(&r)),
+    ])?;
+    for (data, reason) in [
+        (b"broken".to_vec(), UpdateIssue::History),
+        (vec![b' '; MAX_INDEX as usize + 1], UpdateIssue::History),
+        (sign(&r), UpdateIssue::Validity),
+        (sign(&newer), UpdateIssue::Version),
+    ] {
+        fs::write(&path, &data)?;
+        let error = c
+            .stage(&folder.0, "2.0.0", &feed, |_, _| true)
+            .err()
+            .unwrap();
+        assert_eq!(UpdateIssue::classify(&error), reason);
+        assert_eq!(fs::read(&path)?, data);
+        assert!(!folder.0.join(PAYLOAD).exists());
+    }
+    server.join().unwrap()?;
+    Ok(())
+}
+
 #[test]
 fn unconfigured_builds_are_offline_and_invalid_config_is_rejected() {
     assert!(
@@ -217,12 +336,13 @@ fn transfer_checks_the_actual_stream_and_honors_cancellation() {
     let mut sink = Vec::new();
     transfer(IMAGE, &mut sink, &r, |_, _| true).unwrap();
     assert_eq!(sink, IMAGE);
-    for bad in [
-        &IMAGE[..2],
-        &vec![0; IMAGE.len()][..],
-        &vec![1; IMAGE.len() + 1][..],
+    for (bad, reason) in [
+        (&IMAGE[..2], UpdateIssue::Download),
+        (&vec![0; IMAGE.len()][..], UpdateIssue::Verification),
+        (&vec![1; IMAGE.len() + 1][..], UpdateIssue::Verification),
     ] {
-        assert!(transfer(bad, io::sink(), &r, |_, _| true).is_err());
+        let error = transfer(bad, io::sink(), &r, |_, _| true).unwrap_err();
+        assert_eq!(UpdateIssue::classify(&error), reason);
     }
     assert!(transfer(IMAGE, io::sink(), &r, |_, _| false).is_err());
 }

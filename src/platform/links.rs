@@ -3,6 +3,7 @@ use anyhow::Result;
 
 #[derive(Clone, Copy)]
 pub enum PackageLink {
+    Latest,
     Installer,
     Linux,
     Portable,
@@ -16,6 +17,7 @@ impl PackageLink {
         let version = env!("CARGO_PKG_VERSION");
         let source = env!("CARGO_PKG_REPOSITORY");
         let asset = match self {
+            Self::Latest => return format!("{source}-releases/releases/latest"),
             Self::Installer => format!("Manga-Setup-{version}-x64.exe"),
             Self::Linux => format!("Manga-Linux-{version}-x86_64.tar.gz"),
             Self::Portable => format!("Manga-Windows-{version}-x64.zip"),
@@ -77,6 +79,13 @@ mod tests {
             assert!(url.starts_with(&release));
             assert!(url[release.len()..].contains(env!("CARGO_PKG_VERSION")));
         }
+        assert_eq!(
+            PackageLink::Latest.url(),
+            format!(
+                "https://github.com/{}/releases/latest",
+                config["repository"].as_str().unwrap()
+            )
+        );
         assert_eq!(
             PackageLink::Protocol.url(),
             format!("{}/docs/protocol", PackageLink::Source.url())

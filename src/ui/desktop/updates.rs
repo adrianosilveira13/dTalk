@@ -1,6 +1,6 @@
 //! One download worker per desktop. Installed clients check automatically unless the user opts out.
 use super::*;
-use moxim::updates::{CURRENT, Channel, Staged};
+use moxim::updates::{CURRENT, Channel, Staged, UpdateIssue};
 use std::sync::{
     atomic::{AtomicBool, AtomicU8, Ordering},
     mpsc,
@@ -38,18 +38,45 @@ impl Activity {
     }
 }
 
+fn issue_message(issue: UpdateIssue) -> &'static str {
+    match issue {
+        UpdateIssue::Check => {
+            tr("Não foi possível consultar o GitHub. Confira a conexão e tente de novo.")
+        }
+        UpdateIssue::Download => tr("O download falhou ou ficou incompleto. Tente baixar de novo."),
+        UpdateIssue::Verification => {
+            tr("Falha ao verificar a assinatura ou o arquivo. A instalação foi bloqueada.")
+        }
+        UpdateIssue::History => tr(
+            "Não foi possível validar o histórico local de atualizações. O perfil foi preservado.",
+        ),
+        UpdateIssue::Validity => {
+            tr("Atualização fora do prazo de validade. Confira a data e a hora do computador.")
+        }
+        UpdateIssue::Version => {
+            tr("A versão recebida é anterior ou diverge do histórico. Instalação bloqueada.")
+        }
+        UpdateIssue::Storage => {
+            tr("Não foi possível salvar a atualização. Confira o espaço livre e as permissões.")
+        }
+        UpdateIssue::Other => {
+            tr("Não foi possível obter uma atualização válida. Tente novamente mais tarde.")
+        }
+    }
+}
+
 struct Worker {
     restart_when_ready: bool,
     cancel: Arc<AtomicBool>,
     percent: Arc<AtomicU8>,
-    result: mpsc::Receiver<Result<Option<Staged>>>,
+    result: mpsc::Receiver<std::result::Result<Option<Staged>, UpdateIssue>>,
 }
 
 enum State {
     Idle,
     Checking(Worker),
     Current,
-    Failed,
+    Failed(UpdateIssue),
     Ready(Box<Staged>),
     // A preview can only describe what to paint. It owns neither a worker
     // nor an installable payload, even when rendering the ready screen.
@@ -63,7 +90,7 @@ enum Status<'a> {
     Checking(u8),
     Cancelling,
     Current,
-    Failed,
+    Failed(UpdateIssue),
     Ready(&'a str),
 }
 
@@ -74,7 +101,7 @@ impl State {
             Self::Checking(w) if w.cancel.load(Ordering::Relaxed) => Status::Cancelling,
             Self::Checking(w) => Status::Checking(w.percent.load(Ordering::Relaxed)),
             Self::Current => Status::Current,
-            Self::Failed => Status::Failed,
+            Self::Failed(issue) => Status::Failed(*issue),
             Self::Ready(staged) => Status::Ready(staged.version()),
             #[cfg(debug_assertions)]
             Self::Preview(status) => *status,
@@ -108,7 +135,7 @@ impl Updates {
             Status::Checking(_) => "downloading",
             Status::Cancelling => "cancelling",
             Status::Current => "current",
-            Status::Failed => "failed",
+            Status::Failed(_) => "failed",
             Status::Ready(_) if self.on_exit => "on-exit",
             Status::Ready(_) => "ready",
         }
@@ -187,7 +214,7 @@ impl Updates {
             if matches!(self.state, State::Ready(_)) {
                 self.on_exit = !self.attempted;
             }
-            if matches!(self.state, State::Idle | State::Failed) {
+            if matches!(self.state, State::Idle | State::Failed(_)) {
                 self.next = Instant::now();
             }
         } else {
@@ -227,12 +254,12 @@ impl Updates {
                     percent.store((done * 100 / total) as u8, Ordering::Relaxed);
                     !cancel.load(Ordering::Relaxed)
                 });
-                let _ = send.send(result);
+                let _ = send.send(result.map_err(|err| UpdateIssue::classify(&err)));
             });
         self.state = if job.is_ok() {
             State::Checking(worker)
         } else {
-            State::Failed
+            State::Failed(UpdateIssue::Other)
         };
     }
 
@@ -257,7 +284,7 @@ impl Updates {
         self.automatic
             && idle
             && Instant::now() >= self.next
-            && matches!(self.state, State::Idle | State::Failed | State::Current)
+            && matches!(self.state, State::Idle | State::Failed(_) | State::Current)
     }
 
     // Only an explicit Linux button press in an idle desktop may restart
@@ -305,21 +332,21 @@ impl Updates {
         if let State::Checking(w) = &self.state {
             let result = match w.result.try_recv() {
                 Err(mpsc::TryRecvError::Empty) => return false,
-                Err(mpsc::TryRecvError::Disconnected) => None,
-                Ok(r) => r.ok(),
+                Err(mpsc::TryRecvError::Disconnected) => Err(UpdateIssue::Other),
+                Ok(r) => r,
             };
             if w.cancel.load(Ordering::Relaxed) {
                 self.state = State::Idle;
                 return false;
             }
             self.state = match result {
-                Some(Some(update)) => {
+                Ok(Some(update)) => {
                     self.attempted = update.attempted();
                     self.on_exit = self.automatic && !self.attempted;
                     State::Ready(Box::new(update))
                 }
-                Some(None) => State::Current,
-                None => State::Failed,
+                Ok(None) => State::Current,
+                Err(issue) => State::Failed(issue),
             };
             return !self.on_exit && matches!(self.state, State::Ready(_));
         }
@@ -478,7 +505,7 @@ impl Updates {
                 Status::Checking(0) => Status::Checking(64),
                 Status::Checking(_) => {
                     self.on_exit = self.automatic;
-                    Status::Ready("2.0.2-qa")
+                    Status::Ready("2.0.3-qa")
                 }
                 _ => return,
             };
@@ -506,12 +533,7 @@ impl Updates {
                 GREEN,
                 tr("Você já usa a versão mais recente.").into(),
             ),
-            Status::Failed => (
-                ic::WARNING_CIRCLE,
-                GOLD,
-                tr("Não foi possível obter uma atualização válida. Tente novamente mais tarde.")
-                    .into(),
-            ),
+            Status::Failed(issue) => (ic::WARNING_CIRCLE, GOLD, issue_message(issue).into()),
             Status::Cancelling => (
                 ic::ARROWS_CLOCKWISE,
                 tones().muted,
@@ -611,6 +633,19 @@ impl Updates {
                 }
             }
             _ => {
+                if matches!(state, Status::Failed(_))
+                    && button(
+                        ui,
+                        rect(x, right.top(), (right.left() - x - 12.).min(205.), 40.),
+                        "update-releases",
+                        "",
+                        tr("Versões no GitHub"),
+                        Btn::Sub,
+                    )
+                    && platform::PackageLink::Latest.open().is_err()
+                {
+                    self.error = Some("Não foi possível abrir o navegador padrão.");
+                }
                 let label = if activity.one_click() {
                     if !matches!(state, Status::Idle) {
                         paragraph(
@@ -749,6 +784,36 @@ mod tests {
         assert!(storage::read::<bool>(&setting)?);
         fs::remove_dir_all(root)?;
         Ok(())
+    }
+
+    #[test]
+    fn worker_reports_the_cause_and_allows_retry_without_restarting() {
+        let root = std::env::temp_dir().join(format!("dtalk-failed-{}", moxim::core::random_id()));
+        let mut ui = Updates::configured(&root, None, None);
+        ui.automatic = false;
+        for issue in [
+            UpdateIssue::History,
+            UpdateIssue::Verification,
+            UpdateIssue::Check,
+            UpdateIssue::Download,
+            UpdateIssue::Validity,
+            UpdateIssue::Version,
+            UpdateIssue::Storage,
+        ] {
+            let (send, result) = mpsc::channel();
+            ui.state = State::Checking(Worker {
+                restart_when_ready: true,
+                cancel: Arc::new(AtomicBool::new(false)),
+                percent: Arc::new(AtomicU8::new(0)),
+                result,
+            });
+            assert!(send.send(Err(issue)).is_ok());
+            assert!(!ui.tick(&Context::default(), true, true));
+            assert!(matches!(ui.state.status(), Status::Failed(reason) if reason == issue));
+            assert!(!ui.busy() && !ui.restart && !ui.on_exit);
+            assert_ne!(issue_message(issue), issue_message(UpdateIssue::Other));
+        }
+        assert!(!root.exists());
     }
 
     #[test]

@@ -8,7 +8,7 @@ Se você já opera um relay, mantenha a pasta de dados original e use apenas o c
 
 ## Teste no mesmo PC com Windows
 
-Extraia `dTalk-Relay-Draft-2-v2.0.1-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
+Extraia `dTalk-Relay-Draft-2-v2.0.2-x64.zip`. Abra o PowerShell na pasta **Room-Relay**. Os exemplos abaixo rodam com uma conta comum. Use uma pasta de dados **nova**, privada, fora de pastas sincronizadas.
 
 ```powershell
 $Pasta = Join-Path $env:LOCALAPPDATA 'dTalk-Relay-Teste'

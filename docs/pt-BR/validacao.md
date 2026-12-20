@@ -1,4 +1,11 @@
-# Testes do Manga 2.0.1
+# Testes do Manga 2.0.2
+
+## Verificações da versão 2.0.2
+
+- No Wine, reproduzimos a falha da 2.0.0 com o registro da 1.19.0. No mesmo perfil de teste, depois de arquivar esse registro, o aplicativo baixou a 2.0.1 do GitHub, verificou o instalador e reiniciou na nova versão.
+- Antes de mudar o número de versão, testamos o código corrigido com os 17 registros oficiais da 1.4.0 à 1.19.0. Em todos os casos a consulta ao GitHub atualizou o histórico. Repetimos a verificação manual nos ambientes Wine 8 e 10.
+- Em um servidor HTTPS de teste, o cliente recusou o índice antigo como fonte de atualização e preservou um histórico inválido. Verificamos a proteção contra arquivos alterados, índices vencidos e versões anteriores.
+- Os testes do aplicativo Windows usaram o Wine em Linux. No Wine 8, fechar o painel com Esc após a consulta provocou uma falha em um evento de acessibilidade. A sequência funcionou no Wine 10. A confirmação no Windows nativo continua pendente.
 
 ## Verificações da versão 2.0.1
 

@@ -1,4 +1,5 @@
 //! Only the desktop client reads this channel. No room message can change its trust root.
+use super::UpdateIssue;
 use anyhow::{Context, Result, ensure};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -112,6 +113,32 @@ impl Channel {
         }))
     }
 
+    /// A Windows install can still have a verified.json written before 1.20.0.
+    /// The retired key can only authenticate local history strictly below the
+    /// installed version. It can never authorize a download or an installation.
+    pub(super) fn history(&self, input: &[u8], installed: &str) -> Result<Release> {
+        let result = self.authenticate(input);
+        if !cfg!(windows)
+            || result.is_ok()
+            || self.repository != "adrianosilveira13/dTalk-releases"
+            || self.product != "io.github.adrianosilveira13.dtalk.windows-reference"
+            || version(installed)? < [1, 20, 0]
+        {
+            return result;
+        }
+        const RETIRED: &str = "d9d8f749563f3c603f6dc97d30bb281124b2f31ef12d2dd44f5c8233c7525486";
+        let legacy = Self {
+            key: VerifyingKey::from_bytes(&decode(RETIRED)?)?,
+            ..self.clone()
+        };
+        let past = legacy.authenticate(input)?;
+        ensure!(
+            ([1, 4, 0]..[1, 20, 0]).contains(&version(&past.version)?),
+            "Outside the previous Windows release series"
+        );
+        Ok(past)
+    }
+
     pub(super) fn authenticate(&self, input: &[u8]) -> Result<Release> {
         ensure!(input.len() as u64 <= MAX_INDEX, "Manifest too large");
         let envelope: Envelope = serde_json::from_slice(input)?;
@@ -147,20 +174,20 @@ impl Release {
     pub(super) fn check(&self, current: &str, previous: Option<&Self>, now: u64) -> Result<bool> {
         ensure!(
             self.published <= now.saturating_add(CLOCK_SKEW) && now < self.expires,
-            "Manifest expired or not yet valid"
+            UpdateIssue::Validity
         );
         let next = version(&self.version)?;
         let current = version(current)?;
-        ensure!(next >= current, "Downgrade refused");
+        ensure!(next >= current, UpdateIssue::Version);
         if let Some(old) = previous {
-            ensure!(next >= version(&old.version)?, "Older manifest refused");
+            ensure!(next >= version(&old.version)?, UpdateIssue::Version);
             if self.version == old.version {
                 ensure!(
                     self.sha256 == old.sha256
                         && self.size == old.size
                         && self.published >= old.published
                         && self.expires >= old.expires,
-                    "Conflicting release or replay"
+                    UpdateIssue::Version
                 );
             }
         }

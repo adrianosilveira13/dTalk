@@ -1,6 +1,9 @@
 //! No URLs, redirects, authentication headers or filenames come from a room or a signed document.
-use super::manifest::{Channel, MAX_INDEX, Release};
-use anyhow::{Result, ensure};
+use super::{
+    UpdateIssue,
+    manifest::{Channel, MAX_INDEX, Release},
+};
+use anyhow::{Context, Result, ensure};
 use reqwest::{
     Url,
     blocking::{Client, Response},
@@ -129,19 +132,19 @@ pub(super) fn transfer(
     let mut total = 0;
     loop {
         ensure!(progress(total, release.size), "Cancelled");
-        let len = reader.read(&mut bytes)?;
+        let len = reader.read(&mut bytes).context(UpdateIssue::Download)?;
         if len == 0 {
             break;
         }
         total += len as u64;
-        ensure!(total <= release.size, "Oversized installer");
+        ensure!(total <= release.size, UpdateIssue::Verification);
         hash.update(&bytes[..len]);
         writer.write_all(&bytes[..len])?;
     }
-    ensure!(total == release.size, "Incomplete installer");
+    ensure!(total == release.size, UpdateIssue::Download);
     ensure!(
         hash.finalize().as_slice() == super::manifest::decode::<32>(&release.sha256)?,
-        "Installer checksum mismatch"
+        UpdateIssue::Verification
     );
     Ok(())
 }

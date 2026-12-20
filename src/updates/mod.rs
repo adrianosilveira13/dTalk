@@ -8,7 +8,7 @@ use self::{
     download::{Feed, transfer},
     manifest::{MAX_INDEX, Release},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 pub use manifest::Channel;
 use std::{
     fs::{self, File, OpenOptions},
@@ -24,6 +24,37 @@ const PAYLOAD: &str = "setup.exe";
 const PAYLOAD: &str = "Manga.tar.gz";
 const ATTEMPT: &str = "attempted.sha256";
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
+
+/// Safe to send to the UI. Internal errors may include local paths or signed URLs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateIssue {
+    Check,
+    Download,
+    Verification,
+    History,
+    Validity,
+    Version,
+    Storage,
+    Other,
+}
+
+impl std::fmt::Display for UpdateIssue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Desktop update failed ({self:?})")
+    }
+}
+
+impl UpdateIssue {
+    pub fn classify(error: &anyhow::Error) -> Self {
+        if let Some(problem) = error.downcast_ref::<Self>() {
+            *problem
+        } else if error.is::<io::Error>() {
+            Self::Storage
+        } else {
+            Self::Other
+        }
+    }
+}
 
 pub struct Staged {
     dir: PathBuf,
@@ -66,7 +97,8 @@ impl Channel {
         dir: &Path,
         progress: impl FnMut(u64, u64) -> bool,
     ) -> Result<Option<Staged>> {
-        self.stage(dir, CURRENT, &Feed::github(self)?, progress)
+        let feed = Feed::github(self).context(UpdateIssue::Check)?;
+        self.stage(dir, CURRENT, &feed, progress)
     }
 
     fn stage(
@@ -76,15 +108,25 @@ impl Channel {
         feed: &Feed,
         mut progress: impl FnMut(u64, u64) -> bool,
     ) -> Result<Option<Staged>> {
-        let bytes = feed.index()?;
-        let release = self.authenticate(&bytes)?;
+        let bytes = feed.index().context(UpdateIssue::Check)?;
+        let release = self
+            .authenticate(&bytes)
+            .context(UpdateIssue::Verification)?;
         let index = dir.join(INDEX_CACHE);
-        let previous = if index.try_exists()? {
-            Some(self.authenticate(&read_limited(&index, MAX_INDEX)?)?)
+        let previous = if index.try_exists().context(UpdateIssue::History)? {
+            let data = read_limited(&index, MAX_INDEX).context(UpdateIssue::History)?;
+            Some(
+                self.history(&data, installed)
+                    .context(UpdateIssue::History)?,
+            )
         } else {
             None
         };
-        let newer = release.check(installed, previous.as_ref(), now()?)?;
+        let newer = release.check(
+            installed,
+            previous.as_ref(),
+            now().context(UpdateIssue::Validity)?,
+        )?;
         ensure!(progress(0, release.size), "Cancelled");
         fs::create_dir_all(dir)?;
         // A shutdown can abandon a partially written download. This directory
@@ -113,7 +155,9 @@ impl Channel {
             channel: self.clone(),
         };
         if staged.verify(installed).is_err() {
-            let reply = feed.installer(&staged.release)?;
+            let reply = feed
+                .installer(&staged.release)
+                .context(UpdateIssue::Download)?;
             replace(dir, PAYLOAD, |out| {
                 transfer(reply, out, &staged.release, &mut progress)?;
                 ensure!(
