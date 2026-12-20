@@ -191,15 +191,19 @@ impl Desktop {
             }
             self.refresh();
         }
-        if let Some((id, only)) = self.reroute
-            && !self.open.contains_key(&id)
-            && self.opening.is_none()
+        if self.opening.is_none()
+            && let Some(pending) = self.reroute.take_if(|r| !self.open.contains_key(&r.id))
         {
-            self.reroute = None;
-            if let Some(info) = self.saved.iter().find(|info| info.server == id) {
-                let mut request = Request::saved(info);
-                request.choices.relay_only = only;
-                self.begin_route(ctx, request, Some(only));
+            if let Some(info) = self.saved.iter().find(|info| info.server == pending.id) {
+                // Keep the edited nickname and network preferences across the
+                // orderly shutdown. Only explicit route changes authorize one.
+                let mut request = pending
+                    .edits
+                    .map_or_else(|| Request::saved(info), |edits| *edits);
+                if let Some(only) = pending.route {
+                    request.choices.relay_only = only;
+                }
+                self.begin_route(ctx, request, pending.route);
             } else {
                 self.current_mut().notify(tr(
                     "Não foi possível reabrir o servidor. Confira o acesso salvo.",

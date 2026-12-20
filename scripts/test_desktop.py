@@ -79,6 +79,16 @@ class Session:
             self.checks += 1
 
 
+def controls(s):
+    s.run("controls",room=True)
+    s.expect("servers", modal=False, voices=1)
+    s.expect("actions", modal=True, voices=1)
+    s.expect("audio", modal=True, voices=1, isolation=True)
+    s.expect("closed", modal=False, voices=1)
+    s.expect("again", modal=True, voices=1, inputVolume=80, voiceVolume=50, gameVolume=25, isolation=False)
+    s.expect("preferences", modal=True, voices=1, settings="mic")
+
+
 def dock(s):
     s.run("dock", room=True)
     s.expect("dock-before", connected=1, voices=1, memberCount=3)
@@ -174,15 +184,15 @@ def sidebar(s):
     for tag, side, active, paused in [
         ("library", True, 0, 0),
         ("preview", True, 0, 0),
-        ("overlap", True, 6, 0),
-        ("reopened", False, 6, 0),
-        ("paused", False, 3, 3),
-        ("held", True, 3, 3),
-        ("resumed", True, 6, 0),
+        ("overlap", True, 1, 0),
+        ("reopened", False, 1, 0),
+        ("paused", False, 0, 1),
+        ("held", True, 0, 1),
+        ("resumed", True, 1, 0),
     ]:
         plays = 0 if tag in ("library", "preview") else 6
         s.expect("side-" + tag, board="library", boardSidebar=side, soundLocal=11,
-                 soundLive=active, soundOwn=plays, soundHeld=paused, triggers=plays,
+                 soundLive=active, soundOwn=int(plays>0), soundHeld=paused, triggers=plays,
                  soundAdjusting=tag == "preview", voices=1)
 
 
@@ -219,7 +229,7 @@ def server_photo(s):
 
 
 def main():
-    suites = {fn.__name__: fn for fn in (navigation, trust, appearance, server_photo, sidebar)}
+    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar)}
     if sys.platform == "darwin":
         suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)

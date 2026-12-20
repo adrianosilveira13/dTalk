@@ -74,24 +74,44 @@ impl App {
         let list = rect(x, y + 136., w, 239.);
         bg(ui, list, 14, tones().panel);
         border(ui, list, 14, rim());
-        for (i, (shortcut, desc)) in [
+        let mut shortcuts = vec![
             ("Ctrl + Shift + M", tr("Microfone")),
             ("Ctrl + Shift + D", tr("Ativar ou silenciar o som")),
             ("Ctrl + Shift + S", tr("Transmitir ou encerrar")),
             ("Ctrl + Shift + H", tr("Sair da chamada")),
-            ("Ctrl + K", tr("PV neste servidor")),
+            (
+                if cfg!(target_os = "macos") {
+                    "⌘ K"
+                } else {
+                    "Ctrl + K"
+                },
+                tr("PV neste servidor"),
+            ),
             ("Shift + Enter", tr("Nova linha no chat")),
-            ("Ctrl + F", tr("Pesquisar no chat")),
+            (
+                if cfg!(target_os = "macos") {
+                    "⌘ F"
+                } else {
+                    "Ctrl + F"
+                },
+                tr("Pesquisar no chat"),
+            ),
             ("F11 / Esc", tr("Entrar ou sair da tela cheia")),
-        ]
-        .iter()
-        .enumerate()
-        {
-            let t = list.top() + 18. + i as f32 * 29.;
+        ];
+        if cfg!(target_os = "macos") {
+            shortcuts.extend([
+                ("⌘ ,", tr("Ajustes…")),
+                ("⌘ W", tr("Fechar")),
+                ("⌘ Q", tr("Sair do Manga")),
+            ]);
+        }
+        let height = list.height() / shortcuts.len() as f32;
+        for (i, (shortcut, desc)) in shortcuts.iter().enumerate() {
+            let t = list.top() + (i as f32 + 0.5) * height;
             label(ui, pos2(x + 15., t), desc, 14., tones().fg);
             bg(
                 ui,
-                rect(r.right() - 153., t - 11., 138., 22.),
+                rect(r.right() - 153., t - 9.5, 138., 19.),
                 6,
                 accent_surface(),
             );

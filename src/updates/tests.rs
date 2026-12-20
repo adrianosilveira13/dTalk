@@ -207,7 +207,11 @@ fn rejects_unsigned_modified_oversized_and_misrouted_manifests() {
     let r = fixture();
     let signed = sign(&r);
     assert_eq!(c.authenticate(&signed).unwrap(), r);
-    if cfg!(target_os = "linux") {
+    if cfg!(target_os = "macos") {
+        assert_eq!(r.asset(), "Manga-macOS-1.20.0-arm64.zip");
+        assert_eq!(download::INDEX, "macos-arm64.json");
+        assert_eq!(r.target, "macos-aarch64");
+    } else if cfg!(target_os = "linux") {
         assert_eq!(r.asset(), "Manga-Linux-1.20.0-x86_64.tar.gz");
         assert_eq!(download::INDEX, "linux-x64.json");
     } else {
@@ -600,5 +604,39 @@ fn windows_after_installer() -> Result<()> {
     server.join().unwrap()?;
     ensure!(dir.join(INDEX_CACHE).is_file());
     ensure!(!dir.join(PAYLOAD).exists() && !dir.join(ATTEMPT).exists());
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "Requires the freshly packaged Apple Silicon zip in dist/"]
+fn macos_staged_archive_installs_into_a_disposable_bundle() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path().join("Updates");
+    let app = temp.path().join("Manga.app");
+    fs::create_dir(&app)?;
+    fs::write(app.join("previous"), b"old version")?;
+    fs::create_dir(&dir)?;
+    let payload = dir.join(PAYLOAD);
+    fs::copy(format!("dist/Manga-macOS-{CURRENT}-arm64.zip"), &payload)?;
+    let mut release = fixture();
+    release.version = CURRENT.into();
+    release.size = fs::metadata(&payload)?.len();
+    release.sha256 = hex(&Sha256::digest(fs::read(&payload)?));
+    fs::write(dir.join(INDEX_CACHE), sign(&release))?;
+    let staged = Staged {
+        dir,
+        release,
+        channel: channel(),
+    };
+    let executable = staged.install_bundle("2.0.2", &app)?;
+    assert!(!app.join("previous").exists());
+    let probe = std::process::Command::new(executable)
+        .arg("--version")
+        .output()?;
+    assert_eq!(
+        String::from_utf8(probe.stdout)?.trim(),
+        format!("Manga {CURRENT}")
+    );
     Ok(())
 }

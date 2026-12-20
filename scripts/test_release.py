@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 import release
+import sign_desktop
 import voice_model
 from package_client import check_embedded_channel
 
@@ -45,6 +46,33 @@ class Signing(unittest.TestCase):
         self.config = fixture_config(self.key)
         self.now = 1_800_000_000
         self.data = release.sign(self.config, release.VERSION, self.file, self.key, self.now)
+
+    def test_offline_indices_match_original_packages_and_public_key(self):
+        for target, name in sign_desktop.ASSETS.values():
+            if target != release.WINDOWS:
+                magic = b"PK\x03\x04" if target == release.MACOS else b"\x1f\x8b\x08"
+                (self.dir / name).write_bytes(magic + b"fixture")
+        records = sign_desktop.identities(self.config, self.dir)
+        out = self.dir / "signed.zip"
+        with self.assertRaises(ValueError):
+            sign_desktop.sign(self.config, records, Ed25519PrivateKey.generate(), self.now, out)
+        sign_desktop.sign(self.config, records, self.key, int(time.time()), out)
+        result = sign_desktop.verify(self.config, self.dir, out)
+        self.assertEqual(set(result), set(sign_desktop.ASSETS))
+        self.file.write_bytes(b"MZ changed")
+        with self.assertRaises(ValueError):
+            sign_desktop.verify(self.config, self.dir, out)
+
+    def test_macos_update_is_bound_to_the_arm64_zip(self):
+        package = self.dir / f"Manga-macOS-{release.VERSION}-arm64.zip"
+        package.write_bytes(b"PK\x03\x04synthetic package")
+        data = release.sign(self.config, release.VERSION, package, self.key, self.now, target=release.MACOS)
+        release.verify(self.config, release.VERSION, package, data, self.now, target=release.MACOS)
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, self.file, data, self.now)
+        package.write_bytes(b"PK\x03\x04changed")
+        with self.assertRaises(ValueError):
+            release.verify(self.config, release.VERSION, package, data, self.now, target=release.MACOS)
 
     def test_voice_model_rejects_unverified_files_before_parsing(self):
         with patch.object(voice_model.tarfile, "open") as parse, self.assertRaises(ValueError):

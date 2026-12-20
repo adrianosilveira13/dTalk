@@ -45,8 +45,8 @@ pub(super) enum Dialog {
     PeerRecovery(peers::Recovery),
     PeerSetup(Box<peers::Setup>),
     Confirm(Confirm),
-    ServerMenu,
-    Volume,
+    ServerMenu(Pos2),
+    Volume { anchor: Pos2, video: bool },
     Person(Uid),
     Help,
     Guide,
@@ -80,7 +80,7 @@ impl Dialog {
             Self::PeerPanel(_) => ("peers", tr("Opções do servidor"), 456., 390.),
             Self::PeerRelays(_) => ("peer-relays", tr("Relay próprio"), 606., 500.),
             Self::PeerSetup(s) => ("peer-setup", s.title(), 606., s.height()),
-            Self::ServerMenu => ("server", tr("Servidor"), 352., 310.),
+            Self::ServerMenu(_) => ("server", tr("Servidor"), 264., 326.),
             Self::Share(f) => (
                 "share",
                 if f.replace.is_some() {
@@ -114,7 +114,7 @@ impl Dialog {
             ),
             Self::Confirm(_) => ("confirm", tr("Confirmar ação"), 456., 220.),
             Self::Preferences(_) => ("prefs", tr("Configurações"), 998., 658.),
-            Self::Volume => ("volume", tr("Áudio da chamada"), 386., 298.),
+            Self::Volume { .. } => ("volume", tr("Áudio da chamada"), 344., 272.),
             Self::Wallpaper(_) => ("wallpaper", tr("Fundos"), 468., 506.),
             Self::Person(_) => ("person", tr("Participante"), 345., 420.),
             Self::Help => ("help", tr("Ajuda e atalhos"), 642., 432.),
@@ -160,11 +160,35 @@ impl App {
             }
             _ => dialog.frame(),
         };
+        let audio = matches!(dialog, Dialog::Volume { .. });
+        let server = matches!(dialog, Dialog::ServerMenu(_));
+        let h = if server && !self.admin() { 206. } else { h };
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
-        let modal = Modal::new(self.scope.with(("dialog", key)))
+        let id = self.scope.with(("dialog", key));
+        let inset = if panel {
+            0
+        } else if server || audio {
+            18
+        } else {
+            PANEL_INSET as i8
+        };
+        let mut modal = Modal::new(id)
             .backdrop_color(glass(tones().base, 160))
-            .frame(frosted_frame(20).inner_margin(if panel { 0 } else { PANEL_INSET as i8 }));
+            .frame(frosted_frame(if audio || server { 16 } else { 20 }).inner_margin(inset));
+        let outer = vec2(w, h) + Vec2::splat(2. * inset as f32 + 2.);
+        let anchor = match dialog {
+            Dialog::Volume { anchor, .. } => Some(anchor - vec2(outer.x * 0.60, outer.y + 16.)),
+            Dialog::ServerMenu(point) => Some(point),
+            _ => None,
+        };
+        if let Some(anchor) = anchor {
+            let screen = ctx.content_rect().shrink(8.);
+            let top = anchor.min(screen.max - outer).max(screen.min);
+            modal = modal.backdrop_color(Color32::TRANSPARENT).area(
+                Modal::default_area(id).anchor(Align2::LEFT_TOP, top - ctx.content_rect().min),
+            );
+        }
         let response = modal.show(ctx, |ui| {
             if let Dialog::Preferences(form) = &mut dialog {
                 let size = vec2(w, h).min(ctx.content_rect().size() - vec2(40., 40.));
@@ -179,13 +203,23 @@ impl App {
             };
             let (r, _) = ui.allocate_exact_size(size, Sense::hover());
             let (x, y) = (r.left(), r.top());
+            if audio {
+                glyph(ui, pos2(x + 9., y + 16.), ic::FADERS, 18., accent_ink());
+            }
+            let title = if server {
+                self.guild().map_or(title, |g| g.name.as_str())
+            } else {
+                title
+            };
+            let offset = if audio { 29. } else { 0. };
+            let font_size = if server || audio { 17. } else { 21. };
             text(
                 ui,
-                pos2(x, y + 16.),
+                pos2(x + offset, y + 16.),
                 Align2::LEFT_CENTER,
-                title,
+                &fit(ui, title, w - offset - 32., HEAVY, font_size),
                 HEAVY,
-                21.,
+                font_size,
                 tones().fg,
             );
             if icon_btn(
@@ -213,11 +247,11 @@ impl App {
                 Dialog::Join { code, focus } => self.join_form(ui, r, code, focus),
                 Dialog::Create(edit) => self.create_form(ui, r, edit),
                 Dialog::Confirm(kind) => self.confirm(ui, r, kind),
-                Dialog::ServerMenu => self.server_menu(ui, r),
+                Dialog::ServerMenu(_) => self.server_menu(ui, r),
                 Dialog::Person(id) => self.member_info(ui, r, *id),
                 Dialog::Wallpaper(editor) => editor.show(self, ui, r),
                 Dialog::Preferences(_) | Dialog::Soundboard(_) => unreachable!(),
-                Dialog::Volume => self.volumes(ui, r),
+                Dialog::Volume { .. } => self.volumes(ui, r),
                 Dialog::Quality => {
                     quality(ui, r);
                     false
@@ -381,11 +415,11 @@ impl App {
     }
 }
 
-fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
+pub(super) fn menu_row(ui: &Ui, r: Rect, title: &str, ico: &str, col: Color32) -> bool {
     let a = action(ui, r, ("menu", title));
     a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), title));
-    if a.hovered() {
-        bg(ui, r, 8, tones().over);
+    if a.hovered() || a.has_focus() {
+        bg(ui, r, 8, accent_surface());
     }
     glyph(ui, pos2(r.left() + 19., r.center().y), ico, 19., col);
     strong(

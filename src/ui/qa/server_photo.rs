@@ -5,6 +5,7 @@ pub(super) fn edit() -> Vec<(f32, Step)> {
     vec![
         (0.45, Await(Await::Ready)),
         (0.72, Tap("active-server")),
+        (0.86, Tap("active-options")),
         (1.04, Tap("server-action-2")),
         (1.44, Shot("server-photo-picker")),
         (1.67, Tap("guild-photo-file")),
@@ -23,6 +24,7 @@ pub(super) fn edit() -> Vec<(f32, Step)> {
         (5.24, Tap("cancel")),
         (5.62, Shot("server-photo-cancelled")),
         (5.84, Tap("active-server")),
+        (5.98, Tap("active-options")),
         (6.16, Tap("server-action-2")),
         (6.47, Tap("guild-photo-file")),
         (6.72, Await(Await::CropReady)),
@@ -31,6 +33,7 @@ pub(super) fn edit() -> Vec<(f32, Step)> {
         (7.51, Tap("submit")),
         (8.22, Shot("server-photo-shared")),
         (8.42, Tap("active-server")),
+        (8.56, Tap("active-options")),
         (8.74, Tap("server-action-2")),
         (9.05, Tap("channel-name")),
         (9.37, Modified(Key::A, Modifiers::COMMAND)),
@@ -56,6 +59,7 @@ pub(super) fn reopen() -> Vec<(f32, Step)> {
         (2.83, Await(Await::Ready)),
         (3.20, Shot("server-photo-reopened")),
         (3.42, Tap("active-server")),
+        (3.56, Tap("active-options")),
         (3.72, Tap("server-action-2")),
         (4.04, Tap("guild-photo-edit")),
         (4.32, Await(Await::CropReady)),
@@ -72,6 +76,7 @@ pub(super) fn reopen() -> Vec<(f32, Step)> {
         (6.75, Tap("cancel")),
         (7.10, Shot("server-photo-unchanged")),
         (7.40, Tap("active-server")),
+        (7.54, Tap("active-options")),
         (7.69, Tap("server-action-2")),
         (8.01, Tap(r#"("guild-icon", 4)"#)),
         (8.40, Shot("server-photo-switch")),
@@ -95,6 +100,7 @@ pub(super) fn reopen() -> Vec<(f32, Step)> {
         if index != 0 {
             steps.extend([
                 (time, Tap("active-server")),
+                (time + 0.14, Tap("active-options")),
                 (time + 0.3, Tap("server-action-2")),
             ]);
             time += 0.6;

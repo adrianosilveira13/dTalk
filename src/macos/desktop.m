@@ -86,7 +86,7 @@ void mg_bounds(float *size) {
         NSRect frame = NSScreen.mainScreen.visibleFrame;
         if (frame.size.width > 640 && frame.size.height > 420) {
             size[0] = MIN(size[0],frame.size.width-16);
-            size[1] = MIN(size[1],frame.size.height-16);
+            size[1] = MIN(size[1],frame.size.height-46);
         }
     }
 }
@@ -94,6 +94,13 @@ void mg_bounds(float *size) {
 void *mg_watch_restore(void *view, void (*callback)(void)) {
     NSWindow *window = ((__bridge NSView *)view).window;
     if (!window) return NULL;
+    // Keep calls alive when the last window is closed. Dock restore and the
+    // status icon use the same AppKit miniaturization path.
+    NSButton *close = [window standardWindowButton:NSWindowCloseButton];
+    close.target = window;
+    close.action = @selector(performMiniaturize:);
+    window.titleVisibility = NSWindowTitleHidden;
+    window.titlebarAppearsTransparent = YES;
     id token = [NSNotificationCenter.defaultCenter
         addObserverForName:NSWindowDidDeminiaturizeNotification
                     object:window queue:nil
@@ -182,12 +189,45 @@ bool mg_bind(void (*callback)(unsigned)) {
 - (void)request:(NSMenuItem *)sender { self.callback((unsigned)sender.tag); }
 @end
 static MGMenu *menu;
+static void mg_commands(const char **names) {
+    NSMenu *bar = [NSMenu new];
+    NSMenu *(^section)(NSString *) = ^NSMenu *(NSString *title) {
+        NSMenuItem *item = [bar addItemWithTitle:title action:nil keyEquivalent:@""];
+        item.submenu = [[NSMenu alloc] initWithTitle:title];
+        return item.submenu;
+    };
+    void (^command)(NSMenu *,int,NSString *,SEL) = ^(NSMenu *parent,int index,NSString *key,SEL selector) {
+        NSString *name = [NSString stringWithUTF8String:names[index]];
+        NSMenuItem *item = [parent addItemWithTitle:name action:selector ?: @selector(request:) keyEquivalent:key];
+        if (!selector) {
+            item.target = menu;
+            item.tag = index;
+        }
+    };
+    NSMenu *app = section(@"Manga");
+    command(app,5,@",",NULL);
+    command(app,6,@"",NULL);
+    [app addItem:NSMenuItem.separatorItem];
+    command(app,7,@"h",@selector(hide:));
+    command(app,4,@"q",NULL);
+    NSMenu *window = section([NSString stringWithUTF8String:names[8]]);
+    command(window,9,@"w",@selector(performMiniaturize:));
+    command(window,10,@"m",@selector(performMiniaturize:));
+    command(window,11,@"f",NULL);
+    command(window,12,@"f",@selector(toggleFullScreen:));
+    window.itemArray.lastObject.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagCommand;
+    NSMenu *help = section([NSString stringWithUTF8String:names[13]]);
+    command(help,14,@"",NULL);
+    NSApp.mainMenu = bar;
+    NSApp.helpMenu = help;
+}
 void mg_menu(const char **names, bool call, void (*callback)(unsigned), const uint8_t *pixels) {
     if (!menu) {
         menu = [MGMenu new];
         menu.item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
         menu.callback = callback;
     }
+    mg_commands(names);
     NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:36 pixelsHigh:36
         bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace
         bitmapFormat:NSBitmapFormatAlphaNonpremultiplied bytesPerRow:144 bitsPerPixel:32];
@@ -220,6 +260,14 @@ bool mg_language(char *dest, size_t count) {
 
 #ifdef MANGA_QA
 // Simulate a Dock click inside this test process, bypassing egui commands.
+void mg_qa_minimize(bool close) {
+    for (NSWindow *window in NSApp.windows) {
+        if (window.isVisible && window.canBecomeMainWindow) {
+            [[window standardWindowButton:close ? NSWindowCloseButton : NSWindowMiniaturizeButton] performClick:nil];
+            return;
+        }
+    }
+}
 bool mg_qa_restore(void) {
     for (NSWindow *window in NSApp.windows) {
         if (window.isMiniaturized) {

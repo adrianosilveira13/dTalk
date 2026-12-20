@@ -34,8 +34,6 @@ Aguarde outra pessoa entrar na chamada.	Wait for someone else to join the call.	
 Criar categoria	Create category	Crear categoría	Créer une catégorie	创建分类	カテゴリーを作成
 Todos	All	Todos	Tous	全部	すべて
 Todas as categorias	All categories	Todas las categorías	Toutes les catégories	全部分类	すべてのカテゴリー
-Continuar minhas reproduções deste som na chamada	Resume all instances of this sound I started in the call	Reanudar mis reproducciones de este sonido en la llamada	Reprendre toutes mes lectures de ce son dans l’appel	继续播放我在通话中触发的每一遍此音效	通話で自分が鳴らしたこのサウンドをすべて再開
-Pausar minhas reproduções deste som na chamada	Pause all instances of this sound I started in the call	Pausar mis reproducciones de este sonido en la llamada	Suspendre toutes mes lectures de ce son dans l’appel	暂停我在通话中触发的每一遍此音效	通話で自分が鳴らしたこのサウンドをすべて一時停止
 Pausar prévia	Pause preview	Pausar vista previa	Suspendre l’aperçu	暂停试听	プレビューを一時停止
 Continuar prévia privada	Resume private preview	Reanudar vista previa privada	Reprendre l’aperçu privé	继续私密试听	自分だけのプレビューを再開
 Prévia privada · Só você ouve	Private preview · Only you can hear it	Vista previa privada · Solo tú la oyes	Aperçu privé · Vous seul l’entendez	私密试听 · 仅自己可听	プレビュー · 自分にだけ聞こえます
@@ -247,13 +245,8 @@ Participantes com Manga 1.20 ou mais recente.	Participants using Manga 1.20 or l
 {} sons diferentes	{} different sounds	{} sonidos diferentes	{} sons différents	{} 种音效	{} 種類のサウンド
 1 som na chamada	1 sound in the call	1 sonido en la llamada	1 son dans l’appel	通话中有 1 个音效	通話で 1 件再生中
 {} sons na chamada	{} sounds in the call	{} sonidos en la llamada	{} sons dans l’appel	通话中有 {} 个音效	通話で {} 件再生中
-1 repetição pausada	1 repeat paused	1 repetición en pausa	1 répétition en pause	已暂停 1 次播放	1 件の再生を一時停止中
-{} repetições pausadas	{} repeats paused	{} repeticiones en pausa	{} répétitions en pause	已暂停 {} 次播放	{} 件の再生を一時停止中
-Só as suas repetições	Only your repeats	Solo tus repeticiones	Vos répétitions uniquement	仅限你触发的播放	自分で再生した分のみ
 Pausar na chamada	Pause in call	Pausar en la llamada	Mettre en pause dans l’appel	在通话中暂停	通話で一時停止
-O canto esquerdo controla só as suas repetições.	The left corner controls only your repeats.	La esquina izquierda controla solo tus repeticiones.	Le coin gauche contrôle uniquement vos répétitions.	左上角仅控制你触发的播放。	左上のボタンは自分で再生した分だけを操作します。
 Novo disparo	Play again	Volver a reproducir	Relancer la lecture	再次播放	もう一度再生
-Clique no cartão para sobrepor outra reprodução.	Click the card to play another copy on top.	Haz clic en la tarjeta para superponer otra reproducción.	Cliquez sur la carte pour superposer une autre lecture.	点击卡片可叠加播放。	カードをクリックすると重ねて再生できます。
 Baixar som	Download sound	Descargar sonido	Télécharger le son	下载音效	サウンドをダウンロード
 Use os fones à direita para ouvir só neste PC.	Use the headphones on the right to listen on this PC only.	Usa los auriculares de la derecha para oírlo solo en este PC.	Le casque à droite permet d’écouter sur ce PC uniquement.	点击右侧的耳机图标，仅在此电脑试听。	右側のヘッドホンでこの PC だけで試聴できます。
 Retirar envio	Withdraw submission	Retirar envío	Retirer l’envoi	撤回提交	申請を取り下げる

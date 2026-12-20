@@ -4,12 +4,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 ## Abrir o aplicativo
 
-Baixe `Manga-Linux-2.0.2-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.0.2](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
+Baixe `Manga-Linux-2.1.0-x86_64.tar.gz` e o arquivo `.sha256` da [versão 2.1.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.1.0). Na pasta dos downloads, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-2.0.2-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-2.0.2-x86_64.tar.gz
-./Manga-Linux-2.0.2-x86_64/Manga
+sha256sum --check Manga-Linux-2.1.0-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.1.0-x86_64.tar.gz
+./Manga-Linux-2.1.0-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -20,7 +20,7 @@ Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Man
 
 ## Atualizar o Manga
 
-**Da 2.0.0 ou anterior**, escolha **Sair do Manga** na bandeja. Extraia a 2.0.2, execute `bash instalar.sh` na pasta extraída e abra o Manga pelo menu de aplicativos. Use a mesma conta e desbloqueie o cofre original. Quem já usa a 2.0.0 mantém os servidores e os convites. Em grupos que vêm da 1.x, todos precisam da versão 2 e o proprietário gera novos convites `P2P2-`.
+**Da 2.0.0 ou anterior**, escolha **Sair do Manga** na bandeja. Extraia a 2.1.0, execute `bash instalar.sh` na pasta extraída e abra o Manga pelo menu de aplicativos. Use a mesma conta e desbloqueie o cofre original. Quem já usa a 2.0.0 mantém os servidores e os convites. Em grupos que vêm da 1.x, todos precisam da versão 2 e o proprietário gera novos convites `P2P2-`.
 
 **A partir da 2.0.1**, abra **Configurações → Atualizações**. Clique em **Verificar e atualizar** e fique nessa tela. Se houver uma versão nova, o Manga confere o pacote, instala e reinicia. Se mudar de tela ou entrar em uma chamada, o Manga aguarda sua decisão de reiniciar.
 
@@ -45,7 +45,7 @@ Se você é o proprietário, clique no nome do servidor no topo e abra **Editar 
 
 ## Sons e fundos do servidor
 
-- Na chamada, abra o **Soundboard** pelo ícone de ondas ou pelo atalho lateral ao lado de **Transmitir tela**. Clique no cartão para tocar. Os cliques se sobrepõem. O botão à esquerda pausa ou retoma suas repetições daquele som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
+- Na chamada, abra o **Soundboard** pelo ícone de ondas ou pelo atalho lateral ao lado de **Transmitir tela**. Clique no cartão para tocar. Cada clique substitui seu som anterior. O botão à esquerda pausa ou retoma seu último som. Os fones à direita controlam uma prévia privada. Use o botão direito para ajustar o volume ou editar sem tocar.
 - Para encontrar sons, use **Ctrl + F**. A nuvem permite baixar o som antes de tocar. Quem possui uma cópia e permite o compartilhamento pode repassá-la mesmo com o autor offline. O escudo permite ao proprietário controlar a reprodução e a edição.
 - Em **Armazenamento e dados**, ajuste **Baixar sons ao conectar** e **Compartilhar sons em cache**. **Limpar cache** remove as cópias temporárias e preserva seus envios.
 - Clique na imagem ao lado de **Convidar** e escolha **Servidor → Enviar foto**. Só você e o proprietário veem a proposta até a aprovação. Em **Meus envios**, você pode retirar uma proposta pendente. O proprietário define a imagem fixa ou a sequência de **Slides** e usa **Aplicar a todos**.

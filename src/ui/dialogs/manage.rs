@@ -193,53 +193,54 @@ impl App {
             return true;
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
-        label(ui, pos2(x, y + 47.), &guild.name, 14., tones().muted);
-        let actions = if self.admin() {
-            vec![
-                (ic::USER_PLUS, tr("Convidar amigos")),
-                (ic::PLUS, tr("Criar canal")),
-                (ic::PENCIL_SIMPLE, tr("Editar servidor")),
-                (ic::GEAR_SIX, tr("Minhas configurações")),
-                (ic::TRASH, tr("Limpar chat deste canal")),
-                (ic::QUESTION, tr("Ajuda e atalhos")),
-            ]
-        } else {
-            vec![
-                (ic::USER_GEAR, tr("Editar perfil")),
-                (ic::FADERS, tr("Ajustar volume")),
-                (ic::QUESTION, tr("Ajuda e atalhos")),
-            ]
-        };
-        for (idx, (ico, title)) in actions.iter().enumerate() {
+        let mut actions = Vec::new();
+        if self.admin() {
+            actions.extend([
+                (0, ic::USER_PLUS, tr("Convidar amigos")),
+                (1, ic::PLUS_CIRCLE, tr("Criar canal")),
+                (2, ic::PENCIL_SIMPLE, tr("Editar servidor")),
+            ]);
+        }
+        actions.push((3, ic::GEAR_SIX, tr("Minhas configurações")));
+        if self.mesh.is_some() {
+            actions.push((6, ic::WIFI_HIGH, tr("Conexão e apelido")));
+        }
+        actions.push((5, ic::QUESTION, tr("Ajuda e atalhos")));
+        if self.admin() {
+            actions.push((4, ic::TRASH, tr("Limpar chat deste canal")));
+        }
+        let mut top = y + 42.;
+        for (index, ico, title) in actions {
+            if self.admin() && (index == 3 || index == 4) {
+                line(ui, pos2(x, top + 8.), pos2(r.right(), top + 8.), rim());
+                top += 16.;
+            }
+            let row = rect(x, top, w, 36.);
             #[cfg(debug_assertions)]
-            qa::target(
-                format!("server-action-{idx}"),
-                pos2(x + w / 2., y + 87.5 + idx as f32 * 40.),
-            );
+            qa::target(format!("server-action-{index}"), row.center());
             if menu_row(
                 ui,
-                rect(x, y + 69. + idx as f32 * 40., w, 37.),
+                row,
                 title,
                 ico,
-                if *ico == ic::TRASH {
-                    CORAL
-                } else if idx == 0 {
-                    accent_ink()
-                } else {
-                    tones().sub
-                },
+                if index == 4 { CORAL } else { tones().fg },
             ) {
-                match *ico {
-                    ic::USER_PLUS => self.invite_dialog(),
-                    ic::PLUS => self.edit_channel(None, Kind::Text),
-                    ic::PENCIL_SIMPLE => self.edit_guild(Some(guild)),
-                    ic::TRASH => self.dialog = Some(Dialog::Confirm(Confirm::Clear)),
-                    ic::QUESTION => self.dialog = Some(Dialog::Help),
-                    ic::FADERS => self.dialog = Some(Dialog::Volume),
+                match index {
+                    0 => self.invite_dialog(),
+                    1 => self.edit_channel(None, Kind::Text),
+                    2 => self.edit_guild(Some(guild)),
+                    4 => self.dialog = Some(Dialog::Confirm(Confirm::Clear)),
+                    5 => self.dialog = Some(Dialog::Help),
+                    6 => {
+                        if let Some(mesh) = &self.mesh {
+                            self.reopen_peer(mesh.view().info);
+                        }
+                    }
                     _ => self.settings_dialog(),
                 }
                 return true;
             }
+            top += 36.;
         }
         false
     }

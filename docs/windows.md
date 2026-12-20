@@ -8,7 +8,7 @@
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
+Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.1.0) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
 
 On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
 
@@ -125,13 +125,13 @@ The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Sele
 
 ## Soundboard
 
-![English Soundboard opened from the sidebar with six overlapping copies of three effects](screens/soundboard.png)
+![English Soundboard opened from the sidebar](screens/soundboard.png)
 
 Join a voice channel and select either the waveform in the call controls or the Soundboard shortcut beside **Share screen** at the bottom left. Both buttons open the same library. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
 
 ![Soundboard with the panel at 71% and one paused effect at 200%](pt-BR/guide/soundboard.png)
 
-Click the tile to play in the current voice channel immediately. Each click starts another overlapping copy, even for the same sound. The upper-left control pauses or resumes all copies of that sound that you triggered. It leaves other members' copies and your other sounds playing. The shield menu lets the owner restrict **Reproduzir na chamada**.
+Click the tile to play in the current voice channel immediately. Each click replaces your previous sound and starts at the beginning. Pause and resume your latest sound with the upper-left control. Other participants and private previews play independently. The shield menu lets the owner restrict **Reproduzir na chamada**.
 
 Use the headphones at top right for a private preview. Click them again to pause or resume. Drag on the waveform to seek. Playing in the call closes the preview. To browse with a keyboard, press **Ctrl + F** to search by name or category, **↓** to enter the results, **Tab** to focus a control, then **Space** or **Enter**.
 
@@ -233,7 +233,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.0.2 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.1.0 uses FFmpeg 8.1.2 with `gfxcapture`, H.264, libx264, AMF, NVENC and QSV. Its [source bundle](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.20.0/FFmpeg-8.1.2-source.zip) includes the build script and dependency sources. Only use binaries from sources you trust.
 
 ### Voice model
 

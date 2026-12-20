@@ -111,6 +111,12 @@ def package():
         image = temp / "image"
         app = image / "Manga.app"
         stage(temp, app)
+        # The updater needs the signed app only, without the drag-install alias.
+        archive = temp / f"{NAME}.zip"
+        run("/usr/bin/ditto", "-c", "-k", "--norsrc", "--keepParent", app, archive)
+        run("/usr/bin/unzip", "-tq", archive)
+        with archive.open("rb") as stream:
+            zipped = hashlib.file_digest(stream, "sha256").hexdigest()
         (image / "Applications").symlink_to("/Applications")
         dmg = temp / f"{NAME}.dmg"
         run("hdiutil", "create", "-volname", f"Manga {VERSION}", "-srcfolder", image,
@@ -127,6 +133,8 @@ def package():
                 raise ValueError("Unexpected app in the build output")
             dest.rename(temp / "previous.app")
         app.rename(dest)
+        archive.replace(DIST / archive.name)
+        (DIST / f"{archive.name}.sha256").write_text(f"{zipped}  {archive.name}\n", encoding="ascii")
         dmg.replace(DIST / dmg.name)
         (DIST / f"{dmg.name}.sha256").write_text(f"{checksum}  {dmg.name}\n", encoding="ascii")
         print(dest, DIST / dmg.name, checksum, sep="\n")

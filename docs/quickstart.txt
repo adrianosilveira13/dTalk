@@ -1,10 +1,11 @@
-Manga 2.0.2  ·  Windows 11 x64  /  Linux x86-64
+Manga 2.1.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
 
 English
+On Mac quit Manga with ⌘Q and drag Manga from the DMG to Applications.
 Quit the app from the tray before upgrading. On Windows run the installer,
 or extract the entire portable folder and open Manga.exe. On Linux extract
 the archive and run bash instalar.sh for the app menu and in-app updates.
-Open Settings → Updates → Check and update for future Linux releases.
+Open Settings → Updates → Check and update for future Linux and macOS releases.
 Keep the original system account, keyring and profile. Upgrade the whole
 group to Manga 2. The owner must issue new P2P2- invites and stay online
 for first admission. Choose a server at the top and Channels or Members
@@ -13,6 +14,7 @@ Press F1 to replay the six steps. Before switching computers, open Privacy
 to create an encrypted recovery file. Keep its password separately.
 
 Português (Brasil)
+No Mac, saia com ⌘Q e arraste o Manga do DMG para Aplicativos.
 Saia do Manga pela bandeja antes de atualizar. No Windows, rode o instalador
 ou extraia a pasta inteira e abra Manga.exe. No Linux, extraia o pacote e
 rode bash instalar.sh para instalar no menu e ativar as atualizações.
@@ -25,6 +27,7 @@ Pressione F1 para rever as seis etapas. Antes de trocar de computador,
 crie uma cópia criptografada em Privacidade e guarde a senha separadamente.
 
 Español
+En Mac, sal con ⌘Q y arrastra Manga del DMG a Aplicaciones.
 Sal de Manga desde la bandeja antes de actualizar. En Windows, ejecuta el
 instalador o extrae toda la carpeta y abre Manga.exe. En Linux, extrae el
 paquete y ejecuta bash instalar.sh para instalar y activar las actualizaciones.
@@ -38,6 +41,7 @@ pasos. Antes de cambiar de equipo, crea una copia cifrada en Privacidad
 y guarda la contraseña por separado.
 
 Français
+Sur Mac, quittez avec ⌘Q et glissez Manga du DMG vers Applications.
 Quittez Manga depuis la zone de notification avant la mise à jour. Sous
 Windows, lancez le programme d’installation ou extrayez le dossier entier
 puis ouvrez Manga.exe. Sous Linux, extrayez l’archive et lancez ./Manga.
@@ -52,6 +56,7 @@ Avant de changer d’ordinateur, créez une sauvegarde chiffrée dans
 Confidentialité et conservez le mot de passe séparément.
 
 简体中文
+在 Mac 上，按 ⌘Q 退出，然后将 DMG 中的 Manga 拖到“应用程序”。
 更新前，请从系统托盘退出 Manga。在 Windows 上运行安装程序，或完整解压
 便携版文件夹后打开 Manga.exe。在 Linux 上解压后运行 ./Manga。运行
 bash instalar.sh 可将 Manga 添加到应用菜单并启用应用内更新。
@@ -63,6 +68,7 @@ P2P2- 开头的邀请，并在新成员首次加入时保持在线。
 并将密码与文件分开保管。
 
 日本語
+Mac では ⌘Q で終了し、DMG の Manga をアプリケーションにドラッグします。
 更新前に通知領域から Manga を終了してください。Windows ではインストーラーを
 実行するか、ポータブル版のフォルダー全体を展開して Manga.exe を開きます。
 Linux では展開後に ./Manga を実行します。bash instalar.sh でアプリメニューに

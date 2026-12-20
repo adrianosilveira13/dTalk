@@ -138,6 +138,19 @@ pub fn known_message(source: &str) -> Option<&'static str> {
 }
 
 pub fn tr(source: &str) -> &str {
+    #[cfg(target_os = "macos")]
+    let source = match source {
+        "Servidores neste PC" => "Servidores neste Mac",
+        "Salvo neste PC" => "Salvo neste Mac",
+        "Atualizar servidores deste PC" => "Atualizar servidores deste Mac",
+        "Buscar no chat   Ctrl+F" => "Buscar no chat   ⌘F",
+        "Pesquisar   Ctrl+F" => "Pesquisar   ⌘F",
+        "Buscar som ou categoria   Ctrl+F" => "Buscar som ou categoria   ⌘F",
+        "Ctrl + F busca ajustes. F1 na janela principal mostra os demais atalhos." => {
+            "⌘F busca ajustes. F1 na janela principal mostra os demais atalhos."
+        }
+        _ => source,
+    };
     let lang = language();
     if lang == 0 {
         source

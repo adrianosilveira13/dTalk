@@ -55,7 +55,7 @@ impl SidebarLayout {
 
 impl Preferences {
     fn search(&mut self, ui: &mut Ui, r: Rect) -> bool {
-        let start = ui.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::F));
+        let start = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F));
         if !self.query.is_empty() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             self.query.clear();
         }

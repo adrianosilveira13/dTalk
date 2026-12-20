@@ -2,28 +2,30 @@
 
 **dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, Manga for [Windows](docs/windows.md), [Linux](docs/linux.md) and [macOS](docs/macos.md), and a second implementation of the isolated profile in Python.
 
-[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows and Linux](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
+[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows, Linux and macOS](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.0.2
+## Manga 2.1.0
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Setup-2.0.2-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Windows-2.0.2-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Linux-2.0.2-x86_64.tar.gz) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Setup-2.1.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Windows-2.1.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Linux-2.1.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-macOS-2.1.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
 
-**Windows update stuck before the download?** Manga 2.0.2 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.0.2/Manga-Setup-2.0.2-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+**On Mac**, quit the old copy and drag Manga from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. Subsequent releases support [in-app updates](docs/updates.md). See the [Mac guide](docs/pt-BR/macos.txt).
 
-**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.0.2 folder once to enable [in-app updates](docs/screens/updates-linux.png).
+**Windows update stuck before the download?** Manga 2.1.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Setup-2.1.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+
+**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.1.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
 
 **Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
-- Switch servers at the top. Use **Channels** or **Members** on the left. The right side is for room chat. Press **F1** for the six-step tour, keyboard shortcuts and downloads.
+- Click the active server name or arrow to switch servers. Open the three dots on its row to manage it. Use **Channels** or **Members** on the left. The right side is for room chat. Press **F1** for the six-step tour, keyboard shortcuts and downloads.
 - Pick one of [eight color palettes](docs/screens/appearance.png). Panels, menus, controls and the app icon follow the theme. Choose reduced motion or change the language during a call.
 - Owners can open **Edit server** to [crop a photo or pick a symbol](docs/screens/server-photo.png). It appears at the top for members using 2.0.1 or later.
 - Open **Privacy** to compare device codes over a trusted channel. **Relay only** keeps direct connections disabled if the relay fails. A relay can observe your IP address, timing and traffic volume. See the [protocol limits](docs/protocol/conformance.md#security-boundaries).
 - Before changing computers, create a password-protected recovery file. Store the password separately. Restore into an empty profile and use that identity on one computer at a time. See [recovery and storage](docs/local-privacy.md) and [network privacy](docs/network-privacy.md) in Portuguese.
-- Open the Soundboard from the call controls or the shortcut beside **Share screen** on the left. Click a [Soundboard tile](docs/screens/soundboard.png) to play immediately. Repeated clicks overlap. Pause all your copies of that sound with the top-left control. Use the headphones for a private preview. A participant with a verified copy can supply it while the author is away.
+- Open the Soundboard from the call controls or the shortcut beside **Share screen** on the left. Click a [Soundboard tile](docs/screens/soundboard.png) to play immediately. Each click replaces your previous sound. The top-left control pauses or resumes your latest sound. Other people can play theirs independently. Use the headphones for a private preview. A participant with a verified copy can supply it while the author is away.
 - Submit a [background](docs/windows.md#voice-channel-backgrounds) to the owner. The owner approves pictures and chooses the shared image, a slideshow or individual backgrounds.
 
 ## Run a local demo
@@ -89,7 +91,7 @@ The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose 
 
 ## Desktop updates
 
-On Windows, installed copies since 1.20.0 use the same verification key as 2.0.2. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.0.2) under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies since 1.20.0 use the same verification key as 2.1.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.1.0) under the same Windows account. Keep your profile and server folders in place.
 
 On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
 

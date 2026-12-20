@@ -488,8 +488,11 @@ impl App {
                 tones().muted,
             );
         }
+        let editing_current = matches!(f.origin, Origin::Saved(id) if self.mesh.as_ref().is_some_and(|m|m.view().info.server==id));
         let action = if creating {
             tr("Criar e abrir")
+        } else if editing_current {
+            tr("Reconectar ao servidor")
         } else if saved {
             tr("Abrir servidor")
         } else {
@@ -500,6 +503,12 @@ impl App {
             return true;
         }
         if submit {
+            if editing_current && (self.voice != 0 || self.on_air()) {
+                self.notify(tr(
+                    "Saia da chamada e aguarde a conexão terminar para mudar de rota.",
+                ));
+                return false;
+            }
             let Some(nickname) = clean_name(&f.profile.name) else {
                 self.notify(tr("Escolha seu apelido."));
                 return false;
@@ -557,15 +566,12 @@ impl App {
                 local: f.local,
                 choices: f.choices,
             };
-            self.nav = Some(
-                if f.saved_route
-                    .is_some_and(|before| before != f.choices.relay_only)
-                {
-                    Nav::EditRoute(Box::new(request))
-                } else {
-                    Nav::Open(Box::new(request))
-                },
-            );
+            self.nav = Some(if let Some(before) = f.saved_route {
+                let route = (before != f.choices.relay_only).then_some(f.choices.relay_only);
+                Nav::EditSaved(Box::new(request), route)
+            } else {
+                Nav::Open(Box::new(request))
+            });
             return true;
         }
         false

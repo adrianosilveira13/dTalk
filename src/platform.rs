@@ -382,7 +382,8 @@ pub fn run() -> Result<()> {
         .with_icon(icon)
         .with_inner_size(size)
         .with_min_inner_size([930. * zoom, 610. * zoom])
-        .with_decorations(false)
+        .with_decorations(cfg!(target_os = "macos"))
+        .with_title_shown(!cfg!(target_os = "macos"))
         .with_resizable(true)
         .with_active(!qa);
     #[cfg(target_os = "linux")]
@@ -406,7 +407,7 @@ pub fn run() -> Result<()> {
         Box::new(move |cc| Ok(Box::new(crate::ui::Desktop::new(cc, launch)?))),
     )
     .map_err(|e| anyhow::anyhow!(e.to_string()))?;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     updates::finish(_instance);
     Ok(())
 }

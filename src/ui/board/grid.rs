@@ -402,9 +402,9 @@ impl Board {
         if let (Some(control), Some(paused)) = (control, paused) {
             let c = transport.center();
             let help = if paused {
-                tr("Continuar minhas reproduções deste som na chamada")
+                tr("Continuar meu som na chamada")
             } else {
-                tr("Pausar minhas reproduções deste som na chamada")
+                tr("Pausar meu som na chamada")
             };
             control.widget_info(|| {
                 WidgetInfo::labeled(
@@ -427,23 +427,6 @@ impl Board {
                 Stroke::new(if control.has_focus() { 2. } else { 1. }, color),
             );
             glyph(ui, c, if paused { ic::PLAY } else { ic::PAUSE }, 14., color);
-            if activity.mine > 1 {
-                let badge = rect(r.left() + 2., r.top() + 27., 24., 14.);
-                bg(ui, badge, 7, tones().body);
-                let count = if activity.mine > 99 {
-                    "99+".to_owned()
-                } else {
-                    format!("{}×", activity.mine)
-                };
-                middle(
-                    ui,
-                    badge.center(),
-                    &count,
-                    BOLD,
-                    10.,
-                    if paused { GOLD } else { GREEN },
-                );
-            }
             if tip(
                 control,
                 &format!(
@@ -543,7 +526,7 @@ impl Board {
     }
 
     fn search_or_tabs(&mut self, ui: &mut Ui, r: Rect, view: &View) {
-        let start = ui.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::F))
+        let start = ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F))
             || board_icon(
                 ui,
                 square(r.right_top() + vec2(-203., 19.), 31.),

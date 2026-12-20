@@ -4,13 +4,13 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.0.2 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.1.0 no Windows 11 x64.
 
 ## 1. Instale e atualize o aplicativo
 
 **No Windows, abra Configurações → Atualizações e clique em Verificar e baixar.** Quem ainda usa a versão 1.19.0 ou anterior precisa fazer uma instalação manual. Feche o guia, escolha **Sair do Manga** na bandeja e execute o [instalador oficial](https://github.com/adrianosilveira13/dTalk-releases/releases/latest) na mesma conta do Windows. Mantenha as pastas do perfil e dos servidores.
 
-**A verificação falhou antes do download?** Confira a data e a hora do PC e veja se a página de versões do GitHub abre. A 1.20.0, a 2.0.0 e a 2.0.1 podem rejeitar o histórico de atualizações salvo pela 1.19.0 ou anterior. Nesse caso, instale a versão 2.0.2 ou posterior e abra o Manga novamente. A verificação bem-sucedida atualiza o histórico sozinha. Se o erro continuar, guarde a mensagem da tela e a versão do aplicativo. Não apague o perfil.
+**A verificação falhou antes do download?** Confira a data e a hora do PC e veja se a página de versões do GitHub abre. A 1.20.0, a 2.0.0 e a 2.0.1 podem rejeitar o histórico de atualizações salvo pela 1.19.0 ou anterior. Nesse caso, instale a versão 2.1.0 ou posterior e abra o Manga novamente. A verificação bem-sucedida atualiza o histórico sozinha. Se o erro continuar, guarde a mensagem da tela e a versão do aplicativo. Não apague o perfil.
 
 **Atualizem o grupo inteiro.** O Manga 2 usa o protocolo dTalk Draft 2. Seus acessos existentes e o histórico retido ficam disponíveis depois da migração. O proprietário precisa gerar novos convites `P2P2-`. Para reconectar um dispositivo, peça um código `P2PR2-` recente. Os códigos de acesso à rede de um relay particular continuam começando com `P2PN1-`.
 
@@ -113,9 +113,9 @@ Para abrir o **Soundboard**, clique nas ondas na barra da chamada ou no atalho a
 
 ![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](guide/adicionar-som.png)
 
-**Toque na chamada.** Clique na capa ou no nome para tocar imediatamente. Cada clique inicia outra reprodução, inclusive do mesmo áudio. Os efeitos se sobrepõem sem intervalo. Quem está no canal com uma cópia disponível e os efeitos ativos ouve o som. O proprietário pode restringir a reprodução pelo escudo.
+**Toque na chamada.** Clique na capa ou no nome para tocar imediatamente. Cada clique interrompe seu som anterior, mesmo pausado, e começa o novo do início. Quem está no canal com uma cópia disponível e os efeitos ativos ouve o som. O proprietário pode restringir a reprodução pelo escudo.
 
-**Pausar ou continuar.** O botão no canto superior esquerdo do cartão pausa todas as suas repetições desse som no canal. Os outros sons e as reproduções de outras pessoas continuam. Clique no triângulo para retomar cada repetição do ponto em que parou. Um clique no corpo do cartão sempre começa uma nova reprodução.
+**Pausar ou continuar.** O botão no canto superior esquerdo pausa seu último som. Clique no triângulo para continuar de onde parou. As outras pessoas controlam seus próprios sons. Clicar no corpo do cartão reinicia o som.
 
 **Prévia privada.** Clique nos fones no canto superior direito do cartão. Só você ouve. Clique nos fones de novo para pausar ou continuar e arraste na faixa de áudio para navegar. Disparar o áudio na chamada encerra a prévia.
 
@@ -131,7 +131,7 @@ Para abrir o **Soundboard**, clique nas ondas na barra da chamada ou no atalho a
 
 Para editar o som de outra pessoa, o autor precisa estar conectado e ter acesso a um canal em comum com você. Para baixar, outro membro autorizado pode fornecer uma cópia verificada mesmo com o autor offline. Se o som estiver **Indisponível**, aguarde alguém com uma cópia entrar. O Manga mantém a prévia fora da voz e da captura de **Som do PC**.
 
-Cada clique no cartão dispara uma cópia. Somente o ícone dos fones toca uma prévia privada. O botão de pausa controla todas as suas repetições daquele som e mantém as de outras pessoas.
+Cada clique substitui o som que você tocou por último. Somente o ícone dos fones toca uma prévia privada. O botão de pausa controla sua última reprodução e mantém as de outras pessoas.
 
 ### Converse em particular no servidor
 

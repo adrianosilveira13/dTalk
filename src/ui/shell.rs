@@ -28,7 +28,7 @@ impl App {
         let layout = layout::Layout::new(root, left_progress, right_progress);
         if left_progress > 0. {
             let panel = layout.channels;
-            self.glass(ui, panel, 20);
+            self.glass(ui, panel, if cfg!(target_os = "macos") { 14 } else { 20 });
             let mut side = sliding_panel(ui, "channels-panel", panel, left_progress, !self.compact);
             self.sidebar(&mut side, panel);
         }
@@ -62,7 +62,7 @@ impl App {
         line(ui, r.left_bottom(), r.right_bottom(), rim());
         let y = r.center().y;
         self.frame_controls(ui, r);
-        let right = r.right() - 186.;
+        let right = r.right() - if cfg!(target_os = "macos") { 54. } else { 186. };
         let privacy = self.mesh.as_ref().map(|m| m.view().security);
         let needs_review = privacy.as_ref().is_some_and(|s| {
             !s.changes.is_empty()
@@ -148,7 +148,7 @@ impl App {
         );
         if icon_btn(
             ui,
-            square(pos2(r.right() - 156., y), 27.),
+            square(pos2(right + 30., y), 27.),
             "ajuda",
             ic::QUESTION,
             tr("Ajuda e atalhos   F1"),
@@ -159,6 +159,9 @@ impl App {
         Rect::from_min_max(r.min, pos2(status.left() - 43., r.bottom()))
     }
     pub(super) fn frame_controls(&mut self, ui: &Ui, r: Rect) {
+        if cfg!(target_os = "macos") {
+            return;
+        }
         let drag = ui.interact(
             r.shrink2(vec2(5., 3.)),
             Id::unique("titulo"),
@@ -224,6 +227,9 @@ impl App {
         }
     }
     pub(super) fn resize(&self, ui: &Ui, r: Rect) {
+        if cfg!(target_os = "macos") {
+            return;
+        }
         if ui.input(|i| i.viewport().maximized.unwrap_or(false)) || self.dialog.is_some() {
             return;
         }
@@ -396,7 +402,13 @@ impl App {
         let panel = if self.voice == 0 { 0. } else { 95. };
         let peer_button = 52.;
         let small = r.height() < 638.;
-        let inset = if small { 7. } else { 14. };
+        let inset = if small {
+            7.
+        } else if cfg!(target_os = "macos") {
+            10.
+        } else {
+            14.
+        };
         let list = rect(
             r.left() + 10.,
             title.bottom() + inset,
@@ -495,7 +507,18 @@ impl App {
                             if self.collapsed[idx] && !focused && room.id != self.voice {
                                 continue;
                             }
-                            let row = rect(x, y, w, if small { 30. } else { 36. });
+                            let row = rect(
+                                x,
+                                y,
+                                w,
+                                if small {
+                                    30.
+                                } else if cfg!(target_os = "macos") {
+                                    33.
+                                } else {
+                                    36.
+                                },
+                            );
                             if focused && reveal && !list.contains_rect(row) {
                                 ui.scroll_to_rect(row, None);
                             }
@@ -506,11 +529,14 @@ impl App {
                             #[cfg(not(debug_assertions))]
                             let _ = index;
                             let unread = self.unread.get(&room.id).copied().unwrap_or(0);
-                            let tone = if current || a.hovered() || unread > 0 {
+                            let tone = if current || a.has_focus() || a.hovered() || unread > 0 {
                                 tones().fg
                             } else {
                                 tones().sub
                             };
+                            if a.has_focus() {
+                                border(ui, row.expand(1.), 9, accent_ink());
+                            }
                             if current {
                                 bg(ui, row, 10, accent_surface());
                                 border(ui, row, 10, rim());
@@ -1176,14 +1202,14 @@ impl App {
         if ctx.input(|i| i.key_pressed(Key::F11)) && self.live().is_some() {
             self.fullscreen(ctx, !self.fullscreen);
         }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::F)) {
+        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
             self.search = Some(String::new());
             self.search_focus = true;
             if self.inbox.open.is_none() {
                 self.chat_open = true;
             }
         }
-        if !self.fullscreen && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::K)) {
+        if !self.fullscreen && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K)) {
             self.open_inbox(None);
         }
         if self.quick_audio.is_none() && ctx.input(|i| i.key_pressed(Key::Escape)) {

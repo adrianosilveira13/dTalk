@@ -8,7 +8,10 @@ const TILE: f32 = 38.;
 enum Hit {
     Select(KeyId),
     Options(usize),
-    Menu,
+    Menu(Pos2),
+    Create,
+    Join,
+    Home,
     Refresh,
 }
 
@@ -65,7 +68,10 @@ impl Desktop {
                     let calling = self.call() == Some(info.server);
                     self.current_mut().server_options(info, opened, calling);
                 }
-                Hit::Menu => self.current_mut().dialog = Some(Dialog::ServerMenu),
+                Hit::Menu(anchor) => self.current_mut().dialog = Some(Dialog::ServerMenu(anchor)),
+                Hit::Create => self.current_mut().create_peer(),
+                Hit::Join => self.current_mut().join_dialog(),
+                Hit::Home => self.current_mut().nav = Some(Nav::Home),
                 Hit::Refresh => self.current_mut().nav = Some(Nav::Refresh),
             }
         }
@@ -153,6 +159,7 @@ impl Desktop {
             .sum::<f32>()
             + GAP * entries.len().saturating_sub(1) as f32;
         let overflow = wanted > available;
+        let mut selector = None;
         let mut sx = area.left();
         let mut result = None;
         // Keep the selected server on screen even with dozens of saved rooms.
@@ -273,59 +280,80 @@ impl Desktop {
             );
             if is_saved && hit.secondary_clicked() {
                 result = Some(Hit::Options(i));
+            } else if on {
+                selector = Some(hit);
             } else if hit.clicked() {
-                result = Some(if on && page.and_then(App::guild).is_some() {
-                    Hit::Menu
-                } else {
-                    Hit::Select(key)
-                });
+                result = Some(Hit::Select(key));
             }
             sx += w + GAP;
         }
         self.reveal = None;
-        let more = action(ui, square(pos2(sx + 16., y), 32.), "all-servers");
-        if more.hovered() || more.has_focus() {
-            bg(ui, more.rect, 10, tones().over);
-        }
-        glyph(
-            ui,
-            more.rect.center(),
-            if self.unreadable > 0 {
-                ic::WARNING_CIRCLE
-            } else if overflow {
-                ic::SQUARES_FOUR
-            } else {
-                ic::DOTS_THREE
-            },
-            19.,
-            if self.unreadable > 0 {
-                GOLD
-            } else {
-                tones().sub
-            },
-        );
-        let more = tip(more, tr("Servidores neste PC"));
+        let more = selector.unwrap_or_else(|| {
+            let more = action(ui, square(pos2(sx + 16., y), 32.), "all-servers");
+            if more.hovered() || more.has_focus() {
+                bg(ui, more.rect, 10, tones().over);
+            }
+            glyph(
+                ui,
+                more.rect.center(),
+                if self.unreadable > 0 {
+                    ic::WARNING_CIRCLE
+                } else if overflow {
+                    ic::SQUARES_FOUR
+                } else {
+                    ic::DOTS_THREE
+                },
+                19.,
+                if self.unreadable > 0 {
+                    GOLD
+                } else {
+                    tones().sub
+                },
+            );
+            sx += 39.;
+            tip(more, tr("Servidores neste PC"))
+        });
+        let anchor = more.rect.left_bottom() + vec2(0., 10.);
         Popup::menu(&more)
             .width(336.)
-            .gap(8.)
+            .gap(10.)
             .frame(frosted_frame(16).inner_margin(12))
             .show(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(312., 38.), Sense::hover());
+                glyph(
+                    ui,
+                    r.left_center() + vec2(12., 0.),
+                    ic::SQUARES_FOUR,
+                    17.,
+                    accent_ink(),
+                );
                 strong(
                     ui,
-                    r.left_center() + vec2(6., 0.),
+                    r.left_center() + vec2(32., 0.),
                     tr("Servidores neste PC"),
-                    15.,
+                    16.,
                     tones().fg,
                 );
                 if icon_btn(
                     ui,
                     square(r.right_center() - vec2(16., 0.), 30.),
-                    "reload-saved",
-                    ic::ARROW_CLOCKWISE,
-                    tr("Atualizar servidores deste PC"),
+                    "close-servers",
+                    ic::X,
+                    tr("Fechar   Esc"),
                     tones().sub,
                 ) {
+                    ui.close();
+                }
+                if self.unreadable > 0
+                    && icon_btn(
+                        ui,
+                        square(r.right_center() - vec2(48., 0.), 28.),
+                        "reload-saved",
+                        ic::ARROW_CLOCKWISE,
+                        tr("Atualizar servidores deste PC"),
+                        tones().sub,
+                    )
+                {
                     result = Some(Hit::Refresh);
                 }
                 if self.unreadable > 0 {
@@ -350,10 +378,12 @@ impl Desktop {
                 }
                 ScrollArea::vertical()
                     .id_salt("server-scroll")
-                    .max_height(350.)
+                    .max_height(
+                        (ui.ctx().content_rect().height() - anchor.y - 240.).clamp(66., 350.),
+                    )
                     .show(ui, |ui| {
                         for (i, info) in entries.iter().enumerate() {
-                            let (row, _) = ui.allocate_exact_size(vec2(312., 48.), Sense::hover());
+                            let (row, _) = ui.allocate_exact_size(vec2(312., 60.), Sense::hover());
                             if !ui.is_rect_visible(row) {
                                 continue;
                             }
@@ -362,10 +392,26 @@ impl Desktop {
                                 row.with_max_x(row.right() - 40.),
                                 ("recent", info.server),
                             );
-                            if open.hovered() || Some(info.server) == selected {
+                            if open.hovered() || open.has_focus() || Some(info.server) == selected {
                                 bg(ui, row, 10, accent_surface());
                             }
-                            let live = self.open.get(&info.server).and_then(App::guild);
+                            let page = self.open.get(&info.server);
+                            let live = page.and_then(App::guild);
+                            let current = Some(info.server) == selected;
+                            if current {
+                                border(ui, row, 10, accent_ink().gamma_multiply(0.65));
+                            }
+                            let status = match page {
+                                Some(p) if p.connected && p.voice != 0 => {
+                                    let room = p.channel(p.voice).map_or("", |c| c.name.as_str());
+                                    format!("{} · {}", room, tr("Voz conectada"))
+                                }
+                                Some(p) if p.connected && live.is_some() => {
+                                    interpolate("P2P · {} online", &[&p.online.len()])
+                                }
+                                Some(p) if p.connected => tr("Conectando…").into(),
+                                _ => tr("Desconectado").into(),
+                            };
                             let server = live.map_or(&info.name, |g| &g.name);
                             self.server_icons.draw(
                                 ui,
@@ -376,13 +422,24 @@ impl Desktop {
                             );
                             strong(
                                 ui,
-                                row.left_center() + vec2(50., 0.),
+                                row.left_center() + vec2(50., -10.),
                                 &fit(ui, server, 217., BOLD, 14.),
                                 14.,
                                 tones().fg,
                             );
-                            if tip(open, server).clicked() {
+                            label(
+                                ui,
+                                row.left_center() + vec2(50., 11.),
+                                &fit(ui, &status, 217., BOLD, 12.5),
+                                12.5,
+                                tones().sub,
+                            );
+                            if tip(open, &format!("{server} · {status}")).clicked() {
                                 result = Some(Hit::Select(info.server));
+                            }
+                            #[cfg(debug_assertions)]
+                            if current {
+                                qa::target("active-options", row.right_center() - vec2(20., 0.));
                             }
                             if i < self.saved.len()
                                 && icon_btn(
@@ -394,15 +451,31 @@ impl Desktop {
                                     tones().sub,
                                 )
                             {
-                                result = Some(Hit::Options(i));
+                                result = Some(if current && live.is_some() {
+                                    Hit::Menu(anchor)
+                                } else {
+                                    Hit::Options(i)
+                                });
                             }
                         }
                     });
+                let (separator, _) = ui.allocate_exact_size(vec2(312., 14.), Sense::hover());
+                line(ui, separator.left_center(), separator.right_center(), rim());
+                for (kind, icon, name) in [
+                    (Hit::Create, ic::PLUS_CIRCLE, tr("Criar servidor")),
+                    (Hit::Join, ic::SIGN_IN, tr("Entrar com convite")),
+                    (Hit::Home, ic::HOUSE, tr("Início")),
+                ] {
+                    let (row, _) = ui.allocate_exact_size(vec2(312., 36.), Sense::hover());
+                    if dialogs::menu_row(ui, row, name, icon, tones().fg) {
+                        result = Some(kind);
+                    }
+                }
                 if result.is_some() {
                     ui.close();
                 }
             });
-        (result, sx + 39.)
+        (result, sx)
     }
 
     fn call_bar(&mut self, ui: &Ui, r: Rect, key: KeyId) {

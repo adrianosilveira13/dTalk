@@ -2,6 +2,8 @@
 mod download;
 #[cfg(target_os = "linux")]
 pub mod linux;
+#[cfg(target_os = "macos")]
+pub mod macos;
 mod manifest;
 
 use self::{
@@ -18,7 +20,9 @@ use std::{
 };
 
 const INDEX_CACHE: &str = "verified.json";
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+const PAYLOAD: &str = "Manga.zip";
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 const PAYLOAD: &str = "setup.exe";
 #[cfg(target_os = "linux")]
 const PAYLOAD: &str = "Manga.tar.gz";
@@ -195,7 +199,7 @@ impl Staged {
         );
         let mut options = OpenOptions::new();
         options.read(true);
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);

@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 const DOMAIN: &[u8] = b"dTalk desktop update v1\0";
 #[cfg(target_os = "linux")]
 pub(super) const TARGET: &str = "linux-x86_64";
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+pub(super) const TARGET: &str = "macos-aarch64";
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(super) const TARGET: &str = "windows-x86_64";
 pub(super) const MAX_INDEX: u64 = 16 * 1024;
 pub(super) const MAX_INSTALLER: u64 = 256 * 1024 * 1024;
@@ -195,7 +197,9 @@ impl Release {
     }
 
     pub(super) fn asset(&self) -> String {
-        if cfg!(target_os = "linux") {
+        if cfg!(target_os = "macos") {
+            format!("Manga-macOS-{}-arm64.zip", self.version)
+        } else if cfg!(target_os = "linux") {
             format!("Manga-Linux-{}-x86_64.tar.gz", self.version)
         } else {
             format!("Manga-Setup-{}-x64.exe", self.version)

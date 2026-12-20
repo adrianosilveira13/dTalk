@@ -16,7 +16,9 @@ use std::{
 
 #[cfg(target_os = "linux")]
 pub(super) const INDEX: &str = "linux-x64.json";
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+pub(super) const INDEX: &str = "macos-arm64.json";
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(super) const INDEX: &str = "windows-x64.json";
 
 fn allowed(url: &Url) -> bool {

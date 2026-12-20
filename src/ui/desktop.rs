@@ -29,7 +29,7 @@ pub(super) enum Nav {
     Welcome,
     Select(KeyId),
     Open(Box<Request>),
-    EditRoute(Box<Request>),
+    EditSaved(Box<Request>, Option<bool>),
     Route(KeyId, bool),
     Retry(KeyId),
     Close(KeyId),
@@ -41,6 +41,12 @@ pub(super) enum Nav {
     Transfer(KeyId, Uid),
     ReturnToCall,
     CallAudio,
+}
+
+struct Reconnect {
+    id: KeyId,
+    route: Option<bool>,
+    edits: Option<Box<Request>>,
 }
 
 pub struct Desktop {
@@ -64,7 +70,7 @@ pub struct Desktop {
     recent: Option<KeyId>,
     reveal: Option<KeyId>,
     opening: Option<Opening>,
-    reroute: Option<(KeyId, bool)>,
+    reroute: Option<Reconnect>,
     closing: BTreeMap<KeyId, bool>,
     calls: Calls,
     purge: Option<reports::Purge>,
@@ -234,9 +240,29 @@ impl Desktop {
             }
             Nav::Select(id) => self.select(ctx, id),
             Nav::Open(request) => self.begin(ctx, *request),
-            Nav::EditRoute(request) => {
-                let only = request.choices.relay_only;
-                self.begin_route(ctx, *request, Some(only));
+            Nav::EditSaved(request, route) => {
+                let Open::Saved { server } = request.action else {
+                    return;
+                };
+                if !self.open.contains_key(&server) {
+                    self.begin_route(ctx, *request, route);
+                } else if self.call() == Some(server)
+                    || self.open[&server].voice != 0
+                    || self.open[&server].on_air()
+                    || self.opening.is_some()
+                    || self.reroute.is_some()
+                {
+                    self.current_mut().notify(tr(
+                        "Saia da chamada e aguarde a conexão terminar para mudar de rota.",
+                    ));
+                } else {
+                    self.reroute = Some(Reconnect {
+                        id: server,
+                        route,
+                        edits: Some(request),
+                    });
+                    self.close(ctx, server);
+                }
             }
             Nav::Route(key, only) => {
                 if self.call() == Some(key)
@@ -251,7 +277,11 @@ impl Desktop {
                         "Saia da chamada e aguarde a conexão terminar para mudar de rota.",
                     ));
                 } else {
-                    self.reroute = Some((key, only));
+                    self.reroute = Some(Reconnect {
+                        id: key,
+                        route: Some(only),
+                        edits: None,
+                    });
                     self.close(ctx, key);
                 }
             }
@@ -504,6 +534,35 @@ impl eframe::App for Desktop {
                     };
                     page.quick_audio = None;
                     page.audio_menu(button, root.center_bottom() - vec2(0., 50.), true);
+                }
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let command = platform::take_menu_command();
+            if self.tour.is_none() && self.archive.is_none() && self.purge.is_none() {
+                let page = self.current_mut();
+                if command == 11 {
+                    ctx.input_mut(|i| {
+                        i.events.push(egui::Event::Key {
+                            key: Key::F,
+                            physical_key: None,
+                            pressed: true,
+                            repeat: false,
+                            modifiers: Modifiers {
+                                command: true,
+                                mac_cmd: true,
+                                ..Default::default()
+                            },
+                        })
+                    });
+                } else if page.dialog.is_none() {
+                    match command {
+                        5 => page.settings_dialog(),
+                        6 => page.updates_dialog(),
+                        14 => page.dialog = Some(Dialog::Help),
+                        _ => (),
+                    }
                 }
             }
         }

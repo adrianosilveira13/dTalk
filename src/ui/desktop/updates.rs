@@ -18,7 +18,7 @@ pub(super) enum Activity {
 
 impl Activity {
     fn one_click(self) -> bool {
-        cfg!(target_os = "linux") && self == Self::Idle
+        cfg!(unix) && self == Self::Idle
     }
 
     // Desktop::on_exit stops voice and capture before handing off to the installer.
@@ -142,14 +142,10 @@ impl Updates {
     }
 
     pub(super) fn new(dir: &std::path::Path, unattended: bool) -> Self {
-        let channel = if cfg!(target_os = "macos") {
-            None
-        } else {
-            Channel::embedded().ok().flatten()
-        };
+        let channel = Channel::embedded().ok().flatten();
         let disabled = if unattended || !platform::updates::installed() {
             Some(if cfg!(target_os = "macos") {
-                "Esta versão para macOS usa atualizações manuais. Substitua o Manga na pasta Aplicativos. O perfil fica na Biblioteca do usuário."
+                "Para atualizar pelo Manga, instale o aplicativo na pasta Aplicativos e abra essa cópia."
             } else if cfg!(target_os = "linux") {
                 "Para atualizar pelo aplicativo, execute bash instalar.sh na pasta extraída e abra o Manga pelo menu de aplicativos."
             } else {
@@ -293,7 +289,7 @@ impl Updates {
             && matches!(self.state, State::Idle | State::Failed(_) | State::Current)
     }
 
-    // Only an explicit Linux button press in an idle desktop may restart
+    // Only an explicit button press on Linux or macOS in an idle desktop may restart
     // automatically. A background download can install on exit, never restart.
     fn check_now(&mut self, activity: Activity) {
         if self.busy() {
@@ -385,7 +381,7 @@ impl Updates {
             self.advance_preview();
         }
 
-        let linux = cfg!(target_os = "linux");
+        let unix = cfg!(unix);
         let header = rect(x, y, w, 54.);
         bg(ui, header, 12, accent_surface().gamma_multiply(0.6));
         border(ui, header, 12, rim());
@@ -399,7 +395,7 @@ impl Updates {
         );
         let (platform, icon) = if cfg!(target_os = "macos") {
             ("macOS  ·  Apple Silicon", ic::APPLE_LOGO)
-        } else if linux {
+        } else if cfg!(target_os = "linux") {
             ("Linux  ·  x64", ic::LINUX_LOGO)
         } else {
             ("Windows  ·  x64", ic::WINDOWS_LOGO)
@@ -465,11 +461,11 @@ impl Updates {
         ) {
             self.preference(automatic);
         }
-        let description = if linux && self.automatic {
+        let description = if unix && self.automatic {
             tr(
                 "O Manga verifica ao abrir e a cada 6 horas. A instalação ocorre ao sair. O GitHub recebe seu IP, sem dados das salas.",
             )
-        } else if linux {
+        } else if unix {
             tr(
                 "A busca é manual. O Manga confere a assinatura antes de instalar. O GitHub recebe seu IP, sem dados das salas.",
             )
@@ -558,11 +554,11 @@ impl Updates {
                 interpolate("Baixando atualização · {p}%", &[&p]),
             ),
             Status::Ready(version) => {
-                let status = if self.on_exit && cfg!(target_os = "linux") {
+                let status = if self.on_exit && cfg!(unix) {
                     tr("Instalação agendada ao sair do Manga.")
                 } else if self.on_exit {
                     tr("Na bandeja, escolha Sair do Manga para instalar.")
-                } else if self.attempted && cfg!(target_os = "linux") {
+                } else if self.attempted && cfg!(unix) {
                     tr("A instalação anterior não foi concluída. Tente novamente.")
                 } else if self.attempted {
                     tr("A instalação anterior não foi concluída. Feche o guia e tente de novo.")
@@ -679,7 +675,7 @@ impl Updates {
         // Collect a completed download even if the window closed between frames.
         self.poll(false);
         self.cancel();
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         if (self.on_exit || self.restart)
             && matches!(self.state, State::Ready(_))
             && let State::Ready(staged) = std::mem::replace(&mut self.state, State::Idle)
@@ -856,7 +852,7 @@ mod tests {
 
     #[test]
     fn only_explicit_idle_checks_can_restart_and_the_request_can_be_revoked() {
-        assert_eq!(Activity::Idle.one_click(), cfg!(target_os = "linux"));
+        assert_eq!(Activity::Idle.one_click(), cfg!(unix));
         for activity in [Activity::Connecting, Activity::Calling, Activity::Sharing] {
             assert!(!activity.one_click());
         }

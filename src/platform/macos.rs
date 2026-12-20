@@ -139,6 +139,11 @@ impl Drop for WindowEvents {
     }
 }
 
+use std::sync::atomic::{AtomicU32, Ordering};
+static MENU_COMMAND: AtomicU32 = AtomicU32::new(0);
+pub fn take_menu_command() -> u32 {
+    MENU_COMMAND.swap(0, Ordering::AcqRel)
+}
 extern "C" fn menu(index: u32) {
     let Some(ctx) = CONTEXT.lock().clone() else {
         return;
@@ -148,6 +153,7 @@ extern "C" fn menu(index: u32) {
         2 => request_tray(TrayRequest::Headphones),
         3 => request_tray(TrayRequest::Leave),
         4 => return ctx.send_viewport_cmd(ViewportCommand::Close),
+        5 | 6 | 11 | 14 => MENU_COMMAND.store(index, Ordering::Release),
         _ => (),
     }
     ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
@@ -169,10 +175,20 @@ impl Tray {
             "Som da chamada",
             "Sair da chamada",
             "Sair do Manga",
+            "Ajustes…",
+            "Buscar atualizações…",
+            "Ocultar Manga",
+            "Janela",
+            "Fechar",
+            "Minimizar",
+            "Pesquisar no chat",
+            "Tela cheia",
+            "Ajuda",
+            "Ajuda e atalhos",
         ]
         .map(|s| CString::new(moxim::i18n::tr(s)).unwrap_or_default());
         let icon = super::brand::small(color, 36, 36);
-        // SAFETY: AppKit copies all five titles and the 36 x 36 RGBA icon.
+        // SAFETY: AppKit copies all fifteen titles and the 36 x 36 RGBA icon.
         unsafe {
             mg_menu(
                 names.each_ref().map(|s| s.as_ptr()).as_ptr(),
@@ -199,13 +215,39 @@ pub fn install_tray(_: &eframe::CreationContext<'_>, _: &Path, unattended: bool)
     (!unattended).then(|| Tray(None))
 }
 
-// The published channels serve Windows and Linux payloads only.
 pub mod updates {
-    pub fn installed() -> bool {
-        false
-    }
+    use crate::platform::Instance;
+    use moxim::{i18n::tr, updates::Staged};
+    use std::{os::unix::process::CommandExt, process::Command, sync::Mutex};
+
+    pub use moxim::updates::macos::installed;
+    static PENDING: Mutex<Option<(Box<Staged>, bool)>> = Mutex::new(None);
+
     pub fn guide_available() -> bool {
-        false
+        true
+    }
+    pub fn schedule(staged: Box<Staged>, restart: bool) {
+        *PENDING.lock().unwrap() = Some((staged, restart));
+    }
+
+    // Only after the call, screen capture and window have shut down.
+    pub(in crate::platform) fn finish(instance: Option<Instance>) {
+        let Some((staged, restart)) = PENDING.lock().unwrap().take() else {
+            return;
+        };
+        let Ok(executable) = staged.install_macos() else {
+            super::report(tr(
+                "Não foi possível instalar a atualização. Abra o Manga e tente novamente em Ajustes → Atualizações.",
+            ));
+            return;
+        };
+        if restart {
+            drop(instance);
+            let _ = Command::new(executable).exec();
+            super::report(tr(
+                "Atualização instalada. Abra o Manga pela pasta Aplicativos.",
+            ));
+        }
     }
 }
 pub mod previews {
@@ -223,4 +265,14 @@ pub fn qa_restore_from_dock() -> bool {
         fn mg_qa_restore() -> bool;
     }
     unsafe { mg_qa_restore() }
+}
+
+#[cfg(debug_assertions)]
+pub fn qa_minimize(close: bool) {
+    unsafe extern "C" {
+        fn mg_qa_minimize(close: bool);
+    }
+    unsafe {
+        mg_qa_minimize(close);
+    }
 }

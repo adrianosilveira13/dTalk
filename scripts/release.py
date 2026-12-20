@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare, sign and verify desktop updates for Windows and Linux."""
+"""Prepare, sign and verify desktop updates for Windows, Linux and macOS."""
 from __future__ import annotations
 
 import argparse
@@ -26,6 +26,8 @@ MANIFEST = "windows-x64.json"
 LINUX_MANIFEST = "linux-x64.json"
 WINDOWS = "windows-x86_64"
 LINUX = "linux-x86_64"
+MACOS = "macos-aarch64"
+MACOS_MANIFEST = "macos-arm64.json"
 DOMAIN = b"dTalk desktop update v1\0"
 LIMIT = 256 * 1024 * 1024
 LIFETIME = 90 * 86400
@@ -89,6 +91,9 @@ def record(config, version, installer, issued, *, target=WINDOWS):
         if target == LINUX:
             require(installer.name == f"Manga-Linux-{version}-x86_64.tar.gz"
                     and stream.read(3) == b"\x1f\x8b\x08", "Expected the Linux x86-64 archive")
+        elif target == MACOS:
+            require(installer.name == f"Manga-macOS-{version}-arm64.zip"
+                    and stream.read(4) == b"PK\x03\x04", "Expected the macOS Apple Silicon archive")
         else:
             require(target == WINDOWS and stream.read(2) == b"MZ", "Expected a Windows installer")
     return {"schema": 1, "product": config["product"], "repository": config["repository"],

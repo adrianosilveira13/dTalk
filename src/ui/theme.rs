@@ -131,10 +131,22 @@ pub fn fonts(ctx: &Context) {
         keys.extend(fallback.clone());
         f.families.insert(FontFamily::Name(name.into()), keys);
     }
+    // Use locally installed macOS text faces for controls and chat. Keep the
+    // Manga headings, symbols and multilingual fallback chain on every OS.
+    #[cfg(target_os = "macos")]
+    if let Ok(data) = std::fs::read("/System/Library/Fonts/SFNS.ttf") {
+        f.font_data
+            .insert("System Text".into(), Arc::new(FontData::from_owned(data)));
+        f.families
+            .get_mut(&FontFamily::Name(NORMAL.into()))
+            .unwrap()
+            .insert(0, "System Text".into());
+    }
+    let first = f.families[&FontFamily::Name(NORMAL.into())][0].clone();
     f.families
         .get_mut(&FontFamily::Proportional)
         .unwrap()
-        .insert(0, NORMAL.into());
+        .insert(0, first);
     ctx.set_fonts(f);
     // All eight palettes use dark glass. A subsequent light OS theme event
     // must not replace the editor hints, selection or contrast settings.

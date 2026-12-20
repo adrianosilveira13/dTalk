@@ -7,7 +7,13 @@ impl App {
         let thread = self.thread();
         let person = self.direct_profile().cloned();
         let mut top = r.top() + 12.;
-        let pad = if side { 16. } else { 23. };
+        let pad = if side && cfg!(target_os = "macos") {
+            13.
+        } else if side {
+            16.
+        } else {
+            23.
+        };
         let x = r.left() + pad;
         let w = r.width() - pad * 2.;
         if side {

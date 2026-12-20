@@ -616,44 +616,63 @@ impl App {
     pub(super) fn volumes(&mut self, ui: &Ui, r: Rect) -> bool {
         let (x, y, w) = (r.left(), r.top(), r.width());
         let mut next = self.prefs.clone();
-        slider(
+        for (i, (icon, title, value, limit)) in [
+            (ic::MICROPHONE, tr("Entrada"), &mut next.input_volume, 2.),
+            (ic::USERS, tr("Participantes"), &mut next.voice_volume, 1.),
+            (
+                ic::GAME_CONTROLLER,
+                tr("Som do jogo"),
+                &mut next.game_volume,
+                1.,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let cy = y + 61. + i as f32 * 39.;
+            glyph(ui, pos2(x + 9., cy), icon, 18., accent_ink());
+            let track = rect(x + 136., cy - 2.5, w - 194., 5.);
+            #[cfg(debug_assertions)]
+            gain_targets(["input-gain", "voice-volume", "game-volume"][i], track);
+            slider_range(
+                ui,
+                rect(x + 27., cy - 11., w - 27., 22.),
+                track,
+                title,
+                value,
+                limit,
+            );
+        }
+        line(ui, pos2(x, y + 169.), pos2(r.right(), y + 169.), rim());
+        glyph(ui, pos2(x + 9., y + 202.), ic::WAVEFORM, 18., accent_ink());
+        let title = tr("Isolamento de ruídos");
+        strong(ui, pos2(x + 29., y + 192.), title, 14., tones().fg);
+        label(
             ui,
-            rect(x, y + 59., w, 52.),
-            tr("Som do jogo"),
-            &mut next.game_volume,
-        );
-        slider(
-            ui,
-            rect(x, y + 130., w, 52.),
-            tr("Voz dos participantes"),
-            &mut next.voice_volume,
+            pos2(x + 29., y + 212.),
+            tr("Só no seu microfone"),
+            12.5,
+            tones().sub,
         );
         let mut isolation = next.voice.processing().isolation;
-        row_switch(
+        named_switch(
             ui,
-            rect(x, y + 194., w, 36.),
-            tr("Isolamento de ruídos"),
+            rect(r.right() - 44., y + 187., 44., 29.),
+            "call-isolation",
+            title,
             &mut isolation,
         );
         next.voice.set_isolation(isolation);
         self.apply_preferences(next, ui.input(|i| i.pointer.primary_down()));
         if button(
             ui,
-            rect(x, y + 259., w, 39.),
-            "mute-sound",
-            if self.deaf() {
-                ic::SPEAKER_HIGH
-            } else {
-                ic::SPEAKER_SLASH
-            },
-            if self.deaf() {
-                tr("Ativar som")
-            } else {
-                tr("Silenciar tudo")
-            },
-            Btn::Sub,
+            rect(x, y + 235., w, 37.),
+            "call-audio-settings",
+            ic::GEAR_SIX,
+            tr("Abrir configurações de áudio"),
+            Btn::Soft,
         ) {
-            self.toggle_deaf();
+            self.microphone_dialog();
             return true;
         }
         false

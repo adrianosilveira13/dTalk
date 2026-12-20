@@ -16,11 +16,7 @@ impl Mix {
         self.copies += count;
         self.sounds += 1;
         if self.sounds <= 3 {
-            self.names.push(if count == 1 {
-                name.to_owned()
-            } else {
-                format!("{name} ×{count}")
-            });
+            self.names.push(name.to_owned());
         }
     }
 
@@ -86,18 +82,14 @@ pub(super) fn show(app: &App, ui: &Ui, r: Rect, view: &View) {
             row(ui, top, ic::WAVEFORM, GREEN, &title, &live.description());
         }
         if held.copies > 0 {
-            let title = if held.copies == 1 {
-                tr("1 repetição pausada").to_owned()
-            } else {
-                interpolate("{} repetições pausadas", &[&held.copies])
-            };
-            let description = format!("{}  ·  {}", held.description(), tr("Só as suas repetições"));
+            let title = tr("Som pausado");
+            let description = held.description();
             row(
                 ui,
                 if live.copies > 0 { bottom } else { top },
                 ic::PAUSE_CIRCLE,
                 GOLD,
-                &title,
+                title,
                 &description,
             );
         } else {
@@ -107,7 +99,7 @@ pub(super) fn show(app: &App, ui: &Ui, r: Rect, view: &View) {
                 ic::PAUSE_CIRCLE,
                 accent_ink(),
                 tr("Pausar na chamada"),
-                tr("O canto esquerdo controla só as suas repetições."),
+                tr("A pausa controla só o seu último som."),
             );
         }
         if live.copies == 0 {
@@ -117,7 +109,7 @@ pub(super) fn show(app: &App, ui: &Ui, r: Rect, view: &View) {
                 ic::WAVEFORM,
                 accent_ink(),
                 tr("Novo disparo"),
-                tr("Clique no cartão para sobrepor outra reprodução."),
+                tr("Clique no cartão para substituir seu último som."),
             );
         }
         return;
@@ -191,12 +183,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn repeated_triggers_show_independent_counts_and_skip_inactive_sounds() {
+    fn participants_share_a_label_and_skip_inactive_sounds() {
         let mut group = Mix::default();
         group.add("Sino", 4);
         group.add("Magia", 0);
         group.add("Voo", 1);
         assert_eq!((group.copies, group.sounds), (5, 2));
-        assert_eq!(group.description(), "Sino ×4  ·  Voo");
+        assert_eq!(group.description(), "Sino  ·  Voo");
     }
 }

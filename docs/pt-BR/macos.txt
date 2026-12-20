@@ -1,4 +1,4 @@
-Manga 2.0.2 para macOS
+Manga 2.1.0 para macOS
 Apple Silicon · macOS 14 ou posterior · versão experimental
 
 Instalação
@@ -13,8 +13,16 @@ Em Áudio, selecione a entrada e a saída. O Manga solicita acesso ao microfone 
 Compartilhar uma janela ou tela
 Entre em um canal de voz e abra o seletor de compartilhamento. Escolha uma janela ou uma tela no seletor do macOS, confira a prévia no Manga e clique em Transmitir. Para mostrar o cursor, defina a opção antes de escolher a fonte. Janelas são compartilhadas sem áudio. Ao compartilhar a tela inteira, o som do Mac pode incluir outros aplicativos e notificações. Ative essa opção apenas quando quiser transmiti-los. Use Vídeo de teste para conferir a conexão sem expor o conteúdo da tela.
 
-Encerrar
-O X da janela minimiza o Manga no Dock e mantém a chamada. Use o menu do Manga na barra de menus e clique em Sair do Manga para encerrar. Você também pode segurar Shift e clicar no X.
+Na chamada
+Use o botão de ajustes da chamada para controlar Entrada, Participantes e Som do jogo. O isolamento de ruídos atua só no seu microfone. No Soundboard, cada clique substitui o seu som anterior. A pausa e a retomada controlam apenas o último som que você tocou. Os fones abrem uma prévia privada.
+
+Servidores e atalhos
+Clique no nome ou na seta para ver os servidores neste Mac. Os três pontos na linha do servidor ativo abrem suas ações. Use ⌘F para buscar no chat, ⌘K para mensagens privadas e ⌘, para abrir os ajustes.
+
+Fechar e reabrir
+O botão vermelho ou ⌘W recolhe a janela no Dock e mantém a chamada. Use o Dock ou o ícone do Manga na barra de menus para voltar. Para sair do aplicativo, pressione ⌘Q.
 
 Perfil e atualizações
-O perfil fica em ~/Library/Application Support/Manga. A chave de proteção fica nas Chaves do macOS. Faça uma cópia de recuperação pelo Manga antes de mover o perfil para outro computador. Para atualizar, encerre o aplicativo e substitua o Manga.app pela nova versão. Este pacote não instala atualizações automaticamente.
+O perfil fica em ~/Library/Application Support/Manga. A chave de proteção fica nas Chaves do macOS. Faça uma cópia de recuperação pelo Manga antes de mover o perfil para outro computador. Ao substituir o app, o macOS pode pedir acesso às Chaves novamente.
+
+Se estiver usando a versão 2.0.2, encerre o Manga e instale a 2.1.0 pelo DMG. Nas próximas versões, abra Manga → Buscar atualizações… e use Verificar e atualizar. A instalação requer o Manga.app na pasta Aplicativos do Mac ou do usuário e permissão para substituí-lo. O Manga confere a assinatura e o conteúdo do pacote. A busca automática aguarda o fim da chamada. Escolha Sair do Manga para instalar uma atualização que já foi baixada.

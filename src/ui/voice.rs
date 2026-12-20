@@ -9,6 +9,8 @@ fn call_buttons(r: Rect, board: bool) -> impl Iterator<Item = Rect> {
     let n = count as f32;
     let (diameter, spacing) = if r.height() < 78. {
         (46., 16.)
+    } else if cfg!(target_os = "macos") {
+        (48., 18.)
     } else {
         (54., 20.)
     };
@@ -162,11 +164,19 @@ impl App {
                 self.checks.sound_button = center;
             }
             let a = action(ui, rr, ("controle", i));
+            let audio_open =
+                i == 3 && matches!(self.dialog, Some(Dialog::Volume { video: false, .. }));
+            if audio_open {
+                self.dialog = Some(Dialog::Volume {
+                    anchor: rr.center_top(),
+                    video: false,
+                });
+            }
             let board_open = i == 5 && self.soundboard_button(&a, board::Origin::Call);
             let active = i == 0 && !mic || i == 1 && deaf;
             let mut fill = if i == 4 {
                 RED
-            } else if i == 2 && live || board_open {
+            } else if i == 2 && live || board_open || audio_open {
                 accent_fill()
             } else if active {
                 tones().panel.lerp_to_gamma(RED, 0.14)
@@ -218,7 +228,12 @@ impl App {
                     0 => self.toggle_mic(),
                     1 => self.toggle_deaf(),
                     2 => self.stream_action(),
-                    3 => self.dialog = Some(Dialog::Volume),
+                    3 => {
+                        self.dialog = Some(Dialog::Volume {
+                            anchor: rr.center_top(),
+                            video: false,
+                        })
+                    }
                     _ => self.disconnect(),
                 }
             }
@@ -376,7 +391,10 @@ impl App {
             tr("Volume"),
             tones().fg,
         ) {
-            self.dialog = Some(Dialog::Volume);
+            self.dialog = Some(Dialog::Volume {
+                anchor: pos2(x, y - 16.),
+                video: true,
+            });
         }
         x -= 41.;
         if mine {

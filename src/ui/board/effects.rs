@@ -1,4 +1,4 @@
-//! Each trigger gets its own playhead. Simultaneous plays of one revision
+//! One playhead per participant in each room. Simultaneous plays of one revision
 //! share a single cache read and one decoded sample buffer.
 use super::*;
 use board_api::Effect;
@@ -6,7 +6,7 @@ use std::{collections::hash_map::Entry, thread};
 
 const MAX_AGE: Duration = Duration::from_secs(2);
 // Limit concurrent work on different recordings, never the number of
-// overlapping plays of a loaded clip.
+// participants playing a loaded clip.
 const DECODERS: usize = 4;
 
 #[derive(Default)]
@@ -78,6 +78,7 @@ impl Track {
             if voice.event.sender != event.sender
                 || voice.event.room != event.room
                 || voice.event.sound != event.sound
+                || event.received < voice.event.received
                 || voice.paused == paused
             {
                 continue;
@@ -105,14 +106,23 @@ pub(super) struct Activity {
 }
 
 impl Activity {
-    /// A new click still starts at the beginning when older copies are
-    /// paused. Offer resume only when all of my copies are paused.
     pub fn paused(&self) -> Option<bool> {
         (self.mine > 0).then_some(self.mine == self.held)
     }
 }
 
 impl CallEffects {
+    // The reliable channel is ordered per sender. Cancel even a paused or
+    // decoding voice before looking up the new clip. Dropping Audition stops
+    // its mixer handle, leaving other senders and private previews alone.
+    fn replace_sender(&mut self, event: &Effect) {
+        for track in self.tracks.values_mut() {
+            track
+                .voices
+                .retain(|v| v.event.sender != event.sender || v.event.room != event.room);
+        }
+    }
+
     /// Count the live mixer rather than the history of trigger messages.
     /// A peer's play is audible but never belongs to my transport buttons.
     pub(super) fn activity(
@@ -199,6 +209,7 @@ impl App {
                 }
                 continue;
             }
+            effects.replace_sender(&event);
             if event.sender != view.device && self.overrides.board.gain(sound) <= 0. {
                 continue;
             }
@@ -276,5 +287,104 @@ impl CallEffects {
             .flat_map(|t| &t.voices)
             .filter(|v| v.paused)
             .count()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn play(mix: &mut CallEffects, event: Effect) {
+        mix.replace_sender(&event);
+        mix.tracks
+            .entry(event.sound)
+            .or_insert_with(|| Track {
+                source: Source::Decode(crossbeam_channel::bounded(1).1),
+                voices: vec![],
+            })
+            .voices
+            .push(Voice {
+                event,
+                paused: false,
+                audio: None,
+            });
+    }
+    #[test]
+    fn newest_sound_replaces_only_its_sender_even_while_paused() {
+        let key = |n| {
+            peer_rooms::PublicKey::from_bytes(
+                &ed25519_dalek::SigningKey::from_bytes(&[n; 32])
+                    .verifying_key()
+                    .to_bytes(),
+            )
+            .unwrap()
+        };
+        let a = key(1);
+        let b = key(2);
+        let id = SoundId {
+            author: b,
+            slot: 0,
+            revision: 1,
+        };
+        let other = SoundId { slot: 1, ..id };
+        let event = Effect {
+            sender: a,
+            room: 1,
+            sound: id,
+            action: EffectAction::Play,
+            received: Instant::now(),
+        };
+        let pause = Effect {
+            action: EffectAction::Pause,
+            ..event
+        };
+        let mut mix = CallEffects::default();
+        play(&mut mix, Effect { sender: b, ..event });
+        for _ in 0..20 {
+            play(&mut mix, event);
+        }
+        assert_eq!(mix.tracks[&id].voices.len(), 2);
+        mix.tracks
+            .get_mut(&id)
+            .unwrap()
+            .control(pause, |_| unreachable!());
+        assert_eq!(mix.activity(id, a, 1).paused(), Some(true));
+        assert_eq!(mix.activity(id, b, 1).paused(), Some(false));
+        play(
+            &mut mix,
+            Effect {
+                sound: other,
+                ..event
+            },
+        );
+        assert_eq!(mix.activity(id, a, 1).mine, 0);
+        assert_eq!(mix.activity(other, a, 1).mine, 1);
+        let latest = Effect {
+            received: event.received + Duration::from_millis(30),
+            ..event
+        };
+        play(&mut mix, latest);
+        assert_eq!(mix.activity(other, a, 1).mine, 0);
+        mix.tracks
+            .get_mut(&id)
+            .unwrap()
+            .control(pause, |_| unreachable!());
+        assert_eq!(mix.activity(id, a, 1).paused(), Some(false));
+        let track = mix.tracks.get_mut(&id).unwrap();
+        track.control(
+            Effect {
+                action: EffectAction::Pause,
+                ..latest
+            },
+            |_| unreachable!(),
+        );
+        track.control(
+            Effect {
+                action: EffectAction::Resume,
+                ..latest
+            },
+            |_| unreachable!(),
+        );
+        assert_eq!(mix.activity(id, a, 1).paused(), Some(false));
+        assert_eq!(mix.activity(id, b, 1).mine, 1);
     }
 }

@@ -74,7 +74,7 @@ enum Step {
     Click(f32, f32),
     Tap(&'static str),
     #[cfg(target_os = "macos")]
-    DockClick(&'static str),
+    DockClick(bool),
     Secondary(&'static str),
     PointAt(&'static str),
     ClickSoundboard,
@@ -169,13 +169,36 @@ impl Checks {
                 (2.1, OpenGroup(2, 0)),
                 (2.4, Await(Await::Three)),
                 (2.7, Shot("dock-before")),
-                (3.0, DockClick("(\"win\", 2)")),
+                (3.0, DockClick(false)),
                 (4.0, Tap("members-tab")),
                 (4.4, Shot("dock-members")),
-                (4.8, DockClick("(\"win\", 0)")),
+                (4.8, DockClick(true)),
                 (5.8, Tap("channels-tab")),
                 (6.2, Shot("dock-channels")),
                 (6.5, Close),
+            ],
+            "p2p-controls" => vec![
+                (0.45, Await(Await::Ready)),
+                (0.80, JoinVoice),
+                (1.53, Tap("active-server")),
+                (1.91, Shot("servers")),
+                (2.17, Tap("active-options")),
+                (2.58, Shot("actions")),
+                (2.83, Hit(Key::Escape)),
+                (3.12, Resize(930., 610.)),
+                (3.54, Tap("(\"controle\", 3)")),
+                (3.90, Shot("audio")),
+                (4.12, Tap("input-gain-40")),
+                (4.35, Tap("voice-volume-50")),
+                (4.58, Tap("game-volume-25")),
+                (4.84, Tap("call-isolation")),
+                (5.12, Hit(Key::Escape)),
+                (5.36, Shot("closed")),
+                (5.61, Tap("(\"controle\", 3)")),
+                (5.92, Shot("again")),
+                (6.16, Tap("call-audio-settings")),
+                (6.51, Shot("preferences")),
+                (6.80, Close),
             ],
             "p2p-glass" => desktop_v2::room(),
             "p2p-guide" => desktop_v2::guide(),
@@ -539,7 +562,7 @@ impl Checks {
                 .filter(|secs| (2..=3600).contains(secs))
                 .unwrap_or(2);
             self.waiting = Some((Await::DockRestore(seconds), Instant::now()));
-            Tap(target)
+            DockClick(target)
         } else {
             step
         };
@@ -595,7 +618,17 @@ impl Checks {
             }
             Hit(key) | Modified(key, _) => {
                 let modifiers = if let Modified(_, m) = step {
-                    m
+                    // Native keyboard events set the cross-platform command flag.
+                    if m == Modifiers::CTRL && matches!(key, Key::F | Key::K) {
+                        Modifiers {
+                            command: true,
+                            ctrl: !cfg!(target_os = "macos"),
+                            mac_cmd: cfg!(target_os = "macos"),
+                            ..Default::default()
+                        }
+                    } else {
+                        m
+                    }
                 } else {
                     Modifiers::NONE
                 };
@@ -970,6 +1003,8 @@ impl App {
                     });
                 }
             }
+            #[cfg(target_os = "macos")]
+            DockClick(close) => platform::qa_minimize(close),
             Minimize => {
                 self.checks.waiting = Some((Await::Restored, Instant::now()));
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
