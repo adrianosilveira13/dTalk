@@ -11,6 +11,7 @@ Third-party components retain their own terms. The repository contains these not
 | Space Grotesk font | [Space Grotesk](licenses/SpaceGrotesk.txt) |
 | Phosphor icons and Rust integration | [Phosphor](licenses/Phosphor.txt) and [egui-phosphor](licenses/egui-phosphor.txt) |
 | Standalone relay dependencies | [musl](mesh/relay/LICENSE-musl.txt) and [rustls-cert-utils](mesh/relay/LICENSE-rustls-cert-utils.txt) |
+| Profile backup dependencies | [bech32 0.9.1](licenses/rust/LICENSE-bech32.txt) and [cookie-factory 0.3.3](licenses/rust/LICENSE-cookie-factory.txt) |
 
 The desktop illustration is described in the [artwork record](docs/artwork.txt). The code license does not grant rights to third-party brands. If you distribute a fork, replace the application name, icon and branding with your own.
 

@@ -9,6 +9,15 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# These two releases do not ship a standalone license at the crate root.
+# Pin the exact crate version and repository so a future update gets reviewed.
+ARCHIVED_MIT = {
+    # src/lib.rs, lines 1–19, d12513f1e3768a7f2a2e1b4d650139eb92a4ae9b
+    ("bech32 0.9.1", "https://github.com/rust-bitcoin/rust-bech32"): "LICENSE-bech32.txt",
+    # LICENSES/MIT.txt, d36b805dbd7dd65f2df947235c5bcc573afe2c76
+    ("cookie-factory 0.3.3", "https://github.com/rust-bakery/cookie-factory"): "LICENSE-cookie-factory.txt",
+}
+
 
 def command(*args):
     return subprocess.check_output(args, cwd=ROOT, text=True, encoding="utf-8").strip()
@@ -31,6 +40,9 @@ def rust_notices(target: str, manifest: str = "Cargo.toml", product: str = "Mang
         ]
         if item["name"] == "epaint_default_fonts":
             texts.extend((root / "fonts").glob("*.txt"))
+        archived = ARCHIVED_MIT.get((name, item["repository"]))
+        if not texts and archived and item["license"] == "MIT":
+            texts.append(ROOT / "licenses/rust" / archived)
         if (not texts and item["repository"] == "https://github.com/MOZGIII/rustls-cert-utils"
                 and item["license"] == "MIT"):
             # Upstream LICENSE at ec665449965537eebedb540b4571a042b651d811.
