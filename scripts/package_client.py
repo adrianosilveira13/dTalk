@@ -41,6 +41,8 @@ def rust_sources():
                 ".tsv", ".nsh", ".svg", ".png", ".ttf", ".ico", ".rc", ".css", ".js", ".mjs"}
     data = {"installer/update-channel.json", "mesh/tests/vectors.json", "docs/protocol/schema.json", "tests/network-lab/Cargo.lock",
             "mesh/relay/Cargo.lock"}
+    # Include only the three native macOS bridge sources used by build.rs.
+    data.update({"src/macos/audio.m", "src/macos/desktop.m", "src/macos/screen.m"})
     data.update("assets/sounds/" + sound + ".mp3" for sound in (
         "channeljoin", "conected", "disconnect", "microphone_on", "microphone_off",
         "streamopenning", "streamclossing", "private_message",
