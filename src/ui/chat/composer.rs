@@ -30,6 +30,29 @@ fn confirm(ctx: &Context, pattern: Modifiers) -> bool {
     })
 }
 
+// egui schedules focus navigation before widgets process the key. On the
+// first frame after a click, TextEdit's focus filter is not active yet.
+// A consumed arrow or completion must not also select another control.
+fn keep_text_focus(ctx: &Context, suggestions: bool) {
+    let keep = ctx.input(|i| {
+        if i.key_pressed(Key::Tab) {
+            suggestions
+        } else {
+            [
+                Key::ArrowUp,
+                Key::ArrowDown,
+                Key::ArrowLeft,
+                Key::ArrowRight,
+            ]
+            .into_iter()
+            .any(|key| i.key_pressed(key))
+        }
+    });
+    if keep {
+        ctx.memory_mut(|mem| mem.move_focus(FocusDirection::None));
+    }
+}
+
 fn silent_draft(draft: &str) -> Option<&str> {
     let rest = draft.trim_start().strip_prefix(SILENT)?;
     if rest.is_empty() {
@@ -542,6 +565,7 @@ impl App {
         let mut reveal = !self.chat_ui.suggesting || self.chat_ui.popup.is_none();
         self.chat_ui.popup = None;
         if typing {
+            keep_text_focus(&ctx, !menu.is_empty());
             if !menu.is_empty() {
                 if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
                     self.chat_ui.suggestion = (self.chat_ui.suggestion + 1) % menu.len();
@@ -891,6 +915,50 @@ fn wider(r: Rect) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_key_after_focus_routes_arrows_and_completion_to_the_composer() {
+        for (key, suggestions, keep) in [
+            (Key::ArrowUp, false, true),
+            (Key::ArrowDown, true, true),
+            (Key::Tab, true, true),
+            (Key::Tab, false, false),
+        ] {
+            let ctx = Context::default();
+            let id = Id::unique("composer");
+            let mut draft = String::new();
+            for frame in 0..2 {
+                let mut input = RawInput::default();
+                if frame == 1 {
+                    input.events.push(Event::Key {
+                        key,
+                        physical_key: Some(key),
+                        pressed: true,
+                        repeat: false,
+                        modifiers: Modifiers::NONE,
+                    });
+                }
+                let mut output = ctx.run_ui(input, |ui| {
+                    let _ = ui.button("Previous");
+                    if ui.memory(|m| m.has_focus(id)) {
+                        keep_text_focus(ui.ctx(), suggestions);
+                    }
+                    let composer = ui.add(TextEdit::multiline(&mut draft).id(id));
+                    if frame == 0 {
+                        composer.request_focus();
+                    }
+                    let _ = ui.button("Next");
+                });
+                output.textures_delta.clear();
+            }
+            assert_eq!(
+                ctx.memory(|m| m.has_focus(id)),
+                keep,
+                "{key:?}, suggestions={suggestions}"
+            );
+        }
+    }
+
     #[test]
     fn pasted_web_addresses_wrap_only_ordinary_selected_text() {
         let url = "https://example.org/maps/(day_1)";
