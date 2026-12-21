@@ -93,7 +93,7 @@ Use the **Canais** and **Membros** tabs on the left. Focus a tab and press the l
 
 ## Text chats
 
-The [temporary 2.2.0 preview](pt-BR/avaliacao-chat.md) starts with two simulated contacts. In that build, open **Demonstração local → Reabrir offline** to check persistence or local erasure while both guests are offline. Close with X to discard the profile. The regular portable client uses your normal profile.
+The [temporary 2.3.0 preview](pt-BR/avaliacao-chat.md) starts with two simulated contacts. In that build, open **Demonstração local → Reabrir offline** to check persistence or local erasure while both guests are offline. Close with X to discard the profile. The regular portable client uses your normal profile.
 
 Click a connected member to start a private chat. Open a previous chat even when the other person is offline. The channel and active voice connection remain available. Right-click a member to view their profile and adjust local volume. **Ctrl + K** opens an unread or recent private chat in this server. **Esc** returns to the channel after closing any active editor, topic or filter. Use the button next to member search to create a private group of 3–10 people. Its membership is fixed. Sending requires every participant to be online and reachable. A pending draft will wait for you to send it.
 
@@ -145,7 +145,11 @@ The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Sele
 
 ![English Soundboard opened from the sidebar](screens/soundboard.png)
 
-Join a voice channel and select either the waveform in the call controls or the Soundboard shortcut beside **Share screen** at the bottom left. Both buttons open the same library. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus), name it, choose a category and select **Emoji** or **Foto**. Import accepts mono or stereo files up to 128 MiB, 8–192 kHz and **60 seconds inclusive**. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
+Join a voice channel and select either the waveform in the call controls or the Soundboard shortcut beside **Share screen** at the bottom left. Both buttons open the same library. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus) recording. Import accepts mono or stereo files up to 128 MiB at 8–192 kHz. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
+
+In **Manga 2.3.0**, drag either handle on the waveform or type the start and end times in minutes and seconds. Drag the selection to move it. For recordings longer than a minute the first 60 seconds are selected initially. Use the magnifier to zoom in or out and the reset arrow to restore the initial selection. Press play to hear a private preview. Choose a name, category and emoji or photo, then confirm **Add sound**. Only the selected audio (up to 60 seconds) goes into the server library. The original file stays unchanged.
+
+![Trim and preview a selection before adding a sound](pt-BR/guide/adicionar-som.png)
 
 ![Soundboard with the panel at 71% and one paused effect at 200%](pt-BR/guide/soundboard.png)
 

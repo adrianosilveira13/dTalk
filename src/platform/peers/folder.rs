@@ -401,7 +401,7 @@ impl Pick {
             Self::Backup => "Manga · Abrir cópia de recuperação",
             Self::Background => "Manga · Escolher imagens para o canal",
             Self::Photo => "Manga · Escolher foto",
-            Self::Sound => "Manga · Escolher áudio de até 1 minuto",
+            Self::Sound => "Manga · Escolher áudio para o Soundboard",
         })
     }
 

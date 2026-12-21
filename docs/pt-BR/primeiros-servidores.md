@@ -108,10 +108,12 @@ Em **Meus envios**, você pode retirar uma foto que aguarda aprovação e reenvi
 Para abrir o **Soundboard**, clique nas ondas na barra da chamada ou no atalho ao lado de **Transmitir tela** na lateral esquerda. Os dois botões abrem a mesma biblioteca. Cada servidor tem sua própria biblioteca. Todos os membros podem adicionar sons e criar categorias.
 
 1. Clique no **+** ao lado das abas, escreva um nome e confirme. Use a seta para encontrar as outras categorias.
-2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até **1 minuto** e 128 MiB. Um áudio de exatamente 1:00 é aceito.
-3. Confira o nome e a categoria. Escolha um **Emoji** ou clique em **Foto** e ajuste o recorte. Confira a miniatura e clique em **Adicionar som**.
+2. Clique em **Adicionar** e escolha um MP3, WAV ou OGG (Vorbis ou Opus) de até 128 MiB. A gravação pode durar mais de um minuto.
+3. Em **Cortar áudio**, arraste as duas alças ou digite o início e o fim. Por exemplo, de `1:12,250` a `1:14,750` são 2,5 segundos. Arraste a seleção para mover o trecho. A lupa amplia a região selecionada e a seta circular restaura o corte inicial.
+4. Clique em reproduzir para ouvir a prévia privada. Você pode ajustar o corte quantas vezes quiser. Se a gravação passar de um minuto, o Manga começa com os primeiros 60 segundos selecionados.
+5. Confira o nome e a categoria. Escolha um **Emoji** ou recorte uma **Foto** e clique em **Adicionar som**. Só o trecho selecionado, de até **1 minuto**, entra na biblioteca. O arquivo original fica intacto no seu computador.
 
-![Ao adicionar Lo-fi, Alex confere a categoria Memes e o recorte da foto antes de salvar.](guide/adicionar-som.png)
+![Alex ouve a prévia de Virada, um corte de 2,5 segundos em uma gravação de 1 minuto e 45 segundos.](guide/adicionar-som.png)
 
 **Toque na chamada.** Clique na capa ou no nome para tocar imediatamente. Cada clique interrompe seu som anterior, mesmo pausado, e começa o novo do início. Quem está no canal com uma cópia disponível e os efeitos ativos ouve o som. O proprietário pode restringir a reprodução pelo escudo.
 

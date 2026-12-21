@@ -114,7 +114,7 @@ Manga · Onde guardar a cópia criptografada	Manga · Save encrypted backup	Mang
 Manga · Abrir cópia de recuperação	Manga · Open recovery backup	Manga · Abrir copia de recuperación	Manga · Ouvrir une sauvegarde de récupération	Manga · 打开恢复备份	Manga · 復元用バックアップを開く
 Cópia criptografada do Manga	Encrypted Manga backup	Copia cifrada de Manga	Sauvegarde chiffrée de Manga	Manga 加密备份	Manga の暗号化バックアップ
 Imagens PNG, JPEG ou WebP	PNG, JPEG or WebP images	Imágenes PNG, JPEG o WebP	Images PNG, JPEG ou WebP	PNG、JPEG 或 WebP 图片	PNG、JPEG、WebP 画像
-Manga · Escolher áudio de até 1 minuto	Manga · Choose audio up to 1 minute long	Manga · Elegir un audio de hasta 1 minuto	Manga · Choisir un fichier audio de 1 minute maximum	Manga · 选择不超过 1 分钟的音频	Manga · 1 分以内の音声を選択
+Manga · Escolher áudio para o Soundboard	Manga · Choose audio for the Soundboard	Manga · Elegir audio para el Soundboard	Manga · Choisir un son pour le Soundboard	Manga · 为音效板选择音频	Manga · サウンドボードの音声を選択
 Áudios MP3, WAV ou OGG	MP3, WAV or OGG audio	Audio MP3, WAV u OGG	Fichiers audio MP3, WAV ou OGG	MP3、WAV 或 OGG 音频	MP3、WAV、OGG 音声
 Imagens PNG ou JPEG	PNG or JPEG images	Imágenes PNG o JPEG	Images PNG ou JPEG	PNG 或 JPEG 图片	PNG、JPEG 画像
 Escolha até 12 imagens por vez.	Choose up to 12 images at a time.	Elige hasta 12 imágenes a la vez.	Choisissez jusqu’à 12 images à la fois.	每次最多选择 12 张图片。	一度に選択できる画像は 12 枚までです。
@@ -201,11 +201,8 @@ Participantes	Participants	Participantes	Participants	参与者	参加者
 Só no seu microfone	Only on your microphone	Solo en tu micrófono	Sur votre micro uniquement	仅用于你的麦克风	自分のマイクのみ
 Abrir configurações de áudio	Open audio settings	Abrir ajustes de audio	Ouvrir les réglages audio	打开音频设置	オーディオ設定を開く
 P2P · {} online	P2P · {} online	P2P · {} en línea	P2P · {} en ligne	P2P · {} 人在线	P2P · {} 人オンライン
-Som pausado	Sound paused	Sonido en pausa	Son en pause	声音已暂停	サウンドを一時停止中
 Pausar meu som na chamada	Pause my sound in the call	Pausar mi sonido en la llamada	Suspendre mon son dans l’appel	暂停我在通话中的音效	通話で自分のサウンドを一時停止
 Continuar meu som na chamada	Resume my sound in the call	Reanudar mi sonido en la llamada	Reprendre mon son dans l’appel	继续我在通话中的音效	通話で自分のサウンドを再開
-A pausa controla só o seu último som.	Pause only affects your latest sound.	Solo pausas tu último sonido.	La pause concerne uniquement votre dernier son.	只暂停你最后播放的音效。	自分の最後の音だけ一時停止します。
-Clique no cartão para substituir seu último som.	Click a card to replace your last sound.	Haz clic para sustituir tu último sonido.	Cliquez pour remplacer votre dernier son.	点击卡片替换你的上一个音效。	クリックして前の音を置き換えます。
 Servidores neste Mac	Servers on this Mac	Servidores en este Mac	Serveurs sur ce Mac	此 Mac 上的服务器	このMacのサーバー
 Salvo neste Mac	Saved on this Mac	Guardado en este Mac	Enregistré sur ce Mac	保存在此 Mac	このMacに保存済み
 Atualizar servidores deste Mac	Refresh servers on this Mac	Actualizar servidores de este Mac	Actualiser les serveurs de ce Mac	刷新此 Mac 上的服务器	このMacのサーバーを更新

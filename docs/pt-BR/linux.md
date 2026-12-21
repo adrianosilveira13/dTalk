@@ -6,12 +6,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 Para avaliar o chat com pessoas simuladas, abra **Experimentar-Manga** na pasta extraída da prévia. A prévia cria um perfil temporário e começa do zero a cada abertura. A versão portátil normal usa o perfil da sua conta. Os pacotes de avaliação são locais. As versões publicadas ficam na [página de lançamentos](https://github.com/adrianosilveira13/dTalk-releases/releases).
 
-Se você recebeu o pacote portátil 2.2.0 e seu arquivo `.sha256`, confira a soma e extraia a pasta inteira.
+Se você recebeu o pacote portátil 2.3.0 e seu arquivo `.sha256`, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-2.2.0-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-2.2.0-x86_64.tar.gz
-./Manga-Linux-2.2.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.3.0-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.3.0-x86_64.tar.gz
+./Manga-Linux-2.3.0-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -19,6 +19,10 @@ tar -xzf Manga-Linux-2.2.0-x86_64.tar.gz
 Você também pode usar o aplicativo portátil. Mantenha `dfn3_ll.nnef.tar` ao lado do executável para o filtro de voz. O Manga usa PipeWire com suporte a PulseAudio, o comando `pactl` e o cofre de senhas do sistema.
 
 Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Manga** no ícone da bandeja. Um clique simples no **X** minimiza a janela e mantém a chamada. Em Wayland, você também pode reabrir o Manga pela barra de tarefas.
+
+## Cortar áudio no Soundboard
+
+Entre em uma chamada, abra o **Soundboard** e clique em **Adicionar**. Escolha um MP3, WAV ou OGG de até 128 MiB. Arraste as alças ou digite o início e o fim. A lupa amplia o trecho. Ouça a prévia privada e clique em **Adicionar som**. Só o corte de até um minuto entra na biblioteca. O arquivo original fica intacto. O controle de pausa fica no cartão. Clique com o botão direito para ajustar o volume individual.
 
 ## Atualizar o Manga
 

@@ -10,16 +10,18 @@ pub(super) struct Player {
     pending_play: bool,
 }
 
-fn clock(frames: usize) -> String {
-    let s = frames / board_api::RATE;
+fn clock(s: usize) -> String {
     format!("{}:{:02}", s / 60, s % 60)
 }
 pub(super) fn duration(frames: u32) -> String {
-    let ms = frames as usize * 1000 / board_api::RATE;
+    let ms = (frames as usize * 1000 + board_api::RATE / 2) / board_api::RATE;
     if ms < 1000 {
         interpolate("{} ms", &[&ms.max(1)])
+    } else if ms.is_multiple_of(1000) {
+        clock(ms / 1000)
     } else {
-        clock(frames as usize)
+        let time = format!("{}.{:03}", clock(ms / 1000), ms % 1000);
+        moxim::i18n::decimal(time.trim_end_matches('0').to_owned())
     }
 }
 impl Player {
@@ -33,7 +35,7 @@ impl Player {
         let elapsed = if (frames as usize) < board_api::RATE {
             interpolate("{} ms", &[&(at * 1000 / board_api::RATE)])
         } else {
-            clock(at)
+            clock(at / board_api::RATE)
         };
         format!("{elapsed} / {}", duration(frames))
     }

@@ -231,7 +231,7 @@ impl Board {
             (
                 ic::PLUS,
                 tr("Enviar sons e criar categorias"),
-                tr("Qualquer membro pode adicionar áudios de até 1 minuto."),
+                tr("Qualquer membro pode adicionar trechos de até 1 minuto."),
             ),
             (
                 ic::TRASH,

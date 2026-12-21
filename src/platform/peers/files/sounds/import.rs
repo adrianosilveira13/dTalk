@@ -3,7 +3,7 @@
 use super::*;
 use opus1::{Channels, OpusDecoder, SampleRate};
 use peer_rooms::soundboard::RATE;
-use std::io::Cursor;
+use std::{io::Cursor, ops::Range, sync::Arc};
 use symphonia::core::{
     codecs::audio::well_known::{CODEC_ID_OPUS, CODEC_ID_VORBIS},
     common::Limit,
@@ -30,7 +30,99 @@ fn too_long(frames: u64, rate: usize) -> String {
     }
 }
 
-pub fn import_sound(path: &Path) -> Result<Clip> {
+/// Keep the original recording local. Cache short recordings at their native
+/// sample rate. For long ones retain the bounded input instead of expanding
+/// potentially hours of compressed audio into memory.
+pub struct SoundSource {
+    pub rate: usize,
+    pub frames: usize,
+    peaks: Peaks,
+    data: Source,
+}
+enum Source {
+    Pcm(Vec<[f32; 2]>),
+    File(String, Arc<[u8]>),
+}
+enum ReadMode {
+    Chat,
+    Inspect,
+    Extract(Range<usize>),
+}
+
+struct Decoded {
+    rate: usize,
+    frames: usize,
+    samples: Vec<[f32; 2]>,
+    peaks: Peaks,
+}
+
+// Retain at most 128 KiB of peaks. Fold adjacent buckets as the
+// recording grows, without trusting the duration supplied by tags.
+struct Peaks {
+    bins: Vec<f32>,
+    span: usize,
+}
+impl Peaks {
+    fn add(&mut self, index: usize, stereo: [f32; 2]) {
+        const CAPACITY: usize = 32768;
+        if index / self.span == CAPACITY {
+            for i in 0..CAPACITY / 2 {
+                self.bins[i] = self.bins[2 * i].max(self.bins[2 * i + 1]);
+            }
+            self.bins.truncate(CAPACITY / 2);
+            self.span *= 2;
+        }
+        if index / self.span == self.bins.len() {
+            self.bins.push(0.);
+        }
+        let slot = &mut self.bins[index / self.span];
+        *slot = slot.max(stereo[0].abs()).max(stereo[1].abs());
+    }
+}
+
+impl SoundSource {
+    pub fn envelope(&self, range: Range<usize>) -> [f32; 96] {
+        let first = range.start / self.peaks.span;
+        let last = range.end.div_ceil(self.peaks.span);
+        let bins = &self.peaks.bins[first..last];
+        let peak = bins.iter().copied().fold(f32::EPSILON, f32::max);
+        std::array::from_fn(|n| {
+            let start = n * bins.len() / 96;
+            let end = ((n + 1) * bins.len()).div_ceil(96);
+            let level = bins[start..end].iter().copied().fold(0., f32::max);
+            (level / peak).sqrt()
+        })
+    }
+
+    pub fn initial(&self) -> Range<usize> {
+        0..self.frames.min(60 * self.rate)
+    }
+
+    /// Select before resampling so no samples outside the selection can
+    /// contribute to the filter or the Opus encoder's lookahead.
+    pub fn clip(&self, range: Range<usize>) -> Result<Clip> {
+        ensure!(
+            !range.is_empty() && range.end <= self.frames && range.len() <= 60 * self.rate,
+            LONG
+        );
+        let extracted;
+        let samples = match &self.data {
+            Source::Pcm(samples) => &samples[range],
+            Source::File(extension, bytes) => {
+                let expected = range.len();
+                extracted = decode(extension, bytes.clone(), ReadMode::Extract(range))?;
+                ensure!(
+                    extracted.rate == self.rate && extracted.samples.len() == expected,
+                    DAMAGED
+                );
+                &extracted.samples[..]
+            }
+        };
+        Clip::encode(&resample(samples, self.rate)).context("Não foi possível preparar o som.")
+    }
+}
+
+pub fn import_sound(path: &Path) -> Result<SoundSource> {
     folder::ordinary(path, false)?;
     let extension = path
         .extension()
@@ -46,7 +138,24 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
     let mut bytes = Vec::with_capacity(len as usize + 1);
     file.take(MAX_FILE + 1).read_to_end(&mut bytes)?;
     ensure!(bytes.len() as u64 <= MAX_FILE, TOO_LARGE);
-    Clip::encode(&decode(&extension, bytes)?).context("Não foi possível preparar o som.")
+    let bytes: Arc<[u8]> = bytes.into();
+    let Decoded {
+        rate,
+        frames,
+        samples,
+        peaks,
+    } = decode(&extension, bytes.clone(), ReadMode::Inspect)?;
+    let data = if samples.is_empty() {
+        Source::File(extension, bytes)
+    } else {
+        Source::Pcm(samples)
+    };
+    Ok(SoundSource {
+        rate,
+        frames,
+        peaks,
+        data,
+    })
 }
 
 /// Decode an explicitly requested chat preview without exposing a path or
@@ -59,10 +168,11 @@ pub fn chat_audio(file: &peer_rooms::attachment::File) -> Result<Vec<[i16; 2]>> 
         .context(FORMAT)?
         .1
         .to_ascii_lowercase();
-    decode(&extension, file.data().to_vec())
+    let audio = decode(&extension, Arc::from(file.data()), ReadMode::Chat)?;
+    Ok(resample(&audio.samples, audio.rate))
 }
 
-fn decode(extension: &str, bytes: Vec<u8>) -> Result<Vec<[i16; 2]>> {
+fn decode(extension: &str, bytes: Arc<[u8]>, mode: ReadMode) -> Result<Decoded> {
     let kind = match extension {
         "mp3" => FORMAT_ID_MP3,
         "ogg" => FORMAT_ID_OGG,
@@ -139,6 +249,11 @@ fn decode(extension: &str, bytes: Vec<u8>) -> Result<Vec<[i16; 2]>> {
         );
     }
     let mut source = Vec::new();
+    let mut total_frames = 0usize;
+    let mut peaks = Peaks {
+        bins: Vec::new(),
+        span: 1,
+    };
     let mut samples = Vec::<f32>::new();
     while let Some(packet) = input.next_packet().context(DAMAGED)? {
         ensure!(
@@ -167,8 +282,10 @@ fn decode(extension: &str, bytes: Vec<u8>) -> Result<Vec<[i16; 2]>> {
             audio.copy_to_slice_interleaved(&mut samples);
             &samples[..]
         };
-        let frames = source.len() + data.len() / count;
-        if frames > 60 * rate {
+        let frames = total_frames
+            .checked_add(data.len() / count)
+            .context(DAMAGED)?;
+        if matches!(mode, ReadMode::Chat) && frames > 60 * rate {
             // Count the remaining packet durations without allocating or
             // decoding a second minute. This is only used for the error text.
             let mut total = frames as u64;
@@ -180,13 +297,51 @@ fn decode(extension: &str, bytes: Vec<u8>) -> Result<Vec<[i16; 2]>> {
             anyhow::bail!("Áudio de {}. {LONG}", too_long(total, rate));
         }
         ensure!(data.iter().all(|v| v.is_finite()), DAMAGED);
-        source.extend(data.chunks_exact(count).map(|p| [p[0], p[count - 1]]));
+        let stereo = |p: &[f32]| [p[0], p[count - 1]];
+        match &mode {
+            ReadMode::Chat => source.extend(data.chunks_exact(count).map(stereo)),
+            ReadMode::Inspect => {
+                // 32 MiB of decoded PCM at most, regardless of source rate.
+                const CACHE_FRAMES: usize = 4 * 1024 * 1024;
+                for (i, p) in data.chunks_exact(count).enumerate() {
+                    peaks.add(total_frames + i, stereo(p));
+                }
+                if frames <= CACHE_FRAMES {
+                    source.extend(data.chunks_exact(count).map(stereo));
+                } else if total_frames <= CACHE_FRAMES {
+                    source = Vec::new();
+                }
+            }
+            ReadMode::Extract(range) => {
+                let start = range.start.max(total_frames);
+                let end = range.end.min(frames);
+                if start < end {
+                    let slice = &data[(start - total_frames) * count..(end - total_frames) * count];
+                    source.extend(slice.chunks_exact(count).map(stereo));
+                }
+                if frames >= range.end {
+                    // The full immutable input was already validated by Inspect.
+                    return Ok(Decoded {
+                        rate,
+                        frames,
+                        samples: source,
+                        peaks,
+                    });
+                }
+            }
+        }
+        total_frames = frames;
     }
     ensure!(
-        !source.is_empty() && expected.is_none_or(|n| n == source.len() as u64),
+        total_frames > 0 && expected.is_none_or(|n| n == total_frames as u64),
         DAMAGED
     );
-    Ok(resample(&source, rate))
+    Ok(Decoded {
+        rate,
+        frames: total_frames,
+        samples: source,
+        peaks,
+    })
 }
 
 // Require one complete logical stream. Ignore embedded cover art in tags.
@@ -266,9 +421,9 @@ mod tests {
         assert_eq!(pcm.len(), RATE * 6);
         assert!(pcm.iter().any(|v| v[0].unsigned_abs() > 900));
         assert!(pcm.iter().all(|v| v[0] == v[1]));
-        assert!(decode("wav", bytes.clone()).is_err());
+        assert!(decode("wav", bytes.clone().into(), ReadMode::Chat).is_err());
         bytes.pop();
-        assert!(decode("ogg", bytes).is_err());
+        assert!(decode("ogg", bytes.into(), ReadMode::Chat).is_err());
         Ok(())
     }
 
@@ -283,7 +438,7 @@ mod tests {
     }
 
     #[test]
-    fn import_checks_content_and_reports_duration_even_without_tags() -> Result<()> {
+    fn import_checks_content_and_allows_long_recordings_without_extending_chat() -> Result<()> {
         let path = std::env::temp_dir().join(format!("manga-sound-{}", moxim::core::random_id()));
         fs::create_dir(&path)?;
         let wav = path.join("teste.wav");
@@ -309,19 +464,22 @@ mod tests {
             bytes
         };
         fs::write(&wav, raw(68 * 8000))?;
-        let error = import_sound(&wav).err().unwrap().to_string();
-        assert_eq!(error, format!("Áudio de 1:08. {LONG}"));
-        fs::write(&wav, raw(60 * 8000 + 1))?;
-        assert!(
-            import_sound(&wav)
+        let recording = import_sound(&wav)?;
+        assert_eq!(recording.frames, 68 * 8000);
+        assert_eq!(recording.initial(), 0..60 * 8000);
+        assert!(recording.clip(0..recording.frames).is_err());
+        assert!(recording.clip(0..0).is_err());
+        assert!(recording.clip(68 * 8000..68 * 8000 + 1).is_err());
+        assert_eq!(recording.clip(67 * 8000..68 * 8000)?.frames(), RATE as u32);
+        for (frames, duration) in [(68 * 8000, "1:08"), (60 * 8000 + 1, "1:00,001")] {
+            let error = decode("wav", raw(frames).into(), ReadMode::Chat)
                 .err()
-                .unwrap()
-                .to_string()
-                .contains("1:00,001")
-        );
+                .unwrap();
+            assert_eq!(error.to_string(), format!("Áudio de {duration}. {LONG}"));
+        }
         fs::write(&wav, raw(2400))?;
-        let clip = import_sound(&wav)?;
-        assert_eq!(clip.frames(), 14_400);
+        let sound = import_sound(&wav)?;
+        assert_eq!(sound.clip(sound.initial())?.frames(), 14_400);
         let wrong = path.join("teste.mp3");
         fs::copy(&wav, &wrong)?;
         assert!(import_sound(&wrong).is_err());
@@ -337,24 +495,66 @@ mod tests {
     }
 
     #[test]
+    fn trim_excludes_adjacent_samples_before_resampling() -> Result<()> {
+        let rate = 44100;
+        let mut samples = vec![[1., -1.]; rate * 2];
+        let selection = 12_345..35_790;
+        // Distinct, non-periodic boundaries on each channel expose off-by-one
+        // errors as well as filtering in samples from outside the selection.
+        for (i, frame) in samples[selection.clone()].iter_mut().enumerate() {
+            *frame = [
+                (i as f32 * 0.031).sin() * 0.5,
+                (i as f32 * 0.095).cos() * 0.25,
+            ];
+        }
+        let expected = Clip::encode(&resample(&samples[selection.clone()], rate))?;
+        let recording = SoundSource {
+            frames: samples.len(),
+            rate,
+            data: Source::Pcm(samples),
+            peaks: Peaks {
+                bins: vec![],
+                span: 1,
+            },
+        };
+        assert_eq!(recording.clip(selection)?.bytes(), expected.bytes());
+        assert_eq!(recording.clip(0..1)?.frames(), 1);
+        Ok(())
+    }
+
+    #[test]
     fn real_import_boundaries() -> Result<()> {
         let Some(dir) = std::env::var_os("MANGA_TEST_SOUNDS") else {
             return Ok(());
         };
         let dir = PathBuf::from(dir);
         for ext in ["wav", "mp3", "vorbis.ogg", "opus.ogg"] {
-            for (seconds, frames) in [("1.25", 60_000), ("60", 2_880_000), ("60.001", 0)] {
+            for (seconds, frames) in [
+                ("1.25", 60_000),
+                ("60", 2_880_000),
+                ("60.001", 0),
+                ("105", 0),
+            ] {
                 let file = format!("{seconds}.{ext}");
-                let result = import_sound(&dir.join(&file));
+                let recording = import_sound(&dir.join(&file)).context(file.clone())?;
+                if seconds == "105" {
+                    assert!(matches!(recording.data, Source::File(..)));
+                    let from = recording.rate * 72 + recording.rate / 4;
+                    let clip = recording.clip(from..from + recording.rate * 5 / 2)?;
+                    assert_eq!(clip.frames(), 120_000);
+                    let zoomed = recording.envelope(from..from + recording.rate * 5 / 2);
+                    assert!(zoomed.iter().all(|v| (0.0..=1.0).contains(v)));
+                    assert!(zoomed.iter().any(|v| *v > 0.9));
+                }
                 if frames == 0 {
-                    ensure!(
-                        result
-                            .err()
-                            .is_some_and(|e| e.to_string() == format!("Áudio de 1:00,001. {LONG}")),
-                        "{file} accepted or wrong error"
-                    );
+                    ensure!(recording.frames > 60 * recording.rate, "{file} truncated");
+                    ensure!(recording.clip(0..recording.frames).is_err());
+                    let tail =
+                        recording.clip(recording.frames - recording.rate..recording.frames)?;
+                    assert_eq!(tail.frames(), RATE as u32);
+                    assert!(tail.decode()?.iter().any(|p| p[0] > 1000));
                 } else {
-                    let clip = result.context(file.clone())?;
+                    let clip = recording.clip(recording.initial())?;
                     ensure!(
                         clip.frames() == frames,
                         "{file}: got {} frames",

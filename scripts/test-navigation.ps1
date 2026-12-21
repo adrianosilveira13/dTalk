@@ -477,7 +477,7 @@ function Test-MangaSoundboard {
         $Wav.Write($Header, 0, $Header.Length)
         $Wav.SetLength($Header.Length + 60 * 48000 * 2)
     } finally { $Wav.Dispose() }
-    Invoke-MangaNavigation 'soundboard' '--qa-save-media'
+    Invoke-MangaNavigation 'soundboard' '--qa-save-media --qa-lang=pt-BR'
     Assert-MangaState 'board-library' @{board='library';soundCount=0;categoryCount=3}
     Assert-MangaState 'board-category' @{board='category'}
     Assert-MangaState 'board-created' @{categoryCount=4}
@@ -531,27 +531,27 @@ function Test-MangaSoundboard {
         }
     }
     Assert-MangaState 'board-small' @{board='library';soundCount=11;categoryCount=4}
-    Assert-MangaState 'board-overlap' @{playingEffects=4;triggers=12;soundPosition=0}
-    Assert-MangaState 'board-call-paused' @{soundAdjusting=$false;playingEffects=2;pausedEffects=3;triggers=13}
-    Assert-MangaState 'board-call-new' @{soundAdjusting=$false;playingEffects=3;pausedEffects=3;triggers=14}
-    Assert-MangaState 'board-call-held' @{playingEffects=2;pausedEffects=4;triggers=14}
-    Assert-MangaState 'board-call-resume' @{playingEffects=6;pausedEffects=0;triggers=14}
-    Assert-MangaState 'board-headphones' @{playingEffects=6;triggers=14;soundState='Reproduzindo'}
+    Assert-MangaState 'board-overlap' @{playingEffects=2;triggers=12;soundPosition=0}
+    Assert-MangaState 'board-call-paused' @{soundAdjusting=$false;playingEffects=1;pausedEffects=1;triggers=13}
+    Assert-MangaState 'board-call-new' @{soundAdjusting=$false;playingEffects=2;pausedEffects=0;triggers=14}
+    Assert-MangaState 'board-call-held' @{playingEffects=1;pausedEffects=1;triggers=14}
+    Assert-MangaState 'board-call-resume' @{playingEffects=2;pausedEffects=0;triggers=14}
+    Assert-MangaState 'board-headphones' @{playingEffects=2;triggers=14;soundState='Reproduzindo'}
     Assert-MangaState 'board-search' @{soundSearch=$true;soundResults=3;soundState='Prévia privada';soundPosition=0;triggers=14}
     Assert-MangaState 'board-cleared' @{soundSearch=$false;soundResults=11;triggers=14}
     Assert-MangaState 'board-key-call' @{soundResults=1;soundAdjusting=$false;triggers=15}
     Assert-MangaState 'board-key-preview' @{soundName='Voo';soundState='Reproduzindo';triggers=15}
     Assert-MangaState 'board-key-pause' @{soundName='Voo';soundState='Reproduzindo';triggers=15;playingEffects=0}
-    Assert-MangaState 'board-before-leave' @{soundAdjusting=$false;soundPosition=0;triggers=16;playingEffects=1;pausedEffects=2}
+    Assert-MangaState 'board-before-leave' @{soundAdjusting=$false;soundPosition=0;triggers=16;playingEffects=1;pausedEffects=0}
     Assert-MangaState 'board-left' @{calling=0;voices=0;mics=0;modal=$false;playingEffects=0;pausedEffects=0}
     Assert-MangaState 'board-rejoined' @{calling=1;voices=1;board='library';triggers=16;playingEffects=0;pausedEffects=0;soundPosition=0}
-    Invoke-MangaNavigation 'soundboard-saved' '--qa-save-media'
+    Invoke-MangaNavigation 'soundboard-saved' '--qa-save-media --qa-lang=pt-BR'
     Assert-MangaState 'board-reopened' @{soundCount=11;mutedEffects=1;boardLevel=71;triggers=0}
     Assert-MangaState 'board-cached' @{soundName='Voo';soundLevel=162;boardLevel=71;soundLocal=11;soundState='Reproduzindo';mutedEffects=1}
     Assert-MangaState 'board-offline-person' @{modal=$true;mutedEffects=1;offline=2}
     Assert-MangaState 'board-offline-unmuted' @{modal=$true;mutedEffects=0;directView=$false}
     Assert-MangaState 'board-offline-remuted' @{modal=$true;mutedEffects=1;directView=$false}
-    Invoke-MangaNavigation 'soundboard-recovery' '--qa-save-media'
+    Invoke-MangaNavigation 'soundboard-recovery' '--qa-save-media --qa-lang=pt-BR'
     Assert-MangaState 'board-manual' @{settings='storage';downloadSounds=$false}
     Assert-MangaState 'board-remote' @{people=3;soundRemote=1;soundLocal=11;downloadSounds=$false}
     Assert-MangaState 'board-offline' @{people=2;soundOffline=1;soundRemote=0}

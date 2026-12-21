@@ -6,6 +6,10 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
+## Manga 2.3.0 in development
+
+In the [Soundboard](docs/windows.md#soundboard), add an MP3, WAV or OGG recording and drag the handles or type the start and end times. Preview the selection privately before adding up to one minute to the server. Longer recordings stay on your device. The library keeps pause and resume on the tile and opens individual volume controls on right-click.
+
 ## Manga 2.2.0
 
 Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share up to four files at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)

@@ -15,6 +15,7 @@ mod form;
 mod grid;
 mod panels;
 mod player;
+mod trim;
 
 type Reply = crossbeam_channel::Receiver<Result<Option<Clip>>>;
 
@@ -371,17 +372,20 @@ impl Board {
         }
     }
 
-    fn panel(&self) -> (&'static str, f32) {
+    fn panel(&self, view: &View) -> (&'static str, f32) {
         if self.creating.is_some() {
             ("category", 223.)
         } else if self.removing {
             ("remove", 232.)
         } else if self.rules.is_some() {
             ("permissions", 433.)
-        } else if self.form.is_some() {
-            ("form", 472.)
+        } else if let Some(form) = &self.form {
+            ("form", form.height())
         } else {
-            ("library", 472.)
+            (
+                "library",
+                grid::height(view.soundboard.sounds.len(), self.selected.is_some()),
+            )
         }
     }
 
@@ -390,7 +394,7 @@ impl Board {
             return true;
         };
         self.poll(app, ctx, &view);
-        let (mode, h) = self.panel();
+        let (mode, h) = self.panel(&view);
         let r = ctx.content_rect();
         let w = 392.;
         let id = app.scope.with(("soundboard", mode));
@@ -441,7 +445,7 @@ impl Board {
         self.player.playing() && self.player.position() >= board_api::RATE / 5
     }
     pub(super) fn record(&self, state: &mut serde_json::Value, view: &View, app: &App) {
-        state["board"] = self.panel().0.into();
+        state["board"] = self.panel(view).0.into();
         state["boardX"] = self.bounds.center().x.into();
         state["boardButtonX"] = self.button.center().x.into();
         state["boardGap"] = (self.button.top() - self.bounds.bottom()).into();
@@ -455,7 +459,10 @@ impl Board {
             .count()
             .into();
         state["soundCount"] = view.soundboard.sounds.len().into();
-        state["soundError"] = self.form.as_ref().is_some_and(Form::failed).into();
+        state["soundError"] = false.into();
+        if let Some(form) = &self.form {
+            form.record(state);
+        }
         let (mut live, mut own, mut held) = (0, 0, 0);
         for sound in &view.soundboard.sounds {
             let current = app.effects.activity(sound.id, view.device, app.voice);

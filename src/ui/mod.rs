@@ -438,7 +438,10 @@ impl App {
         }) {
             let mut volume = next.volume();
             // Drive the real playback cursor without making test fixtures audible.
-            if self.qa {
+            let silent = self.qa;
+            #[cfg(debug_assertions)]
+            let silent = silent && !self.checks.interactive_preview();
+            if silent {
                 volume.preview = 0.;
             }
             self.act(Action::Volume(volume));

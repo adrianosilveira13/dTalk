@@ -14,7 +14,7 @@ try {
     $Formats = @{ 'wav'='pcm_s24le'; 'mp3'='libmp3lame'; 'vorbis.ogg'='libvorbis'; 'opus.ogg'='libopus' }
     foreach ($Ext in $Formats.Keys) {
         $Rate = if ($Ext -eq 'opus.ogg') { 48000 } else { 44100 }
-        foreach ($Seconds in @('1.25', '60', '60.001')) {
+        foreach ($Seconds in @('1.25', '60', '60.001', '105')) {
             $Path = Join-Path $Root "$Seconds.$Ext"
             $Source = "sine=frequency=440:sample_rate=$Rate`:duration=$Seconds"
             & $FFmpeg -nostdin -loglevel error -f lavfi -i $Source -ac 2 -c:a $Formats[$Ext] $Path

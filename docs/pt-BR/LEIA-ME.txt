@@ -1,4 +1,4 @@
-Manga 2.2.0  •  Windows 11 x64
+Manga 2.3.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -54,8 +54,11 @@ confira a prévia e clique em Salvar. Os membros recebem a miniatura.
 
 SONS DO SERVIDOR
 Na chamada, clique nas ondas ou no atalho ao lado de Transmitir tela
-na barra lateral para abrir o Soundboard. Use + para criar uma categoria e Adicionar para escolher
-um MP3, WAV ou OGG de até 1 minuto. Use um emoji ou recorte uma foto.
+na barra lateral para abrir o Soundboard. Use + para criar uma categoria.
+Em Adicionar, escolha um MP3, WAV ou OGG de até 128 MiB. Arraste as alças
+ou digite o início e o fim para cortar um trecho de até 1 minuto.
+A lupa amplia o trecho. Ouça a prévia privada e confirme em Adicionar som.
+O arquivo original fica intacto. Use um emoji ou recorte uma foto.
 Todos podem enviar. Só quem enviou pode excluir o próprio som.
 Clique em um cartão para substituir seu último som e tocar do início.
 O botão no canto superior esquerdo pausa ou retoma seu último som.

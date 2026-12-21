@@ -6,7 +6,15 @@ Escolher do PC	Choose from PC	Elegir del PC	Choisir sur ce PC	从电脑选择	PC
 Trocar arquivo	Change file	Cambiar archivo	Changer de fichier	更换文件	ファイルを変更
 Preparando áudio…	Preparing audio…	Preparando audio…	Préparation de l’audio…	正在准备音频…	音声を準備中…
 Escolher arquivo de áudio	Choose audio file	Elegir archivo de audio	Choisir un fichier audio	选择音频文件	音声ファイルを選択
-MP3, WAV ou OGG · Até 1 minuto	MP3, WAV or OGG · Up to 1 minute	MP3, WAV u OGG · Hasta 1 minuto	MP3, WAV ou OGG · 1 minute max.	MP3、WAV 或 OGG · 最长 1 分钟	MP3、WAV、OGG · 最長 1 分
+MP3, WAV ou OGG · Corte um trecho de até 1 minuto	MP3, WAV or OGG · Trim to 1 minute or less	MP3, WAV u OGG · Recorta hasta 1 minuto	MP3, WAV ou OGG · Extrait de 1 minute maximum	MP3、WAV 或 OGG · 可截取最长 1 分钟的片段	MP3、WAV、OGG · 最長 1 分の区間を切り出せます
+Cortar áudio	Trim audio	Recortar audio	Découper le son	裁剪音频	音声をトリミング
+Início do trecho	Clip start	Inicio del fragmento	Début de l’extrait	片段起点	開始位置
+Fim do trecho	Clip end	Fin del fragmento	Fin de l’extrait	片段终点	終了位置
+Preparando trecho…	Preparing clip…	Preparando fragmento…	Préparation de l’extrait…	正在处理片段…	選択した区間を準備中…
+Ampliar trecho	Zoom in on selection	Ampliar fragmento	Agrandir la sélection	放大选区	選択範囲を拡大
+Ver áudio inteiro	Show full audio	Ver audio completo	Afficher tout le son	显示完整音频	音声全体を表示
+Redefinir corte	Reset selection	Restablecer recorte	Réinitialiser la sélection	重置选区	選択範囲をリセット
+Arraste as alças ou edite os tempos. Máximo de 1 minuto.	Drag the handles or edit the times. Up to 1 minute.	Arrastra los bordes o edita los tiempos. Máximo 1 minuto.	Déplacez les bords ou saisissez les temps. 1 min maximum.	拖动两端或输入时间，最长 1 分钟。	両端をドラッグするか時間を入力します。最長 1 分です。
 A edição mantém o áudio original e a autoria.	Editing keeps the original audio and author.	La edición conserva el audio original y su autoría.	La modification conserve l’audio d’origine et son auteur.	编辑后会保留原始音频和作者信息。	編集しても元の音声と投稿者は変わりません。
 Nome do som	Sound name	Nombre del sonido	Nom du son	音效名称	サウンド名
 Nome	Name	Nombre	Nom	名称	名前
@@ -44,9 +52,7 @@ Fechar busca   Esc	Close search   Esc	Cerrar búsqueda   Esc	Fermer la recherche
 Nenhum som encontrado	No sounds found	No se encontraron sonidos	Aucun son trouvé	未找到音效	サウンドが見つかりません
 Adicione o primeiro som	Add the first sound	Añade el primer sonido	Ajoutez le premier son	添加首个音效	最初のサウンドを追加
 Esta categoria ainda não tem sons	This category has no sounds yet	Esta categoría aún no tiene sonidos	Cette catégorie ne contient pas encore de sons	该分类中还没有音效	このカテゴリーにはまだサウンドがありません
-Qualquer membro pode enviar um áudio de até 1 minuto.	Any member can upload audio up to 1 minute long.	Cualquier miembro puede subir un audio de hasta 1 minuto.	Chaque membre peut envoyer un son de 1 minute maximum.	所有成员均可上传最长 1 分钟的音频。	メンバーなら誰でも 1 分以内の音声を投稿できます。
 Tente outro nome ou feche a busca para ver todos.	Try another name or close the search to see all sounds.	Prueba otro nombre o cierra la búsqueda para ver todos los sonidos.	Essayez un autre nom ou fermez la recherche pour voir tous les sons.	请尝试其他名称，或关闭搜索查看全部音效。	別の名前を試すか、検索を閉じてすべて表示してください。
-Clique no cartão para tocar no canal	Click a card to play in the channel	Haz clic en una tarjeta para reproducir en el canal	Cliquez sur la carte pour jouer le son dans le salon	点击卡片即可在频道播放	カードをクリックするとチャンネルで再生します
 Fones para prévia privada. Pausa à esquerda do som.	Headphones for private preview. Pause on the left.	Auriculares para la vista previa privada. Pausa a la izquierda.	Casque pour l’aperçu privé. Pause à gauche du son.	点耳机私密试听，点音效左侧暂停。	ヘッドホンで自分だけ試聴。左側で一時停止。
 Excluir meu som	Delete my sound	Eliminar mi sonido	Supprimer mon son	删除我的音效	自分のサウンドを削除
 Carregando prévia…	Loading preview…	Cargando vista previa…	Chargement de l’aperçu…	正在加载试听…	プレビューを読み込み中…
@@ -84,7 +90,7 @@ O som sairá da biblioteca deste servidor para todos. Essa ação não pode ser 
 Excluir som	Delete sound	Eliminar sonido	Supprimer le son	删除音效	サウンドを削除
 As regras de envio e exclusão valem para todos, inclusive para o proprietário do servidor.	Upload and deletion rules apply to everyone, including the server owner.	Las reglas de envío y eliminación se aplican a todos, incluido el propietario del servidor.	Les règles d’envoi et de suppression s’appliquent à tous, y compris au propriétaire du serveur.	上传和删除规则适用于所有人，包括服务器所有者。	投稿と削除のルールは、サーバー所有者を含む全員に適用されます。
 Enviar sons e criar categorias	Upload sounds and create categories	Subir sonidos y crear categorías	Envoyer des sons et créer des catégories	上传音效并创建分类	サウンドの投稿とカテゴリーの作成
-Qualquer membro pode adicionar áudios de até 1 minuto.	Any member can add audio up to 1 minute long.	Cualquier miembro puede añadir audios de hasta 1 minuto.	Chaque membre peut ajouter des sons de 1 minute maximum.	所有成员均可添加最长 1 分钟的音频。	メンバーなら誰でも 1 分以内の音声を追加できます。
+Qualquer membro pode adicionar trechos de até 1 minuto.	Any member can add clips up to 1 minute long.	Cualquier miembro puede añadir fragmentos de hasta 1 minuto.	Chaque membre peut ajouter des extraits de 1 minute maximum.	所有成员都可以添加时长不超过 1 分钟的音频片段。	誰でも 1 分以内の音声クリップを追加できます。
 Excluir sons	Delete sounds	Eliminar sonidos	Supprimer des sons	删除音效	サウンドの削除
 Só quem enviou o áudio pode excluí-lo.	Only the uploader can delete the audio.	Solo quien subió el audio puede eliminarlo.	Seul l’auteur de l’envoi peut supprimer l’audio.	只有上传者可以删除音频。	音声を削除できるのは投稿者だけです。
 Editar sons	Edit sounds	Editar sonidos	Modifier des sons	编辑音效	サウンドの編集
@@ -242,13 +248,6 @@ Enviar para análise	Submit for review	Enviar a revisión	Envoyer pour examen	�
 Enviar {} fotos para análise	Submit {} photos for review	Enviar {} fotos a revisión	Envoyer {} photos pour examen	提交 {} 张照片审核	{} 枚の写真を審査に送る
 Trocar fotos	Change photos	Cambiar fotos	Changer de photos	更换照片	写真を選び直す
 Participantes com Manga 1.20 ou mais recente.	Participants using Manga 1.20 or later.	Participantes con Manga 1.20 o posterior.	Participants utilisant Manga 1.20 ou une version ultérieure.	使用 Manga 1.20 或更高版本的成员。	Manga 1.20 以降を使用している参加者が対象です。
-{} sons diferentes	{} different sounds	{} sonidos diferentes	{} sons différents	{} 种音效	{} 種類のサウンド
-1 som na chamada	1 sound in the call	1 sonido en la llamada	1 son dans l’appel	通话中有 1 个音效	通話で 1 件再生中
-{} sons na chamada	{} sounds in the call	{} sonidos en la llamada	{} sons dans l’appel	通话中有 {} 个音效	通話で {} 件再生中
-Pausar na chamada	Pause in call	Pausar en la llamada	Mettre en pause dans l’appel	在通话中暂停	通話で一時停止
-Novo disparo	Play again	Volver a reproducir	Relancer la lecture	再次播放	もう一度再生
-Baixar som	Download sound	Descargar sonido	Télécharger le son	下载音效	サウンドをダウンロード
-Use os fones à direita para ouvir só neste PC.	Use the headphones on the right to listen on this PC only.	Usa los auriculares de la derecha para oírlo solo en este PC.	Le casque à droite permet d’écouter sur ce PC uniquement.	点击右侧的耳机图标，仅在此电脑试听。	右側のヘッドホンでこの PC だけで試聴できます。
 Retirar envio	Withdraw submission	Retirar envío	Retirer l’envoi	撤回提交	申請を取り下げる
 A retirada só vale antes da aprovação.	Only pending submissions can be withdrawn.	Solo se puede retirar antes de la aprobación.	Le retrait est possible avant l’approbation.	仅可在批准前撤回。	承認前のみ取り下げられます。
 Retirada pendente. Aguardando o proprietário.	Withdrawal pending. Waiting for the owner.	Retirada pendiente. Esperando al propietario.	Retrait en attente du propriétaire.	已申请撤回，等待所有者确认。	取り下げ申請中です。オーナーの確認を待っています。

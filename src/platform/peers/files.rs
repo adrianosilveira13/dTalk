@@ -19,7 +19,7 @@ pub(super) use recovery::{RecoveryFiles, matching_object, recovery_empty};
 mod sounds;
 pub mod wall;
 pub use photo::{SIDE as PHOTO_SIDE, load_photo, pixels};
-pub use sounds::import::{chat_audio, import_sound};
+pub use sounds::import::{SoundSource, chat_audio, import_sound};
 #[cfg(test)]
 mod tests;
 

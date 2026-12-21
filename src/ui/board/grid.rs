@@ -1,6 +1,19 @@
 use super::*;
 use board_api::Availability;
-mod overview;
+const ROW: f32 = 75.;
+const HEADER: f32 = 132.;
+const CONTROLS: f32 = 122.;
+
+pub(super) fn height(count: usize, selected: bool) -> f32 {
+    // Keep card sizes stable. Only explicit selection or private preview
+    // needs space for the transport, attribution and volume controls.
+    let rows = if count == 0 {
+        2
+    } else {
+        count.div_ceil(4).min(if selected { 3 } else { 4 })
+    };
+    HEADER + rows as f32 * ROW - 7. + if selected { CONTROLS } else { 0. }
+}
 
 #[cfg(debug_assertions)]
 fn qa_level(ui: &Ui, r: Rect, title: &str, label: &str, ratio: f32) {
@@ -616,9 +629,13 @@ impl Board {
         let query = self.search.as_deref().unwrap_or_default().trim();
         if sounds.is_empty() {
             self.focus_first = false;
-            let c = r.center();
-            bg(ui, square(c - vec2(0., 43.), 52.), 16, accent_surface());
-            glyph(ui, c - vec2(0., 43.), ic::WAVEFORM, 29., accent_ink());
+            let mut c = r.center();
+            if r.height() >= 140. {
+                bg(ui, square(c - vec2(0., 43.), 52.), 16, accent_surface());
+                glyph(ui, c - vec2(0., 43.), ic::WAVEFORM, 29., accent_ink());
+            } else {
+                c.y -= 22.;
+            }
             middle(
                 ui,
                 c + vec2(0., 9.),
@@ -637,7 +654,7 @@ impl Board {
                 ui,
                 c + vec2(0., 35.),
                 if query.is_empty() {
-                    tr("MP3, WAV ou OGG · Até 1 minuto")
+                    tr("MP3, WAV ou OGG · Corte um trecho de até 1 minuto")
                 } else {
                     tr("Tente outro nome ou feche a busca para ver todos.")
                 },
@@ -653,8 +670,14 @@ impl Board {
             key,
             query,
         )));
-        let height = (r.height() + 7.) / 3.;
-        let width = (r.width() + 7. - if rows > 3 { 7. } else { 0. }) / 4.;
+        let height = ROW;
+        let width = (r.width() + 7.
+            - if rows as f32 * ROW - 7. > r.height() {
+                7.
+            } else {
+                0.
+            })
+            / 4.;
         ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(&mut child, |ui| {
@@ -685,13 +708,9 @@ impl Board {
         self.last_grid_focus = ui.memory(|memory| memory.focused());
     }
 
-    fn footer(&mut self, app: &mut App, ui: &Ui, r: Rect, view: &View) {
+    fn footer(&mut self, app: &mut App, ui: &Ui, r: Rect, view: &View, sound: &Sound) {
         line(ui, r.left_top(), r.right_top(), rim());
         let c = r.center() + vec2(0., 4.);
-        let Some(sound) = self.selected.and_then(|id| view.soundboard.find(id)) else {
-            overview::show(app, ui, r, view);
-            return;
-        };
         let mine = sound.id.author == view.device;
         let edit = can_edit(view);
         let mut right = r.right();
@@ -889,20 +908,32 @@ impl Board {
         ) {
             app.save_pending = true;
         }
+        let controls = if self.selected.is_some() {
+            CONTROLS
+        } else {
+            0.
+        };
         self.tiles(
             app,
             ui,
-            rect(r.left(), r.top() + 132., r.width(), r.height() - 254.),
+            rect(
+                r.left(),
+                r.top() + HEADER,
+                r.width(),
+                r.height() - HEADER - controls,
+            ),
             view,
         );
-        self.footer(
-            app,
-            ui,
-            rect(r.left(), r.bottom() - 111., r.width(), 78.),
-            view,
-        );
-        let selected = self.selected.and_then(|id| library.find(id));
-        if let Some(sound) = selected {
+        if controls > 0.
+            && let Some(sound) = self.selected.and_then(|id| library.find(id))
+        {
+            self.footer(
+                app,
+                ui,
+                rect(r.left(), r.bottom() - 111., r.width(), 78.),
+                view,
+                sound,
+            );
             let levels = &mut app.overrides.board;
             let mut level = levels.level(sound);
             let area = rect(r.left(), r.bottom() - 23., r.width(), 22.);
@@ -921,20 +952,6 @@ impl Board {
             if let Some(audio) = &self.player.audio {
                 audio.set_gain(levels.gain(Some(sound)));
             }
-        } else if !library.sounds.is_empty() {
-            label(
-                ui,
-                r.left_bottom() + vec2(40., -16.),
-                &fit(
-                    ui,
-                    tr("Botão direito no cartão para ajustar o volume."),
-                    r.width() - 41.,
-                    NORMAL,
-                    12.5,
-                ),
-                12.5,
-                tones().sub,
-            );
         }
         if !ui.input(|i| i.pointer.primary_down()) {
             app.flush_prefs();

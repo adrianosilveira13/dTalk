@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import wave
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,6 +200,39 @@ def sidebar(s):
         s.expect("side-" + tag, board="library", boardSidebar=side, soundLocal=11,
                  soundLive=active, soundOwn=int(plays>0), soundHeld=paused, triggers=plays,
                  soundAdjusting=tag == "preview", voices=1)
+
+
+def trim(s):
+    # Exceed both the one-minute effect limit and the importer's PCM cache.
+    original = s.profile / "qa-sound.wav"
+    with wave.open(str(original), "wb") as wav:
+        wav.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+        for _ in range(105):
+            wav.writeframesraw(bytes(96000))
+    before = original.read_bytes()
+    s.run("board-trim", room=True, extra=["--size=930x610"])
+    for tag, start, end, zoom in [
+        ("source", 0, 60000, False),
+        ("drag", 26250, 60000, False),
+        ("reset", 0, 60000, False),
+        ("tail", 45000, 105000, False),
+        ("selection", 72250, 74750, True),
+        ("private", 72250, 74750, True),
+    ]:
+        s.expect("trim-" + tag, board="form", trimFromMs=start, trimToMs=end,
+                 trimFrames=(end - start) * 48, trimReady=True, trimZoom=zoom,
+                 soundError=False, soundCount=0, soundLive=0, triggers=0)
+    for tag in ("trim-added", "trim-playback"):
+        s.expect(tag, board="library", soundCount=1, soundOwner=True, soundFrames=120000,
+                 soundAdjusting=True, soundLive=0, triggers=0)
+    for tag in ("trim-private", "trim-playback"):
+        if not 0 < s.rows[tag]["soundPosition"] <= 120000:
+            raise AssertionError(f"Unexpected preview position at {tag}")
+        s.checks += 1
+    s.expect("trim-library", board="library", soundAdjusting=False, soundCount=1, triggers=0)
+    if original.read_bytes() != before:
+        raise AssertionError("Trimming changed the source recording")
+    s.checks += 1
 
 
 def server_photo(s):
@@ -735,7 +769,7 @@ def chat(s):
 
 
 def main():
-    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, chat)}
+    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, trim, chat)}
     if sys.platform == "darwin":
         suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)

@@ -1,4 +1,12 @@
-# Manga 2.2.0 para avaliação
+# Manga 2.3.0 para avaliação
+
+## Experimentar o corte de áudio
+
+1. Abra **Experimentar-Manga** e aguarde **Demonstração local**. A chamada é local, com convidados simulados e microfone de teste.
+2. Clique no botão de ondas ao lado de **Transmitir tela**. No **Soundboard**, clique em **Adicionar** e escolha um arquivo de exemplo MP3, WAV ou OGG de até 128 MiB.
+3. Para cortar, arraste as alças ou digite os tempos. Num áudio com mais de 75 segundos, experimente começar em **1:12,250** e terminar em **1:14,750**. Isso seleciona 2,5 segundos. Use a lupa para ver os detalhes e clique em reproduzir para ouvir a prévia privada.
+4. Clique em **Adicionar som** para salvar o trecho no servidor temporário. Os fones do cartão tocam a prévia, o botão superior esquerdo pausa o som da chamada e o botão direito abre o ajuste de volume.
+5. Feche a prévia pelo **X**. Os cortes desta demonstração são descartados. Os arquivos que você escolheu permanecem intactos.
 
 ## Experimentar em um servidor descartável
 

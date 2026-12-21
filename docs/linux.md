@@ -19,8 +19,8 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-2.2.0-x86_64.tar.gz.sha256
-./Manga-Linux-2.2.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.3.0-x86_64.tar.gz.sha256
+./Manga-Linux-2.3.0-x86_64/Manga
 ```
 
 To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. A portable copy requires manual updates. Quit it before replacing the release folder.
@@ -31,7 +31,7 @@ Use the [text chat controls](windows.md#text-chats) for channels, private pairs 
 
 ```sh
 bash scripts/build_linux.sh --chat-preview
-./dist/avaliacao-2.2.0/Previa-Manga-Linux-2.2.0/Experimentar-Manga
+./dist/avaliacao-2.3.0/Previa-Manga-Linux-2.3.0/Experimentar-Manga
 ```
 
 The `chat-preview` profile optimizes the client and enables the desktop test controls. Ordinary releases omit these controls. You can also use `python3 scripts/package_chat_preview.py --run target/debug/moxim` after a debug build to run the preview without packaging it.

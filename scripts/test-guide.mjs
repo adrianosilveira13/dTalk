@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "2.2.0");
+    assert.equal(version, "2.3.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.

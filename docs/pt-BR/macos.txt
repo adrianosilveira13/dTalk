@@ -1,4 +1,4 @@
-Manga 2.2.0 para macOS
+Manga 2.3.0 para macOS
 Apple Silicon · macOS 14 ou posterior · versão experimental
 
 Instalação

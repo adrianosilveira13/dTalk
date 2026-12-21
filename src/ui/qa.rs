@@ -176,6 +176,13 @@ pub struct Checks {
     pub(super) settings_moved: bool,
 }
 impl Checks {
+    // Only a person using the disposable demo can pick and hear their own
+    // recordings. Automated clicks keep using the silent QA fixture.
+    pub(super) fn interactive_preview(&self) -> bool {
+        matches!(self.test.as_str(), "p2p-chat-preview" | "p2p-chat-review")
+            || (self.test == "manual" && self.demo.is_some())
+    }
+
     pub(super) fn synthetic_mic(&self) -> bool {
         matches!(
             self.test.as_str(),
@@ -291,6 +298,7 @@ impl Checks {
             "p2p-profile-read" => vec![(0.65, Shot("profile-read")), (1., Close)],
             "p2p-home-v2" => desktop_v2::home(),
             "p2p-soundboard" => soundboard::library(),
+            "p2p-board-trim" => soundboard::trim(),
             "p2p-board-sidebar" => soundboard::sidebar(),
             "p2p-soundboard-saved" => soundboard::reopened(),
             "p2p-soundboard-recovery" => soundboard::recovery(),

@@ -69,6 +69,58 @@ pub(super) fn sidebar() -> Vec<(f32, Step)> {
     ]
 }
 
+// Drag the left handle, reset, move beyond the first minute, then type
+// both boundaries. The private preview must leave the channel untouched.
+pub(super) fn trim() -> Vec<(f32, Step)> {
+    vec![
+        (0.45, Await(Await::Ready)),
+        (0.70, JoinVoice),
+        (1.35, Tap("soundboard-sidebar")),
+        (1.75, Tap("add-sound")),
+        (2.15, Tap("choose-sound")),
+        (2.48, Await(Await::Import)),
+        (2.56, Tap("sound-name")),
+        (2.68, Modified(Key::A, Modifiers::COMMAND)),
+        (2.80, Type("Virada")),
+        (2.90, Shot("trim-source")),
+        (3.16, HoldOn("trim-left")),
+        (3.38, PointAt("trim-quarter")),
+        (3.64, DropOn("trim-quarter")),
+        (3.95, Await(Await::Import)),
+        (4.18, Shot("trim-drag")),
+        (4.45, Tap("trim-reset")),
+        (4.68, Await(Await::Import)),
+        (4.88, Shot("trim-reset")),
+        (5.10, Tap("trim-tail")),
+        (5.38, Await(Await::Import)),
+        (5.60, Shot("trim-tail")),
+        (5.85, Tap("trim-start")),
+        (6.12, Modified(Key::A, Modifiers::COMMAND)),
+        (6.38, Type("1:12,250")),
+        (6.60, Hit(Key::Enter)),
+        (6.89, Tap("trim-end")),
+        (7.14, Modified(Key::A, Modifiers::COMMAND)),
+        (7.32, Type("74.750")),
+        (7.55, Hit(Key::Enter)),
+        (7.85, Await(Await::Import)),
+        (8.00, Tap("trim-zoom")),
+        (8.15, Shot("trim-selection")),
+        (8.40, Tap("toggle-sound")),
+        (8.70, Await(Await::Playing)),
+        (9.02, Shot("trim-private")),
+        (9.24, Tap("board-apply")),
+        (9.50, Await(Await::Sounds(1))),
+        (9.87, Shot("trim-added")),
+        (10.11, Tap("board-preview-0")),
+        (10.42, Await(Await::Playing)),
+        (10.76, Shot("trim-playback")),
+        (11.0, Hit(Key::Escape)),
+        (11.25, ClickSoundboard),
+        (11.65, Shot("trim-library")),
+        (11.92, Close),
+    ]
+}
+
 pub(super) fn library() -> Vec<(f32, Step)> {
     let mut steps = vec![
         (0.75, Tap("(\"welcome-add\", 0)")),
@@ -230,12 +282,13 @@ pub(super) fn library() -> Vec<(f32, Step)> {
         (53.98, GuestSound(0, "Moeda")),
         (54.05, Tap("board-card-0")),
         (54.24, Await(Await::Triggered(12))),
-        (54.51, Await(Await::PlayingEffects(4))),
+        (54.51, Await(Await::PlayingEffects(2))),
         (54.81, Shot("board-overlap")),
         // Nina now triggers exactly the same clip as the owner. Pause
-        // must keep her two sounds while holding only our three copies.
+        // must leave her latest sound playing while holding only ours.
         (54.98, GuestSound(0, "Voo")),
-        (55.17, Await(Await::PlayingEffects(5))),
+        (55.07, Await(Await::Triggered(13))),
+        (55.17, Await(Await::PlayingEffects(2))),
         (55.29, Tap("board-pause-0")),
         (55.56, Shot("board-call-paused")),
         (55.68, Tap("board-card-0")),
@@ -263,8 +316,8 @@ pub(super) fn library() -> Vec<(f32, Step)> {
         (61.21, Hit(Key::Tab)),
         (61.40, Hit(Key::Enter)),
         (61.68, Shot("board-key-pause")),
-        // Leave with a paused copy, a new active copy and a private
-        // preview. The next voice session must start with none of them.
+        // Replace our paused sound and leave with an active effect
+        // and a private preview. The next voice session must start with none of them.
         (61.90, Tap("board-card-0")),
         (62.12, Await(Await::Triggered(16))),
         (62.42, Shot("board-before-leave")),

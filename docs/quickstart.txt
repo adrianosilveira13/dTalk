@@ -1,4 +1,4 @@
-Manga 2.2.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
+Manga 2.3.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
 
 English
 On Mac quit Manga with ⌘Q and drag Manga from the DMG to Applications.

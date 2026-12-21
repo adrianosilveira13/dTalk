@@ -1,18 +1,20 @@
 use super::*;
 use crate::platform::peers::{self, files::import_sound};
 use std::thread::{self, JoinHandle};
+use trim::{Prepared, Trim};
 
 struct Imported {
     file: String,
     proposed: Option<String>,
-    clip: Clip,
-    audio: audio::Audition,
+    trim: Trim,
+    prepared: Prepared,
 }
 
 pub(super) struct Form {
     pub editing: Option<SoundId>,
     pub labels: Labels,
-    original: Option<Clip>,
+    trim: Option<Trim>,
+    prepared: Option<Clip>,
     file: String,
     frames: u32,
     loading: Option<JoinHandle<Result<Option<Imported>>>>,
@@ -24,8 +26,20 @@ pub(super) struct Form {
 }
 impl Form {
     #[cfg(debug_assertions)]
-    pub(super) fn failed(&self) -> bool {
-        !self.error.is_empty()
+    pub(super) fn record(&self, state: &mut serde_json::Value) {
+        state["soundError"] = (!self.error.is_empty()).into();
+        if let Some(trim) = &self.trim {
+            trim.record(state);
+            state["trimReady"] = self.prepared.is_some().into();
+        }
+    }
+
+    pub fn height(&self) -> f32 {
+        if self.trim.is_some() && self.loading.is_none() {
+            556.
+        } else {
+            472.
+        }
     }
 
     pub fn add(category: &str) -> Self {
@@ -41,7 +55,8 @@ impl Form {
                 category: category.into(),
                 icon: Icon::Emoji(0),
             },
-            original: None,
+            trim: None,
+            prepared: None,
             file: String::new(),
             frames: 0,
             loading: None,
@@ -78,7 +93,8 @@ impl Form {
             return;
         }
         #[cfg(debug_assertions)]
-        let test = app.qa.then(|| app.dir.join("qa-sound.wav"));
+        let test =
+            (app.qa && !app.checks.interactive_preview()).then(|| app.dir.join("qa-sound.wav"));
         #[cfg(not(debug_assertions))]
         let _ = app;
         let job = thread::Builder::new()
@@ -93,8 +109,8 @@ impl Form {
                 #[cfg(not(debug_assertions))]
                 let path = peers::choose_sound()?;
                 let Some(path) = path else { return Ok(None) };
-                let clip = import_sound(&path)?;
-                let audio = audio::Audition::decode(&clip)?;
+                let source = import_sound(&path)?;
+                let prepared = Prepared::render(&source, source.initial())?;
                 let file = path
                     .file_name()
                     .unwrap_or_default()
@@ -107,8 +123,8 @@ impl Form {
                 Ok(Some(Imported {
                     file,
                     proposed,
-                    clip,
-                    audio,
+                    trim: Trim::new(source),
+                    prepared,
                 }))
             });
         match job {
@@ -118,7 +134,17 @@ impl Form {
     }
 
     pub fn poll(&mut self, player: &mut Player, ctx: &Context) {
-        let Some(job) = &self.loading else { return };
+        let Some(job) = &self.loading else {
+            if let Some(trim) = &mut self.trim
+                && let Some(result) = trim.poll(ctx)
+            {
+                match result {
+                    Ok(ready) => self.accept(ready, player),
+                    Err(e) => self.error = tr(&e.to_string()).to_owned(),
+                }
+            }
+            return;
+        };
         ctx.request_repaint_after(Duration::from_millis(50));
         if !job.is_finished() {
             return;
@@ -137,19 +163,21 @@ impl Form {
                     self.labels.name = name;
                 }
                 self.file = upload.file;
-                self.frames = upload.clip.frames();
-                self.original = Some(upload.clip);
-                player.audio = Some(upload.audio);
+                self.trim = Some(upload.trim);
+                self.accept(upload.prepared, player);
             }
             Ok(None) => (),
             Err(e) => {
                 self.error = tr(&e.to_string()).to_owned();
-                self.original = None;
-                self.frames = 0;
-                self.file.clear();
-                *player = Player::default();
+                // A failed replacement leaves the previous selection intact.
             }
         }
+    }
+
+    fn accept(&mut self, ready: Prepared, player: &mut Player) {
+        self.frames = ready.clip.frames();
+        self.prepared = Some(ready.clip);
+        player.audio = Some(ready.audio);
     }
 
     fn file_row(&mut self, ui: &Ui, r: Rect, app: &mut App, player: &mut Player) {
@@ -161,16 +189,13 @@ impl Form {
         let file = rect(x, y + 26., r.width(), 54.);
         let mut choose = false;
         if add && !busy {
-            let a = action(
-                ui,
-                rect(r.right() - 125., y - 4., 125., 26.),
-                "browse-sound",
-            );
             let title = if empty {
                 tr("Escolher do PC")
             } else {
                 tr("Trocar arquivo")
             };
+            let w = width(ui, title, BOLD, 13.) + 29.;
+            let a = action(ui, rect(r.right() - w, y - 4., w, 26.), "browse-sound");
             let color = if a.hovered() {
                 tones().fg
             } else {
@@ -237,7 +262,12 @@ impl Form {
             );
             choose |= a.clicked();
         } else {
-            player.play_button(app, ui, square(c, 34.), self.editing);
+            let preparing = self.trim.as_ref().is_some_and(Trim::busy);
+            if preparing || (add && self.prepared.is_none()) {
+                glyph(ui, c, ic::WAVEFORM, 22., accent_ink());
+            } else {
+                player.play_button(app, ui, square(c, 34.), self.editing);
+            }
             strong(
                 ui,
                 c + vec2(26., -10.),
@@ -245,11 +275,38 @@ impl Form {
                 13.5,
                 tones().fg,
             );
-            label(ui, c + vec2(26., 10.), player.status(), 12., tones().sub);
-            let time = player.time(self.frames);
+            let status = if preparing {
+                tr("Preparando trecho…")
+            } else {
+                player.status()
+            };
+            let time = if let Some(trim) = &self.trim {
+                trim.progress(player.position())
+            } else {
+                player.time(self.frames)
+            };
+            let w = width(ui, &time, NORMAL, 12.);
+            label(
+                ui,
+                c + vec2(26., 10.),
+                &fit(ui, status, r.width() - w - 78., NORMAL, 12.),
+                12.,
+                tones().sub,
+            );
+            if let Some(trim) = &self.trim {
+                text(
+                    ui,
+                    file.right_center() - vec2(13., 10.),
+                    Align2::RIGHT_CENTER,
+                    &trim.total(),
+                    NORMAL,
+                    12.,
+                    tones().sub,
+                );
+            }
             text(
                 ui,
-                file.right_center() - vec2(13., 0.),
+                file.right_center() + vec2(-13., 10.),
                 Align2::RIGHT_CENTER,
                 &time,
                 NORMAL,
@@ -261,10 +318,13 @@ impl Form {
             player.pause();
             self.choose(app);
         }
+        if self.trim.is_some() && !busy {
+            return;
+        }
         let desc = if !self.error.is_empty() {
             self.error.as_str()
         } else if add {
-            tr("MP3, WAV ou OGG · Até 1 minuto")
+            tr("MP3, WAV ou OGG · Corte um trecho de até 1 minuto")
         } else {
             tr("A edição mantém o áudio original e a autoria.")
         };
@@ -458,6 +518,9 @@ impl Form {
                 app.edit_sound_photo(title, None, None);
             }
         }
+        if self.trim.is_some() && self.loading.is_none() {
+            return;
+        }
         let sample = rect(x, y + 125., r.width(), 49.);
         bg(ui, sample, 10, tones().field);
         badge(
@@ -528,10 +591,23 @@ impl Board {
         let close = panels::header(ui, r, title, &caption, 37.);
         let row = |offset| rect(r.left(), r.top() + offset, r.width(), 0.);
         form.file_row(ui, row(52.), app, &mut self.player);
-        if form.fields(ui, row(166.), view) {
+        let offset = if form.loading.is_none()
+            && let Some(trim) = form.trim.as_mut()
+        {
+            if trim.show(ui, row(144.), &self.player, &form.error) {
+                self.player = Player::default();
+                form.prepared = None;
+                form.frames = trim.frames();
+                form.error.clear();
+            }
+            144.
+        } else {
+            0.
+        };
+        if form.fields(ui, row(166. + offset), view) {
             self.create_category();
         }
-        form.icon_picker(app, ui, row(244.));
+        form.icon_picker(app, ui, row(244. + offset));
         if app.crop.is_some() {
             self.player.pause();
         }
@@ -541,7 +617,7 @@ impl Board {
             && if editing.is_some() {
                 can_edit(view)
             } else {
-                form.original.is_some() && limit.is_none()
+                form.prepared.is_some() && limit.is_none()
             };
         let (cancel, save) = panels::footer(
             ui,
@@ -565,9 +641,9 @@ impl Board {
             labels.name = name.unwrap();
             if let Some(id) = editing {
                 self.submit(app, Request::Edit(id, labels), Save::Edit(id));
-            } else if let Some(original) = form.original.clone() {
+            } else if let Some(clip) = form.prepared.clone() {
                 let category = labels.category.clone();
-                self.submit(app, Request::Add(labels, original), Save::Add(category));
+                self.submit(app, Request::Add(labels, clip), Save::Add(category));
             }
         }
         self.form = Some(form);
@@ -578,6 +654,6 @@ impl Board {
 #[cfg(debug_assertions)]
 impl Board {
     pub(in crate::ui) fn imported(&self) -> bool {
-        self.form.as_ref().is_some_and(|f| f.original.is_some())
+        self.form.as_ref().is_some_and(|f| f.prepared.is_some())
     }
 }
