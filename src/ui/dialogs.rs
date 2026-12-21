@@ -238,6 +238,10 @@ impl App {
             );
         }
         let response = modal.show(ctx, |ui| {
+            #[cfg(debug_assertions)]
+            if self.qa && ui.is_sizing_pass() {
+                self.checks.settle_pointer = true;
+            }
             if let Dialog::Preferences(form) = &mut dialog {
                 let size = vec2(w, h).min(ctx.content_rect().size() - vec2(40., 40.));
                 let (r, _) = ui.allocate_exact_size(size, Sense::hover());

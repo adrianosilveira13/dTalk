@@ -151,7 +151,7 @@ use Step::*;
 pub struct Checks {
     start: Instant,
     step: usize,
-    previous_input: bool,
+    pub(super) settle_pointer: bool,
     plan: Vec<(f32, Step)>,
     test: String,
     pub(super) demo: Option<preview::Demo>,
@@ -592,7 +592,7 @@ impl Checks {
         Self {
             start: Instant::now(),
             step: 0,
-            previous_input: false,
+            settle_pointer: false,
             owner: None,
             guests: vec![],
             sound_guests: vec![],
@@ -628,10 +628,10 @@ impl Checks {
         if self.test != "manual" {
             raw.events.clear();
         }
-        // After closing a dialog the layout behind it was disabled for
-        // that frame. Even on slow machines a synthetic click needs one
-        // fresh hit test before it can address the newly enabled controls.
-        let settle = std::mem::take(&mut self.previous_input);
+        // Closing a dialog or measuring a new one leaves controls disabled
+        // for that frame. Give the next pointer action one visible layout
+        // pass so it hits the same controls a person would see.
+        let settle = std::mem::take(&mut self.settle_pointer);
         if self.waiting.is_some() || self.step >= self.plan.len() {
             return;
         }
@@ -659,7 +659,7 @@ impl Checks {
         if late > 0.05 {
             self.start += Duration::from_secs_f32(late - 0.05);
         }
-        self.previous_input = true;
+        self.settle_pointer = true;
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         #[cfg(target_os = "macos")]
