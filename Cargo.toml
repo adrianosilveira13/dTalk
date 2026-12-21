@@ -3,7 +3,7 @@ members = ["protocol","mesh"]
 resolver = "3"
 
 [workspace.package]
-version = "2.1.0"
+version = "2.2.0"
 edition = "2024"
 
 [workspace.dependencies]
@@ -46,7 +46,9 @@ eframe = { version = "0.38", default-features = false, features = ["glow", "clip
 # Render the local emoji font's color layers.
 epaint = { version = "0.38", default-features = false, features = ["color_fonts"] }
 egui-phosphor = { version = "0.15", features = ["regular","fill"] }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ogg = "0.9"
 nanomp3 = { version = "=0.2.0", default-features = false, features = ["alloc"] }
 symphonia = { version = "=0.6.1", default-features = false, features = ["opt-simd", "id3v1", "id3v2", "ogg", "pcm", "wav", "vorbis", "mp3"] }
 opus1 = { version = "0.3", default-features = false, features = ["std", "heap"] }
@@ -95,6 +97,14 @@ lto = "thin"
 strip = true
 codegen-units = 8
 opt-level = 3
+
+# Keep the disposable chat launcher and simulated participants out of
+# ordinary release builds. Only the desktop package needs the QA hooks.
+[profile.chat-preview]
+inherits = "release"
+
+[profile.chat-preview.package.moxim]
+debug-assertions = true
 
 [profile.dev]
 debug = 0

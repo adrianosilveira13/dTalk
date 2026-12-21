@@ -1,4 +1,4 @@
-# Privacidade local e recuperação no Manga 2.0
+# Privacidade local e recuperação no Manga 2.2
 
 O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar de PC, prepare uma cópia de recuperação enquanto você ainda consegue abrir os servidores. Sem a chave do sistema e sem uma cópia válida com senha, não há uma conta central para recuperar a identidade ou o histórico.
 
@@ -11,6 +11,21 @@ O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar
 A foto do servidor é escolhida pelo proprietário. Depois de salvar, o Manga compartilha com os membros uma miniatura de 48 × 48 pixels e a assinatura vinculada à revisão do servidor. O caminho, a foto original e os metadados ficam fora desse envio. Os membros podem repassar a miniatura enquanto o proprietário estiver offline. Escolher e salvar um símbolo substitui a foto na próxima sincronização. Cópias de recuperação anteriores ainda podem conter a miniatura.
 
 Se o cofre falhar, feche o Manga e confira se entrou com a conta correta. Preserve a referência, a chave e a pasta de dados. Se a chave se perdeu, use a cópia com senha em um perfil separado. Quem não tem uma cópia pode solicitar um novo convite, que cria outra identidade e não recupera os dados locais antigos.
+
+## Conversas privadas na 2.2.0
+
+O Manga mantém até mil mensagens por conversa nos dispositivos dos participantes. A identidade do servidor, a identidade local e as identidades completas dos participantes separam as conversas. Um apelido igual em outro servidor não dá acesso ao histórico. O proprietário que não participa de um privado não recebe o conteúdo. O autor precisa estar online com o arquivo para atender a um novo pedido de download.
+
+- A pasta `Conversas` guarda registros protegidos `.mgc` para mensagens privadas, nomes locais de grupo, lembretes e marcações. Nos canais, a conversa continua no histórico assinado. O registro local guarda preferências e marcações. Quem ativa **Guardar rascunhos desta conversa** também guarda texto e referências de resposta. Essa opção começa desligada.
+- Os prazos dos lembretes ficam no dispositivo. O Manga verifica os prazos enquanto o servidor está aberto, inclusive ao voltar. Ctrl+Shift+R permite concluir ou adiar. Remover uma mensagem das salvas cancela o lembrete. As marcações dependem de a mensagem ainda estar no histórico.
+- Um clique no disco de um anexo privado mantém o arquivo em um registro `.mga`. O limite é de 128 arquivos ou 128 MiB por servidor e identidade local. O Manga confere o vínculo com a conversa e a mensagem ao abrir. **Salvar em uma pasta** cria um arquivo comum fora do perfil, sob seu controle.
+- A coleção pessoal de imagens, GIFs e figurinhas usa registros `.mgs`. Escolha o que adicionar. O catálogo fica neste dispositivo. Enviar um item cria uma mensagem com um anexo. Apagar a conversa mantém a coleção.
+- **Apagar só para mim** remove uma mensagem do seu histórico. Nos três pontos da conversa, **Apagar histórico local** remove a cópia da conversa, as marcações, os rascunhos e os anexos guardados nela. Para remover todos os privados do servidor, use **Privacidade → Histórico e arquivos → Apagar conversas privadas**. Os outros participantes, as cópias externas e as importações para a coleção pessoal continuam independentes.
+- Quando você usa **Excluir mensagem**, o pedido de exclusão se aplica à sessão em que os participantes estão conectados. Uma pessoa pode ter salvo, encaminhado ou fotografado o que recebeu. Um spoiler é apenas uma forma de ocultar o conteúdo na tela.
+
+Os avisos discretos do computador começam desligados. Se você os ativar, um ponto no ícone indica mensagens não lidas. Em segundo plano, o Manga pode solicitar a atenção do sistema. No Linux e no Windows, o aviso contém apenas o nome do aplicativo e uma frase genérica. O sistema pode guardar o aviso e a hora ou mostrá-los na tela bloqueada, conforme suas preferências. O botão abre a janela. O Manga não informa ao serviço de notificações qual conversa recebeu a mensagem. `@silent` mantém a mensagem nas não lidas sem disparar um aviso.
+
+A cópia de recuperação de acesso e os diagnósticos não incluem o conteúdo da pasta `Conversas`. Quem tem acesso à sua sessão desbloqueada pode ler as mensagens no aplicativo. Para avaliar com dados fictícios, use a prévia temporária e feche pelo X. Uma interrupção à força pode deixar a pasta temporária no disco.
 
 ## Como trocar de computador
 
@@ -27,7 +42,7 @@ Cada servidor recupera a mesma identidade. Use-a em um computador por vez. Para 
 
 | Incluído por servidor | Permanece no computador |
 | --- | --- |
-| Identidade, prova de acesso, permissões, contatos, histórico persistido e preferências de confiança | Chave de proteção do sistema, perfil global e foto global |
+| Identidade, prova de acesso, permissões, contatos, histórico persistido dos canais e preferências de confiança | Chave de proteção do sistema, perfil global, foto global e conteúdo da pasta `Conversas` |
 | Preferências de mídia, foto escolhida especificamente para o servidor e gravações originais do Soundboard | Código de acesso do relay próprio, relatórios, arquivos exportados e atalho do último servidor |
 | Fundos locais dos canais e imagens mantidas na galeria do servidor, inclusive as que aguardam moderação | Miniaturas descartáveis e cópias temporárias de sons e fotos de outros membros |
 

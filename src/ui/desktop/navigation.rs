@@ -103,6 +103,10 @@ impl Desktop {
             }
             x += TILE + GAP;
         }
+        if self.active.is_some() {
+            self.current_mut()
+                .travel_bar(ui, rect(x, bar.top(), end - x, bar.height()));
+        }
         if self.opening.is_some() {
             let painter = ui
                 .ctx()
@@ -250,9 +254,10 @@ impl Desktop {
                 None => (tr("Salvo neste PC"), tones().muted),
             };
             let unread = page.map_or(0, |p| {
-                p.unread
-                    .values()
-                    .fold(p.direct_unread(), |n, v| n.saturating_add(*v))
+                p.unread.values().fold(
+                    p.direct_unread().saturating_add(p.due_reminders()),
+                    |n, v| n.saturating_add(*v),
+                )
             });
             if !on && (page.is_some() || pending) {
                 let dot = rect.right_bottom() - vec2(4., 4.);

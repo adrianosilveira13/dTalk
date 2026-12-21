@@ -21,7 +21,7 @@ UNINSTALL = "Desinstalar.exe"
 # Accept only the distribution layout. Never copy from a local installation.
 DOCS = ["LEIA-ME.txt", "Quickstart.txt", "licencas/Rust/COPYRIGHT-library.html"]
 DOCS += ["licencas/" + name + ".txt" for name in (
-    "DroidSansFallback", "FFmpeg-README", "FFmpeg-GPL", "Manrope", "Phosphor", "SpaceGrotesk",
+    "DroidSansFallback", "FFmpeg-README", "FFmpeg-GPL", "Manrope", "Phosphor", "SpaceGrotesk", "Unicode",
     "egui-phosphor", "dependencias", "Protocolo", "dTalk-MIT",
 )]
 DOCS += ["licencas/Rust/licenses/" + name + ".txt" for name in (

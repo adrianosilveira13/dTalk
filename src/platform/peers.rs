@@ -1,16 +1,18 @@
 //! Each identity has a separately protected index and payload in one file.
 //! Listing servers does not require decoding their chat histories.
-use super::protection::ordinary_file;
-use super::protection::{decode_record, open, protect, replace};
+use super::protection::{
+    bounded, decode_record, open, protect, read_snapshot, remove_snapshot, replace,
+};
 use anyhow::{Context, Result, ensure};
 use peer_rooms::{Choices, Device, Help, MAX_SNAPSHOT, PublicKey, Summary, Vault, metrics::Report};
 use std::{fs, io::Read, path::PathBuf};
 
+pub mod chat;
 pub mod files;
 mod folder;
 pub use folder::{
-    choose_backgrounds, choose_backup_destination, choose_backup_source, choose_parent,
-    choose_photo, choose_sound,
+    choose_attachment, choose_backgrounds, choose_backup_destination, choose_backup_source,
+    choose_download_directory, choose_parent, choose_photo, choose_sound,
 };
 mod media;
 mod profile;
@@ -114,15 +116,7 @@ impl LocalVault {
 
     pub fn recent(&self) -> Option<PublicKey> {
         let _dir = folder::DIRECTORY.read_recursive();
-        let mut encrypted = Vec::new();
-        ordinary_file(&self.last_file().ok()?)
-            .ok()?
-            .take(4097)
-            .read_to_end(&mut encrypted)
-            .ok()?;
-        if encrypted.len() > 4096 {
-            return None;
-        }
+        let encrypted = bounded(&self.last_file().ok()?, 4096).ok()?;
         let bytes = open(&encrypted, RECENT).ok()?;
         let key = PublicKey::from_bytes(bytes.as_slice().try_into().ok()?).ok()?;
         self.exists(key).then_some(key)
@@ -158,7 +152,7 @@ impl LocalVault {
             if path.extension().is_none_or(|e| e != "fp2") || !entry.file_type()?.is_file() {
                 continue;
             }
-            let info = ordinary_file(&path).and_then(|mut f| Self::read_header(&mut f));
+            let info = read_snapshot(&path, Self::read_header);
             match info {
                 Ok(info) if path == dir.join(Self::filename(info.server)) => list.push(info),
                 _ => failed += 1,
@@ -173,11 +167,24 @@ impl LocalVault {
     }
     pub fn load(&self, server: PublicKey, relays: &peer_rooms::RelaySet) -> Result<Device> {
         let _dir = folder::DIRECTORY.read_recursive();
-        let mut f = ordinary_file(&self.file(server)?).context("Servidor salvo não encontrado.")?;
-        let header = Self::read_header(&mut f)?;
-        ensure!(header.server == server, "Índice local inconsistente.");
-        let mut body = vec![];
-        f.take(MAX_SNAPSHOT as u64 + 65536).read_to_end(&mut body)?;
+        let (header, body) = read_snapshot(&self.file(server)?, |file| {
+            let header = Self::read_header(file)?;
+            ensure!(header.server == server, "Índice local inconsistente.");
+            let mut body = vec![];
+            file.take(MAX_SNAPSHOT as u64 + 65536)
+                .read_to_end(&mut body)?;
+            Ok((header, body))
+        })
+        .map_err(|error| {
+            if error
+                .downcast_ref::<std::io::Error>()
+                .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+            {
+                error.context("Servidor salvo não encontrado.")
+            } else {
+                error
+            }
+        })?;
         let d = relays.restore(&open(&body, PRIVATE)?).map_err(|error| {
             // A device snapshot contains profile data, history and keys. Keep
             // useful fixed diagnostics (revocation, wrong relay) and discard
@@ -203,18 +210,17 @@ impl LocalVault {
         let _dir = folder::DIRECTORY.read_recursive();
         let _lock = super::entry::exclusive(server)?;
         let path = self.file(server)?;
-        let mut f = ordinary_file(&path)?;
         ensure!(
-            Self::read_header(&mut f)?.server == server,
+            read_snapshot(&path, Self::read_header)?.server == server,
             "Índice local inconsistente."
         );
-        drop(f);
         if self.recent() == Some(server) {
-            fs::remove_file(self.last_file()?)?;
+            remove_snapshot(&self.last_file()?)?;
         }
         self.remove_media_options(server)?;
         self.forget_files(server)?;
-        fs::remove_file(path)?;
+        self.forget_chat(server)?;
+        remove_snapshot(&path)?;
         Ok(())
     }
 }
@@ -332,6 +338,50 @@ mod tests {
         Channel, Policy,
         model::{Kind, Profile},
     };
+
+    #[test]
+    fn listing_servers_does_not_block_the_chat_snapshot_commit() -> Result<()> {
+        let tmp = std::env::temp_dir().join(format!("manga-list-{}", moxim::core::random_id()));
+        fs::create_dir(&tmp)?;
+        let mut vault = LocalVault(tmp.clone());
+        let device = Device::create(
+            "Synthetic".into(),
+            1,
+            Policy::Isolated,
+            vec![Channel::new("chat", Kind::Text, 0)],
+            Profile {
+                name: "Test".into(),
+                avatar: 0,
+            },
+        )?;
+        let info = device.summary().clone();
+        let snapshot = device.snapshot()?;
+        vault.store(&info, &snapshot)?;
+        let listed = vault.clone();
+        let server = info.server;
+        // The desktop lists saved servers just as the network commits the
+        // new route. Both operations must see a complete protected record.
+        let result = std::thread::scope(|scope| -> Result<()> {
+            let writes = scope.spawn(move || -> Result<()> {
+                for _ in 0..32 {
+                    vault.store(&info, &snapshot)?;
+                }
+                Ok(())
+            });
+            loop {
+                let (servers, failed) = listed.saved()?;
+                ensure!(failed == 0 && servers.len() == 1 && servers[0].server == server);
+                if writes.is_finished() {
+                    break;
+                }
+            }
+            writes.join().unwrap()?;
+            listed.load(server, &peer_rooms::RelaySet::default())?;
+            Ok(())
+        });
+        fs::remove_dir_all(tmp)?;
+        result
+    }
 
     #[test]
     fn damaged_protected_records_do_not_echo_private_fields() -> Result<()> {

@@ -8,7 +8,9 @@ O Manga protege cada ligação entre dois dispositivos com [Noise XX](https://no
 
 | Conteúdo | Destinatários e encaminhamento |
 | --- | --- |
-| Mensagem direta | Os dois dispositivos da conversa. Não entra na replicação de histórico do canal. |
+| Mensagem direta | Os dois dispositivos da conversa. Cada um guarda seu próprio histórico privado, separado dos canais. |
+| Grupo privado | Dispositivos do grupo fixo, entre três e dez participantes. Cada autor envia separadamente aos demais durante a sessão. Os participantes veem quem compõe o grupo. |
+| Anexo no chat | O nome, o tamanho, o resumo de integridade e a identificação do arquivo acompanham a mensagem. Clientes compatíveis podem pedir os bytes ao autor. O autor precisa estar online e ainda ter o arquivo disponível. O destinatário pode salvar uma cópia ou encaminhá-la. |
 | Texto, edição, reação e exclusão de canal | Membros autorizados para o canal. Uma cópia pode vir de outro membro com acesso. Cada registro mantém a assinatura, a prova de acesso e a identificação do servidor, canal e geração. Um membro novo pode receber o histórico ainda disponível desse canal. |
 | Microfone e áudio do programa | O microfone vai aos participantes habilitados da mesma chamada. O áudio do programa vai a quem selecionou aquela transmissão. Cada destinatário recebe os dados em sua sessão protegida. |
 | Transmissão de tela | O emissor cifra e assina o quadro antes de enviá-lo. Cada espectador autorizado recebe a chave da transmissão pela sua sessão privada com o emissor. Um voluntário que só encaminha recebe o quadro cifrado sem essa chave. Um voluntário que assiste também é um destinatário autorizado. |

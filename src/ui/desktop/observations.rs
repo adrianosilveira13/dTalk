@@ -161,10 +161,361 @@ impl Desktop {
             .filter(|m| m.id != page.me && m.status == peer_rooms::Availability::Away)
             .count()
             .into();
+        let thread = page.thread();
+        let chat = &page.chat_ui;
+        let rows = page.thread_messages();
+        let reading = page.prefs.appearance.reading;
+        state["chatFont"] = reading.font_size.into();
+        state["chatGap"] = reading.gap.into();
+        state["chatCompact"] = reading.compact.into();
+        state["chatMultiline"] = reading.multiline.into();
+        state["hideTyping"] = reading.hide_typing.into();
+        state["ignoreBroadcast"] = reading.ignore_broadcast.into();
+        state["desktopAlerts"] = reading.desktop_alerts.into();
+        state["desktopDot"] = self.notifications.unread.into();
+        state["desktopCandidates"] = self.notifications.candidates.into();
+        state["channelMentions"] = page
+            .messages
+            .iter()
+            .filter(|m| {
+                m.author == page.me && chat::model::Audience::parse(chat::model::body(m)).is_some()
+            })
+            .count()
+            .into();
+        state["smallEmoji"] = reading.small_emoji.into();
+        state["multilinePosts"] = rows
+            .iter()
+            .filter(|m| m.text == "Primeira\nSegunda")
+            .count()
+            .into();
+        state["chatSkipped"] = chat.skipped().into();
+        state["formatTools"] = chat.format.into();
+        state["draftPreview"] = (chat.format && chat.preview_text).into();
+        state["chatOffset"] = (chat.qa_scroll as u32).into();
+        state["chatLimit"] = chat.limit.into();
+        let marks = chat.marks.get(&thread);
+        let (draft_file, files, pictures, busy) = chat.files.observation(page.draft_key());
+        state["expectedDraft"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|s| match page.draft_key() {
+                chat::model::DraftKey { topic: Some(_), .. } => s == "Tópico local 3921",
+                chat::model::DraftKey {
+                    thread: Thread::Room(_),
+                    ..
+                } => s == "Base 8721",
+                _ => s == "PV privado 4392",
+            })
+            .into();
+        state["draftPending"] = marks.is_some_and(|m| m.draft_changed.is_some()).into();
+        state["rememberDrafts"] = marks.is_some_and(|m| m.remember_drafts).into();
+        state["textDrafts"] = page.text_drafts(thread).len().into();
+        state["draftFile"] = draft_file.into();
+        state["draftFiles"] = chat.files.draft_count(page.draft_key()).into();
+        let (selected, renamed, hidden) = chat.files.queue_sample(page.draft_key());
+        state["draftIndex"] = selected.into();
+        state["draftSample"] = renamed.into();
+        state["draftHidden"] = hidden.into();
+        state["sampleFirst"] = rows
+            .iter()
+            .filter_map(|m| peer_rooms::attachment::Info::parse(chat::model::body(m)))
+            .next()
+            .is_some_and(|(caption, info)| {
+                caption == "Paisagens para escolher" && info.name == "Farol à noite.png"
+            })
+            .into();
+        state["fileBusy"] = busy.into();
+        state["files"] = files.into();
+        state["pictures"] = pictures.into();
+        state["localMessages"] = page.qa_private_count().into();
+        state["hiddenChats"] = page
+            .chat_ui
+            .marks
+            .values()
+            .filter(|m| m.hidden)
+            .count()
+            .into();
+        state["savedMessages"] = marks.map_or(0, |m| m.saved.len()).into();
+        state["keptFiles"] = marks.map_or(0, |m| m.kept.len()).into();
+        state["sharedPins"] = rows.iter().filter(|m| m.pinned).count().into();
+        state["extraEmoji"] = rows
+            .iter()
+            .flat_map(|m| &m.reactions)
+            .filter(|r| moxim::core::emoji::extra_icon(r.icon))
+            .count()
+            .into();
+        state["pinnedMessages"] = marks.map_or(0, |m| m.pinned.len()).into();
+        state["dueReminders"] = page.due_reminders().into();
+        state["messageReminders"] = marks.map_or(0, |m| m.reminders.len()).into();
+        state["mentionsOnly"] = marks.is_some_and(|m| m.mentions_only).into();
+        state["newTopics"] = marks.map_or(0, |m| m.activity.len()).into();
+        state["pendingChat"] = marks.map_or(0, |m| m.pending.len()).into();
+        state["favoriteChat"] = page.is_favorite(thread).into();
+        state["topicPosts"] = rows
+            .iter()
+            .filter(|m| {
+                chat::model::split(&m.text)
+                    .0
+                    .and_then(chat::model::Reference::topic)
+                    .is_some()
+            })
+            .count()
+            .into();
+        state["topicQuiet"] = rows
+            .iter()
+            .filter(|m| {
+                matches!(
+                    chat::model::split(&m.text).0,
+                    Some(chat::model::Reference::TopicReply(_, _, false))
+                )
+            })
+            .count()
+            .into();
+        let (audio, playing, progress) = chat.files.preview_state();
+        state["voiceNote"] = page.recording_note().into();
+        state["audioReady"] = audio.into();
+        state["audioPlaying"] = playing.into();
+        state["audioAt"] = progress.into();
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Read(reader) = panel.as_ref()
+        {
+            let (rows, count) = reader.observation();
+            state["textLines"] = rows.into();
+            state["textHits"] = count.into();
+        }
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Preview(view) = panel.as_ref()
+        {
+            let (index, count, zoom) = view.observation;
+            state["galleryImage"] = index.into();
+            state["galleryCount"] = count.into();
+            state["galleryZoom"] = zoom.into();
+            state["galleryExpanded"] = view.expanded.into();
+        }
+        state["stampDraft"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|d| d.starts_with("<t:") && d.ends_with(":f>"))
+            .into();
+        state["emojiTone"] = chat.emoji_tone.into();
+        state["emojiGesture"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|d| d == "👋🏾")
+            .into();
+        state["emojiChoice"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|d| d == "🐙")
+            .into();
+        state["emojiCombined"] = rows.last().is_some_and(|m| m.text == "👋🏾 🐙").into();
+        if let Some(Dialog::Emoji(picker)) = &page.dialog {
+            let (tab, items) = picker.observation();
+            state["emojiCategory"] = tab.into();
+            state["emojiChoices"] = items.into();
+        }
+        state["emojiText"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|d| d == "🚀🔥")
+            .into();
+        state["shortcutQuote"] = rows.last().is_some_and(|m| m.text == "> Olá, mundo").into();
+        state["shortcutShrug"] = rows.last().is_some_and(|m| m.text.contains("ツ")).into();
+        state["draftUnderline"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|s| s.starts_with("__") && s.ends_with("__") && s.len() > 4)
+            .into();
+        state["focusedMessage"] = chat
+            .cursor
+            .and_then(|c| c.id)
+            .and_then(|id| rows.iter().position(|m| m.id == id))
+            .map_or(0, |n| n + 1)
+            .into();
+        state["quotedChat"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|s| {
+                s.starts_with("rascunho\n> @Alex")
+                    && s.ends_with("••••\n")
+                    && !s.contains("escolhi")
+            })
+            .into();
+        state["draftChars"] = page
+            .drafts
+            .get(&page.draft_key())
+            .map_or(0, |s| s.chars().count())
+            .into();
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Topics(list) = panel.as_ref()
+        {
+            state["listedTopics"] = list.count.into();
+        }
+        state["timedMute"] = marks
+            .is_some_and(|m| m.muted && m.mute_until > now())
+            .into();
+        state["mutedTopics"] = marks.map_or(0, |m| m.muted_topics.len()).into();
+        state["mutedChat"] = marks.is_some_and(|m| m.muted).into();
+        state["revealed"] = marks.map_or(0, |m| m.revealed.len()).into();
+        state["openSpoilers"] = marks
+            .map_or(0, |m| m.revealed.values().map(|s| s.len()).sum::<usize>())
+            .into();
+        state["openFileSpoilers"] = marks
+            .map_or(0, |m| {
+                m.revealed
+                    .values()
+                    .filter(|s| s.contains(&chat::model::Part::File))
+                    .count()
+            })
+            .into();
+        let details = if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Details(details) = panel.as_ref()
+        {
+            Some(details.as_ref())
+        } else {
+            chat.details.as_deref()
+        };
+        state["details"] = details.map_or(0, |panel| panel.tab() + 1).into();
+        state["detailResults"] = details.map_or(0, |panel| panel.count).into();
+        state["webLinkReview"]=matches!(&page.dialog,Some(Dialog::Conversation { panel, .. }) if matches!(panel.as_ref(),chat::Panel::External(url) if url=="https://example.org/Mapa_(Norte)")).into();
+        state["chatExpanded"] = (chat.expanded == Some(page.focus)).into();
+        state["chatRoom"] = page.focus.into();
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Forward(form) = panel.as_ref()
+        {
+            state["forwardTargets"] = form.count().into();
+        }
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Watch(movie) = panel.as_ref()
+        {
+            let (frames, position, playing, muted, audio) = movie.observation();
+            state["movieFrames"] = frames.into();
+            state["moviePosition"] = position.into();
+            state["moviePlaying"] = playing.into();
+            state["movieMuted"] = muted.into();
+            state["movieAudio"] = audio.into();
+            state["movieExpanded"] = movie.expanded.into();
+        }
+        state["voiceRoom"] = page.voice.into();
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Find(finder) = panel.as_ref()
+        {
+            let (count, private) = finder.observation();
+            state["reminderList"] = finder.reminders().into();
+            state["found"] = count.into();
+            state["includePrivate"] = private.into();
+        }
+        if let Some(Dialog::Conversation { panel, .. }) = &page.dialog
+            && let chat::Panel::Collection(picker) = panel.as_ref()
+        {
+            let (items, stars, preview, ready) = picker.observation();
+            state["stickers"] = items.into();
+            state["starredStickers"] = stars.into();
+            state["stickerPreview"] = preview.into();
+            state["stickersReady"] = ready.into();
+        }
+        state["stickerPosts"] = rows
+            .iter()
+            .filter(|m| chat::stickers::split(chat::model::body(m)).1.is_some())
+            .count()
+            .into();
+        state["chatFilter"] = match chat.filter {
+            chat::model::Filter::All => "all",
+            chat::model::Filter::Saved => "saved",
+            chat::model::Filter::Pinned => "pinned",
+            chat::model::Filter::Topic(_) => "topic",
+            chat::model::Filter::Mentions => "mentions",
+            chat::model::Filter::Files => "files",
+        }
+        .into();
+        state["suggesting"] = chat.suggesting.into();
+        if chat.suggesting {
+            state["suggestions"] = chat.qa_suggestions.0.into();
+            state["suggestionPage"] = chat.qa_suggestions.1.into();
+            state["suggestionScrolled"] = (chat.qa_suggestions.2 > 0.).into();
+            state["selectedSuggestion"] = (chat.suggestion + 1).into();
+        }
+        state["replying"] = chat.replies.contains_key(&page.draft_key()).into();
+        state["chatReplies"] = rows
+            .iter()
+            .filter(|m| chat::model::Reference::parse(&m.text).is_some())
+            .count()
+            .into();
+        state["chatVotes"] = rows
+            .iter()
+            .flat_map(|m| &m.reactions)
+            .map(|v| v.users.len())
+            .sum::<usize>()
+            .into();
+        let poll = rows
+            .last()
+            .and_then(|m| chat::model::Poll::parse(chat::model::body(m)));
+        state["pollChoices"] = poll.as_ref().map_or(0, |p| p.options.len()).into();
+        state["pollMulti"] = poll.as_ref().is_some_and(|p| p.multiple).into();
+        state["pollOpen"] = poll.as_ref().is_some_and(|p| p.open(now())).into();
+        state["pollHours"] = poll
+            .as_ref()
+            .map_or(0, |p| p.closes.saturating_sub(now()).div_ceil(3_600_000))
+            .into();
+        state["chatPolls"] = rows
+            .iter()
+            .filter(|m| chat::model::Poll::parse(chat::model::body(m)).is_some())
+            .count()
+            .into();
+        state["chatEdited"] = rows.iter().filter(|m| m.edited).count().into();
+        state["chatJump"] = chat
+            .flash
+            .is_some_and(|(_, at)| at.elapsed() < Duration::from_secs(1))
+            .into();
+        state["chatAway"] = marks.is_some_and(|m| m.away).into();
+        let query = chat::model::Query::parse(page.search.as_deref().unwrap_or_default());
+        state["chatResults"] = if let Some(marks) = marks {
+            rows.iter()
+                .filter(|m| query.matches(m, page.me, &page.prefs.profile.name, marks))
+                .count()
+        } else {
+            0
+        }
+        .into();
+        state["lastWords"] = rows
+            .last()
+            .map_or(0, |m| chat::model::body(m).split_whitespace().count())
+            .into();
+        state["customGroupName"] = marks
+            .is_some_and(|m| {
+                !m.group_name.is_empty()
+                    && page
+                        .direct_profile()
+                        .is_some_and(|p| p.name == m.group_name)
+            })
+            .into();
+        state["privateGroup"] = matches!(thread, Thread::Group(_)).into();
+        state["chatConnected"] = page.can_send_to(thread).into();
         state["direct"] = page.direct_profile().is_some().into();
         state["directView"] = page.inbox.open.is_some().into();
-        state["typing"] = page.typing_profile().is_some().into();
+        state["typing"] = page.typing_status().is_some().into();
+        state["channelSound"] = marks.is_some_and(|m| m.channel_sound).into();
+        state["channelPlayed"] = chat.last_channel_sound.is_some().into();
+        state["silentRows"] = rows
+            .iter()
+            .filter(|m| chat::model::contents(&m.text).1)
+            .count()
+            .into();
+        state["silentDraft"] = page
+            .drafts
+            .get(&page.draft_key())
+            .is_some_and(|s| s.starts_with("@silent "))
+            .into();
         state["privateUnread"] = page.direct_unread().into();
+        state["roomUnread"] = page.unread.values().copied().sum::<u32>().into();
+        state["manualUnread"] = marks.is_some_and(|m| m.manual_unread).into();
+        state["chatForward"] = rows
+            .iter()
+            .filter(|m| {
+                m.text.starts_with("↪ ") && chat::model::Reference::parse(&m.text).is_none()
+            })
+            .count()
+            .into();
         state["privateMessages"] = if page.direct_profile().is_some() {
             page.thread_messages().len()
         } else {
@@ -173,7 +524,7 @@ impl Desktop {
         .into();
         state["threadDraft"] = page
             .drafts
-            .get(&page.thread())
+            .get(&page.draft_key())
             .is_some_and(|draft| !draft.is_empty())
             .into();
         if let Some(Dialog::Share(picker)) = &page.dialog {

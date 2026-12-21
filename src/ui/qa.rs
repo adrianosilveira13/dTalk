@@ -4,11 +4,13 @@
 use super::*;
 use std::io::Write;
 mod background;
+mod conversations;
 mod desktop_v2;
 pub(super) mod gallery;
 mod invitation;
 mod navigation;
 mod network;
+mod preview;
 mod quick;
 mod screens;
 mod server_photo;
@@ -55,6 +57,18 @@ enum Await {
     Helper,
     Import,
     Party,
+    Chat(usize),
+    RoomUnread(u32),
+    Due(u32),
+    Feedback(usize),
+    Attachments(usize),
+    Retained(usize),
+    FilePicture,
+    Movie,
+    FileReady,
+    ChatAudio,
+    Stickers(usize, usize, bool),
+    HistoryReady,
     Whispers,
     Alone,
     Multiple,
@@ -77,6 +91,8 @@ enum Step {
     DockClick(bool),
     Secondary(&'static str),
     PointAt(&'static str),
+    HoldOn(&'static str),
+    DropOn(&'static str),
     ClickSoundboard,
     ApproveWall,
     BatchImages,
@@ -100,6 +116,20 @@ enum Step {
     EndGuest,
     OpenGroup(usize, usize),
     ShareGuest,
+    GuestChat(usize),
+    GuestFile(bool),
+    LongChat,
+    ExpireReminder,
+    MissingReminder,
+    Interactive,
+    PreviewSession(bool),
+    Introductions,
+    PastePicture,
+    PasteScene(usize),
+    PasteLong,
+    PasteWeb,
+    RememberLink,
+    PasteMessageLink,
     Whisper,
     DropGuests,
     EndServer,
@@ -121,8 +151,11 @@ use Step::*;
 pub struct Checks {
     start: Instant,
     step: usize,
+    previous_input: bool,
     plan: Vec<(f32, Step)>,
     test: String,
+    pub(super) demo: Option<preview::Demo>,
+    sample_link: String,
     active: Option<Step>,
     waiting: Option<(Await, Instant)>,
     cross_joined: bool,
@@ -206,6 +239,52 @@ impl Checks {
             "p2p-themes" => desktop_v2::themes(),
             "p2p-theme-reset" => desktop_v2::reset_theme(),
             "p2p-actions" => desktop_v2::actions(),
+            "p2p-chat" => conversations::messages(),
+            "p2p-chat-filters" => conversations::filters(),
+            "p2p-chat-broadcast" => conversations::broadcast(),
+            "p2p-chat-forward" => conversations::forwarding(),
+            "p2p-chat-details" => conversations::details(),
+            "p2p-chat-web" => conversations::web(),
+            "p2p-chat-spoilers" => conversations::spoilers(),
+            "p2p-chat-travel" => conversations::travel(),
+            "p2p-chat-links" => conversations::permalinks(),
+            "p2p-chat-hide" => conversations::hidden(),
+            "p2p-reopen-hidden" => conversations::restored_hidden(),
+            "p2p-chat-find" => conversations::find(),
+            "p2p-reopen-chat" => conversations::restored(),
+            "p2p-erased-chat" => conversations::erased(),
+            "p2p-chat-preview" => conversations::preview(),
+            "p2p-chat-review" => conversations::review(),
+            "p2p-chat-welcome" => preview::exercise(),
+            "p2p-chat-review-test" => preview::verify(),
+            "p2p-chat-long" => conversations::long_history(),
+            "p2p-chat-topics" => conversations::topics(),
+            "p2p-chat-video" => conversations::video(),
+            "p2p-chat-text" => conversations::text_attachment(),
+            "p2p-chat-silent" => conversations::silent(),
+            "p2p-chat-polls" => conversations::polls(),
+            "p2p-chat-time" => conversations::schedule(),
+            "p2p-chat-drafts" => conversations::draft_text(),
+            "p2p-reopen-drafts" => conversations::reopened_drafts(),
+            "p2p-erased-drafts" => conversations::erased_drafts(),
+            "p2p-sent-drafts" => conversations::sent_drafts(),
+            "p2p-chat-reminders" => conversations::reminders(),
+            "p2p-reopen-reminders" => conversations::reopened_reminders(),
+            "p2p-chat-reading" => conversations::reading(),
+            "p2p-chat-lists" => conversations::list_topics(),
+            "p2p-chat-attachments" => conversations::attachments(),
+            "p2p-chat-gallery" => conversations::gallery(),
+            "p2p-chat-rows" => conversations::keyboard_rows(),
+            "p2p-chat-emoji" => conversations::emoji(),
+            "p2p-chat-suggestions" => conversations::suggestions(),
+            "p2p-chat-keys" => conversations::keys(),
+            "p2p-chat-stickers" => conversations::stickers(),
+            "p2p-chat-note" => conversations::record(),
+            "p2p-chat-audio" => conversations::listen(),
+            "p2p-chat-markup" => conversations::markup(),
+            "p2p-chat-unread" => conversations::unread(),
+            "p2p-chat-group" => conversations::group(),
+            "p2p-reopen-group" => conversations::group_restore(),
             "p2p-server-photo" => server_photo::edit(),
             "p2p-server-photo-saved" => server_photo::reopen(),
             "p2p-server-symbol-saved" => vec![(0.65, Shot("server-symbol-saved")), (1., Close)],
@@ -513,6 +592,7 @@ impl Checks {
         Self {
             start: Instant::now(),
             step: 0,
+            previous_input: false,
             owner: None,
             guests: vec![],
             sound_guests: vec![],
@@ -527,6 +607,8 @@ impl Checks {
             settings_moved: false,
             background: background::Background::extend(&test, &mut plan),
             plan,
+            demo: None,
+            sample_link: String::new(),
             test,
             active: None,
             waiting: None,
@@ -546,12 +628,38 @@ impl Checks {
         if self.test != "manual" {
             raw.events.clear();
         }
-        if self.waiting.is_some()
-            || self.step >= self.plan.len()
-            || self.start.elapsed().as_secs_f32() < self.plan[self.step].0
+        // After closing a dialog the layout behind it was disabled for
+        // that frame. Even on slow machines a synthetic click needs one
+        // fresh hit test before it can address the newly enabled controls.
+        let settle = std::mem::take(&mut self.previous_input);
+        if self.waiting.is_some() || self.step >= self.plan.len() {
+            return;
+        }
+        let (time, next) = &self.plan[self.step];
+        let late = self.start.elapsed().as_secs_f32() - *time;
+        if late < 0.
+            || (settle
+                && matches!(
+                    next,
+                    Tap(_)
+                        | Secondary(_)
+                        | PointAt(_)
+                        | HoldOn(_)
+                        | DropOn(_)
+                        | Click(..)
+                        | RightClick(..)
+                        | ClickSoundboard
+                        | Press(..)
+                ))
         {
             return;
         }
+        // Avoid compressing subsequent actions into consecutive frames
+        // when rendering a large capture or loading a profile took longer.
+        if late > 0.05 {
+            self.start += Duration::from_secs_f32(late - 0.05);
+        }
+        self.previous_input = true;
         let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         #[cfg(target_os = "macos")]
@@ -567,7 +675,7 @@ impl Checks {
             step
         };
         let step = match step {
-            Tap(target) | Secondary(target) | PointAt(target) => {
+            Tap(target) | Secondary(target) | PointAt(target) | HoldOn(target) | DropOn(target) => {
                 let p = TARGETS
                     .with_borrow(|all| all.get(target).copied())
                     .unwrap_or_else(|| {
@@ -576,6 +684,8 @@ impl Checks {
                 match step {
                     Secondary(_) => RightClick(p.x, p.y),
                     PointAt(_) => Hover(p.x, p.y),
+                    HoldOn(_) => Press(p.x, p.y),
+                    DropOn(_) => Release(p.x, p.y),
                     _ => Click(p.x, p.y),
                 }
             }
@@ -619,9 +729,29 @@ impl Checks {
             Hit(key) | Modified(key, _) => {
                 let modifiers = if let Modified(_, m) = step {
                     // Native keyboard events set the cross-platform command flag.
-                    if m == Modifiers::CTRL && matches!(key, Key::F | Key::K) {
+                    if m.ctrl
+                        && matches!(
+                            key,
+                            Key::F
+                                | Key::K
+                                | Key::L
+                                | Key::I
+                                | Key::R
+                                | Key::Home
+                                | Key::End
+                                | Key::A
+                                | Key::B
+                                | Key::U
+                                | Key::E
+                                | Key::G
+                                | Key::Slash
+                                | Key::Enter
+                                | Key::S
+                        )
+                    {
                         Modifiers {
                             command: true,
+                            shift: m.shift,
                             ctrl: !cfg!(target_os = "macos"),
                             mac_cmd: cfg!(target_os = "macos"),
                             ..Default::default()
@@ -643,6 +773,24 @@ impl Checks {
                 }
             }
             Type(s) => raw.events.push(Event::Text(s.to_owned())),
+            PasteMessageLink => raw
+                .events
+                .push(Event::Paste(std::mem::take(&mut self.sample_link))),
+            PasteWeb => raw
+                .events
+                .push(Event::Paste("https://example.org/Mapa_(Norte)".to_owned())),
+            PasteLong => raw
+                .events
+                .push(Event::Paste(conversations::long_clipboard())),
+            PasteScene(n) => raw
+                .events
+                .push(Event::PasteImage(Arc::new(conversations::scene(n)))),
+            PastePicture => raw
+                .events
+                .push(Event::PasteImage(Arc::new(conversations::sample()))),
+            Interactive => {
+                self.test = "manual".to_owned();
+            }
             PasteOffer(online) => {
                 if let Some(online) = online {
                     self.owner = Some(
@@ -780,6 +928,36 @@ impl App {
                     .as_ref()
                     .is_some_and(|m| m.view().soundboard.sounds.len() == n),
                 Await::Import => matches!(&self.dialog,Some(Dialog::Soundboard(b)) if b.imported()),
+                Await::Chat(n) => self.thread_messages().len() == n,
+                Await::Feedback(n) => {
+                    self.thread_messages()
+                        .iter()
+                        .flat_map(|row| &row.reactions)
+                        .map(|r| r.users.len())
+                        .sum::<usize>()
+                        == n
+                }
+                Await::Due(n) => self.due_reminders() == n,
+                Await::RoomUnread(n) => self.unread.values().copied().sum::<u32>() == n,
+                Await::Retained(n) => self
+                    .chat_ui
+                    .marks
+                    .get(&self.thread())
+                    .is_some_and(|m| m.kept.len() == n),
+                Await::Attachments(n) => {
+                    self.chat_ui.files.draft_count(self.draft_key()) == n
+                        && !self.chat_ui.files.observation(self.draft_key()).3
+                }
+                Await::FileReady => self.chat_ui.files.observation(self.draft_key()).1 > 0,
+                Await::Stickers(n, stars, editing) => {
+                    matches!(&self.dialog,Some(Dialog::Conversation{panel,..}) if matches!(panel.as_ref(),chat::Panel::Collection(c) if c.observation()==(n,stars,editing,true)))
+                }
+                Await::ChatAudio => self.chat_ui.files.preview_state().0,
+                Await::Movie => {
+                    matches!(&self.dialog,Some(Dialog::Conversation{panel,..}) if matches!(panel.as_ref(),chat::Panel::Watch(player) if player.observation().0>0))
+                }
+                Await::FilePicture => self.chat_ui.files.observation(self.draft_key()).2 > 0,
+                Await::HistoryReady => self.qa_history_ready(),
                 Await::Party => people == self.checks.guests.len() + 1,
                 Await::Whispers => self.direct_unread() as usize == self.checks.guests.len(),
                 Await::Alone => self.online.len() == 1,
@@ -831,13 +1009,26 @@ impl App {
                 self.checks.start += since.elapsed();
                 if !ok {
                     let screens = self.channel(self.voice).map_or(0, |r| r.broadcasts.len());
+                    let step = self.checks.step;
+                    let rows = self.thread_messages().len();
+                    let slot = self.draft_key();
+                    let attached = self.chat_ui.files.draft_count(slot);
+                    let busy = self.chat_ui.files.observation(slot).3;
+                    let dialog = self.dialog.is_some();
                     let _ = std::fs::write(
                         self.dir.join("qa-timeout"),
-                        format!("{condition:?} people={people} screens={screens}"),
+                        format!(
+                            "{condition:?} at step {step} people={people} screens={screens} messages={rows} attachments={attached} busy={busy} dialog={dialog}"
+                        ),
                     );
                     ctx.send_viewport_cmd(ViewportCommand::Close);
                 }
             }
+        }
+        if self.preview_open()
+            && let Some(demo) = &mut self.checks.demo
+        {
+            demo.reply(ctx, self.me, &self.checks.guests, &self.checks.sound_guests);
         }
         if self.checks.test == "p2p-host" {
             self.watch_test_screen();
@@ -860,6 +1051,16 @@ impl App {
                     name.into()
                 };
                 self.qa_shot(ctx, &tag);
+            }
+            PreviewSession(offline) => {
+                self.checks.demo = Some(preview::Demo::new(
+                    self.mesh.as_ref().expect("Local chat preview"),
+                    offline,
+                    &mut self.checks.sound_guests,
+                ));
+                if offline {
+                    self.review_private_chat();
+                }
             }
             JoinVoice | SwitchVoice => {
                 if let Some(room) = self.rooms.iter().find(|r| {
@@ -911,6 +1112,40 @@ impl App {
                         };
                         let _ = request.launch_test_client();
                     }
+                }
+            }
+            GuestChat(n) => conversations::guest_chat(self, n),
+            RememberLink => self.checks.sample_link = self.messages[0].text.clone(),
+            LongChat => self.qa_long_history(),
+            MissingReminder => {
+                let t = self.thread();
+                let id = u64::MAX;
+                assert!(!self.thread_messages().iter().any(|m| m.id == id));
+                self.chat_ui
+                    .marks
+                    .entry(t)
+                    .or_default()
+                    .set_reminder(id, Some(now() - 1));
+                self.persist_chat(t);
+            }
+            ExpireReminder => {
+                let t = self.thread();
+                let marks = self.chat_ui.marks.get_mut(&t).expect("active chat");
+                let id = *marks.reminders.keys().next().expect("scheduled reminder");
+                marks.set_reminder(id, Some(now() + 120));
+                self.persist_chat(t);
+            }
+            GuestFile(private) => conversations::guest_file(self, private),
+            Introductions => {
+                for (i, guest) in self.checks.guests.iter().enumerate() {
+                    let text = [
+                        "Ei, Alex! Hoje tem **mais uma partida**? 🎮",
+                        "Reservei uma vaga para você! ||Vamos de Floresta|| 🌲",
+                    ][i % 2];
+                    guest.send(Client::Direct {
+                        peer: self.me,
+                        action: DirectAction::Say { text: text.into() },
+                    });
                 }
             }
             Whisper => {

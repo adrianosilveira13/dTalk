@@ -21,7 +21,7 @@ pub(super) fn sounds(ui: &Ui, r: Rect, prefs: &mut audio::SoundSettings) -> Opti
             MicOff => (ic::MICROPHONE_SLASH, tr("Meu microfone foi silenciado")),
             StreamStarted => (ic::MONITOR_PLAY, tr("Início da transmissão")),
             StreamEnded => (ic::STOP_CIRCLE, tr("Fim da transmissão")),
-            Message => (ic::CHAT_CIRCLE, tr("Mensagem privada recebida")),
+            Message => (ic::CHAT_CIRCLE, tr("Mensagem recebida")),
         };
         let y = top + height * (index as f32 + 0.5);
         let right = r.right();

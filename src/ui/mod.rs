@@ -20,6 +20,7 @@ mod shell;
 mod theme;
 mod voice;
 mod wall;
+mod waveform;
 
 use crate::platform::{self, Launch};
 use anyhow::Result;
@@ -227,9 +228,12 @@ pub struct App {
     nav: Option<Nav>,
     voice_gains: HashMap<Uid, f32>,
     wind: std::collections::HashSet<Uid>,
+    archive: Option<platform::peers::chat::Archive>,
+    chat_ui: chat::State,
     session: Option<Session>,
     scope: Id,
     foreground: bool,
+    window_focused: bool,
     mesh: Option<peer_rooms::Controller>,
     peer_code: Option<String>,
     report_export: platform::ReportExport,
@@ -247,7 +251,7 @@ pub struct App {
     online: Vec<Person>,
     messages: Vec<Chat>,
     inbox: Inbox,
-    drafts: HashMap<Thread, String>,
+    drafts: HashMap<chat::model::DraftKey, String>,
     search: Option<String>,
     search_focus: bool,
     editing: Option<u64>,
@@ -291,6 +295,10 @@ impl App {
         prefs.appearance.normalize();
         #[cfg(debug_assertions)]
         if qa {
+            // An untouched preview has no saved preferences yet. Its launcher starts in Portuguese.
+            if fresh && std::env::args().any(|arg| arg == "--test=p2p-chat-review") {
+                prefs.appearance.language = Some(0);
+            }
             prefs.appearance.fixture();
         }
         prefs.appearance.activate(ctx);
@@ -351,6 +359,11 @@ impl App {
             ));
         }
         let wake = ctx.clone();
+        page.archive = Some(platform::peers::chat::Archive::new(
+            &vault,
+            device.summary().server,
+            device.public_key(),
+        ));
         let node = device.start_desktop(
             vault.session(lock, page.prefs.files),
             &self.upload,
@@ -431,14 +444,6 @@ impl App {
             self.act(Action::Volume(volume));
         }
         let Some(old) = previous else { return };
-        if old.chat != next.chat {
-            self.chat_open = next.chat;
-            if next.chat {
-                self.unread.remove(&self.focus);
-            } else {
-                self.search = None;
-            }
-        }
         // The system picker fixes cursor mode when it grants access.
         let cursor_changed = cfg!(windows) && old.cursor != next.cursor;
         if let Some(live) = self.own_screen()
@@ -450,6 +455,14 @@ impl App {
                 cursor: cursor_changed.then_some(next.cursor),
                 codec: (old.codec != next.codec).then_some(next.codec),
             });
+        }
+        if old.chat != next.chat {
+            self.chat_open = next.chat;
+            if next.chat {
+                self.activate_chat(Thread::Room(self.focus));
+            } else {
+                self.search = None;
+            }
         }
     }
 
@@ -483,9 +496,12 @@ impl App {
             nav: None,
             voice_gains: HashMap::new(),
             wind: Default::default(),
+            chat_ui: chat::State::default(),
+            archive: None,
             session: None,
             scope: Id::unique(("page", moxim::core::random_id())),
             foreground: true,
+            window_focused: true,
             mesh: None,
             peer_code: None,
             report_export: Default::default(),
@@ -695,7 +711,7 @@ impl App {
         self.chat_open = !self.chat_open;
         self.prefs.chat = self.chat_open;
         if self.chat_open {
-            self.unread.remove(&self.focus);
+            self.activate_chat(Thread::Room(self.focus));
         } else {
             self.search = None;
         }
@@ -710,6 +726,8 @@ impl App {
             self.dialog = Some(Dialog::Confirm(dialogs::Confirm::Switch(room)));
             return;
         }
+        self.chat_ui.browse = None;
+        self.chat_ui.expanded = None;
         if self.channel(room).is_some_and(|c| c.kind == Kind::Voice) {
             self.nav = Some(Nav::Voice(room));
         } else {
@@ -733,13 +751,13 @@ impl App {
         self.fullscreen = on;
         if !on {
             if let Some(peer) = self.inbox.open {
-                self.open_inbox(Some(peer));
+                self.open_private(peer);
             } else if self.chat_open
                 || self
                     .channel(self.focus)
                     .is_some_and(|r| r.kind == Kind::Text)
             {
-                self.unread.remove(&self.focus);
+                self.activate_chat(Thread::Room(self.focus));
             }
         }
         self.last_motion = Instant::now();
@@ -761,12 +779,20 @@ impl App {
             } => {
                 if focus != self.focus {
                     self.close_inbox();
-                    self.cancel_edit();
+                    self.change_conversation();
                     self.messages.clear();
                     self.search = None;
                     self.editing = None;
                     self.typing.clear();
-                    self.unread.remove(&focus);
+                    if self.chat_ui.expanded != Some(focus) {
+                        self.chat_ui.expanded = None;
+                    }
+                    if self.chat_open
+                        || self.chat_ui.expanded == Some(focus)
+                        || rooms.iter().any(|r| r.id == focus && r.kind == Kind::Text)
+                    {
+                        self.activate_chat(Thread::Room(focus));
+                    }
                 }
                 self.rooms = rooms;
                 self.guilds = guilds;
@@ -789,24 +815,118 @@ impl App {
                     self.speaking.clear();
                 }
             }
-            Server::History { room, messages } if self.focus == room => self.messages = messages,
+            Server::Group {
+                members,
+                author,
+                update,
+                ..
+            } => self.receive_group(&members, author, update),
+            Server::GroupEnded { id } => self.end_group(id),
+            Server::Posted {
+                room,
+                author,
+                message,
+                mentioned,
+                broadcast,
+                silent,
+                topic,
+            } => {
+                if self.focus == room {
+                    self.typing.remove(&author);
+                }
+                let t = Thread::Room(room);
+                if author != self.me && !self.reading_chat(t, topic) {
+                    let marks = self.chat_ui.marks.entry(t).or_default();
+                    let sound = marks.channel_sound && !silent;
+                    let highlighted =
+                        mentioned || broadcast && !self.prefs.appearance.reading.ignore_broadcast;
+                    if (highlighted || !marks.mentions_only) && self.mark_inbox(t, message, topic) {
+                        self.chat_ui.alert_pending |= highlighted && !silent;
+                        if sound
+                            && self
+                                .chat_ui
+                                .last_channel_sound
+                                .is_none_or(|at| at.elapsed() >= Duration::from_millis(1500))
+                        {
+                            self.chat_ui.last_channel_sound = Some(Instant::now());
+                            self.act(Action::LocalSound(audio::Sound::Message));
+                        }
+                    }
+                }
+            }
+            Server::History { room, messages } if self.focus == room => {
+                let t = Thread::Room(room);
+                let marks = self.chat_ui.marks.entry(t).or_default();
+                let mut pruned = false;
+                for old in &self.messages {
+                    match messages.iter().find(|m| m.id == old.id) {
+                        Some(latest) if latest.text == old.text => {}
+                        Some(_) => {
+                            marks.revealed.remove(&old.id);
+                        }
+                        None => {
+                            self.chat_ui.files.forget(t, Some(old.id));
+                            marks.remove(old.id);
+                            pruned = true;
+                        }
+                    }
+                }
+                let before = (
+                    marks.pending.len(),
+                    marks.saved.len(),
+                    marks.pinned.len(),
+                    marks.reminders.len(),
+                );
+                marks.prune(&messages);
+                pruned |= before
+                    != (
+                        marks.pending.len(),
+                        marks.saved.len(),
+                        marks.pinned.len(),
+                        marks.reminders.len(),
+                    );
+                self.messages = messages;
+                self.sync_unread(t);
+                self.chat_ui.revision = self.chat_ui.revision.wrapping_add(1);
+                if let Some((target, destination, _)) = self.chat_ui.browse
+                    && target == room
+                    && self.inbox.open.is_none()
+                {
+                    self.chat_ui.browse = None;
+                    self.finish_browse(destination);
+                }
+                if pruned {
+                    if self.thread() == t
+                        && self
+                            .editing
+                            .is_some_and(|id| !self.messages.iter().any(|m| m.id == id))
+                    {
+                        self.cancel_edit();
+                    }
+                    self.persist_chat(t);
+                }
+            }
             Server::Message { room, message } if self.focus == room => {
                 self.typing.remove(&message.author);
-                if (!self.foreground
-                    || self.inbox.open.is_some()
-                    || self.fullscreen
-                    || (!self.chat_open
-                        && self.channel(room).is_some_and(|r| r.kind == Kind::Voice)))
-                    && message.author != self.me
-                {
-                    *self.unread.entry(room).or_default() += 1;
+                if message.author != self.me && !self.reading_chat(Thread::Room(room), None) {
+                    self.mark_inbox(Thread::Room(room), message.id, None);
                 }
                 self.messages.push(message);
                 if self.messages.len() > MAX_CHAT {
                     self.messages.remove(0);
                 }
             }
-            Server::Unread { room } => *self.unread.entry(room).or_default() += 1,
+            Server::Unread { room } => {
+                if !self
+                    .chat_ui
+                    .marks
+                    .entry(Thread::Room(room))
+                    .or_default()
+                    .muted
+                {
+                    self.add_unread(Thread::Room(room))
+                }
+            }
             Server::Direct { peer, update } => self.receive_direct(peer, update),
             Server::Typing { id } => {
                 self.typing.insert(id, Instant::now());
@@ -823,6 +943,7 @@ impl App {
         }
     }
     fn pump(&mut self, ctx: &Context) {
+        self.window_focused = self.qa || ctx.input(|i| i.focused);
         self.poll_files(ctx);
         self.poll_photo(ctx);
         while let Some(u) = self
@@ -876,6 +997,9 @@ impl App {
                 }
             }
         }
+        self.poll_sent_text(ctx);
+        self.poll_chat(ctx);
+        self.poll_chat_files(ctx);
         self.poll_effects(ctx);
         self.typing
             .retain(|_, t| t.elapsed() < Duration::from_secs(3));
@@ -903,7 +1027,12 @@ impl App {
             );
             let size = g.size() + vec2(42., 24.);
             let in_call = self.voice != 0 && self.focus == self.voice && self.inbox.open.is_none();
-            let center = if in_call && self.dialog.is_none() {
+            let chat = self.inbox.open.is_some()
+                || self.chat_ui.expanded == Some(self.focus)
+                || self
+                    .channel(self.focus)
+                    .is_some_and(|r| r.kind == Kind::Text);
+            let center = if (in_call || chat) && self.dialog.is_none() {
                 // Leave the title bar, channel header and call controls visible,
                 // including when the encoder falls back during screen sharing.
                 let top = if self.fullscreen { 60. } else { 116. };

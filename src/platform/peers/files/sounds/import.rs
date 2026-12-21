@@ -37,12 +37,7 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    let kind = match extension.as_str() {
-        "mp3" => FORMAT_ID_MP3,
-        "ogg" => FORMAT_ID_OGG,
-        "wav" => FORMAT_ID_WAVE,
-        _ => anyhow::bail!(FORMAT),
-    };
+    ensure!(matches!(extension.as_str(), "mp3" | "ogg" | "wav"), FORMAT);
     let file = fs::File::open(path).context("Não foi possível abrir esse áudio.")?;
     // Reject oversized files before allocating. Bound the read as well in
     // case the file grows between the metadata query and the last frame.
@@ -51,6 +46,29 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
     let mut bytes = Vec::with_capacity(len as usize + 1);
     file.take(MAX_FILE + 1).read_to_end(&mut bytes)?;
     ensure!(bytes.len() as u64 <= MAX_FILE, TOO_LARGE);
+    Clip::encode(&decode(&extension, bytes)?).context("Não foi possível preparar o som.")
+}
+
+/// Decode an explicitly requested chat preview without exposing a path or
+/// re-encoding it as a soundboard effect.
+pub fn chat_audio(file: &peer_rooms::attachment::File) -> Result<Vec<[i16; 2]>> {
+    let extension = file
+        .info()
+        .name
+        .rsplit_once('.')
+        .context(FORMAT)?
+        .1
+        .to_ascii_lowercase();
+    decode(&extension, file.data().to_vec())
+}
+
+fn decode(extension: &str, bytes: Vec<u8>) -> Result<Vec<[i16; 2]>> {
+    let kind = match extension {
+        "mp3" => FORMAT_ID_MP3,
+        "ogg" => FORMAT_ID_OGG,
+        "wav" => FORMAT_ID_WAVE,
+        _ => anyhow::bail!(FORMAT),
+    };
     ensure!(!bytes.is_empty(), EMPTY);
     if kind == FORMAT_ID_WAVE {
         ensure!(
@@ -70,7 +88,7 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
         .limit_visual_bytes(Limit::Maximum(4 * 1024 * 1024));
     let mut input = symphonia::default::get_probe()
         .probe(
-            Hint::new().with_extension(&extension),
+            Hint::new().with_extension(extension),
             stream,
             Default::default(),
             meta,
@@ -168,7 +186,7 @@ pub fn import_sound(path: &Path) -> Result<Clip> {
         !source.is_empty() && expected.is_none_or(|n| n == source.len() as u64),
         DAMAGED
     );
-    Clip::encode(&resample(&source, rate)).context("Não foi possível preparar o som.")
+    Ok(resample(&source, rate))
 }
 
 // Require one complete logical stream. Ignore embedded cover art in tags.
@@ -239,6 +257,21 @@ fn resample(pcm: &[[f32; 2]], rate: usize) -> Vec<[i16; 2]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(debug_assertions)]
+    #[test]
+    fn voice_note_decodes_without_a_path_and_checks_the_container() -> Result<()> {
+        let mut bytes = moxim::media::audio::VoiceNote::example();
+        let file = peer_rooms::attachment::File::new("note.OGG".into(), bytes.clone())?;
+        let pcm = chat_audio(&file)?;
+        assert_eq!(pcm.len(), RATE * 6);
+        assert!(pcm.iter().any(|v| v[0].unsigned_abs() > 900));
+        assert!(pcm.iter().all(|v| v[0] == v[1]));
+        assert!(decode("wav", bytes.clone()).is_err());
+        bytes.pop();
+        assert!(decode("ogg", bytes).is_err());
+        Ok(())
+    }
+
     #[test]
     fn conversion_preserves_both_channels_and_rejects_truncated_containers() {
         for rate in [8000, 22050, 44100, 48000, 96000] {

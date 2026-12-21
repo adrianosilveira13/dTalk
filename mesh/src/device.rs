@@ -4,7 +4,7 @@ use crate::{
     Channel, Choices, Invitation, LocalAddress, Policy, RelaySet, Vault,
     access::{Catalog, Directory, MAX_DEVICES, Permit, check_profile},
     contacts::{Card, Contacts},
-    history::{Event, Feed, MAX_EVENTS},
+    history::{Event, Feed, MAX_EVENTS, MAX_EXTRAS},
     identity::{Signed, encode},
     invite::Tickets,
 };
@@ -216,6 +216,10 @@ struct Snapshot {
     board_grants: Vec<Signed>,
     tickets: Tickets,
     history: BTreeMap<Id, Vec<Event>>,
+    // Separate collection so clients with only the original six reactions
+    // continue to read the base snapshot and all its original votes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    feedback: BTreeMap<Id, Vec<Event>>,
     // Write the seed last to limit copies during growth of the JSON buffer.
     seed: Seed,
 }
@@ -430,7 +434,9 @@ impl RelaySet {
             .map(|proof| directory.read_image(proof))
             .transpose()?;
         ensure!(
-            stored.history.len() <= MAX_ROOMS && stored.contacts.len() <= MAX_DEVICES,
+            stored.history.len() <= MAX_ROOMS
+                && stored.feedback.len() <= MAX_ROOMS
+                && stored.contacts.len() <= MAX_DEVICES,
             "Snapshot limits exceeded"
         );
         let mut contacts = Contacts::default();
@@ -453,6 +459,14 @@ impl RelaySet {
                 feed.merge(event, room, &directory.charter)?;
             }
             feeds.insert(id, feed);
+        }
+        for (id, events) in stored.feedback {
+            ensure!(events.len() <= MAX_EXTRAS, "Too many reactions");
+            let room = directory.channel(id).context("Wrong channel")?;
+            let feed = feeds.entry(id).or_default();
+            for event in events {
+                feed.merge_visible(event, room, &directory.charter, true, |_| true)?;
+            }
         }
         let mut profiles: BTreeMap<_, _> = stored
             .profiles
@@ -609,6 +623,12 @@ fn snapshot(info: &Summary, key: &SecretKey, m: &Membership) -> Result<Vec<u8>> 
         catalog: m.directory.export(&m.me),
         tickets: m.tickets.clone(),
         contacts: m.contacts.items.values().map(|c| c.card.clone()).collect(),
+        feedback: m
+            .feeds
+            .iter()
+            .map(|(&id, f)| (id, f.extras()))
+            .filter(|(_, events)| !events.is_empty())
+            .collect(),
         history: m
             .feeds
             .iter()

@@ -30,7 +30,7 @@ mod activity;
 #[cfg(windows)]
 pub use activity::away;
 mod links;
-pub use links::PackageLink;
+pub use links::{PackageLink, open_chat_link};
 mod diagnostics;
 pub use diagnostics::{ReportExport, SavedReport};
 pub mod brand;
@@ -311,6 +311,27 @@ fn startup_failures_do_not_disclose_the_error_chain() {
     }
 }
 
+#[cfg(debug_assertions)]
+fn preview_room(vault: &peers::LocalVault) -> Result<entry::Request> {
+    // Review mode may reopen only the selected loopback QA server.
+    let mut room = Vec::new();
+    std::fs::File::open(vault.0.join("qa-review-room"))?
+        .take(33)
+        .read_to_end(&mut room)?;
+    let info = vault
+        .saved()?
+        .0
+        .into_iter()
+        .find(|info| {
+            info.server.as_bytes().as_slice() == room
+                && info.local.ip.is_loopback()
+                && info.network.is_none()
+                && info.policy == peer_rooms::Policy::Isolated
+        })
+        .context("Servidor de demonstração indisponível.")?;
+    Ok(entry::Request::saved(&info))
+}
+
 pub fn run() -> Result<()> {
     #[cfg(not(debug_assertions))]
     std::panic::set_hook(Box::new(|_| {
@@ -319,6 +340,14 @@ pub fn run() -> Result<()> {
     let args: Vec<_> = env::args().collect();
     let qa = cfg!(debug_assertions) && args.iter().any(|s| s == "--qa");
     let is_peer = args.iter().any(|s| s == "--p2p");
+    #[cfg(debug_assertions)]
+    if !qa
+        && env::current_exe()?
+            .file_stem()
+            .is_some_and(|s| s == "Manga-QA")
+    {
+        anyhow::bail!("Abra Experimentar-Manga para usar a demonstração local.");
+    }
     if args.iter().any(|v| v == "--version") {
         println!("Manga {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
@@ -354,15 +383,34 @@ pub fn run() -> Result<()> {
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     protection::init(&dir, qa)?;
-    let peer = if is_peer {
+    #[cfg(debug_assertions)]
+    let review = qa
+        && args.iter().any(|arg| {
+            matches!(
+                arg.as_str(),
+                "--test=p2p-chat-review" | "--test=p2p-chat-review-test"
+            )
+        });
+    #[cfg(not(debug_assertions))]
+    let review = false;
+    let vault = peers::LocalVault(dir.clone());
+    let request = if is_peer && !review {
         let mut raw = Vec::new();
         std::io::stdin().take(16384).read_to_end(&mut raw)?;
-        let request: entry::Request =
-            serde_json::from_slice(&raw).context("Dados de entrada P2P inválidos.")?;
-        Some(request.prepare(peers::LocalVault(dir.clone()), qa)?)
+        Some(
+            serde_json::from_slice::<entry::Request>(&raw)
+                .context("Dados de entrada P2P inválidos.")?,
+        )
     } else {
         None
     };
+    #[cfg(debug_assertions)]
+    let request = if review {
+        Some(preview_room(&vault)?)
+    } else {
+        request
+    };
+    let peer = request.map(|r| r.prepare(vault, qa)).transpose()?;
     let title = if peer.is_some() {
         "Manga · Servidor P2P"
     } else {
@@ -370,13 +418,18 @@ pub fn run() -> Result<()> {
     };
     let icon = brand::icon(brand::DEFAULT);
     let mut size = [1380., 860.];
-    let zoom = if qa { 1. } else { fit_screen(&mut size) };
+    let preview = qa && (review || args.iter().any(|arg| arg == "--test=p2p-chat-preview"));
     if qa
         && let Some(arg) = args.iter().find_map(|a| a.strip_prefix("--size="))
         && let Some((w, h)) = arg.split_once('x')
     {
         size = [w.parse()?, h.parse()?];
     }
+    let zoom = if qa && !(cfg!(windows) && preview) {
+        1.
+    } else {
+        fit_screen(&mut size)
+    };
     let viewport = egui::ViewportBuilder::default()
         .with_title(title)
         .with_icon(icon)
@@ -385,7 +438,7 @@ pub fn run() -> Result<()> {
         .with_decorations(cfg!(target_os = "macos"))
         .with_title_shown(!cfg!(target_os = "macos"))
         .with_resizable(true)
-        .with_active(!qa);
+        .with_active(!qa || preview);
     #[cfg(target_os = "linux")]
     let viewport = viewport.with_app_id(linux::APP_ID);
     let options = eframe::NativeOptions {
@@ -412,6 +465,11 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
+pub fn day_number(ms: u64) -> Option<u32> {
+    local_time(ms)
+        .map(|t| u32::from(t.wYear) * 10_000 + u32::from(t.wMonth) * 100 + u32::from(t.wDay))
+}
 #[cfg(windows)]
 pub fn formatted_time(ms: u64) -> String {
     local_time(ms).map_or_else(

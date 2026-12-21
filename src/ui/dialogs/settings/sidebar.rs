@@ -19,17 +19,24 @@ impl SidebarLayout {
     fn new(side: Rect) -> Self {
         let height = side.height();
         let space = ((height - 480.) / 90.).clamp(0., 1.);
-        let title = (height >= 420.).then_some(side.top() + 24. + 13. * space);
+        let short = height < 365.;
+        let title = (height >= 540.).then_some(side.top() + 24. + 13. * space);
         let search = rect(
             side.left() + 14.,
             side.top()
                 + if title.is_some() {
                     43. + 25. * space
+                } else if short {
+                    3.
                 } else {
                     8.
                 },
             side.width() - 28.,
-            32. + (CONTROL_HEIGHT - 32.) * space,
+            if short {
+                24.
+            } else {
+                32. + (CONTROL_HEIGHT - 32.) * space
+            },
         );
         let footer = side.bottom() - 28. - 8. * space;
         let divider = footer - 27. - 4. * space;

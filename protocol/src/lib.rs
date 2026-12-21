@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+pub mod emoji;
+pub mod reference;
 mod server_image;
 pub use server_image::ServerImage;
 
@@ -151,6 +153,9 @@ pub struct Chat {
     pub edited: bool,
     #[serde(default)]
     pub reactions: Vec<Reaction>,
+    /// Set by an authenticated server owner. Local bookmarks are separate.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
 }
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Reaction {
@@ -158,7 +163,7 @@ pub struct Reaction {
     pub users: Vec<Id>,
 }
 
-/// Direct messages are ephemeral and addressed to the selected peer only.
+/// Direct updates address one live peer. Clients may keep a device-local copy.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum DirectAction {
     Say { text: String },
@@ -188,6 +193,10 @@ pub enum Client {
     Join {
         room: Id,
     },
+    /// Local chat navigation without joining or leaving any voice session.
+    Browse {
+        room: Id,
+    },
     LeaveVoice,
     Watch {
         enabled: bool,
@@ -212,6 +221,17 @@ pub enum Client {
     },
     DeleteRoom {
         room: Id,
+    },
+    /// An explicit channel target and the desired state, independent of focus.
+    PinMessage {
+        room: Id,
+        id: u64,
+        pinned: bool,
+    },
+    /// Local API only. Keep the recipient explicit if focus changes while queued.
+    ChannelChat {
+        room: Id,
+        action: DirectAction,
     },
     Direct {
         peer: Id,
@@ -278,6 +298,29 @@ pub enum Server {
     Direct {
         peer: Id,
         update: DirectUpdate,
+    },
+    /// A local event from an authenticated group participant.
+    Group {
+        id: [u8; 32],
+        members: Vec<[u8; 32]>,
+        author: Id,
+        update: DirectUpdate,
+    },
+    GroupEnded {
+        id: [u8; 32],
+    },
+    /// A fresh, accepted peer post. Reconciliation, edits and votes are
+    /// deliberately silent. This is a local notification, not a wire frame.
+    Posted {
+        room: Id,
+        author: Id,
+        message: u64,
+        mentioned: bool,
+        #[serde(default)]
+        broadcast: bool,
+        #[serde(default)]
+        silent: bool,
+        topic: Option<u64>,
     },
     Unread {
         room: Id,

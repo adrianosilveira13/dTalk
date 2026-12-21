@@ -582,18 +582,38 @@ fn simultaneous_redial_recovers_only_with_a_fresh_valid_offer() -> Result<()> {
         reader.sound_loaded(id, disk, None, None);
         assert_eq!(reader.board.preview.as_ref().unwrap().source, Some(from));
         let old = reader.peers[&from].pipe.id;
+        // Start a real replacement, then close the original socket from
+        // the helper. Hold its Gone event so the reader sees the redial
+        // first. While the old transport is still healthy an extra outgoing
+        // dial is deliberately discarded and cannot stand in for this case.
         reader
             .network
             .dial(from, reader.m.contacts.items[&from].route.clone())?;
-        let new = loop {
-            if let Event::Opened(pipe) = reader.network.rx.recv_timeout(Duration::from_secs(3))?
+        let until = Instant::now() + Duration::from_secs(3);
+        let replacement = loop {
+            if let Event::Opened(pipe) = reader.network.rx.recv_deadline(until)?
                 && pipe.peer == from
+                && pipe.outgoing
             {
-                let id = pipe.id;
-                reader.event(Event::Opened(pipe))?;
-                break id;
+                break pipe;
             }
         };
+        helper.gone(reader.key.public());
+        loop {
+            if let Event::Gone { id } = reader.network.rx.recv_deadline(until)?
+                && id == old
+            {
+                break;
+            }
+        }
+        // The worker posts Gone just before dropping the write receiver.
+        while !reader.peers[&from].pipe.closed() {
+            ensure!(Instant::now() < until, "Old transport did not close");
+            std::thread::yield_now();
+        }
+        let new = replacement.id;
+        reader.event(Event::Opened(replacement))?;
+        assert!(reader.pending.contains_key(&new));
         reader.event(Event::Gone { id: old })?;
         reader.check_preview();
         assert!(reader.board.preview.is_some() && recv.is_empty());

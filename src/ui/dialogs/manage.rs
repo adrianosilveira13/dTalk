@@ -382,10 +382,33 @@ impl App {
                 ),
                 tr("Limpar chat"),
             ),
+            Confirm::EraseLocal { peer, id } => {
+                if self.inbox.open != Some(*peer) {
+                    return true;
+                }
+                (
+                    if id.is_some() {
+                        tr("Apagar só para mim?")
+                    } else {
+                        tr("Apagar o histórico privado?")
+                    },
+                    if id.is_some() {
+                        tr(
+                            "Remove daqui a mensagem e o anexo guardado no chat. Os arquivos salvos em pastas e as cópias dos outros participantes permanecem.",
+                        )
+                    } else {
+                        tr(
+                            "Apaga desta conversa o histórico, os anexos locais e as marcações. Arquivos salvos em pastas e cópias em outros dispositivos permanecem.",
+                        )
+                    },
+                    tr("Apagar para mim"),
+                )
+            }
             Confirm::DeleteMessage { thread, id } => {
                 // A direct chat may end while the prompt is open. A channel
                 // message with the same numeric id must never be targeted.
                 if self.thread() != *thread
+                    || !self.live_message(*id)
                     || !self.thread_messages().iter().any(|message| {
                         message.id == *id
                             && (message.author == self.me
@@ -420,7 +443,7 @@ impl App {
         };
         let (x, y, w) = (r.left(), r.top(), r.width());
         strong(ui, pos2(x, y + 66.), title, 16., tones().fg);
-        paragraph(ui, rect(x, y + 84., w, 55.), description, 13.5, tones().sub);
+        paragraph(ui, rect(x, y + 84., w, 84.), description, 13.5, tones().sub);
         if button(
             ui,
             rect(r.right() - 267., r.bottom() - 39., 100., 39.),
@@ -446,6 +469,10 @@ impl App {
                 Confirm::Switch(room) => self.nav = Some(Nav::Voice(*room)),
                 Confirm::Leave => self.send(Client::LeaveVoice),
                 Confirm::Clear => self.send(Client::Clear),
+                Confirm::EraseLocal { peer, id } => match id {
+                    None => self.erase_direct_copy(*peer),
+                    Some(message) => self.remove_local_row(*peer, *message),
+                },
                 Confirm::DeleteMessage { id, .. } => {
                     self.chat_action(DirectAction::Remove { id: *id })
                 }

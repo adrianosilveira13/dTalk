@@ -4,6 +4,8 @@
 Build with cargo build --locked --bin moxim first. The scenarios use synthetic
 input, microphones, users and messages. Use a desktop session with working
 graphics and audio, e.g. a nested compositor and a test PipeWire server.
+The attachment preview test needs FFmpeg with the options from scripts/ffmpeg_windows.sh
+or scripts/ffmpeg_macos.sh next to the app or on PATH.
 """
 import argparse
 import json
@@ -52,6 +54,8 @@ class Session:
             cmd.append("--qa-save-media")
         path = self.profile / "navigation.jsonl"
         path.unlink(missing_ok=True)
+        timeout_file = self.profile / "qa-timeout"
+        timeout_file.unlink(missing_ok=True)
         print(f"Playing {scenario} ...", flush=True)
         timeout = 90
         if scenario == "dock":
@@ -59,8 +63,9 @@ class Session:
         subprocess.run(cmd, cwd=self.args.executable.parent, env=self.env,
                        input=json.dumps(LOOPBACK).encode() if room else b"",
                        timeout=timeout, check=True)
-        if (self.profile / "qa-timeout").exists():
-            raise AssertionError(f"{scenario} timed out waiting for a client")
+        if timeout_file.exists():
+            condition = timeout_file.read_text(encoding="utf-8").strip()
+            raise AssertionError(f"{scenario} timed out waiting for {condition}")
         self.rows = {}
         for line in path.read_text(encoding="utf-8").splitlines():
             state = json.loads(line)
@@ -228,8 +233,509 @@ def server_photo(s):
              savedServerPhoto=False, serverRenamed=True)
 
 
+def chat(s):
+    s.run("chat", room=True)
+    s.expect("chat-new", memberCount=3, voices=1, messages=2, direct=False)
+    s.expect("chat-reply", replying=True, threadDraft=True, messages=2)
+    s.expect("chat-saved", chatFilter="saved", savedMessages=1, chatReplies=1)
+    s.expect("chat-pinned", chatFilter="pinned", pinnedMessages=1, savedMessages=1)
+    s.expect("chat-inline-edit", editing=True, threadDraft=True)
+    s.expect("chat-search", searching=True, chatResults=1, chatEdited=1)
+    s.expect("chat-jump", searching=False, chatJump=True)
+    s.expect("chat-completion", suggesting=True)
+    s.expect("chat-topic", chatReplies=2, chatFilter="topic")
+    s.expect("chat-poll-form", modal=True)
+    s.expect("chat-voted", chatPolls=1, chatVotes=1, chatAway=False)
+    s.expect("chat-remote-file", messages=7, files=0, pictures=0, chatAway=False)
+    s.expect("chat-image", files=1, pictures=1, fileBusy=False)
+    s.expect("chat-zoom", modal=True, pictures=1)
+    s.expect("chat-draft-file", direct=True, threadDraft=True, draftFile=True, files=0)
+    s.expect("chat-dm-spoiler", direct=True, privateMessages=2, pictures=1, draftFile=False, revealed=0)
+    s.expect("chat-dm-image", revealed=1)
+    s.expect("chat-kept", offline=2, privateMessages=2, localMessages=3, savedMessages=1,
+             mutedChat=True, timedMute=True, pinnedMessages=0, threadDraft=True, voices=1)
+    vault = s.profile / "Conversas"
+    def copies():
+        return {p.name: p.read_bytes() for p in vault.glob("*.mgc")}
+    before = copies()
+    assert len(before) == 3, "Two private histories and one local channel index"
+    for sealed in before.values():
+        for text in (b"Uma surpresa", b"Oi, Alex", b"manga://file/", b"Floresta", b"Rascunho local"):
+            if text in sealed:
+                raise AssertionError("Clear text in a protected conversation")
+    s.run("reopen-chat")
+    s.expect("restored-unread", privateUnread=1, localMessages=3)
+    s.expect("restored-private", privateMessages=2, localMessages=3, savedMessages=1, mutedChat=True, timedMute=True,
+             draftFile=False, pictures=0, files=0, revealed=0, threadDraft=False)
+    s.expect("restored-search", searching=True, chatResults=1)
+    s.expect("restored-confirm", modal=True, privateMessages=2)
+    s.expect("restored-cancelled", modal=False, privateMessages=2)
+    s.expect("restored-cleared", modal=False, privateMessages=0, savedMessages=0,
+             localMessages=1, mutedChat=False)
+    s.expect("restored-no-undo", threadDraft=False, privateMessages=0, localMessages=1)
+    after = copies()
+    if len(after) != 2 or not after.items() <= before.items():
+        raise AssertionError("Expected exactly one local copy to be erased")
+    s.run("erased-chat")
+    s.expect("remaining-private", privateMessages=1, localMessages=1, savedMessages=0,
+             mutedChat=False, privateUnread=0)
+    s.expect("erased-absent", localMessages=1, privateMessages=1, matches=1)
+    s.expect("private-confirm-all", localMessages=1)
+    s.expect("private-cancel-all", localMessages=1)
+    s.expect("private-cleared-all", localMessages=0)
+    s.expect("private-closed", localMessages=0, privateMessages=0)
+    remaining = copies()
+    if len(remaining) != 1 or not remaining.items() <= after.items() or "-c-" not in next(iter(remaining)):
+        raise AssertionError("Only the local channel index should remain")
+
+    s.run("chat-forward", room=True)
+    s.expect("forward-four", modal=True, forwardTargets=4, direct=True, localMessages=1, messages=2)
+    s.expect("forward-review", modal=True, forwardTargets=2, direct=True, privateMessages=1, messages=2)
+    s.expect("forward-sent", modal=False, direct=True, privateMessages=1, localMessages=1)
+    s.expect("forward-first", chatRoom=2, chatForward=1, messages=3, pictures=1, files=1)
+    s.expect("forward-second", chatRoom=4, chatForward=1, messages=1, pictures=1, files=1)
+    s.expect("forward-removed", chatRoom=3, voiceRoom=3, messages=0, localMessages=1)
+
+    s.run("chat-details", room=True)
+    s.expect("details-people", direct=False, details=1, detailResults=3, messages=4)
+    s.expect("details-files", details=2, detailResults=1, pictures=1)
+    s.expect("details-picture", modal=True, details=2, pictures=1)
+    s.expect("details-links", modal=False, details=3, detailResults=1)
+    s.expect("details-confirm", modal=True, details=3, webLinkReview=True)
+    s.expect("details-miss", modal=False, details=3, detailResults=0, draftChars=0)
+    s.expect("details-private", direct=True, details=0, draftChars=0)
+    s.expect("details-two", direct=True, details=1, detailResults=2, modal=False)
+    s.expect("details-narrow", direct=True, details=1, detailResults=2, modal=True)
+    s.expect("details-closed", direct=True, details=0, modal=False, voiceRoom=3)
+    s.expect("details-protected", direct=True, modal=True, found=0, includePrivate=False)
+    s.expect("details-public", direct=True, modal=True, found=1, includePrivate=False)
+
+    s.run("chat-web", room=True)
+    s.expect("web-title", draftChars=50, messages=2)
+    s.expect("web-ready", messages=3, draftChars=0, modal=False)
+    s.expect("web-review", modal=True, webLinkReview=True)
+    s.expect("web-plain", modal=False, draftChars=32, messages=3)
+
+    s.run("chat-spoilers", room=True)
+    s.expect("spoilers-closed", messages=3, openSpoilers=0, openFileSpoilers=0)
+    s.expect("spoilers-last", openSpoilers=1, openFileSpoilers=0)
+    s.expect("spoilers-both", openSpoilers=2, openFileSpoilers=0)
+    s.expect("spoilers-file", openSpoilers=3, openFileSpoilers=1)
+    s.expect("spoilers-edited", chatEdited=1, openSpoilers=0, openFileSpoilers=0)
+
+    s.run("chat-travel", room=True)
+    s.expect("travel-topic", chatRoom=2, voiceRoom=3, chatFilter="topic", draftChars=7)
+    s.expect("travel-private", direct=True, privateMessages=1, draftChars=10)
+    s.expect("travel-other", direct=False, chatRoom=4, voiceRoom=3, chatExpanded=True, draftChars=0)
+    s.expect("travel-back", direct=True, privateMessages=1, draftChars=10)
+    s.expect("travel-original", direct=False, chatRoom=2, chatFilter="topic", draftChars=7)
+    s.expect("travel-parent", chatFilter="all", draftChars=5, voiceRoom=3)
+    s.expect("travel-forward", chatFilter="topic", draftChars=7)
+    s.expect("travel-direct", direct=True, draftChars=10)
+    s.expect("travel-hidden", direct=False, chatFilter="topic", draftChars=7, hiddenChats=1)
+    s.expect("travel-safe", direct=False, chatRoom=2, voiceRoom=3, hiddenChats=1)
+    s.expect("travel-find", modal=True, found=2, includePrivate=False)
+
+    s.run("chat-links", room=True)
+    s.expect("link-preview", chatRoom=4, voiceRoom=3, chatExpanded=True, messages=1)
+    s.expect("link-direct", chatRoom=2, voiceRoom=3, chatJump=True)
+    s.expect("link-paste", modal=True, chatRoom=4, voiceRoom=3, found=1)
+    s.expect("link-pasted", modal=False, chatRoom=2, voiceRoom=3, chatJump=True)
+    s.expect("link-elsewhere", modal=False, chatRoom=2, voiceRoom=3, messages=3)
+    s.run("chat-find", room=True)
+    s.expect("find-all", found=3, includePrivate=False)
+    s.expect("find-voice", found=1, chatRoom=2, voiceRoom=3)
+    s.expect("find-browse", chatRoom=4, voiceRoom=3, chatExpanded=True, chatJump=True)
+    s.expect("find-minimized", chatRoom=4, voiceRoom=3, chatExpanded=False)
+    s.expect("find-quick", chatExpanded=True, found=1)
+    s.expect("find-switched", chatRoom=2, voiceRoom=3, chatExpanded=False, messages=2)
+    s.expect("find-default", searching=True, found=0, includePrivate=False)
+    s.expect("find-opt-in", found=2, includePrivate=True)
+    s.expect("find-dm", direct=True, privateMessages=1, chatJump=True, voiceRoom=3)
+    s.expect("find-reopened", found=3, includePrivate=False)
+    s.expect("find-mentions", found=1, includePrivate=False)
+    s.expect("find-jump", chatRoom=2, voiceRoom=3, direct=False, chatJump=True)
+    s.expect("next-unread", direct=True, privateUnread=0, voiceRoom=3)
+    s.expect("private-options", modal=True, direct=True)
+    s.expect("forward-warning", modal=True, direct=True, messages=2)
+    s.expect("forward-public", modal=False, direct=False, messages=3, chatForward=1)
+    s.expect("reminder-set", savedMessages=1, messageReminders=1)
+    s.expect("manual-unread", roomUnread=1, manualUnread=True)
+    s.expect("read-all", manualUnread=False, roomUnread=0, privateUnread=0)
+    s.expect("cycle-voice", voiceRoom=3, chatRoom=4, chatExpanded=True, membersOpen=False)
+    s.expect("sidebar-voice-chat", voiceRoom=3, chatRoom=4, chatExpanded=True, membersOpen=False)
+    s.expect("react-emoji", modal=True, emojiChoices=96)
+    s.expect("shared-pin", sharedPins=1, pinnedMessages=0, extraEmoji=1, chatVotes=1)
+    s.expect("shared-pins", chatFilter="pinned", sharedPins=1, extraEmoji=1)
+    s.expect("extra-direct", direct=True, extraEmoji=1, sharedPins=0, privateMessages=1)
+    s.expect("draft-multiple", draftFiles=2, direct=True, fileBusy=False)
+    s.expect("direct-multiple", privateMessages=3, draftFiles=0, pictures=2, files=2, threadDraft=False)
+
+    s.run("chat-topics", room=True)
+    s.expect("topic-clean", chatFilter="topic", draftChars=0, draftFiles=0)
+    s.expect("topic-typed", draftChars=39)
+    s.expect("topic-reply", topicPosts=2, topicQuiet=1, chatFilter="topic", draftChars=0)
+    s.expect("topic-parent", chatFilter="all", draftChars=16, draftFiles=1, chatJump=True)
+    s.expect("topic-return", chatFilter="topic", draftChars=15, draftFiles=0)
+    s.expect("topic-fresh", newTopics=1, topicPosts=3, draftFiles=1, draftChars=16)
+    s.expect("topic-first", newTopics=0, chatFilter="topic", chatJump=True, draftChars=15)
+    s.expect("topic-find", found=1)
+    s.expect("topic-opened", chatFilter="topic", draftChars=15, draftFiles=0)
+    s.expect("room-quiet", direct=True, roomUnread=0)
+    s.expect("room-mention", direct=True, roomUnread=1)
+    s.expect("room-remember", direct=False, mentionsOnly=True, draftFiles=1, draftChars=16)
+
+    s.run("chat-unread", room=True)
+    s.expect("pending-gathered", roomUnread=3, privateUnread=1, direct=True)
+    s.expect("pending-all", found=4, includePrivate=True)
+    s.expect("pending-public", found=3, includePrivate=False)
+    s.expect("pending-one", roomUnread=2, privateUnread=1, newTopics=1, chatFilter="topic")
+    s.expect("pending-rest", found=2, includePrivate=False)
+    s.expect("pending-two", roomUnread=1, pendingChat=1, newTopics=0, chatFilter="topic")
+    s.expect("pending-main", roomUnread=0, privateUnread=1, pendingChat=0, chatFilter="all")
+    s.expect("pending-after-post", roomUnread=1, pendingChat=1, newTopics=1, chatFilter="all")
+    s.expect("pending-end", privateUnread=0, roomUnread=0, pendingChat=0)
+
+    s.run("chat-filters", room=True)
+    s.expect("filter-content", modal=True, chatResults=2)
+    s.expect("filter-negative", searching=True, modal=False, chatResults=1)
+    s.expect("filter-people", modal=True)
+    s.expect("filter-calendar", modal=True)
+    s.expect("filter-date", modal=True)
+    s.expect("filter-hits", searching=True, chatResults=1, modal=False)
+    s.expect("filter-rooms", modal=True, includePrivate=False)
+    s.expect("filter-lounge", found=1, includePrivate=False)
+    s.expect("filter-arrival", modal=False, chatJump=True, chatRoom=4, voiceRoom=3)
+
+    s.run("chat-text", room=True)
+    s.expect("long-paste", modal=True, draftChars=9, draftFiles=0)
+    s.expect("long-cancel", modal=False, draftChars=9, draftFiles=0)
+    s.expect("long-attach", draftChars=9, draftFiles=1, messages=2)
+    s.expect("long-posted", messages=3, files=1, draftChars=0)
+    s.expect("long-read", modal=True, textLines=80, textHits=0)
+    s.expect("long-finding", modal=True, textLines=80, textHits=8)
+    s.expect("long-copy", modal=False, messages=3)
+
+    s.run("chat-time", room=True)
+    s.expect("stamp-invalid", modal=True, stampDraft=False, messages=2)
+    s.expect("stamp-local", modal=True, draftChars=0)
+    s.expect("stamp-draft", modal=False, stampDraft=True)
+    s.expect("stamp-sent", stampDraft=False, messages=3)
+    s.expect("stamp-reminder", modal=True, messageReminders=0)
+    s.expect("stamp-saved", modal=False, savedMessages=1, messageReminders=1)
+    s.expect("stamp-types", messages=4)
+
+    s.run("chat-reading", room=True)
+    s.expect("reading-shift", messages=2, draftChars=16)
+    s.expect("reading-post", messages=3, multilinePosts=1)
+    s.expect("reading-initial", settings="chat", chatFont=15, chatCompact=False, desktopAlerts=False)
+    s.expect("reading-next", chatFont=23, chatGap=24, chatCompact=True, chatMultiline=True,
+             hideTyping=True, smallEmoji=True, ignoreBroadcast=True, desktopAlerts=True)
+    s.expect("reading-enter", messages=3, draftChars=16)
+    s.expect("reading-result", messages=4, multilinePosts=2, draftChars=0)
+    s.expect("reading-unread", desktopAlerts=True, desktopDot=True, desktopCandidates=1)
+    s.expect("reading-cleared", desktopAlerts=True, desktopDot=False, desktopCandidates=1)
+    s.expect("reading-narrow", chatFont=23, chatCompact=True)
+    s.expect("reading-small", settings="chat", chatMultiline=True, hideTyping=True)
+    s.expect("reading-reset", chatFont=15, chatGap=11, chatCompact=False, chatMultiline=False,
+             hideTyping=False, smallEmoji=False, ignoreBroadcast=False, desktopAlerts=False)
+    s.run("chat-lists", room=True)
+    s.expect("listed-topics", listedTopics=1, newTopics=1)
+    s.expect("listed-none", listedTopics=0)
+    s.expect("listed-open", modal=False, chatFilter="topic", newTopics=0)
+    s.expect("listed-muted", mutedTopics=1, topicPosts=2, newTopics=0)
+    s.expect("listed-again", listedTopics=1, mutedTopics=1)
+    s.expect("listed-resumed", newTopics=1, mutedTopics=0, topicPosts=3)
+    s.expect("timed-options", modal=True)
+    s.expect("muted-always", modal=False, mutedChat=True, timedMute=False)
+    s.expect("muted-never", modal=False, mutedChat=False, timedMute=False)
+    s.run("chat-attachments", room=True)
+    s.expect("queue-one", modal=True, draftChars=23, galleryCount=1, galleryImage=1)
+    s.expect("queue-invalid", modal=True, draftFiles=2, draftSample=0, messages=2)
+    s.expect("queue-name", modal=True, draftSample=0)
+    s.expect("queue-before", draftFiles=4, draftIndex=4, draftSample=2, draftHidden=3)
+    s.expect("queue-dragged", draftFiles=4, draftIndex=4, draftSample=4, draftHidden=2)
+    s.expect("queue-first", draftIndex=1, draftSample=1, draftHidden=3)
+    s.expect("queue-view", modal=True, galleryCount=3, galleryImage=2, draftIndex=2)
+    s.expect("queue-skip", modal=True, galleryCount=3, galleryImage=3, draftIndex=4)
+    s.expect("queue-small", modal=False, draftFiles=4, draftSample=2, draftHidden=3)
+    s.expect("queue-final", draftFiles=3, draftSample=1, draftIndex=1, draftHidden=3)
+    s.expect("queue-sent", draftFiles=0, draftChars=0, pictures=3, messages=5, sampleFirst=True)
+    s.expect("queue-side", voices=1, chatOpen=True, chatExpanded=False, draftFiles=4, draftIndex=2)
+    s.expect("queue-side-name", modal=False, draftFiles=4, draftIndex=2, draftChars=71, messages=1)
+    s.expect("queue-separate", voices=1, draftFiles=0, draftChars=0, messages=5)
+
+    s.run("chat-gallery", room=True)
+    s.expect("picture-before", pictures=3, messages=5, revealed=0)
+    s.expect("picture-open", galleryImage=2, galleryCount=2, galleryZoom=100, galleryExpanded=False)
+    s.expect("picture-large", galleryImage=2, galleryZoom=150, galleryExpanded=True)
+    s.expect("picture-first", galleryImage=1, galleryZoom=100, galleryCount=2)
+    s.expect("picture-last", galleryImage=2, galleryZoom=100, galleryExpanded=False)
+    s.expect("picture-back", modal=False, revealed=0, pictures=3)
+    s.run("chat-rows", room=True)
+    s.expect("row-focus", focusedMessage=2, draftChars=8)
+    s.expect("row-save", focusedMessage=1, savedMessages=1, pinnedMessages=1)
+    s.expect("row-quote", focusedMessage=0, quotedChat=True)
+    s.expect("row-edit", focusedMessage=0, editing=True, draftChars=14)
+    s.expect("row-reply", focusedMessage=0, editing=False, replying=True)
+    s.expect("row-reaction", focusedMessage=0, replying=False, modal=True)
+    s.expect("row-result", focusedMessage=1, chatResults=1, modal=False)
+    s.expect("row-jump", focusedMessage=0, chatJump=True, chatResults=3)
+    s.run("chat-emoji", room=True)
+    s.expect("emoji-animals", modal=True, emojiCategory=3, emojiChoices=154)
+    s.expect("emoji-shades", modal=True, emojiTone=0)
+    s.expect("emoji-gestures", emojiCategory=2, emojiChoices=157, emojiTone=4)
+    s.expect("emoji-tone-insert", modal=False, emojiGesture=True)
+    s.expect("emoji-complete", suggesting=True, messages=2)
+    s.expect("emoji-text", draftChars=5, messages=2)
+    s.expect("emoji-sent", emojiCombined=True, draftChars=0, messages=3)
+    s.expect("emoji-recent", modal=True, emojiChoices=1383)
+    s.expect("emoji-octopus", emojiCategory=0, emojiChoices=1)
+    s.expect("emoji-choice", modal=False, emojiChoice=True, draftChars=1)
+
+    s.run("chat-suggestions", room=True)
+    s.expect("menu-people", suggestions=3, suggestionPage=3, selectedSuggestion=1)
+    s.expect("menu-mention", draftChars=6, suggesting=False, messages=2)
+    s.expect("menu-all", suggestions=24, selectedSuggestion=1, suggestionPage=6, suggestionScrolled=False)
+    s.expect("menu-down", suggestions=24, selectedSuggestion=7, suggestionScrolled=True)
+    s.expect("menu-last", selectedSuggestion=24, suggestionScrolled=True)
+    s.expect("menu-reminders", modal=True, reminderList=True, draftChars=0)
+    s.expect("menu-details", modal=False, details=1, draftChars=0)
+    s.expect("menu-private", direct=True, suggestions=2)
+    s.expect("menu-emoji", suggestions=1383, suggestionScrolled=False, suggestionPage=6)
+    offset = s.rows["menu-emoji"]["chatOffset"]
+    s.expect("menu-page", selectedSuggestion=13, suggestionScrolled=True, chatOffset=offset)
+    s.expect("menu-wheel", suggesting=True, chatOffset=offset)
+    if s.rows["menu-wheel"]["selectedSuggestion"] >= 13:
+        raise AssertionError("Scrolling the suggestion menu did not move the selection")
+    s.expect("menu-pick", direct=True, suggesting=False, chatOffset=offset, privateMessages=1000)
+    s.run("chat-keys", room=True)
+    s.expect("key-emoji", modal=True, draftChars=7)
+    s.expect("key-multiple", modal=True, draftChars=1)
+    s.expect("key-insert", modal=False, draftChars=2, emojiText=True)
+    s.expect("key-navigate", modal=True, messages=3)
+    s.expect("key-second", modal=False, draftChars=1)
+    s.expect("key-shrug", messages=4, shortcutShrug=True)
+    s.expect("key-quote", messages=5, shortcutQuote=True)
+    s.expect("key-help", modal=True)
+    s.expect("key-gifs", modal=True, stickers=0)
+    s.expect("key-mentions", modal=False, chatFilter="mentions")
+
+    s.run("chat-stickers", room=True)
+    s.expect("stickers-sheet", modal=True, stickers=0, stickersReady=True)
+    s.expect("sticker-staged", modal=False, draftChars=10, messages=2)
+    s.expect("sticker-sent", stickerPosts=1, messages=3, draftChars=0)
+    s.expect("sticker-import", stickerPreview=True, stickers=0)
+    s.expect("sticker-starred", stickerPreview=False, stickers=1, starredStickers=1)
+    s.expect("sticker-find", stickers=1, starredStickers=1)
+    s.expect("sticker-attached", draftFiles=1, messages=3)
+    s.expect("sticker-custom", messages=4, pictures=1, draftFiles=0)
+    s.expect("sticker-removing", stickers=1)
+    s.expect("sticker-cleared", stickers=0, messages=4, pictures=1)
+    s.expect("sticker-results", searching=True, chatResults=2)
+
+    s.run("chat-audio", room=True)
+    s.expect("audio-received", files=1, audioReady=False, audioPlaying=False)
+    s.expect("audio-playing", audioReady=True, audioPlaying=True)
+    s.expect("audio-paused", audioReady=True, audioPlaying=False)
+    if not 67 <= s.rows["audio-paused"]["audioAt"] <= 73:
+        raise AssertionError("Audio seek must move the paused cursor")
+    s.expect("audio-resumed", audioReady=True, audioPlaying=True)
+    s.expect("audio-stopped", direct=True, audioReady=False, audioPlaying=False)
+
+    s.run("chat-video", room=True)
+    s.expect("movie-ready", files=1, modal=False)
+    s.expect("movie-playback", movieFrames=120, moviePlaying=True, movieMuted=True, movieAudio=True)
+    s.expect("movie-paused", moviePlaying=False, movieMuted=True, movieExpanded=False)
+    s.expect("movie-expanded", moviePlaying=True, movieMuted=False, movieExpanded=True)
+    s.expect("movie-rewound", moviePlaying=True, movieMuted=False, movieExpanded=True)
+    s.expect("movie-finished", modal=False)
+    s.expect("movie-cancel", modal=False)
+    if not 58 <= s.rows["movie-paused"]["moviePosition"] <= 62:
+        raise AssertionError("Seeking did not select the middle frame")
+    if s.rows["movie-rewound"]["moviePosition"] >= s.rows["movie-expanded"]["moviePosition"]:
+        raise AssertionError("Home did not rewind the preview")
+    s.checks += 2
+
+    s.run("chat-note", room=True)
+    s.expect("note-recording", voiceNote=True, messages=2)
+    s.expect("note-cancelled", voiceNote=False, draftFiles=0, messages=2)
+    s.expect("note-again", voiceNote=True, messages=2)
+    s.expect("note-draft", voiceNote=False, draftFiles=1, messages=2, audioPlaying=False)
+    s.expect("note-preview", audioReady=True, audioPlaying=True, draftFiles=1, messages=2)
+    s.expect("note-sent", draftFiles=0, messages=3, files=1, audioReady=False)
+    s.expect("note-search", searching=True, chatResults=1)
+    s.expect("note-private", direct=True, voiceNote=True)
+    s.expect("note-switched", direct=False, voiceNote=False, draftFiles=0)
+    s.expect("note-returned", direct=True, voiceNote=False, draftFiles=0, files=0)
+
+    s.run("chat-markup", room=True)
+    s.expect("format-bold", draftChars=9, formatTools=False)
+    s.expect("format-plain", draftChars=5)
+    s.expect("format-preview", draftChars=9, draftPreview=True, draftUnderline=True, formatTools=True)
+    s.expect("format-code", messages=4, draftChars=0, formatTools=False)
+    s.expect("format-emoji", messages=5, lastWords=3)
+    s.expect("format-small", messages=5, lastWords=3)
+
+    s.run("chat-long", room=True)
+    s.expect("long-end", privateMessages=1000, chatAway=False)
+    s.expect("long-search", searching=True, chatResults=1)
+    s.expect("long-jump", searching=False, chatAway=True, chatJump=True)
+    s.expect("long-small", chatAway=True, privateMessages=1000)
+    s.expect("long-back", chatAway=False, privateMessages=1000)
+    s.expect("long-page-up", chatAway=True)
+    s.expect("long-page-down", chatAway=False)
+    s.expect("long-home", chatOffset=0, chatAway=True, chatLimit=1000)
+    s.expect("long-key-end", chatAway=False, privateMessages=1000)
+    for tag in ("long-end", "long-jump", "long-small", "long-back", "long-home", "long-key-end"):
+        if s.rows[tag]["chatSkipped"] < 900:
+            raise AssertionError(f"Expected clipped chat rows to reuse measurements on {tag}")
+        s.checks += 1
+
+    s.run("chat-broadcast", room=True)
+    s.expect("broadcast-pick", modal=False, draftChars=5, messages=2)
+    s.expect("broadcast-verify", modal=True, draftChars=30, messages=2)
+    s.expect("broadcast-cancel", modal=False, draftChars=30, channelMentions=0)
+    s.expect("broadcast-sent", modal=False, channelMentions=1, draftChars=0, messages=3)
+    s.expect("broadcast-quiet", modal=False, channelMentions=2, silentRows=1, messages=4)
+    s.expect("broadcast-dm", modal=False, direct=True, privateMessages=2, channelMentions=2)
+
+    s.run("chat-silent", room=True)
+    s.expect("silent-channel", channelSound=True, channelPlayed=False)
+    s.expect("silent-compose", silentDraft=True, draftChars=20)
+    s.expect("silent-post", messages=3, silentRows=1, draftChars=0)
+    s.expect("silent-edit", messages=3, silentRows=1, chatEdited=1)
+    s.expect("silent-files", messages=5, silentRows=3, pictures=2, draftFiles=0)
+    s.expect("silent-dm", direct=True, roomUnread=1, channelPlayed=False, desktopAlerts=True,
+             desktopDot=True, desktopCandidates=0)
+    s.expect("alert-dm", direct=True, roomUnread=2, channelPlayed=True, desktopCandidates=1)
+    s.expect("silent-dm-reply", direct=True, chatReplies=1, silentRows=1)
+
+    s.run("chat-polls", room=True)
+    s.expect("poll-ten", modal=True, chatPolls=0)
+    s.expect("poll-multiple", pollChoices=10, pollOpen=True, pollMulti=True, pollHours=4, chatVotes=2)
+    s.expect("poll-people", modal=True, chatVotes=2)
+    s.expect("poll-removed", modal=False, chatVotes=0)
+    s.expect("poll-confirm", modal=True, chatVotes=1, pollOpen=True)
+    s.expect("poll-closed", modal=False, chatVotes=1, pollChoices=10, pollOpen=False, chatEdited=1)
+    s.expect("poll-results", modal=True, chatVotes=1, pollOpen=False)
+
+    with TemporaryDirectory(prefix="manga-hidden-") as tmp:
+        h = Session(s.args, Path(tmp))
+        h.run("chat-hide", room=True)
+        h.expect("hide-options", modal=True, hiddenChats=0, privateMessages=1)
+        h.expect("hide-empty", modal=False, direct=False, hiddenChats=1, localMessages=2)
+        h.expect("hide-list", direct=False, hiddenChats=1, localMessages=2)
+        h.expect("hide-open", direct=True, hiddenChats=0, privateMessages=1)
+        h.expect("hide-return", direct=False, hiddenChats=0, localMessages=4)
+        h.expect("hide-rest", direct=False, hiddenChats=1, localMessages=4)
+        h.run("reopen-hidden")
+        h.expect("hide-restart", hiddenChats=1, favoriteChat=False, localMessages=4, privateMessages=2)
+        h.expect("hide-offline", hiddenChats=0, favoriteChat=True, chatConnected=False, privateMessages=2)
+        s.checks += h.checks
+
+    # Only explicitly enabled text drafts persist. Reopen with no peers to
+    # ensure a pending attachment or interrupted edit is never sent/restored.
+    with TemporaryDirectory(prefix="manga-drafts-") as tmp:
+        d = Session(s.args, Path(tmp))
+        d.run("chat-drafts", room=True)
+        d.expect("draft-choice", rememberDrafts=False, textDrafts=2, modal=True)
+        d.expect("draft-remember", rememberDrafts=True, expectedDraft=True)
+        d.expect("draft-private", direct=True, rememberDrafts=True, replying=True,
+                 textDrafts=1, draftFiles=1, expectedDraft=True)
+        d.expect("draft-interrupted", direct=False, editing=True, textDrafts=2, messages=3)
+        d.run("reopen-drafts")
+        d.expect("draft-base", rememberDrafts=True, textDrafts=2, expectedDraft=True,
+                 editing=False, messages=3)
+        d.expect("draft-topic", chatFilter="topic", expectedDraft=True)
+        d.expect("draft-confirm", modal=True, textDrafts=2, expectedDraft=True)
+        d.expect("draft-removed", textDrafts=1, expectedDraft=True)
+        d.expect("draft-disabled", textDrafts=1, rememberDrafts=False)
+        d.expect("draft-offline", direct=True, chatConnected=False, replying=True,
+                 expectedDraft=True, draftFiles=0, rememberDrafts=True)
+        d.expect("draft-deleted", textDrafts=0, draftChars=0, replying=False)
+        d.run("erased-drafts")
+        d.expect("draft-room-empty", textDrafts=0, rememberDrafts=False, draftChars=0)
+        d.expect("draft-private-empty", textDrafts=0, rememberDrafts=True, direct=True,
+                 draftChars=0, replying=False)
+        for tag in ("draft-sent", "draft-undo"):
+            d.expect(tag, draftChars=0, draftPending=False, messages=4, rememberDrafts=True)
+        d.expect("draft-caption", textDrafts=1, draftFiles=1, draftPending=False)
+        d.expect("draft-file-sent", draftChars=0, draftFiles=0, draftPending=False, messages=5)
+        d.run("sent-drafts")
+        d.expect("draft-unrestored", draftChars=0, draftFiles=0, textDrafts=0, messages=5,
+                 rememberDrafts=True)
+        s.checks += d.checks
+
+    with TemporaryDirectory(prefix="manga-reminders-") as tmp:
+        t = Session(s.args, Path(tmp))
+        t.run("chat-reminders", room=True)
+        t.expect("later-set", messageReminders=1, dueReminders=0, savedMessages=1)
+        t.expect("later-edit", modal=True, messageReminders=1)
+        t.expect("later-due", dueReminders=1, roomUnread=0, pendingChat=0)
+        t.expect("later-list", reminderList=True, includePrivate=False, found=1, dueReminders=1)
+        t.expect("later-snoozed", reminderList=True, found=1, messageReminders=1, dueReminders=0)
+        t.expect("later-public", direct=False, reminderList=True, found=1, includePrivate=False, dueReminders=1)
+        t.expect("later-all", reminderList=True, found=2, includePrivate=True, dueReminders=1)
+        t.expect("later-private", direct=True, messageReminders=1, dueReminders=1, privateUnread=0)
+        t.run("reopen-reminders")
+        t.expect("later-restart", reminderList=True, found=2, includePrivate=True, dueReminders=1)
+        t.expect("later-cleared", found=1, dueReminders=0, messageReminders=1)
+        t.expect("later-empty", found=0, dueReminders=0, messageReminders=0)
+        t.expect("later-kept", modal=False, savedMessages=1, messageReminders=0)
+        t.expect("later-unavailable", reminderList=True, found=1, dueReminders=1)
+        t.expect("later-dismissed", reminderList=True, found=0, dueReminders=0)
+        s.checks += t.checks
+
+    # Exercise the same guest responders and the explicit offline restart in the preview.
+    with TemporaryDirectory(prefix="manga-preview-") as tmp:
+        p = Session(s.args, Path(tmp))
+        p.run("chat-welcome", room=True, save=True)
+        p.expect("welcome-reply", messages=7, silentRows=1, chatReplies=1, chatVotes=3)
+        p.expect("welcome-topic", messages=9, chatFilter="topic", topicPosts=2, chatReplies=3, chatVotes=4)
+        p.expect("welcome-votes", messages=10, pollChoices=2, chatPolls=2, chatVotes=6)
+        p.expect("welcome-direct", direct=True, privateGroup=False, chatReplies=1, privateMessages=3)
+        p.expect("welcome-group", privateGroup=True, chatReplies=2, privateMessages=3, localMessages=7)
+        p.expect("welcome-panel", modal=True, chatConnected=True)
+        (p.profile / "qa-review-request").unlink()
+        p.run("chat-review-test", save=True)
+        p.expect("welcome-restored", privateGroup=True, voices=0, chatConnected=False, localMessages=7,
+                 privateMessages=3, chatReplies=2)
+        p.expect("welcome-offline", modal=True, chatConnected=False)
+        p.expect("welcome-shortcuts", modal=True)
+        s.checks += p.checks
+
+    # Reopen the only server in a separate profile, with both guests offline.
+    with TemporaryDirectory(prefix="manga-groups-") as tmp:
+        g = Session(s.args, Path(tmp))
+        g.run("chat-group", room=True)
+        g.expect("group-selected", modal=True, privateGroup=False)
+        g.expect("group-open", privateGroup=True, chatConnected=True, privateMessages=0, favoriteChat=True)
+        g.expect("group-saved", privateGroup=True, privateMessages=3, chatReplies=1, savedMessages=1)
+        g.expect("group-details", privateGroup=True, modal=True)
+        g.expect("group-picture", privateMessages=4, pictures=1, customGroupName=True)
+        g.expect("group-offline", privateGroup=True, chatConnected=False, privateMessages=4,
+                 draftChars=8, pictures=1, savedMessages=1, keptFiles=1)
+        g.expect("group-offline-people", privateGroup=True, details=1, detailResults=3, modal=True)
+        g.expect("group-offline-files", privateGroup=True, details=2, detailResults=1, modal=True)
+        g.expect("group-offline-jump", privateGroup=True, draftChars=8, details=0, modal=False)
+        if len(list(g.profile.rglob("*-g-*.mga"))) != 1:
+            raise AssertionError("Expected one protected attachment")
+        g.run("reopen-group")
+        g.expect("group-reopen", privateGroup=True, customGroupName=True, chatConnected=False, privateMessages=4,
+                 chatReplies=1, pictures=0, savedMessages=1, draftChars=0, keptFiles=1, favoriteChat=True)
+        g.expect("group-restored-file", fileBusy=False, pictures=1, keptFiles=1, chatConnected=False)
+        g.expect("group-file-removed", fileBusy=False, keptFiles=0, pictures=0, privateMessages=4)
+        g.expect("group-confirm", modal=True, privateGroup=True, privateMessages=4)
+        g.expect("group-erased", modal=False, customGroupName=False, privateGroup=False, privateMessages=0,
+                 localMessages=0, savedMessages=0, favoriteChat=False)
+        if any(g.profile.rglob("*-g-*.mgc")) or any(g.profile.rglob("*-g-*.mga")):
+            raise AssertionError("A private group archive survived deletion")
+        s.checks += g.checks + 2
+
+
 def main():
-    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar)}
+    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, chat)}
     if sys.platform == "darwin":
         suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)

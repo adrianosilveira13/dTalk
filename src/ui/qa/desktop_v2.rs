@@ -183,7 +183,7 @@ pub(super) fn actions() -> Vec<(f32, Step)> {
         (4., Shot("actions-edit")),
         (4.25, Tap("emoji")),
         (4.61, Shot("actions-emoji")),
-        (4.89, Tap("(\"em\", 26)")),
+        (4.89, Tap("(\"emoji\", \"💯\")")),
         (5.21, Tap("send")),
         (5.59, Shot("actions-edited")),
         (5.81, Secondary("visible-message")),

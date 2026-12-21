@@ -1,6 +1,11 @@
-//! Direct messages live for one session. Keep drafts and edits separate
+//! Keep local history, drafts and edits separate
 //! from channel messages even when their identifiers happen to match.
+mod archive;
+mod groups;
 mod members;
+use peer_rooms::{GroupId, PrivateGroup};
+use platform::peers::chat::{Conversation, LIMIT};
+use std::collections::{HashSet, VecDeque};
 
 use super::*;
 use std::collections::BTreeMap;
@@ -9,185 +14,397 @@ use std::collections::BTreeMap;
 pub(super) enum Thread {
     Room(Uid),
     Direct(Uid),
+    Group(GroupId),
+}
+impl Thread {
+    pub(super) fn private(self) -> bool {
+        !matches!(self, Self::Room(_))
+    }
 }
 struct Contact {
+    connected: bool,
+    device: Option<peer_rooms::PublicKey>,
+    group: Option<PrivateGroup>,
+    live: VecDeque<u64>,
     profile: Profile,
     messages: Vec<Chat>,
-    typing: Option<Instant>,
+    typing: HashMap<Uid, Instant>,
     unread: u32,
+}
+impl Contact {
+    fn is_typing(&self) -> bool {
+        self.typing
+            .values()
+            .any(|t| t.elapsed() < Duration::from_secs(3))
+    }
+    fn new(profile: Profile) -> Self {
+        Self {
+            profile,
+            device: None,
+            group: None,
+            connected: false,
+            messages: vec![],
+            live: VecDeque::new(),
+            typing: HashMap::new(),
+            unread: 0,
+        }
+    }
 }
 #[derive(Default)]
 pub(super) struct Inbox {
+    loaded: HashMap<Thread, Conversation>,
+    failed: HashSet<Thread>,
+    dirty: HashSet<Thread>,
+    loading: Option<archive::Batch>,
+    check_directory: bool,
     /// Zero selects the empty view when nobody is connected.
-    pub(super) open: Option<Uid>,
+    pub(super) open: Option<Thread>,
+    groups: BTreeMap<GroupId, Contact>,
+    scanned_groups: bool,
+    security: Option<Arc<peer_rooms::SecurityView>>,
+    last_check: Option<Instant>,
     contacts: BTreeMap<Uid, Contact>,
     pub(super) focus_input: bool,
     reveal: bool,
+    show_hidden: bool,
 }
 
+impl Inbox {
+    fn contact(&self, t: Thread) -> Option<&Contact> {
+        match t {
+            Thread::Direct(id) => self.contacts.get(&id),
+            Thread::Group(id) => self.groups.get(&id),
+            Thread::Room(_) => None,
+        }
+    }
+    fn contact_mut(&mut self, t: Thread) -> Option<&mut Contact> {
+        match t {
+            Thread::Direct(id) => self.contacts.get_mut(&id),
+            Thread::Group(id) => self.groups.get_mut(&id),
+            Thread::Room(_) => None,
+        }
+    }
+    fn threads(&self) -> impl Iterator<Item = (Thread, &Contact)> {
+        self.contacts
+            .iter()
+            .map(|(&id, c)| (Thread::Direct(id), c))
+            .chain(self.groups.iter().map(|(&id, c)| (Thread::Group(id), c)))
+    }
+}
 impl App {
     pub(super) fn thread(&self) -> Thread {
-        self.inbox
-            .open
-            .map(Thread::Direct)
-            .unwrap_or(Thread::Room(self.focus))
+        self.inbox.open.unwrap_or(Thread::Room(self.focus))
     }
     pub(super) fn thread_messages(&self) -> &[Chat] {
         match self.inbox.open {
-            Some(id) => self
-                .inbox
-                .contacts
-                .get(&id)
-                .map(|c| c.messages.as_slice())
-                .unwrap_or_default(),
+            Some(t) => self.inbox.contact(t).map_or(&[], |c| &c.messages),
             None => &self.messages,
         }
     }
-    pub(super) fn typing_profile(&self) -> Option<&Profile> {
-        if let Some(peer) = self.inbox.open {
-            let c = self.inbox.contacts.get(&peer)?;
-            return c
-                .typing
-                .is_some_and(|time| time.elapsed() < Duration::from_secs(3))
-                .then_some(&c.profile);
+    pub(super) fn local_threads(&self) -> impl Iterator<Item = (Thread, &Profile, &[Chat], u32)> {
+        self.inbox
+            .threads()
+            .filter(|(t, c)| {
+                c.connected || !c.messages.is_empty() || c.group.is_some() || self.has_draft(*t)
+            })
+            .map(|(thread, c)| (thread, &c.profile, c.messages.as_slice(), c.unread))
+    }
+    pub(super) fn typing_status(&self) -> Option<String> {
+        let mut people = if let Some(t) = self.inbox.open {
+            let c = self.inbox.contact(t)?;
+            c.typing
+                .iter()
+                .filter(|(_, time)| time.elapsed() < Duration::from_secs(3))
+                .filter_map(|(id, _)| self.inbox.contacts.get(id).map(|p| &p.profile.name))
+                .collect::<Vec<_>>()
+        } else {
+            self.typing
+                .keys()
+                .filter_map(|&id| self.person(id).map(|p| &p.profile.name))
+                .collect::<Vec<_>>()
+        };
+        people.sort_unstable();
+        match people.as_slice() {
+            [] => None,
+            [one] => Some(interpolate("{} está digitando…", &[one])),
+            [one, two] => Some(interpolate("{a} e {b} estão digitando…", &[one, two])),
+            _ => Some(interpolate("{} pessoas estão digitando…", &[&people.len()])),
         }
-        self.typing
-            .keys()
-            .find_map(|&id| self.person(id))
-            .map(|p| &p.profile)
+    }
+    pub(super) fn read_server(&mut self) {
+        self.unread.clear();
+        for c in self
+            .inbox
+            .contacts
+            .values_mut()
+            .chain(self.inbox.groups.values_mut())
+        {
+            c.unread = 0;
+        }
+        let changed = self
+            .chat_ui
+            .marks
+            .iter()
+            .filter_map(|(&t, m)| (!m.pending.is_empty() || m.unread.is_some()).then_some(t))
+            .collect::<Vec<_>>();
+        for t in changed {
+            self.clear_unread(t);
+        }
+        self.notify(tr(
+            "Todas as conversas deste servidor foram marcadas como lidas.",
+        ));
+    }
+    pub(super) fn has_draft(&self, t: Thread) -> bool {
+        self.drafts
+            .iter()
+            .any(|(k, s)| k.thread == t && !s.trim().is_empty())
+            || self.chat_ui.files.has_draft(t)
+            || self.chat_ui.replies.keys().any(|k| k.thread == t)
     }
     pub(super) fn chat_action(&self, action: DirectAction) {
-        let cmd = if let Some(peer) = self.inbox.open {
-            Client::Direct { peer, action }
-        } else {
-            match action {
-                DirectAction::Say { text } => Client::Say { text },
-                DirectAction::Typing => Client::Typing,
-                DirectAction::Edit { id, text } => Client::Edit { id, text },
-                DirectAction::React { id, icon } => Client::React { id, icon },
-                DirectAction::Remove { id } => Client::Remove { id },
+        self.send_to(self.thread(), action);
+    }
+    pub(super) fn send_to(&self, target: Thread, action: DirectAction) {
+        if !self.can_send_to(target) {
+            return;
+        }
+        self.send(match target {
+            Thread::Group(id) => {
+                if let Some(group) = self.group(id)
+                    && let Some(mesh) = &self.mesh
+                {
+                    let _ = mesh.request(peer_rooms::Command::Group {
+                        group: group.clone(),
+                        action,
+                    });
+                }
+                return;
             }
-        };
-        self.send(cmd);
+            Thread::Direct(peer) => Client::Direct { peer, action },
+            Thread::Room(room) => Client::ChannelChat { room, action },
+        });
+    }
+    pub(super) fn unread_count(&self, t: Thread) -> u32 {
+        match t {
+            Thread::Room(id) => self.unread.get(&id).copied().unwrap_or_default(),
+            _ => self.inbox.contact(t).map_or(0, |c| c.unread),
+        }
     }
     pub(super) fn direct_unread(&self) -> u32 {
         self.inbox
             .contacts
             .values()
+            .chain(self.inbox.groups.values())
             .fold(0u32, |count, c| count.saturating_add(c.unread))
     }
     pub(super) fn cancel_edit(&mut self) {
         if self.editing.take().is_some() {
-            self.drafts.remove(&self.thread());
+            let t = self.thread();
+            self.chat_ui.reset_undo.insert(t);
+            let slot = self.draft_key();
+            self.drafts.remove(&slot);
+            if let Some(previous) = self.chat_ui.editing_draft.take() {
+                self.drafts.insert(slot, previous);
+            }
+            self.chat_ui.focus = true;
         }
     }
     pub(super) fn end_session(&mut self) {
+        self.finish_chat();
         self.connected = false;
         self.close_inbox();
         self.online.clear();
         self.inbox = Inbox::default();
         self.drafts
-            .retain(|thread, _| matches!(thread, Thread::Room(_)));
+            .retain(|key, _| matches!(key.thread, Thread::Room(_)));
     }
     pub(super) fn sync_contacts(&mut self, contacts: Vec<(Uid, Profile)>) {
-        self.inbox
-            .contacts
-            .retain(|id, _| contacts.iter().any(|(peer, _)| peer == id));
-        self.drafts.retain(|thread, _| match thread {
+        self.inbox.check_directory = true;
+        for (&id, c) in &mut self.inbox.contacts {
+            if c.connected && !contacts.iter().any(|(k, _)| *k == id) {
+                c.connected = false;
+                c.live.clear();
+                c.typing.clear();
+            }
+        }
+        self.drafts.retain(|key, _| match &key.thread {
             Thread::Direct(id) => self.inbox.contacts.contains_key(id),
+            Thread::Group(id) => self.inbox.groups.contains_key(id),
             Thread::Room(id) => self.rooms.iter().any(|r| r.id == *id),
         });
         for (id, profile) in contacts {
-            if let Some(c) = self.inbox.contacts.get_mut(&id) {
-                c.profile = profile;
-            } else {
-                self.inbox.contacts.insert(
-                    id,
-                    Contact {
-                        profile,
-                        messages: vec![],
-                        typing: None,
-                        unread: 0,
-                    },
-                );
-            }
+            let c = self
+                .inbox
+                .contacts
+                .entry(id)
+                .or_insert_with(|| Contact::new(profile.clone()));
+            c.profile = profile;
+            c.connected = true;
         }
         if let Some(peer) = self.inbox.open
-            && peer != 0
-            && !self.inbox.contacts.contains_key(&peer)
+            && peer != Thread::Direct(0)
+            && !self.can_send_to(peer)
         {
             self.cancel_edit();
-            self.inbox.open = Some(0);
             self.inbox.focus_input = false;
-            self.search = None;
-            if matches!(self.dialog, Some(Dialog::Message(_) | Dialog::Emoji)) {
-                self.dialog = None;
-            }
-            self.notify(tr(
-                "O participante se desconectou. A conversa foi encerrada.",
-            ));
         }
     }
+
+    pub(super) fn chat_visible(&self) -> bool {
+        !self.fullscreen
+            && (self.inbox.open.is_some()
+                || self.chat_ui.expanded == Some(self.focus)
+                || self.chat_open
+                || self
+                    .channel(self.focus)
+                    .is_some_and(|c| c.kind == Kind::Text))
+    }
+    pub(super) fn reading_chat(&self, t: Thread, topic: Option<u64>) -> bool {
+        self.foreground
+            && self.window_focused
+            && self.thread() == t
+            && self.search.is_none()
+            && self.dialog.is_none()
+            && self.chat_ui.filter
+                == topic.map_or(chat::model::Filter::All, chat::model::Filter::Topic)
+            && !if topic.is_some() {
+                self.chat_ui.topic_away
+            } else {
+                self.chat_ui.marks.get(&t).is_some_and(|m| m.away)
+            }
+            && self.chat_visible()
+    }
     pub(super) fn receive_direct(&mut self, peer: Uid, update: DirectUpdate) {
-        let Some(c) = self.inbox.contacts.get_mut(&peer) else {
+        self.receive_private(Thread::Direct(peer), peer, update);
+    }
+    fn receive_private(&mut self, t: Thread, author: Uid, update: DirectUpdate) {
+        let topic = if let DirectUpdate::Message(m) = &update {
+            chat::model::split(&m.text)
+                .0
+                .and_then(chat::model::Reference::topic)
+        } else {
+            None
+        };
+        let reading = self.reading_chat(t, topic);
+        let active = self.inbox.open == Some(t);
+        let Some(c) = self.inbox.contact_mut(t) else {
             return;
         };
+        let marks = self.chat_ui.marks.entry(t).or_default();
         match update {
+            DirectUpdate::Typing => {
+                c.typing.insert(author, Instant::now());
+                return;
+            }
             DirectUpdate::Message(m) => {
+                if !c.connected || c.messages.iter().any(|old| old.id == m.id) {
+                    return;
+                }
+                marks.hidden = false;
                 if m.author != self.me {
-                    if !self.foreground || self.inbox.open != Some(peer) || self.fullscreen {
-                        c.unread = c.unread.saturating_add(1);
+                    if !reading && marks.incoming(m.id, topic) {
+                        let (_, silent, _) = chat::model::contents(&m.text);
+                        self.chat_ui.alert_pending |= !silent;
                     }
-                    c.typing = None;
+                    c.typing.remove(&m.author);
+                }
+                c.live.push_back(m.id);
+                if c.live.len() > MAX_CHAT {
+                    c.live.pop_front();
                 }
                 c.messages.push(m);
-                if c.messages.len() > MAX_CHAT {
-                    c.messages.remove(0);
+                if c.messages.len() > LIMIT {
+                    let oldest = c.messages.remove(0);
+                    self.chat_ui.files.forget(t, Some(oldest.id));
                 }
             }
             DirectUpdate::Changed(m) => {
-                if let Some(item) = c.messages.iter_mut().find(|msg| msg.id == m.id) {
+                if !c.live.contains(&m.id) {
+                    return;
+                }
+                if let Some(item) = c.messages.iter_mut().find(|x| x.id == m.id) {
+                    if item.text != m.text {
+                        marks.revealed.remove(&m.id);
+                        let attachment = |row: &Chat| {
+                            peer_rooms::attachment::Info::parse(&row.text).map(|(_, i)| i)
+                        };
+                        if attachment(item) != attachment(&m) {
+                            marks.kept.remove(&m.id);
+                            self.chat_ui.files.forget(t, Some(m.id));
+                        }
+                    }
                     *item = m;
                 }
             }
-            DirectUpdate::Removed(id) => c.messages.retain(|m| m.id != id),
-            DirectUpdate::Typing => c.typing = Some(Instant::now()),
+            DirectUpdate::Removed(id) => {
+                if !c.live.contains(&id) {
+                    return;
+                }
+                c.live.retain(|k| *k != id);
+                c.messages.retain(|x| x.id != id);
+                self.chat_ui.files.forget(t, Some(id));
+            }
         }
+        self.chat_ui.revision = self.chat_ui.revision.wrapping_add(1);
+        let previous_topics = marks.muted_topics.len();
+        marks.prune(&c.messages);
+        c.unread = marks.pending.len() as u32;
+        let end_edit = active && self.editing.is_some_and(|id| !c.live.contains(&id));
+        if previous_topics != marks.muted_topics.len() {
+            self.set_chat_alert(t);
+        }
+        if end_edit {
+            self.cancel_edit();
+        }
+        self.persist_chat(t);
     }
     pub(super) fn open_inbox(&mut self, id: Option<Uid>) {
-        let next = match id {
-            // A stale profile or a disconnected member must never redirect
-            // the user's next message to a different person.
-            Some(peer) if peer != 0 && !self.inbox.contacts.contains_key(&peer) => return,
-            Some(peer) => peer,
-            None => self
-                .inbox
-                .contacts
-                .iter()
-                .max_by_key(|(_, c)| (c.unread > 0, c.messages.last().map_or(0, |m| m.time)))
-                .filter(|(_, c)| c.unread > 0 || !c.messages.is_empty())
-                .map_or(0, |(&peer, _)| peer),
-        };
-        if self.inbox.open != Some(next) {
-            self.cancel_edit();
-            self.search = None;
-            self.last_typing = None;
+        let next = id.map(Thread::Direct).unwrap_or_else(|| {
+            self.inbox
+                .threads()
+                .filter(|(t, _)| !self.hidden_chat(*t))
+                .filter(|(t, c)| {
+                    c.unread > 0
+                        || !c.messages.is_empty()
+                        || self.is_favorite(*t)
+                        || self.has_draft(*t)
+                })
+                .max_by_key(|(t, c)| {
+                    (
+                        c.unread > 0,
+                        self.is_favorite(*t),
+                        c.messages.last().map_or(0, |m| m.time),
+                    )
+                })
+                .map_or(Thread::Direct(0), |(t, _)| t)
+        });
+        self.open_private(next);
+    }
+    pub(super) fn open_private(&mut self, next: Thread) {
+        if next != Thread::Direct(0) && self.inbox.contact(next).is_none() {
+            return;
         }
-        self.inbox.reveal = next != 0;
-        self.inbox.focus_input = next != 0 && self.search.is_none();
+        self.chat_ui.browse = None;
+        if self.inbox.open != Some(next) {
+            self.change_conversation();
+        }
+        self.inbox.show_hidden = false;
+        if self.hidden_chat(next) {
+            self.chat_ui.marks.entry(next).or_default().hidden = false;
+            self.persist_chat(next);
+        }
+        self.inbox.reveal = next != Thread::Direct(0);
+        self.inbox.focus_input =
+            next != Thread::Direct(0) && self.search.is_none() && self.can_send_to(next);
         self.inbox.open = Some(next);
         self.compact = false;
         self.members_open = true;
         self.member_filter.clear();
-        if let Some(c) = self.inbox.contacts.get_mut(&next) {
-            c.unread = 0;
-        }
+        self.activate_chat(next);
     }
     pub(super) fn close_inbox(&mut self) {
         if self.inbox.open.is_some() {
-            self.cancel_edit();
-            self.search = None;
-            self.last_typing = None;
+            self.change_conversation();
             self.inbox.open = None;
             self.inbox.focus_input = false;
             if self.chat_open
@@ -195,38 +412,82 @@ impl App {
                     .channel(self.focus)
                     .is_some_and(|r| r.kind == Kind::Text)
             {
-                self.unread.remove(&self.focus);
+                self.activate_chat(Thread::Room(self.focus));
             }
         }
     }
     pub(super) fn direct_profile(&self) -> Option<&Profile> {
-        self.inbox
-            .contacts
-            .get(&self.inbox.open?)
-            .map(|c| &c.profile)
+        self.inbox.contact(self.inbox.open?).map(|c| &c.profile)
+    }
+    pub(super) fn hidden_chat(&self, t: Thread) -> bool {
+        t.private() && self.chat_ui.marks.get(&t).is_some_and(|m| m.hidden)
+    }
+    pub(super) fn hide_private(&mut self, t: Thread) {
+        if self.inbox.open != Some(t) || self.inbox.contact(t).is_none() {
+            return;
+        }
+        self.chat_ui.travel.forget(t);
+        self.chat_ui.marks.entry(t).or_default().hidden = true;
+        self.persist_chat(t);
+        self.open_private(Thread::Direct(0));
+        self.notify(tr(
+            "Conversa oculta. Ela retorna quando você a abrir ou chegar uma mensagem.",
+        ));
+    }
+    pub(super) fn is_favorite(&self, t: Thread) -> bool {
+        self.chat_ui.marks.get(&t).is_some_and(|m| m.favorite)
     }
     pub(super) fn inbox_main(&mut self, ui: &mut Ui, header: Rect, body: Rect) {
         let x = header.left() + 24.;
         let y = header.center().y;
         let me = self.direct_profile().cloned();
         if let Some(profile) = &me {
-            self.member_avatar(
-                ui,
-                pos2(x + 10., y),
-                32.,
-                self.inbox.open.unwrap_or(0),
-                profile.avatar,
-            );
-            status_dot(
-                ui,
-                pos2(x + 21., y + 11.),
-                tones().body,
-                self.availability(self.inbox.open.unwrap_or(0)),
-            );
+            let mut edge = self.chat_tools(ui, header.right() - 84., y, header.width() >= 555.);
+            let t = self.thread();
+            let favorite = self.is_favorite(t);
+            let center = pos2(edge - 17., y);
+            let hit = action(ui, square(center, 30.), "favorite-chat");
+            if hit.hovered() {
+                bg(ui, hit.rect, 8, tones().over);
+            }
+            let hint = if favorite {
+                tr("Remover dos favoritos")
+            } else {
+                tr("Favoritar conversa neste dispositivo")
+            };
+            hit.widget_info(|| WidgetInfo::labeled(Role::Button, true, hint));
+            if favorite {
+                solid(ui, center, ic::STAR, 18., GOLD);
+            } else {
+                glyph(ui, center, ic::STAR, 18., tones().sub);
+            }
+            if tip(hit, hint).clicked() {
+                self.chat_ui.marks.entry(t).or_default().favorite = !favorite;
+                self.persist_chat(t);
+                self.inbox.reveal = true;
+            }
+            edge -= 34.;
+            self.private_avatar(ui, pos2(x + 10., y), 32., profile.avatar);
+            if let Some(Thread::Direct(id)) = self.inbox.open {
+                status_dot(
+                    ui,
+                    pos2(x + 21., y + 11.),
+                    tones().body,
+                    self.availability(id),
+                );
+            } else if let Some(Thread::Group(id)) = self.inbox.open
+                && tip(
+                    action(ui, square(pos2(x + 10., y), 34.), "group-details"),
+                    tr("Participantes do grupo"),
+                )
+                .clicked()
+            {
+                self.show_group(id);
+            }
             strong(
                 ui,
                 pos2(x + 39., y - 9.),
-                &fit(ui, &profile.name, header.width() - 235., BOLD, 16.),
+                &fit(ui, &profile.name, (edge - x - 45.).max(38.), BOLD, 16.),
                 16.,
                 tones().fg,
             );
@@ -243,8 +504,8 @@ impl App {
                 pos2(x + 57., y + 11.),
                 &fit(
                     ui,
-                    &interpolate("Conversa privada  •  {server}", &[&server]),
-                    header.width() - 205.,
+                    &self.private_subtitle(server),
+                    (edge - x - 61.).max(40.),
                     NORMAL,
                     12.,
                 ),
@@ -259,8 +520,7 @@ impl App {
                 tr("Pesquisar   Ctrl+F"),
                 tones().sub,
             ) {
-                self.search = Some(String::new());
-                self.search_focus = true;
+                self.start_search();
             }
         } else {
             glyph(ui, pos2(x + 7., y), ic::CHATS_CIRCLE, 22., tones().sub);

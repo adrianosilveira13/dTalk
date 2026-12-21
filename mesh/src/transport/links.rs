@@ -94,6 +94,27 @@ impl Pipe {
             })
             .is_ok()
     }
+    /// Reserve one control frame without sending it. A private group post
+    /// reserves all writers before committing any frame to an individual link.
+    pub fn stage_control(&self, bytes: Arc<[u8]>) -> Option<impl FnOnce() + use<>> {
+        if bytes.first() != Some(&0) || !self.active.load(Ordering::Acquire) {
+            return None;
+        }
+        check_size(bytes.len(), Some(0)).ok()?;
+        let budget = self.budgets[0]
+            .clone()
+            .try_acquire_many_owned(bytes.len() as u32)
+            .ok()?;
+        let writer = self.control.clone().try_reserve_owned().ok()?;
+        let active = Some(self.active.clone());
+        Some(move || {
+            writer.send(Outbound {
+                bytes,
+                active,
+                _budget: budget,
+            });
+        })
+    }
     pub fn closed(&self) -> bool {
         self.control.is_closed()
     }

@@ -1,6 +1,7 @@
 //! Local FFmpeg processes use pipes for capture and encoding.
 //! Capture returns compressed AVC frames. The room distributes the same
 //! frame to each viewer. The receiving GPU converts YUV to RGB.
+pub mod preview;
 use super::{flv, sources::Target};
 use crate::core::{Quality, Video};
 use anyhow::{Context, Result, ensure};

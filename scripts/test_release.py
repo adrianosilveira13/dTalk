@@ -287,6 +287,14 @@ class Signing(unittest.TestCase):
             self.assertTrue(packages.called)
             self.assertEqual(self.dry_publish(tools=True, damage_tools=True), ["create", "download"])
 
+    def test_windows_installer_includes_all_portable_license_notices(self):
+        from installer import PAYLOAD
+
+        notices = {f"licencas/{file.name}" for file in (release.ROOT / "licenses").glob("*.txt")}
+        self.assertIn("licencas/Unicode.txt", notices)
+        self.assertFalse(notices.difference(PAYLOAD))
+        self.assertEqual(len(PAYLOAD), len(set(PAYLOAD)))
+
     def test_reject_wrong_portable_build(self):
         from package_client import PORTABLE
         (self.dir / PORTABLE).touch()

@@ -13,6 +13,7 @@ mod archive;
 mod calls;
 mod connection;
 mod navigation;
+mod notifications;
 #[cfg(debug_assertions)]
 mod observations;
 mod quality;
@@ -57,7 +58,8 @@ pub struct Desktop {
     tour: Option<onboarding::Tour>,
     first_frame: bool,
     tray: Option<platform::Tray>,
-    brand_color: Option<[u8; 3]>,
+    brand_color: Option<([u8; 3], bool)>,
+    notifications: notifications::Alerts,
     #[cfg(target_os = "linux")]
     launcher: Option<platform::Launcher>,
     updates: updates::Updates,
@@ -98,6 +100,7 @@ impl Desktop {
             home: App::home(cc, dir, qa, zoom)?,
             tray: None,
             brand_color: None,
+            notifications: Default::default(),
             #[cfg(target_os = "linux")]
             launcher: (!qa && peer.is_none()).then(platform::Launcher::default),
             tour: None,
@@ -215,13 +218,13 @@ impl Desktop {
         page.foreground = true;
         page.last_motion = Instant::now();
         if let Some(peer) = page.inbox.open {
-            page.open_inbox(Some(peer));
+            page.open_private(peer);
         } else if page.chat_open
             || page
                 .channel(page.focus)
                 .is_some_and(|r| r.kind == Kind::Text)
         {
-            page.unread.remove(&page.focus);
+            page.activate_chat(Thread::Room(page.focus));
         }
         ctx.request_repaint();
     }
@@ -469,6 +472,7 @@ impl eframe::App for Desktop {
             page.refresh_defaults(&self.home.prefs);
             page.poll_report_export(ctx);
         }
+        self.update_chat_alerts(ctx);
         self.poll_connections(ctx);
         self.poll_purge(ctx);
         self.poll_archive(ctx);
@@ -498,17 +502,22 @@ impl eframe::App for Desktop {
         let in_call = self.call().is_some();
         let [red, green, blue, _] = logo_fill().to_array();
         let color = [red, green, blue];
-        if self.brand_color != Some(color) {
-            let icon = Arc::new(platform::brand::icon(color));
+        let dot = self.notifications.unread;
+        if self.brand_color != Some((color, dot)) {
+            let icon = platform::brand::icon(color);
             #[cfg(target_os = "linux")]
-            if let Some(launcher) = &mut self.launcher {
-                launcher.theme(self.home.prefs.appearance.palette, icon.clone());
+            if self.brand_color.is_none_or(|(old, _)| old != color)
+                && let Some(launcher) = &mut self.launcher
+            {
+                // The on-disk launcher must never retain transient chat state.
+                launcher.theme(self.home.prefs.appearance.palette, Arc::new(icon.clone()));
             }
+            let icon = Arc::new(platform::brand::unread(icon, dot));
             ctx.send_viewport_cmd(ViewportCommand::Icon(Some(icon)));
-            self.brand_color = Some(color);
+            self.brand_color = Some((color, dot));
         }
         if let Some(tray) = self.tray.as_mut() {
-            tray.update(in_call, color);
+            tray.update(in_call, color, dot);
         }
         if let Some(action) = platform::next_tray_request()
             && in_call
@@ -620,6 +629,7 @@ impl eframe::App for Desktop {
         self.calls.keys = None;
         self.home.finish_preferences();
         for page in self.open.values_mut() {
+            page.finish_chat();
             page.finish_preferences();
         }
         for page in self.open.values() {

@@ -1,4 +1,4 @@
-Manga 2.1.0 para macOS
+Manga 2.2.0 para macOS
 Apple Silicon · macOS 14 ou posterior · versão experimental
 
 Instalação
@@ -19,10 +19,15 @@ Use o botão de ajustes da chamada para controlar Entrada, Participantes e Som d
 Servidores e atalhos
 Clique no nome ou na seta para ver os servidores neste Mac. Os três pontos na linha do servidor ativo abrem suas ações. Use ⌘F para buscar no chat, ⌘K para mensagens privadas e ⌘, para abrir os ajustes.
 
+Conversas
+Abra Membros para falar com uma pessoa ou criar um grupo privado de três a dez participantes. ⌘⇧F pesquisa no servidor e ⌘S permite guardar rascunhos. Para enviar, espere todos ficarem online. Você pode ler as mensagens locais se alguém sair. O Manga guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Apagar histórico local nos três pontos remove sua cópia. Os privados ficam fora da recuperação de acesso.
+
+Arraste até quatro arquivos de até 10 MiB cada. Ao receber um anexo privado, use o disco para guardar uma cópia no histórico. Salvar em uma pasta cria uma cópia externa. As prévias de vídeo dependem do FFmpeg incluído na compilação.
+
 Fechar e reabrir
 O botão vermelho ou ⌘W recolhe a janela no Dock e mantém a chamada. Use o Dock ou o ícone do Manga na barra de menus para voltar. Para sair do aplicativo, pressione ⌘Q.
 
 Perfil e atualizações
 O perfil fica em ~/Library/Application Support/Manga. A chave de proteção fica nas Chaves do macOS. Faça uma cópia de recuperação pelo Manga antes de mover o perfil para outro computador. Ao substituir o app, o macOS pode pedir acesso às Chaves novamente.
 
-Se estiver usando a versão 2.0.2, encerre o Manga e instale a 2.1.0 pelo DMG. Nas próximas versões, abra Manga → Buscar atualizações… e use Verificar e atualizar. A instalação requer o Manga.app na pasta Aplicativos do Mac ou do usuário e permissão para substituí-lo. O Manga confere a assinatura e o conteúdo do pacote. A busca automática aguarda o fim da chamada. Escolha Sair do Manga para instalar uma atualização que já foi baixada.
+Se estiver usando a versão 2.0.2, encerre o Manga e instale pelo DMG oficial da 2.1.0 ou de uma versão posterior. A partir da 2.1.0, abra Manga → Buscar atualizações… e use Verificar e atualizar. A instalação requer o Manga.app na pasta Aplicativos do Mac ou do usuário e permissão para substituí-lo. O Manga confere a assinatura e o conteúdo do pacote. A busca automática aguarda o fim da chamada. Escolha Sair do Manga para instalar uma atualização que já foi baixada.

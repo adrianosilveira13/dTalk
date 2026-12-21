@@ -144,7 +144,9 @@ impl Desktop {
         if self.active == Some(id) {
             self.focus(ctx, None);
         }
-        self.open.remove(&id);
+        if let Some(mut page) = self.open.remove(&id) {
+            page.finish_chat();
+        }
         self.refresh();
         if self.saved.iter().any(|s| s.server == id) {
             self.select(ctx, id);
@@ -187,7 +189,9 @@ impl Desktop {
         if !done.is_empty() {
             for id in done {
                 self.closing.remove(&id);
-                self.open.remove(&id);
+                if let Some(mut page) = self.open.remove(&id) {
+                    page.finish_chat();
+                }
             }
             self.refresh();
         }

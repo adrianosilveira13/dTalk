@@ -131,16 +131,44 @@ pub(super) fn ordinary_file(path: &Path) -> Result<fs::File> {
     Ok(file)
 }
 
+// A Windows handle opened with FILE_SHARE_READ prevents replacement or
+// deletion until it closes. Coordinate only the read and final file-system
+// operation. In particular, never hold a write lock during sync_all.
+// A bounded set of locks lets unrelated files make progress in parallel.
+#[cfg(windows)]
+fn snapshot_gate(path: &Path) -> &'static parking_lot::RwLock<()> {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    static GATES: [parking_lot::RwLock<()>; 64] = [const { parking_lot::RwLock::new(()) }; 64];
+    let mut key = DefaultHasher::new();
+    path.file_name().hash(&mut key);
+    &GATES[key.finish() as usize % GATES.len()]
+}
+
+pub(super) fn read_snapshot<T>(
+    path: &Path,
+    read: impl FnOnce(&mut fs::File) -> Result<T>,
+) -> Result<T> {
+    #[cfg(windows)]
+    let _guard = snapshot_gate(path).read();
+    let mut file = ordinary_file(path)?;
+    read(&mut file)
+}
+
+pub(super) fn remove_snapshot(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let _guard = snapshot_gate(path).write();
+    fs::remove_file(path)
+}
+
 pub(super) fn bounded(path: &Path, limit: u64) -> Result<Vec<u8>> {
-    let file = ordinary_file(path)?;
-    ensure!(
-        file.metadata()?.len() <= limit,
-        "Arquivo local muito grande."
-    );
-    let mut bytes = Vec::new();
-    file.take(limit + 1).read_to_end(&mut bytes)?;
-    ensure!(bytes.len() as u64 <= limit, "Arquivo local muito grande.");
-    Ok(bytes)
+    read_snapshot(path, |file| {
+        let large = "Arquivo local muito grande.";
+        ensure!(file.metadata()?.len() <= limit, large);
+        let mut bytes = Vec::new();
+        file.take(limit + 1).read_to_end(&mut bytes)?;
+        ensure!(bytes.len() as u64 <= limit, large);
+        Ok(bytes)
+    })
 }
 
 pub(super) fn present(path: &Path) -> Result<bool> {
@@ -195,6 +223,8 @@ pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
         file.write_all(data)?;
         file.sync_all()?;
         drop(file);
+        #[cfg(windows)]
+        let _guard = snapshot_gate(path).write();
         fs::rename(&tmp, path)?;
         // The rename is the transaction's commit point. Reporting an error
         // after it could make the caller delete newly activated records.
@@ -211,6 +241,37 @@ pub(super) fn replace(path: &Path, data: &[u8]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn readers_finish_their_copy_during_replacement_and_local_erasure() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("manga-read-{}", moxim::core::random_id()));
+        create_new(&path)?.write_all(b"old")?;
+        for expected in [b"old", b"new"] {
+            let path = &path;
+            std::thread::scope(|scope| -> Result<()> {
+                let writer = read_snapshot(path, |file| {
+                    let (tx, rx) = std::sync::mpsc::sync_channel(0);
+                    let writer = scope.spawn(move || -> Result<()> {
+                        tx.send(()).unwrap();
+                        if expected == b"old" {
+                            replace(path, b"new")?;
+                        } else {
+                            remove_snapshot(path)?;
+                        }
+                        Ok(())
+                    });
+                    rx.recv().unwrap();
+                    let mut data = Vec::new();
+                    file.read_to_end(&mut data)?;
+                    assert_eq!(data, expected);
+                    Ok(writer)
+                })?;
+                writer.join().unwrap()
+            })?;
+        }
+        assert!(!present(&path)?);
+        Ok(())
+    }
+
     #[test]
     fn per_user_roundtrip_and_substitution() -> Result<()> {
         let payload = b"synthetic-test-account";

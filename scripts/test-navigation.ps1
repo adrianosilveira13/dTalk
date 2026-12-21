@@ -121,7 +121,7 @@ Assert-MangaState channels-tab @{membersOpen=$false;directView=$false}
 Assert-MangaState sidebar-keyboard @{membersOpen=$true;matches=3}
 Assert-MangaState keyboard-back @{membersOpen=$false}
 Assert-MangaState before-departure @{memberCount=3;direct=$true;threadDraft=$true}
-Assert-MangaState after-departure @{memberCount=3;wind=0;memberPhotos=1;offline=2;direct=$false;privateMessages=0;drafts=0;privateUnread=0}
+Assert-MangaState after-departure @{memberCount=3;wind=0;memberPhotos=1;offline=2;direct=$true;privateMessages=2;drafts=1;privateUnread=0}
 Invoke-MangaNavigation 'sidebar-saved' '--qa-save-media'
 Assert-MangaState fresh-channels @{active=2;membersOpen=$false}
 Assert-MangaState other-channels @{active=1;membersOpen=$false;drafts=0;directView=$false}

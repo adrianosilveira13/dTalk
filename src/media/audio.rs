@@ -10,7 +10,9 @@ pub use alerts::{Sound, SoundPreview, SoundSettings};
 pub use audition::{Audition, Playback};
 #[cfg(test)]
 mod call_test;
+mod note;
 mod preview;
+pub use note::VoiceNote;
 mod processing;
 mod profile;
 pub use processing::{Processing, Reference, VoiceControl};

@@ -37,6 +37,7 @@ impl LocalVault {
             ("Servidores", &["fp2", "fpc", "fpr"][..]),
             ("Redes", &["frl"][..]),
             ("Metricas", &["fmr"][..]),
+            ("Conversas", &["mgc", "mga", "mgs"][..]),
         ] {
             let dir = self.0.join(folder);
             if present(&dir)? {
@@ -185,6 +186,15 @@ mod tests {
         fs::write(&snapshot, b"locked")?;
         assert!(vault.has_protected_data()?);
         fs::remove_file(snapshot)?;
+        let chats = vault.0.join("Conversas");
+        fs::create_dir(&chats)?;
+        for ext in ["mgc", "mga", "mgs"] {
+            let record = chats.join(format!("saved.{ext}"));
+            assert!(!vault.has_protected_data()?);
+            fs::write(&record, b"locked")?;
+            assert!(vault.has_protected_data()?);
+            fs::remove_file(record)?;
+        }
         fs::write(vault.0.join("PastaServidores.fpl"), b"locked")?;
         assert!(vault.has_protected_data()?);
         fs::remove_dir_all(vault.0)?;

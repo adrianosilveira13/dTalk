@@ -42,8 +42,8 @@ impl Drop for NativeIcon {
     }
 }
 
-fn themed_icon(color: [u8; 3], width: u32, height: u32) -> Option<NativeIcon> {
-    let mut bgra = brand::small(color, width, height).rgba;
+fn themed_icon(color: [u8; 3], width: u32, height: u32, unread: bool) -> Option<NativeIcon> {
+    let mut bgra = brand::unread(brand::small(color, width, height), unread).rgba;
     let width = width as usize;
     // CreateIcon's monochrome AND rows are padded to 16-bit boundaries.
     let stride = width.div_ceil(16) * 2;
@@ -72,14 +72,15 @@ fn themed_icon(color: [u8; 3], width: u32, height: u32) -> Option<NativeIcon> {
     (!handle.is_null()).then(|| NativeIcon(handle))
 }
 
-fn set_color(hwnd: HWND, color: [u8; 3]) {
+fn set_color(hwnd: HWND, color: [u8; 3], unread: bool) {
     // SAFETY: the two metric queries require no input pointers.
     let (width, height) = unsafe { (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON)) };
     if let Some(tray) = themed_icon(
         color,
         width.clamp(16, 256) as u32,
         height.clamp(16, 256) as u32,
-    ) && let Some(taskbar) = themed_icon(color, 256, 256)
+        unread,
+    ) && let Some(taskbar) = themed_icon(color, 256, 256, unread)
     {
         // winit's set_window_icon updates ICON_SMALL only. Keep both large
         // icons alive across WM_SETICON, even if the window is reentered.
@@ -97,19 +98,42 @@ pub struct Tray {
     window: HWND,
     language: u8,
     color: [u8; 3],
+    unread: bool,
     in_call: bool,
 }
 
 impl Tray {
-    pub fn update(&mut self, in_call: bool, color: [u8; 3]) {
+    pub fn announce_chat(&self) {
+        let mut icon = data(self.window);
+        icon.uFlags = NIF_INFO | NIF_REALTIME;
+        icon.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME;
+        for (out, unit) in icon.szInfoTitle.iter_mut().zip("Manga".encode_utf16()) {
+            *out = unit;
+        }
+        for (out, unit) in icon
+            .szInfo
+            .iter_mut()
+            .take(255)
+            .zip(moxim::i18n::tr("Você tem mensagens não lidas.").encode_utf16())
+        {
+            *out = unit;
+        }
+        // SAFETY: the window owns this registered icon. Both strings are
+        // NUL-terminated constants and the Shell takes a copy of the data.
+        unsafe {
+            Shell_NotifyIconW(NIM_MODIFY, &icon);
+        }
+    }
+    pub fn update(&mut self, in_call: bool, color: [u8; 3], unread: bool) {
         let language = moxim::i18n::language();
         if self.in_call != in_call {
             self.in_call = in_call;
             IN_CALL.store(in_call, std::sync::atomic::Ordering::Relaxed);
         }
-        if self.color != color || self.language != language {
-            if self.color != color {
-                set_color(self.window, color);
+        if self.color != color || self.language != language || self.unread != unread {
+            if self.color != color || self.unread != unread {
+                set_color(self.window, color, unread);
+                self.unread = unread;
                 self.color = color;
             }
             self.language = language;
@@ -353,13 +377,14 @@ pub fn install(window: &impl HasWindowHandle, dir: &Path, unattended: bool) -> O
             return None;
         }
         SetPropW(hwnd, PROFILE, ptr::without_provenance_mut(profile_tag(dir)));
-        set_color(hwnd, brand::DEFAULT);
+        set_color(hwnd, brand::DEFAULT, false);
         register(hwnd);
     }
     Some(Tray {
         window: hwnd,
         language: moxim::i18n::language(),
         color: brand::DEFAULT,
+        unread: false,
         in_call: false,
     })
 }
@@ -408,7 +433,7 @@ mod tests {
     fn native_tray_bitmaps_have_themed_background_and_white_mark() {
         for color in crate::ui::test_logo_colors() {
             for size in [16, 20, 24, 32, 48, 64] {
-                let native = themed_icon(color, size, size).unwrap();
+                let native = themed_icon(color, size, size, false).unwrap();
                 let actual = pixels(&native, size as i32);
                 let expected = brand::small(color, size, size);
                 for (pixel, theme) in actual
@@ -454,7 +479,7 @@ mod tests {
             let current = || IMAGE.with_borrow(|item| Rc::downgrade(item.as_ref().unwrap()));
             let mut previous = None::<std::rc::Weak<WindowIcons>>;
             for color in crate::ui::test_logo_colors() {
-                tray.update(false, color);
+                tray.update(false, color, false);
                 if let Some(old) = previous.take() {
                     assert!(old.upgrade().is_none());
                 }
@@ -462,8 +487,8 @@ mod tests {
                 let large = SendMessageW(hwnd, WM_GETICON, ICON_BIG as usize, 0);
                 assert_ne!(large, 0);
                 assert_eq!(large, active.upgrade().unwrap().taskbar.0 as isize);
-                tray.update(true, color);
-                tray.update(true, color);
+                tray.update(true, color, false);
+                tray.update(true, color, false);
                 assert!(active.ptr_eq(&current()));
                 SendMessageW(hwnd, restart, 0, 0);
                 assert_eq!(SendMessageW(hwnd, WM_GETICON, ICON_BIG as usize, 0), large);

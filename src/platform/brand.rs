@@ -35,6 +35,49 @@ pub(super) fn small(color: [u8; 3], width: u32, height: u32) -> IconData {
     render(&mask, Some(color))
 }
 
+/// Paint a single activity marker only on transient window and tray icons.
+/// Blend coverage in straight alpha so small icons keep a smooth dark rim.
+pub fn unread(mut icon: IconData, on: bool) -> IconData {
+    if !on {
+        return icon;
+    }
+    let w = icon.width as usize;
+    let d = icon.width.min(icon.height) as f32;
+    for (i, pixel) in icon.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let x = (i % w) as f32 + 0.5 - icon.width as f32 + 0.22 * d;
+        let y = (i / w) as f32 + 0.5 - icon.height as f32 + 0.22 * d;
+        let radius = x.hypot(y);
+        for (limit, rgb) in [(0.222, [0x19, 0x18, 0x35]), (0.169, [0xff, 0x5f, 0x70])] {
+            let cover = (d * limit + 0.5 - radius).clamp(0., 1.);
+            if cover == 0. {
+                continue;
+            }
+            let rest = f32::from(pixel[3]) / 255. * (1. - cover);
+            let a = cover + rest;
+            for (p, c) in pixel.iter_mut().zip(rgb) {
+                *p = ((f32::from(*p) * rest + c as f32 * cover) / a).round() as u8;
+            }
+            pixel[3] = (a * 255.).round() as u8;
+        }
+    }
+    icon
+}
+
+#[test]
+fn unread_dot_does_not_become_part_of_the_launcher_or_saved_theme() {
+    for size in [16, 22, 32, 48, 64, 256] {
+        let clean = small(DEFAULT, size, size);
+        let marked = unread(clean.clone(), true);
+        assert_eq!(unread(clean.clone(), false).rgba, clean.rgba);
+        assert_eq!(small(DEFAULT, size, size).rgba, clean.rgba);
+        let corner = (size as f32 * 0.78) as usize;
+        let pixel = 4 * (corner * marked.width as usize + corner);
+        assert_eq!(&marked.rgba[pixel..pixel + 4], &[255, 95, 112, 255]);
+        let n = (size * size * 2) as usize;
+        assert_eq!(&marked.rgba[..n], &clean.rgba[..n]);
+    }
+}
+
 fn render(mask: &GrayAlphaImage, color: Option<[u8; 3]>) -> IconData {
     let (width, height) = mask.dimensions();
     let mut rgba = Vec::with_capacity((width * height * 4) as usize);

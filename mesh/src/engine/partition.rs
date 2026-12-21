@@ -4,7 +4,7 @@ use super::*;
 use crate::{Channel, Ephemeral, Invitation, Policy};
 use room_model::{Audio, Profile, Quality};
 
-fn drive(
+pub(super) fn drive(
     pair: &mut [Engine<'_>; 2],
     disconnected: bool,
     until: impl Fn(&[Engine<'_>; 2]) -> bool,
@@ -421,5 +421,89 @@ fn photo_signatures_tampering_and_stale_replies_on_authenticated_links() -> Resu
             "late response after removal"
         );
         exchange(&mut pair, &nodes)
+    })
+}
+
+#[test]
+fn crossing_hellos_and_late_dials_keep_one_ready_private_chat() -> Result<()> {
+    // Hold the two real sockets at the application handshake. Driving the
+    // engines in a chosen order makes the race independent of OS scheduling.
+    fn next_pipe(e: &mut Engine<'_>, key: PublicKey, outgoing: bool) -> Result<Pipe> {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            match e.network.rx.recv_deadline(until)? {
+                Event::Opened(p) if p.peer == key && p.outgoing == outgoing => return Ok(p),
+                other => e.event(other)?,
+            }
+        }
+    }
+    fn dial(a: &mut Engine<'_>, b: &mut Engine<'_>) -> Result<(Pipe, Pipe)> {
+        let key = b.key.public();
+        a.network
+            .dial(key, a.m.contacts.items[&key].route.clone())?;
+        Ok((
+            next_pipe(a, key, true)?,
+            next_pipe(b, a.key.public(), false)?,
+        ))
+    }
+    guests(|mut pair, mut nodes, _| {
+        if pair[0].key.public() > pair[1].key.public() {
+            pair.swap(0, 1);
+            nodes.swap(0, 1);
+        }
+        let [small, large] = &mut pair;
+        let x = small.key.public();
+        let y = large.key.public();
+        let (out_x, in_y) = dial(small, large)?;
+        let (out_y, in_x) = dial(large, small)?;
+        small.gone(y);
+        large.gone(x);
+        let chosen = out_x.id;
+        let competing = in_x.id;
+        small.open(out_x);
+        small.open(in_x);
+        large.open(out_y);
+        // Deliver the nonpreferred Hello first, holding back the peer's
+        // Welcome on the winning connection until it has been processed.
+        let until = Instant::now() + Duration::from_secs(5);
+        while small.pending.contains_key(&competing) {
+            small.event(small.network.rx.recv_deadline(until)?)?;
+        }
+        assert!(!small.peers.contains_key(&y));
+        assert!(small.pending.contains_key(&chosen));
+        large.open(in_y);
+        drive(&mut pair, false, |both| {
+            both.iter().all(|e| {
+                e.peers.values().any(|p| {
+                    p.presence.is_some() && p.attachments.offered && p.groups && p.feedback
+                })
+            })
+        })?;
+        assert_eq!(pair[0].peers[&y].pipe.id, chosen);
+        let id = pair[0].peer_id(y);
+        pair[0].whisper(
+            id,
+            room_model::DirectAction::Say {
+                text: "one chat".into(),
+            },
+        )?;
+        drive(&mut pair, false, |both| {
+            !both[1].peers[&x].thread.is_empty()
+        })?;
+        let [small, large] = &mut pair;
+        let (late, other) = dial(small, large)?;
+        let late_id = late.id;
+        large.open(other);
+        small.open(late);
+        assert!(!small.pending.contains_key(&late_id));
+        exchange(&mut pair, &nodes)?;
+        assert_eq!(pair[0].peers[&y].pipe.id, chosen);
+        for e in &pair {
+            let p = e.peers.values().next().unwrap();
+            assert!(p.attachments.offered);
+            assert_eq!(p.thread.len(), 1);
+            assert_eq!(p.thread[0].text, "one chat");
+        }
+        Ok(())
     })
 }

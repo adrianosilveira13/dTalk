@@ -16,7 +16,6 @@ Conversar em #{}	Message #{}	Escribir en #{}	Écrire dans #{}	在 #{} 中发消�
 Enviar   Enter  •  Nova linha   Shift+Enter	Send   Enter  •  New line   Shift+Enter	Enviar   Enter  •  Nueva línea   Shift+Enter	Envoyer   Entrée  •  Nouvelle ligne   Maj+Entrée	发送   Enter  •  换行   Shift+Enter	送信   Enter  •  改行   Shift+Enter
 Envie até 16 linhas de texto por mensagem.	Messages can have up to 16 lines.	Cada mensaje admite hasta 16 líneas.	Chaque message peut contenir jusqu’à 16 lignes.	每条消息最多 16 行。	メッセージは 16 行までです。
 As mensagens vão apenas para essa pessoa.	Only this person receives your messages.	Solo esta persona recibe tus mensajes.	Seule cette personne reçoit vos messages.	只有此人能收到你的消息。	メッセージはこの相手だけに届きます。
-A conversa se apaga quando um dos dois sai.	The chat clears when either of you leaves.	El chat se borra cuando uno de los dos sale.	La discussion s’efface au départ de l’un de vous.	任一方离开后会清除聊天。	どちらかが退出すると会話は消えます。
 Boas-vindas a #{name}!	Welcome to #{name}!	¡Te damos la bienvenida a #{name}!	Bienvenue dans #{name} !	欢迎来到 #{name}！	#{name} へようこそ！
 Este é o início do canal de texto.	This is the start of the text channel.	Este es el inicio del canal de texto.	C’est le début du salon textuel.	这是文字频道的起点。	ここがテキストチャンネルの始まりです。
 Não foi possível acompanhar o upload deste PC.	Could not monitor upload traffic on this PC.	No se pudo medir la subida de este equipo.	Impossible de mesurer le débit montant de ce PC.	无法监测此电脑的上传流量。	このパソコンの送信量を監視できませんでした。
@@ -155,7 +154,6 @@ Reduzir vento	Reduce wind noise	Reducir viento	Atténuer le vent	降低风噪	�
 Só nesta voz, no seu PC	Only for this voice on your PC	Solo para esta voz en tu equipo	Uniquement pour cette voix sur votre PC	仅在此电脑上对此语音生效	このPCでこの人の声のみ
 Mensagem direta	Direct message	Mensaje directo	Message privé	私信	ダイレクトメッセージ
 Bloquear dispositivo e revogar convites	Block device and revoke invites	Bloquear dispositivo y revocar invitaciones	Bloquer l’appareil et révoquer les invitations	屏蔽设备并撤销邀请	デバイスをブロックし招待を無効化
-O participante se desconectou. A conversa foi encerrada.	This member disconnected. The conversation has ended.	Este miembro se desconectó. Se cerró la conversación.	Ce membre s’est déconnecté. La conversation est terminée.	该成员已断开连接。对话已结束。	相手が切断したため、会話を終了しました。
 Conversa privada  •  {server}	Private conversation  •  {server}	Conversación privada  •  {server}	Conversation privée  •  {server}	私聊  •  {server}	プライベートチャット  •  {server}
 Pesquisar   Ctrl+F	Search   Ctrl+F	Buscar   Ctrl+F	Rechercher   Ctrl+F	搜索   Ctrl+F	検索   Ctrl+F
 Mensagens diretas	Direct messages	Mensajes directos	Messages privés	私信	ダイレクトメッセージ
@@ -166,7 +164,7 @@ Para conversar, espere alguém ficar online.	Wait for someone to come online to 
 Clique em um nome em Membros para iniciar um PV.	Click a name under Members to start a private chat.	Elige un nombre en Miembros para iniciar un chat privado.	Cliquez sur un nom dans Membres pour discuter en privé.	在成员列表中点击名字即可私聊。	「メンバー」で名前をクリックすると個別に会話できます。
 Buscar membros	Search members	Buscar miembros	Rechercher un membre	搜索成员	メンバーを検索
 MEMBROS  •  {}	MEMBERS  •  {}	MIEMBROS  •  {}	MEMBRES  •  {}	成员  •  {}	メンバー  •  {}
-Todos os membros deste servidor. Clique em quem está conectado para conversar.	All members of this server. Click an online member to chat.	Todos los miembros de este servidor. Elige a alguien en línea para chatear.	Tous les membres du serveur. Cliquez sur un membre en ligne pour discuter.	此服务器的所有成员。点击在线成员即可聊天。	サーバーの全メンバーです。オンラインの人をクリックすると会話できます。
+Abra uma conversa salva mesmo com a pessoa offline. Para enviar, aguarde a conexão.	Open a saved chat even when the person is offline. Wait for them to connect before sending.	Abre una conversación guardada aunque la persona esté desconectada. Espera a que se conecte para enviar mensajes.	Ouvrez une conversation enregistrée même si la personne est hors ligne. Attendez son retour pour envoyer des messages.	对方离线时仍可打开已保存的聊天。等对方上线后即可发送消息。	相手がオフラインでも保存済みの会話を開けます。送信には相手の接続が必要です。
 Abrir conversa não lida	Open unread chat	Abrir chat sin leer	Ouvrir la conversation non lue	打开未读对话	未読の会話を開く
  (você)	 (you)	 (tú)	 (vous)	（你）	（自分）
 {} • {label}   •   Clique com o botão direito para ajustar os efeitos	{} • {label}   •   Right-click to adjust effects	{} • {label}   •   Clic derecho para ajustar los efectos	{} • {label}   •   Clic droit pour régler les effets	{} • {label}   •   右键调整音效	{} • {label}   •   右クリックで効果音を調整

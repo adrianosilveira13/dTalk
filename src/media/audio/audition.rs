@@ -41,7 +41,13 @@ pub struct Playback {
 
 impl Audition {
     pub fn decode(clip: &Clip) -> Result<Self> {
-        let samples = clip.decode()?;
+        Self::from_pcm(clip.decode()?)
+    }
+    pub fn from_pcm(samples: Vec<[i16; 2]>) -> Result<Self> {
+        ensure!(
+            (1..=60 * RATE).contains(&samples.len()),
+            "Áudio incompleto."
+        );
         let mut envelope = [0f32; 96];
         for (i, p) in samples.iter().enumerate() {
             let bin = i * envelope.len() / samples.len();

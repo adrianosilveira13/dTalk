@@ -12,13 +12,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+pub mod attachment;
 mod photo;
 mod recovery;
 pub(super) use recovery::{RecoveryFiles, matching_object, recovery_empty};
 mod sounds;
 pub mod wall;
 pub use photo::{SIDE as PHOTO_SIDE, load_photo, pixels};
-pub use sounds::import::import_sound;
+pub use sounds::import::{chat_audio, import_sound};
 #[cfg(test)]
 mod tests;
 

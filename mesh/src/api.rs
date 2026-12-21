@@ -75,7 +75,43 @@ impl Vault for Ephemeral {
     }
 }
 
+/// A point-in-time view of this member's channel feeds. The actor only
+/// shares immutable records. Filtering and formatting can run off its thread.
+pub struct ChannelSnapshot {
+    pub(crate) feeds: Vec<(Id, crate::history::Feed)>,
+    pub(crate) trust: crate::security::Trust,
+}
+
+impl ChannelSnapshot {
+    pub fn messages(self) -> Vec<(Id, Vec<room_model::Chat>)> {
+        self.feeds
+            .into_iter()
+            .map(|(room, feed)| (room, feed.visible_messages(&self.trust)))
+            .collect()
+    }
+}
+
+/// A private destination is identified by its full authorized device key.
+#[derive(Clone, PartialEq, Eq)]
+pub enum ChatTarget {
+    Channel(Id),
+    Direct(iroh::PublicKey),
+    Group(crate::PrivateGroup),
+}
+
 pub enum Command {
+    Group {
+        group: crate::PrivateGroup,
+        action: room_model::DirectAction,
+    },
+    SubmitText {
+        to: ChatTarget,
+        edit: Option<u64>,
+        text: String,
+        reply: Sender<Result<()>>,
+    },
+    /// Local records only. Never request or relay another device's history.
+    ChatHistory(Sender<ChannelSnapshot>),
     Invite {
         scope: Id,
         single: bool,
@@ -132,6 +168,11 @@ pub enum Command {
     /// Serve other members’ verified thumbnails within their original scope.
     ShareCachedPhotos(bool),
     Wall(crate::wall::Request, Sender<Result<()>>),
+    Attachment(
+        crate::attachment::Request,
+        crate::attachment::Progress,
+        Sender<Result<crate::attachment::Response>>,
+    ),
     DownloadSounds(bool),
     ShareCachedSounds(bool),
     /// Refresh local availability after cache cleanup.
@@ -203,6 +244,11 @@ pub enum VideoEdge {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LinkInfo {
     pub id: Id,
+    /// The peer offers the optional shared pins and expanded emoji set.
+    pub feedback: bool,
+    /// The authenticated connection has offered on-demand chat files.
+    pub attachments: bool,
+    pub groups: bool,
     pub path: PathKind,
     pub video: Option<VideoEdge>,
     pub rtt_ms: Option<u32>,
@@ -318,6 +364,28 @@ impl Controller {
     pub fn wall(&self, action: crate::wall::Request) -> Result<Receiver<Result<()>>> {
         let (send, reply) = bounded(1);
         self.request(Command::Wall(action, send))?;
+        Ok(reply)
+    }
+    /// Acknowledge acceptance by the local channel feed or the pairwise
+    /// writer. This does not imply remote delivery or a read receipt.
+    pub fn submit_text(
+        &self,
+        to: ChatTarget,
+        edit: Option<u64>,
+        text: String,
+    ) -> Result<Receiver<Result<()>>> {
+        let (reply, receipt) = bounded(1);
+        self.request(Command::SubmitText {
+            to,
+            edit,
+            text,
+            reply,
+        })?;
+        Ok(receipt)
+    }
+    pub fn chat_history(&self) -> Result<Receiver<ChannelSnapshot>> {
+        let (send, reply) = bounded(1);
+        self.request(Command::ChatHistory(send))?;
         Ok(reply)
     }
     pub fn request(&self, cmd: Command) -> Result<()> {

@@ -48,7 +48,7 @@ char *mg_pick(const char *title, const char *prompt, const char *extensions, boo
             panel.canChooseFiles = !!*extensions;
             panel.canCreateDirectories = !*extensions;
             panel.allowsMultipleSelection = multiple;
-            if (*extensions) {
+            if (*extensions && *extensions != '*') {
                 NSMutableArray *types = [NSMutableArray array];
                 for (NSString *ext in [[NSString stringWithUTF8String:extensions] componentsSeparatedByString:@","]) {
                     UTType *type = [UTType typeWithFilenameExtension:ext];

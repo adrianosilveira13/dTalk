@@ -6,6 +6,7 @@ Third-party components retain their own terms. The repository contains these not
 
 | Component | Notice |
 | --- | --- |
+| Unicode CLDR 49 and Unicode Character Database 18 data for text emoji | [Unicode License v3](licenses/Unicode.txt) |
 | Manrope font | [Manrope](licenses/Manrope.txt) |
 | Droid Sans Fallback for CJK text | [Droid Sans Fallback](licenses/DroidSansFallback.txt) |
 | Space Grotesk font | [Space Grotesk](licenses/SpaceGrotesk.txt) |
@@ -23,4 +24,6 @@ Manga uses [sew-noise 0.11.11](https://docs.rs/crate/sew-noise/0.11.11/source/PR
 
 Manga uses [Sonora 0.3.0](https://github.com/dignifiedquire/sonora/tree/1632d47c1e77d0857f9145bd175134b348541e11) for acoustic echo cancellation (AEC3) and adaptive digital gain (AGC2). The [BSD-3-Clause license](https://github.com/dignifiedquire/sonora/blob/1632d47c1e77d0857f9145bd175134b348541e11/LICENSE) credits the WebRTC Project authors, Arun Raghavan and contributors, and dignifiedquire. The installer includes the shared license in `licencas/dependencias.txt`.
 
-Manga starts FFmpeg as a separate executable. The Windows bundle uses FFmpeg 8.1.2 under GPL version 3 or later. The [matching source and build instructions](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v1.9.0/FFmpeg-8.1.2-source.zip) are shared with the 1.9.0 build. The archive includes x264, Intel VPL, AMD AMF and NVIDIA codec headers. The installer includes the applicable notices in its `licencas` directory. Review the notices and source requirements for the particular binaries you distribute.
+Manga uses a subset of Unicode CLDR annotations and Unicode emoji data © 1991–2026 Unicode, Inc. See [the generator](scripts/emoji_catalog.py) and the [Unicode notice](licenses/Unicode.txt). The glyphs are drawn using fonts on the device.
+
+Manga starts FFmpeg as a separate executable. The 2.2.0 Windows evaluation bundle uses FFmpeg 8.1.4 under GPL version 3 or later. The matching source archive for this build is `FFmpeg-8.1.4-source.zip`. The archive includes x264, Intel VPL, AMD AMF and NVIDIA codec headers. The installer includes the applicable notices in its `licencas` directory. Review the notices and source requirements for the particular binaries you distribute.

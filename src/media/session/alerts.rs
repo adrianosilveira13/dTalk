@@ -8,6 +8,11 @@ use std::collections::{HashSet, VecDeque};
 // peer may just be changing routes. Allow a full reconnect attempt first.
 const RECONNECT_GRACE: Duration = Duration::from_secs(6);
 
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+enum Conversation {
+    Pair(Id),
+    Group([u8; 32]),
+}
 #[derive(Default)]
 pub(super) struct Alerts {
     room: Id,
@@ -15,15 +20,53 @@ pub(super) struct Alerts {
     deaf: bool,
     members: HashMap<Id, Option<Instant>>,
     broadcasters: HashSet<Id>,
-    messages: VecDeque<(Id, u64)>,
+    messages: VecDeque<(Conversation, u64)>,
+    muted: HashSet<Conversation>,
+    topics: HashMap<Conversation, Vec<u64>>,
 }
 
 impl Alerts {
+    pub fn mute(&mut self, id: Id, on: bool, topics: Vec<u64>) {
+        self.set_muted(Conversation::Pair(id), on, topics);
+    }
+    pub fn mute_group(&mut self, id: [u8; 32], on: bool, topics: Vec<u64>) {
+        self.set_muted(Conversation::Group(id), on, topics);
+    }
+    fn set_muted(&mut self, id: Conversation, on: bool, topics: Vec<u64>) {
+        if topics.is_empty() {
+            self.topics.remove(&id);
+        } else {
+            self.topics.insert(id, topics);
+        }
+        if on {
+            self.muted.insert(id);
+        } else {
+            self.muted.remove(&id);
+        }
+    }
     pub fn direct(&mut self, me: Id, peer: Id, update: &DirectUpdate) -> Option<Sound> {
+        self.incoming(Conversation::Pair(peer), me, peer, update)
+    }
+    pub fn group(
+        &mut self,
+        me: Id,
+        id: [u8; 32],
+        author: Id,
+        update: &DirectUpdate,
+    ) -> Option<Sound> {
+        self.incoming(Conversation::Group(id), me, author, update)
+    }
+    fn incoming(
+        &mut self,
+        conversation: Conversation,
+        me: Id,
+        peer: Id,
+        update: &DirectUpdate,
+    ) -> Option<Sound> {
         let DirectUpdate::Message(message) = update else {
             return None;
         };
-        let key = (peer, message.id);
+        let key = (conversation, message.id);
         if peer == me || message.author != peer || self.messages.contains(&key) {
             return None;
         }
@@ -31,7 +74,17 @@ impl Alerts {
             self.messages.pop_front();
         }
         self.messages.push_back(key);
-        Some(Sound::Message)
+        let (reference, silent, _) = reference::contents(&message.text);
+        if silent {
+            return None;
+        }
+        if let Some(roots) = self.topics.get(&conversation)
+            && let Some(root) = reference.and_then(reference::Reference::topic)
+            && roots.contains(&root)
+        {
+            return None;
+        }
+        (!self.muted.contains(&conversation)).then_some(Sound::Message)
     }
 
     pub fn state(
@@ -305,6 +358,7 @@ mod tests {
             text: "Test".into(),
             edited: false,
             reactions: vec![],
+            pinned: false,
         };
         let incoming = DirectUpdate::Message(msg.clone());
         assert_eq!(a.direct(1, 2, &incoming), Some(Message));
@@ -312,12 +366,43 @@ mod tests {
         assert_eq!(a.direct(1, 2, &DirectUpdate::Changed(msg.clone())), None);
         assert_eq!(a.direct(1, 2, &DirectUpdate::Removed(5)), None);
         assert_eq!(a.direct(1, 2, &DirectUpdate::Typing), None);
+        let mut quiet = msg.clone();
+        quiet.id = 899;
+        quiet.text = reference::Reference::Reply(5, true).header() + "@silent Já volto.";
+        let quiet = DirectUpdate::Message(quiet);
+        assert_eq!(a.direct(1, 2, &quiet), None);
+        assert_eq!(a.group(1, [7; 32], 2, &quiet), None);
+        let group = [2; 32];
+        assert_eq!(a.group(1, group, 2, &incoming), Some(Message));
+        assert_eq!(a.group(1, group, 2, &incoming), None);
+        a.mute_group([3; 32], true, vec![]);
+        assert_eq!(a.group(1, [3; 32], 2, &incoming), None);
+        a.mute_group([3; 32], false, vec![]);
+        assert_eq!(a.group(1, [3; 32], 2, &incoming), None);
+        assert_eq!(a.group(1, [4; 32], 1, &incoming), None);
         a.observe(1, &room());
         assert_eq!(a.direct(1, 2, &incoming), None);
         msg.id += 1;
         msg.author = 1;
         assert_eq!(a.direct(1, 2, &DirectUpdate::Message(msg.clone())), None);
         msg.author = 2;
+        a.mute(2, true, vec![]);
+        assert_eq!(a.direct(1, 2, &DirectUpdate::Message(msg.clone())), None);
+        a.mute(2, false, vec![]);
+        assert_eq!(a.direct(1, 2, &DirectUpdate::Message(msg.clone())), None);
+        msg.id += 1;
+        assert_eq!(
+            a.direct(1, 2, &DirectUpdate::Message(msg.clone())),
+            Some(Message)
+        );
+        a.mute(2, false, vec![5]);
+        msg.id += 1;
+        msg.text = reference::Reference::Thread(5).header() + "hidden";
+        let topic = DirectUpdate::Message(msg.clone());
+        assert_eq!(a.direct(1, 2, &topic), None);
+        assert_eq!(a.group(1, group, 2, &topic), Some(Message));
+        msg.id += 1;
+        msg.text = reference::Reference::Thread(6).header() + "visible";
         assert_eq!(a.direct(1, 2, &DirectUpdate::Message(msg)), Some(Message));
     }
 }

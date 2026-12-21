@@ -51,7 +51,12 @@ A client should publish the profiles and features it implements. For example, th
 | Unknown author grant, revoked member or disjoint channel | Neither serve nor accept a cached copy. A roster entry alone grants no access. |
 | Helper stops sharing | Cancel queued cache responses. Try a different eligible source when available. |
 | Unauthorized roster or duplicate identity | Reject the update before applying any entries. |
-| Peer leaves or owner becomes unreachable | Keep authorized labels, discard stale live status and close unavailable direct chats. |
+| Private group | Confirm that a non-participating owner receives neither group events nor file data. Reject missing peers, duplicate or unsorted members, mismatched scopes, and attempts to read group files via a pair or another group. |
+| Peer leaves or owner becomes unreachable | Keep authorized labels and discard stale live status. Disable sending and live edits when a direct link closes. Allow the participant to read and erase their own local copy. |
+| No `dTatt001`, `dTgrp001` or `dTfdb001` ping, including a pong by itself | Withhold the corresponding optional frames and direct extensions. Keep the original channel history interoperable. |
+| Requested file deleted, revoked, blocked, mismatched or out of order | Discard partial bytes. Recheck both participants, the original author, channel generation and descriptor on every block. |
+| Private history and attachments | No third device, channel search by default, recovery file or diagnostic export receives them. Verify local deletion after reopening. |
+| Additional reaction or channel pin | Verify a separate signed collection. Only the server owner can pin for everyone. Reordered updates must preserve ordinary votes and never generate a new post alert. |
 | Scoped grant | Include only authorized descriptors and traffic. Filter peer exchange before selection. |
 | Expired, revoked or spent invitation | Reject enrollment, except an unexpired retry bound to the same key. |
 | New member without a reachable owner | Keep the request pending only for the bounded timeout. |

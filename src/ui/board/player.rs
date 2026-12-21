@@ -154,76 +154,14 @@ impl Player {
         }
     }
     pub fn waveform(&self, ui: &Ui, r: Rect, frames: u32) {
-        if let Some(audio) = &self.audio {
-            #[cfg(debug_assertions)]
-            qa::target("board-seek", r.lerp_inside(vec2(0.7, 0.5)));
-            let scrub = ui
-                .interact(
-                    r,
-                    ui.scope_id().with("scrub-sound"),
-                    Sense::click_and_drag(),
-                )
-                .on_hover_cursor(CursorIcon::PointingHand);
-            if (scrub.clicked() || scrub.is_pointer_button_down_on())
-                && let Some(p) = scrub.interact_pointer_pos()
-            {
-                audio.seek((p.x - r.left()) / r.width());
-            }
-            if scrub.has_focus() {
-                border(ui, r.expand(2.), 5, accent_ink());
-                ui.memory_mut(|m| {
-                    m.set_focus_lock_filter(
-                        scrub.id,
-                        egui::EventFilter {
-                            horizontal_arrows: true,
-                            ..Default::default()
-                        },
-                    );
-                });
-                ui.input_mut(|input| {
-                    let at = self.position() as f32 / frames as f32;
-                    let step = (board_api::RATE as f32 / frames as f32).min(0.1);
-                    if input.consume_key(Modifiers::NONE, Key::ArrowLeft) {
-                        audio.seek(at - step);
-                    } else if input.consume_key(Modifiers::NONE, Key::ArrowRight) {
-                        audio.seek(at + step);
-                    } else if input.consume_key(Modifiers::NONE, Key::Home) {
-                        audio.seek(0.);
-                    } else if input.consume_key(Modifiers::NONE, Key::End) {
-                        audio.seek(1.);
-                    }
-                });
-            }
-        }
-        let n = (r.width() / 6.).max(1.) as usize;
-        let step = r.width() / n as f32;
-        let played = self.position() as f32 / frames as f32;
-        for k in 0..n {
-            let pct = (k as f32 + 0.5) / n as f32;
-            let height = self
-                .audio
-                .as_ref()
-                .map_or(0., |a| a.envelope[k * a.envelope.len() / n]);
-            let h = (2. + height * 15.).min(r.height());
-            let color = if pct < played {
-                accent_ink()
-            } else if self.audio.is_some() {
-                tones().dim.lerp_to_gamma(tones().line, 0.28)
-            } else {
-                tones().dim
-            };
-            bg(
-                ui,
-                rect(
-                    r.left() + pct * r.width() - 2.,
-                    r.center().y - h / 2.,
-                    (step - 2.).max(2.),
-                    h,
-                ),
-                2,
-                color,
-            );
-        }
+        waveform::paint(
+            ui,
+            r,
+            self.audio.as_ref(),
+            frames as usize,
+            "scrub-sound",
+            "board-seek",
+        );
     }
     pub fn status(&self) -> &'static str {
         if self.loading() {

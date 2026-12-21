@@ -1,0 +1,500 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Chat de {name}	{name} chat	Chat de {name}	Chat de {name}	{name} 聊天	{name} のチャット
+Leia e escreva aqui mesmo sem entrar na chamada.	Read and write here without joining the call.	Lee y escribe aquí sin unirte a la llamada.	Lisez et écrivez ici sans rejoindre l’appel.	无需加入通话即可在此收发消息。	通話に参加しなくても、ここで読み書きできます。
+(editada)	(edited)	(editado)	(modifié)	（已编辑）	（編集済み）
+1 dia	1 day	1 día	1 jour	1 天	1日
+1 voto	1 vote	1 voto	1 vote	1 票	1票
+3 dias	3 days	3 días	3 jours	3 天	3日
+A mensagem original não está mais disponível.	The original message is no longer available.	El mensaje original ya no está disponible.	Le message original n’est plus disponible.	原消息已不可用。	元のメッセージは利用できなくなりました。
+Remove daqui a mensagem e o anexo guardado no chat. Os arquivos salvos em pastas e as cópias dos outros participantes permanecem.	This removes the message and its attachment from this device’s chat. Files saved to folders and other participants’ copies stay intact.	Se borrarán de este chat el mensaje y su adjunto. Se conservarán los archivos guardados en carpetas y las copias de los demás.	Le message et sa pièce jointe seront effacés de ce chat local. Les fichiers enregistrés dans des dossiers et les copies des autres membres resteront intacts.	将移除本机聊天中的消息及其附件。已另存到文件夹的文件和其他成员的副本会保留。	この端末のチャットからメッセージと添付ファイルを削除します。フォルダーに保存したファイルと他の参加者のコピーは残ります。
+Abrir link	Open link	Abrir enlace	Ouvrir le lien	打开链接	リンクを開く
+Abrir link externo?	Open external link?	¿Abrir enlace externo?	Ouvrir le lien externe ?	打开外部链接？	外部リンクを開きますか？
+Abrir tópico	Open thread	Abrir hilo	Ouvrir le fil	打开子区	スレッドを開く
+Adicionar comentário	Add a comment	Añadir comentario	Ajouter un commentaire	添加评论	コメントを追加
+Adicionar opção	Add choice	Añadir opción	Ajouter un choix	添加选项	選択肢を追加
+Adicionar à conversa	Add to conversation	Añadir a la conversación	Ajouter à la conversation	添加到对话	会話に追加
+Aguarde a pessoa se conectar para enviar.	Wait until this person is online to send.	Espera a que se conecte para enviar.	Attendez que cette personne soit en ligne pour envoyer le message.	请等对方上线后再发送。	相手がオンラインになってから送信してください。
+Aguarde a transferência atual.	Wait for the current transfer.	Espera a que termine la transferencia.	Attendez la fin du transfert.	请等待当前传输完成。	転送が終了するまでお待ちください。
+Ampliar imagem	Enlarge image	Ampliar imagen	Agrandir l’image	放大图片	画像を拡大
+Anexar arquivo	Attach file	Adjuntar archivo	Joindre un fichier	附加文件	ファイルを添付
+Você pode anexar até 4 arquivos por envio.	You can attach up to 4 files at once.	Puedes adjuntar hasta 4 archivos por envío.	Vous pouvez joindre jusqu’à 4 fichiers à la fois.	每次最多可附加 4 个文件。	一度に添付できるのは4ファイルまでです。
+Anexo oculto	Hidden attachment	Adjunto oculto	Pièce jointe masquée	隐藏的附件	非表示の添付ファイル
+Apagar histórico local	Clear local history	Borrar historial local	Effacer l’historique local	清空本地历史记录	ローカル履歴を消去
+Apagar o histórico privado?	Clear private history?	¿Borrar el historial privado?	Effacer l’historique privé ?	清空私聊记录？	個別チャットの履歴を消去しますか？
+Apagar para mim	Delete for me	Borrar para mí	Supprimer pour moi	仅为我删除	自分の履歴から削除
+Apagar só para mim	Delete only for me	Borrar solo para mí	Supprimer pour moi seul	仅删除我的副本	自分の履歴からのみ削除
+Apagar só para mim?	Delete only for me?	¿Borrar solo para mí?	Supprimer pour moi seul ?	仅删除我的副本？	自分の履歴からのみ削除しますか？
+Arquivo indisponível. O autor precisa estar conectado com o arquivo.	File unavailable. The author must be connected and still have the file.	Archivo no disponible. El autor debe estar conectado y tener el archivo.	Fichier indisponible. L’auteur doit être en ligne et disposer du fichier.	文件不可用。发送者需要在线且仍持有文件。	ファイルを取得できません。送信者がオンラインでファイルを保持している必要があります。
+Arquivo salvo como {}.	File saved as {}.	Archivo guardado como {}.	Fichier enregistré sous {}.	文件已保存为 {}。	{} として保存しました。
+Arquivos e mídia	Files and media	Archivos y multimedia	Fichiers et médias	文件和媒体	ファイルとメディア
+Arrumar a mesa	Unflip table	Enderezar la mesa	Remettre la table	扶起桌子	ちゃぶ台を戻す
+Atalhos do chat	Chat shortcuts	Atajos del chat	Raccourcis du chat	聊天快捷键	チャットのショートカット
+Arraste até 4 arquivos de 10 MiB cada ou cole imagens. Deixe o Manga aberto para que possam baixar.	Drop up to 4 files of 10 MiB each or paste images. Keep Manga open for others to download them.	Arrastra hasta 4 archivos de 10 MiB cada uno o pega imágenes. Mantén Manga abierto para que se puedan descargar.	Déposez jusqu’à 4 fichiers de 10 Mio chacun ou collez des images. Gardez Manga ouvert pour les téléchargements.	拖入最多 4 个文件，每个不超过 10 MiB，或粘贴图片。保持 Manga 运行以便他人下载。	各 10 MiB までのファイルを4つまでドロップするか、画像を貼り付けます。共有中は Manga を開いたままにしてください。
+Baixar do autor	Download from author	Descargar del autor	Télécharger depuis l’auteur	从发送者下载	送信者からダウンロード
+Baixe o arquivo antes de encaminhar.	Download the file before forwarding it.	Descarga el archivo antes de reenviarlo.	Téléchargez le fichier avant de le transférer.	转发前请先下载文件。	転送前にファイルをダウンロードしてください。
+Buscar canal ou pessoa	Search channels or people	Buscar canal o persona	Chercher un salon ou un membre	搜索频道或成员	チャンネルやメンバーを検索
+Buscar emoji	Search emoji	Buscar emoji	Chercher un émoji	搜索表情	絵文字を検索
+CONVERSAS E MEMBROS	CHATS AND MEMBERS	CHATS Y MIEMBROS	DISCUSSIONS ET MEMBRES	对话与成员	チャットとメンバー
+Canal	Channel	Canal	Salon	频道	チャンネル
+Cancelar download	Cancel download	Cancelar descarga	Annuler le téléchargement	取消下载	ダウンロードを中止
+Cancelar ou voltar	Cancel or go back	Cancelar o volver	Annuler ou revenir	取消或返回	キャンセルまたは戻る
+Cancelar resposta	Cancel reply	Cancelar respuesta	Annuler la réponse	取消回复	返信をキャンセル
+Carregar anteriores	Load earlier messages	Cargar anteriores	Charger les précédents	加载更早的消息	以前のメッセージを表示
+Chat	Chat	Chat	Chat	聊天	チャット
+Citação	Quote	Cita	Citation	引用	引用
+Citação, título e lista	Quote, heading and list	Cita, título y lista	Citation, titre et liste	引用、标题和列表	引用・見出し・リスト
+Clique para ir à mensagem	Click to jump to the message	Haz clic para ir al mensaje	Cliquez pour accéder au message	点击跳转到消息	クリックしてメッセージに移動
+Conclua o anexo ou a edição atual primeiro.	Finish the current attachment or edit first.	Termina de adjuntar o editar primero.	Terminez d’abord l’ajout ou la modification en cours.	请先处理当前附件或编辑。	先に現在の添付または編集を完了してください。
+Confira o endereço antes de abrir no navegador.	Check the address before opening it in your browser.	Comprueba la dirección antes de abrirla en el navegador.	Vérifiez l’adresse avant de l’ouvrir dans le navigateur.	请核对地址，再用浏览器打开。	ブラウザーで開く前にアドレスを確認してください。
+Copiar link	Copy link	Copiar enlace	Copier le lien	复制链接	リンクをコピー
+Copiar link da mensagem	Copy message link	Copiar enlace al mensaje	Copier le lien du message	复制消息链接	メッセージのリンクをコピー
+Copiar prévia	Copy preview	Copiar vista previa	Copier l’aperçu	复制预览	プレビューをコピー
+Coração	Heart	Corazón	Cœur	爱心	ハート
+Criar enquete	Create poll	Crear encuesta	Créer un sondage	创建投票	投票を作成
+Curtir	Like	Me gusta	J’aime	赞	いいね
+Código	Code	Código	Code	代码	コード
+Código e spoiler	Code and spoiler	Código y spoiler	Code et spoiler	代码和剧透	コードとネタバレ
+Dar de ombros	Shrug	Encogerse de hombros	Hausser les épaules	耸肩	肩をすくめる
+Desafixar para mim	Unpin for me	Desfijar para mí	Désépingler pour moi	取消我的置顶	自分用のピン留めを解除
+Desativar menção	Turn off mention	Desactivar mención	Désactiver la mention	关闭提及	メンションをオフ
+Digitando…	Typing…	Escribiendo…	Écrit…	正在输入…	入力中…
+Editar a última mensagem	Edit last message	Editar último mensaje	Modifier le dernier message	编辑上一条消息	直前のメッセージを編集
+Em 1 hora	In 1 hour	En 1 hora	Dans 1 heure	1 小时后	1時間後
+Em 24 horas	In 24 hours	En 24 horas	Dans 24 heures	24 小时后	24時間後
+Em 3 horas	In 3 hours	En 3 horas	Dans 3 heures	3 小时后	3時間後
+Em 30 minutos	In 30 minutes	En 30 minutos	Dans 30 minutes	30 分钟后	30分後
+Em 5 minutos	In 5 minutes	En 5 minutos	Dans 5 minutes	5 分钟后	5分後
+Encaminhar	Forward	Reenviar	Transférer	转发	転送
+Encaminhar mensagem	Forward message	Reenviar mensaje	Transférer le message	转发消息	メッセージを転送
+Encerrada	Closed	Cerrada	Terminé	已结束	終了
+Encurte a legenda para enviar o anexo.	Shorten the caption to send this attachment.	Acorta el texto para enviar el adjunto.	Raccourcissez la légende pour envoyer la pièce jointe.	请缩短说明后再发送附件。	説明を短くしてから添付ファイルを送信してください。
+Enquete	Poll	Encuesta	Sondage	投票	投票
+Enquetes	Polls	Encuestas	Sondages	投票	投票
+Enviar	Send	Enviar	Envoyer	发送	送信
+Enviar para {}	Send to {}	Enviar a {}	Envoyer à {}	发送给 {}	{} に送信
+Envie ou remova um anexo de outro rascunho.	Send or remove an attachment from another draft.	Envía o elimina un adjunto de otro borrador.	Envoyez ou retirez une pièce jointe d’un autre brouillon.	请先发送或移除其他草稿中的附件。	別の下書きの添付ファイルを送信または削除してください。
+Escolha um arquivo local de 1 byte a 10 MiB.	Choose a local file from 1 byte to 10 MiB.	Elige un archivo local de entre 1 byte y 10 MiB.	Choisissez un fichier local de 1 octet à 10 Mio.	请选择 1 字节到 10 MiB 的本地文件。	1 バイトから 10 MiB までのローカルファイルを選択してください。
+Escrever mensagem	Write a message	Escribir mensaje	Écrire un message	编写消息	メッセージを入力
+Esta mensagem é privada. Confira o destino antes de compartilhar o texto e os anexos.	This message is private. Check the destination before sharing the text and attachments.	Este mensaje es privado. Comprueba el destino antes de compartir el texto y los archivos adjuntos.	Ce message est privé. Vérifiez le destinataire avant de partager le texte et les pièces jointes.	这是私聊消息。分享文字和附件前，请确认接收方。	プライベートメッセージです。本文と添付ファイルを共有する前に宛先を確認してください。
+Este contato ainda não oferece transferência de arquivos.	This contact does not support file transfers yet.	Este contacto aún no admite transferencias de archivos.	Ce contact ne prend pas encore en charge le transfert de fichiers.	该联系人暂不支持文件传输。	この連絡先はまだファイル転送に対応していません。
+Estrela	Star	Estrella	Étoile	星星	星
+Faça uma pergunta	Ask a question	Haz una pregunta	Posez une question	提出问题	質問を入力
+Filtros de busca	Search filters	Filtros de búsqueda	Filtres de recherche	搜索筛选条件	検索フィルター
+Fixadas para mim	Pinned for me	Fijados para mí	Épinglés pour moi	我的置顶	自分用のピン留め
+Fixar para mim	Pin for me	Fijar para mí	Épingler pour moi	为我置顶	自分用にピン留め
+Fogo	Fire	Fuego	Feu	火焰	炎
+Formatação	Formatting	Formato	Mise en forme	格式	書式
+Histórico apagado deste dispositivo.	History erased from this device.	Historial borrado de este dispositivo.	Historique effacé de cet appareil.	已清除此设备上的历史记录。	このデバイスから履歴を消去しました。
+Histórico neste dispositivo	History on this device	Historial en este dispositivo	Historique sur cet appareil	此设备上的历史记录	このデバイスの履歴
+Histórico salvo somente nos dispositivos dos participantes.	History is saved only on the participants’ devices.	El historial solo se guarda en los dispositivos de los participantes.	L’historique est conservé uniquement sur les appareils des participants.	聊天记录仅保存在参与者的设备上。	履歴は参加者のデバイスにのみ保存されます。
+Hoje	Today	Hoy	Aujourd’hui	今天	今日
+Ir para o fim	Jump to latest	Ir al final	Aller à la fin	跳到最新消息	最新のメッセージへ
+Ir à mensagem	Jump to message	Ir al mensaje	Aller au message	跳转到消息	メッセージに移動
+Ir à primeira não lida	Jump to first unread	Ir al primer mensaje sin leer	Aller au premier message non lu	跳到第一条未读消息	最初の未読メッセージへ
+Itálico	Italic	Cursiva	Italique	斜体	斜体
+Lembrar mais tarde	Remind me later	Recordarme más tarde	Me le rappeler plus tard	稍后提醒	後で通知
+Lembrete removido.	Reminder removed.	Recordatorio eliminado.	Rappel supprimé.	已移除提醒。	リマインダーを削除しました。
+Lembrete salvo para quando o servidor estiver aberto.	Reminder set. It will appear when the server is open.	Recordatorio guardado. Aparecerá cuando el servidor esté abierto.	Rappel enregistré. Il apparaîtra lorsque le serveur sera ouvert.	提醒已保存，将在服务器打开时显示。	リマインダーを設定しました。サーバーを開いているときに表示されます。
+Link copiado. Abra na mesma conversa.	Link copied. Open it in the same conversation.	Enlace copiado. Ábrelo en la misma conversación.	Lien copié. Ouvrez-le dans la même conversation.	链接已复制，请在同一对话中打开。	リンクをコピーしました。同じ会話で開いてください。
+Links	Links	Enlaces	Liens	链接	リンク
+Mais antigas primeiro	Oldest first	Más antiguos primero	Plus anciens d’abord	最早优先	古い順
+Mais ações	More actions	Más acciones	Autres actions	更多操作	その他の操作
+Mais opções	More options	Más opciones	Autres options	更多选项	その他のオプション
+Mais recentes primeiro	Newest first	Más recientes primero	Plus récents d’abord	最新优先	新しい順
+Manga · Anexar arquivo de até 10 MiB	Manga · Attach a file up to 10 MiB	Manga · Adjuntar un archivo de hasta 10 MiB	Manga · Joindre un fichier de 10 Mio maximum	Manga · 附加不超过 10 MiB 的文件	Manga · 10 MiB までのファイルを添付
+Manga · Onde salvar o arquivo	Manga · Choose where to save the file	Manga · Dónde guardar el archivo	Manga · Choisir où enregistrer le fichier	Manga · 选择文件保存位置	Manga · ファイルの保存先
+Marcar como lida	Mark as read	Marcar como leído	Marquer comme lu	标为已读	既読にする
+Marcar como não lida	Mark as unread	Marcar como no leído	Marquer comme non lu	标为未读	未読にする
+Marcar como spoiler	Mark as spoiler	Marcar como spoiler	Marquer comme spoiler	标记为剧透	ネタバレに設定
+Mencionar	Mention	Mencionar	Mentionner	提及	メンション
+Mencionar ao responder	Mention on reply	Mencionar al responder	Mentionner dans la réponse	回复时提及	返信時にメンション
+Mensagem desafixada.	Message unpinned.	Mensaje desfijado.	Message désépinglé.	已取消置顶。	ピン留めを解除しました。
+Mensagem em #{}	Message #{}	Mensaje en #{}	Message dans #{}	在 #{} 中发送消息	#{} にメッセージを送信
+Mensagem encaminhada.	Message forwarded.	Mensaje reenviado.	Message transféré.	消息已转发。	メッセージを転送しました。
+Mensagem fixada para você.	Message pinned for you.	Mensaje fijado para ti.	Message épinglé pour vous.	已为你置顶消息。	自分用にピン留めしました。
+Mensagem para @{}	Message @{}	Mensaje a @{}	Message à @{}	给 @{} 发消息	@{} にメッセージを送信
+Mensagem removida dos salvos.	Removed from saved messages.	Eliminado de los guardados.	Retiré des messages enregistrés.	已从已保存的消息中移除。	保存済みのメッセージから削除しました。
+Mensagem salva neste dispositivo.	Message saved on this device.	Mensaje guardado en este dispositivo.	Message enregistré sur cet appareil.	消息已保存在此设备上。	このデバイスにメッセージを保存しました。
+Mensagens salvas	Saved messages	Mensajes guardados	Messages enregistrés	已保存的消息	保存済みメッセージ
+Menções	Mentions	Menciones	Mentions	提及	メンション
+Minhas	Mine	Míos	Les miens	我的	自分
+Minhas menções	My mentions	Mis menciones	Mes mentions	提到我的	自分宛てのメンション
+Negrito	Bold	Negrita	Gras	粗体	太字
+Negrito, itálico, sublinhado	Bold, italic, underline	Negrita, cursiva y subrayado	Gras, italique, souligné	粗体、斜体、下划线	太字・斜体・下線
+Nova linha	New line	Nueva línea	Saut de ligne	换行	改行
+Novas mensagens	New messages	Mensajes nuevos	Nouveaux messages	新消息	新着メッセージ
+Não foi possível abrir o histórico local. A cópia anterior foi preservada.	Could not open local history. Your previous copy was preserved.	No se pudo abrir el historial local. Se conservó la copia anterior.	Impossible d’ouvrir l’historique local. La copie précédente a été conservée.	无法打开本地历史记录。先前的副本已保留。	ローカル履歴を開けませんでした。以前のコピーは保持されています。
+Não foi possível abrir o navegador.	Could not open the browser.	No se pudo abrir el navegador.	Impossible d’ouvrir le navigateur.	无法打开浏览器。	ブラウザーを開けませんでした。
+Não foi possível apagar a cópia local.	Could not erase the local copy.	No se pudo borrar la copia local.	Impossible de supprimer la copie locale.	无法删除本地副本。	ローカルのコピーを削除できませんでした。
+Não foi possível iniciar a transferência.	Could not start the transfer.	No se pudo iniciar la transferencia.	Impossible de démarrer le transfert.	无法开始传输。	転送を開始できませんでした。
+Não foi possível salvar o arquivo nesta pasta.	Could not save the file in this folder.	No se pudo guardar el archivo en esta carpeta.	Impossible d’enregistrer le fichier dans ce dossier.	无法将文件保存到此文件夹。	このフォルダーにファイルを保存できませんでした。
+Não foi possível salvar o histórico neste dispositivo.	Could not save history on this device.	No se pudo guardar el historial en este dispositivo.	Impossible d’enregistrer l’historique sur cet appareil.	无法在此设备上保存历史记录。	このデバイスに履歴を保存できませんでした。
+Apaga desta conversa o histórico, os anexos locais e as marcações. Arquivos salvos em pastas e cópias em outros dispositivos permanecem.	This removes local history, attachments and bookmarks for this chat. Files saved to folders and copies on other devices stay intact.	Se borrarán el historial, los adjuntos locales y los marcadores. Se conservarán los archivos en carpetas y las copias en otros dispositivos.	L’historique, les pièces jointes locales et les signets de ce chat seront effacés. Les fichiers dans vos dossiers et les copies sur les autres appareils seront conservés.	将删除本机的聊天记录、附件和书签。已另存到文件夹的文件和其他设备上的副本会保留。	この会話の履歴、ローカルの添付ファイルとブックマークを削除します。フォルダーに保存したファイルと他の端末のコピーは残ります。
+O texto ultrapassa o limite desta mensagem.	This text exceeds the message limit.	El texto supera el límite del mensaje.	Le texte dépasse la limite du message.	文字超出消息长度限制。	メッセージの文字数制限を超えています。
+Ocultar spoiler	Hide spoiler	Ocultar spoiler	Masquer le spoiler	隐藏剧透	ネタバレを隠す
+Offline · Seu rascunho fica aqui	Offline · Your draft stays here	Sin conexión · Tu borrador queda aquí	Hors ligne · Votre brouillon reste ici	离线 · 草稿保留在这里	オフライン · 下書きはここに残ります
+Opção {}	Choice {}	Opción {}	Choix {}	选项 {}	選択肢 {}
+Opções da conversa	Conversation options	Opciones de conversación	Options de la conversation	对话选项	会話のオプション
+Pausar	Pause	Pausar	Pause	暂停	一時停止
+Permitir várias respostas	Allow multiple answers	Permitir varias respuestas	Autoriser plusieurs réponses	允许多选	複数回答を許可
+Pessoas, canais, emojis e comandos	People, channels, emoji and commands	Personas, canales, emojis y comandos	Membres, salons, émojis et commandes	成员、频道、表情和命令	メンバー・チャンネル・絵文字・コマンド
+Preencha a pergunta e use opções diferentes.	Enter a question and distinct choices.	Escribe una pregunta y opciones diferentes.	Saisissez une question et des choix différents.	请输入问题和不同的选项。	質問と異なる選択肢を入力してください。
+Preparando anexo…	Preparing attachment…	Preparando adjunto…	Préparation de la pièce jointe…	正在准备附件…	添付ファイルを準備中…
+Publicar enquete	Post poll	Publicar encuesta	Publier le sondage	发布投票	投票を投稿
+Raio	Lightning	Rayo	Éclair	闪电	稲妻
+Reativar notificações	Unmute notifications	Reactivar notificaciones	Réactiver les notifications	恢复通知	通知を再開
+Remover anexo	Remove attachment	Quitar adjunto	Retirer la pièce jointe	移除附件	添付ファイルを削除
+Remover dos salvos	Remove from saved	Quitar de guardados	Retirer des favoris	取消保存	保存を解除
+Remover lembrete	Remove reminder	Eliminar recordatorio	Supprimer le rappel	移除提醒	リマインダーを削除
+Remover opção	Remove choice	Quitar opción	Retirer le choix	移除选项	選択肢を削除
+Remover spoiler	Remove spoiler	Quitar spoiler	Retirer le spoiler	移除剧透标记	ネタバレ設定を解除
+Reproduzir	Play	Reproducir	Lire	播放	再生
+Respondendo a {}	Replying to {}	Respondiendo a {}	Réponse à {}	正在回复 {}	{} に返信中
+Responder no tópico	Reply in thread	Responder en el hilo	Répondre dans le fil	在子区中回复	スレッドで返信
+Respostas	Replies	Respuestas	Réponses	回复	返信
+Revelar spoiler	Reveal spoiler	Mostrar spoiler	Afficher le spoiler	显示剧透	ネタバレを表示
+Salvar em uma pasta	Save to a folder	Guardar en una carpeta	Enregistrer dans un dossier	保存到文件夹	フォルダーに保存
+Salvar mensagem	Save message	Guardar mensaje	Enregistrer le message	保存消息	メッセージを保存
+Sem prazo	No deadline	Sin plazo	Sans limite	不限时间	期限なし
+Silenciar conversa	Mute conversation	Silenciar conversación	Mettre en sourdine	静音此对话	会話をミュート
+Solte até 4 arquivos de 10 MiB cada	Drop up to 4 files of 10 MiB each	Suelta hasta 4 archivos de 10 MiB cada uno	Déposez jusqu’à 4 fichiers de 10 Mio chacun	拖入最多 4 个文件，每个不超过 10 MiB	各 10 MiB まで、4 ファイルまでドロップ
+Sorriso	Smile	Sonrisa	Sourire	微笑	笑顔
+Spoiler	Spoiler	Spoiler	Spoiler	剧透	ネタバレ
+Sublinhado	Underline	Subrayado	Souligné	下划线	下線
+Texto riscado	Strikethrough	Tachado	Barré	删除线	取り消し線
+Todos os arquivos	All files	Todos los archivos	Tous les fichiers	所有文件	すべてのファイル
+Trocar destino	Change destination	Cambiar destino	Changer de destination	更改接收方	宛先を変更
+Tópico	Thread	Hilo	Fil	子区	スレッド
+Uma opção	Single choice	Una opción	Choix unique	单选	単一選択
+Use a lista de canais para entrar na chamada.	Use the channel list to join the call.	Usa la lista de canales para unirte a la llamada.	Rejoignez l’appel depuis la liste des salons.	请通过频道列表加入通话。	チャンネル一覧から通話に参加してください。
+Ver perfil	View profile	Ver perfil	Voir le profil	查看个人资料	プロフィールを表示
+Ver reações	View reactions	Ver reacciones	Voir les réactions	查看回应	リアクションを表示
+Ver votos	View votes	Ver votos	Voir les votes	查看投票	投票を見る
+Virar a mesa	Flip table	Volcar la mesa	Renverser la table	掀桌	ちゃぶ台返し
+Voltar à conversa	Back to conversation	Volver a la conversación	Retour à la conversation	返回对话	会話に戻る
+Várias opções	Multiple choices	Varias opciones	Choix multiples	多选	複数選択
+{} mensagens	{} messages	{} mensajes	{} messages	{} 条消息	{} 件のメッセージ
+{} no tópico	{} in thread	{} en el hilo	{} dans le fil	子区中有 {} 条消息	スレッド内に {} 件
+{} votos	{} votes	{} votos	{} votes	{} 票	{}票
+1 mensagem	1 message	1 mensaje	1 message	1 条消息	1 件のメッセージ
+Abrir chat sem entrar na voz	Open chat without joining voice	Abrir el chat sin unirse a la llamada	Ouvrir le chat sans rejoindre l’appel	仅打开聊天，不加入语音	通話に参加せずチャットを開く
+Ampliar chat	Expand chat	Ampliar chat	Agrandir le chat	展开聊天	チャットを拡大
+Busca indisponível. Tente atualizar.	Search unavailable. Try refreshing.	Búsqueda no disponible. Intenta actualizar.	Recherche indisponible. Essayez d’actualiser.	搜索不可用，请尝试刷新。	検索を利用できません。更新してみてください。
+Buscar no servidor	Search this server	Buscar en el servidor	Rechercher sur le serveur	搜索服务器	サーバーを検索
+Buscar no servidor   Ctrl+Shift+F	Search this server   Ctrl+Shift+F	Buscar en el servidor   Ctrl+Shift+F	Rechercher sur le serveur   Ctrl+Shift+F	搜索服务器   Ctrl+Shift+F	サーバーを検索   Ctrl+Shift+F
+Canais e pessoas	Channels and people	Canales y personas	Salons et membres	频道和成员	チャンネルとメンバー
+Incluir mensagens privadas deste dispositivo	Include private messages on this device	Incluir mensajes privados de este dispositivo	Inclure les messages privés sur cet appareil	包含此设备上的私信	この端末のダイレクトメッセージを含める
+Incluir privadas	Include DMs	Incluir privados	Inclure les MP	包含私信	DM を含める
+Mensagens	Messages	Mensajes	Messages	消息	メッセージ
+Mostrar sala de voz	Show voice channel	Mostrar canal de voz	Afficher le salon vocal	显示语音频道	ボイスチャンネルを表示
+Rascunho	Draft	Borrador	Brouillon	草稿	下書き
+Texto, de:alguém, em:#canal, tem:link	Text, from:someone, in:#channel, has:link	Texto, from:alguien, in:#canal, has:link	Texte, from:membre, in:#salon, has:link	文字、from:成员、in:#频道、has:link	本文、from:名前、in:#チャンネル、has:link
+Tópicos	Threads	Hilos	Fils	子区	スレッド
+↑↓ escolher    Enter abrir    Esc fechar	↑↓ select    Enter open    Esc close	↑↓ elegir    Intro abrir    Esc cerrar	↑↓ choisir    Entrée ouvrir    Échap fermer	↑↓ 选择    Enter 打开    Esc 关闭	↑↓ 選択    Enter 開く    Esc 閉じる
+Marcada como não lida	Marked as unread	Marcada como no leída	Marquée comme non lue	已标为未读	未読にしました
+Marcar todas como lidas	Mark all as read	Marcar todas como leídas	Tout marquer comme lu	全部标为已读	すべて既読にする
+Mudar de conversa	Switch conversations	Cambiar de conversación	Changer de conversation	切换会话	会話を切り替える
+Nenhuma outra conversa não lida.	No other unread conversations.	No hay más conversaciones sin leer.	Aucune autre conversation non lue.	没有其他未读会话。	ほかに未読の会話はありません。
+Pular para não lidas	Jump to unread	Saltar a las no leídas	Aller aux conversations non lues	跳转到未读会话	未読の会話に移動
+Todas as conversas deste servidor foram marcadas como lidas.	All conversations on this server marked as read.	Todas las conversaciones de este servidor se marcaron como leídas.	Toutes les conversations de ce serveur sont marquées comme lues.	已将此服务器中的所有会话标为已读。	このサーバーの会話をすべて既読にしました。
+{a} e {b} estão digitando…	{a} and {b} are typing…	{a} y {b} están escribiendo…	{a} et {b} écrivent…	{a} 和 {b} 正在输入…	{a} さんと {b} さんが入力中…
+{} pessoas estão digitando…	{} people are typing…	{} personas están escribiendo…	{} personnes écrivent…	{} 人正在输入…	{} 人が入力中…
+Adicionar reação	Add reaction	Añadir reacción	Ajouter une réaction	添加回应	リアクションを追加
+Desafixar do canal	Unpin from channel	Desfijar del canal	Désépingler du salon	取消频道置顶	チャンネルでのピン留めを解除
+Esta pessoa ainda usa as seis reações básicas.	This person still uses the six basic reactions.	Esta persona aún usa las seis reacciones básicas.	Cette personne utilise encore les six réactions de base.	对方仍在使用六种基本回应。	相手はまだ基本の 6 種類のリアクションを使っています。
+Fixada no canal	Pinned in this channel	Fijado en este canal	Épinglé dans le salon	已在频道中置顶	チャンネルにピン留め済み
+Fixada para mim	Pinned for me	Fijado para mí	Épinglé pour moi	仅为我置顶	自分用にピン留め済み
+Fixar para todos no canal	Pin for everyone in channel	Fijar para todo el canal	Épingler pour tout le salon	为频道所有人置顶	チャンネル全体にピン留め
+Mensagens fixadas	Pinned messages	Mensajes fijados	Messages épinglés	置顶消息	ピン留めされたメッセージ
+Remova uma das suas reações antes de adicionar outra.	Remove one of your reactions before adding another.	Quita una de tus reacciones antes de añadir otra.	Retirez une de vos réactions avant d’en ajouter une autre.	请先移除自己的一个回应再添加新的。	新たに追加する前に自分のリアクションを 1 つ削除してください。
+Apagar conversas privadas?	Delete private conversations?	¿Eliminar conversaciones privadas?	Supprimer les conversations privées ?	删除私聊记录？	ダイレクトメッセージを削除しますか？
+Apagar conversas privadas	Delete private conversations	Eliminar conversaciones privadas	Supprimer les conversations privées	删除私聊记录	ダイレクトメッセージを削除
+O Manga guarda até 1.000 mensagens por conversa privada neste dispositivo. A recuperação de acesso não inclui essas conversas.	Manga keeps up to 1,000 messages per private conversation on this device. Recovery backups exclude these conversations.	Manga guarda hasta 1000 mensajes por conversación privada en este dispositivo. La recuperación de acceso no incluye estas conversaciones.	Manga conserve jusqu’à 1 000 messages par conversation privée sur cet appareil. Les sauvegardes de récupération excluent ces conversations.	Manga 在此设备上为每个私聊保留最多 1,000 条消息。恢复备份中不包含这些对话。	Manga はこのデバイスに個別の会話ごとに最大 1,000 件のメッセージを保存します。復元用バックアップにこれらの会話は含まれません。
+Apaga deste dispositivo o histórico privado deste servidor, inclusive grupos, anexos guardados no chat, rascunhos e marcações. Canais, arquivos salvos em pastas e cópias de outros participantes permanecem.	This removes the server’s private history on this device, including group chats, attachments kept in chat, drafts and bookmarks. Channels, files saved to folders and other participants’ copies stay intact.	Se borrará en este dispositivo el historial privado del servidor, incluidos grupos, adjuntos del chat, borradores y marcadores. Se conservarán los canales, los archivos en carpetas y las copias de los demás.	L’historique privé de ce serveur sera supprimé de cet appareil, y compris les groupes, les pièces jointes du chat, les brouillons et les signets. Les salons, vos fichiers dans des dossiers et les copies des autres membres seront conservés.	将从本设备删除此服务器的私聊记录，包括群聊、保留在聊天中的附件、草稿和书签。频道、另存到文件夹的文件和其他成员的副本会保留。	この端末からサーバーのプライベート履歴を削除します。グループ、チャット内の添付ファイル、下書きとブックマークが対象です。チャンネル、フォルダーに保存したファイルと他の参加者のコピーは残ります。
+Notificar todas as mensagens	Notify for all messages	Notificar todos los mensajes	Notifier tous les messages	通知所有消息	すべてのメッセージを通知
+Notificar só menções e respostas	Notify for mentions and replies only	Notificar solo menciones y respuestas	Notifier uniquement les mentions et réponses	仅通知提及和回复	メンションと返信のみ通知
+Novas respostas em tópicos	New replies in topics	Nuevas respuestas en hilos	Nouvelles réponses dans les fils	话题有新回复	スレッドに新しい返信
+Não foi possível enviar. Confira a conexão e tente de novo.	Couldn’t send. Check your connection and try again.	No se pudo enviar. Comprueba la conexión e inténtalo de nuevo.	Échec de l’envoi. Vérifiez votre connexion et réessayez.	发送失败。请检查连接后重试。	送信できませんでした。接続を確認してもう一度お試しください。
+Enviando…	Sending…	Enviando…	Envoi en cours…	正在发送…	送信中…
+Convide mais pessoas para criar um grupo.	Invite more people to create a group.	Invita a más personas para crear un grupo.	Invitez d’autres personnes pour créer un groupe.	邀请更多人来创建群聊。	他の人を招待してグループを作成しましょう。
+Criar grupo	Create group	Crear grupo	Créer un groupe	创建群聊	グループを作成
+Escolha de 2 a 9 pessoas. Para enviar, todos do grupo precisam estar online.	Choose 2 to 9 people. Everyone in the group must be online to send messages.	Elige de 2 a 9 personas. Para enviar mensajes, todos deben estar en línea.	Choisissez de 2 à 9 personnes. L’envoi de messages nécessite que tout le groupe soit en ligne.	选择 2 到 9 人。群内所有成员都在线时才能发送消息。	2～9 人を選択します。メッセージを送るには全員がオンラインである必要があります。
+Grupo	Group	Grupo	Groupe	群聊	グループ
+Grupo offline	Group offline	Grupo sin conexión	Groupe hors ligne	群成员未全部在线	グループはオフライン
+Grupo privado	Private group	Grupo privado	Groupe privé	私密群聊	プライベートグループ
+Grupo privado indisponível.	Private group unavailable.	Grupo privado no disponible.	Groupe privé indisponible.	私密群聊不可用。	プライベートグループを利用できません。
+Grupo privado · {} pessoas	Private group · {} people	Grupo privado · {} personas	Groupe privé · {} personnes	私密群聊 · {} 人	プライベートグループ · {} 人
+Novo grupo privado	New private group	Nuevo grupo privado	Nouveau groupe privé	新建私密群聊	新しいプライベートグループ
+Para enviar, todos do grupo precisam estar online.	Everyone in the group must be online to send messages.	Para enviar mensajes, todos deben estar en línea.	L’envoi de messages nécessite que tout le groupe soit en ligne.	群内所有成员都在线时才能发送消息。	送信するには全員がオンラインである必要があります。
+Participantes do grupo	Group members	Miembros del grupo	Membres du groupe	群成员	グループのメンバー
+Precisa de uma versão compatível	Needs a compatible version	Necesita una versión compatible	Version compatible requise	需要兼容版本	対応するバージョンが必要です
+Selecione pelo menos duas pessoas online.	Select at least two people who are online.	Selecciona al menos dos personas en línea.	Sélectionnez au moins deux personnes en ligne.	请至少选择两名在线用户。	オンラインのメンバーを2人以上選択してください。
+Só as pessoas deste grupo recebem as mensagens.	Only members of this group receive the messages.	Solo los miembros del grupo reciben los mensajes.	Seuls les membres de ce groupe reçoivent les messages.	只有本群成员会收到消息。	メッセージはこのグループのメンバーだけに届きます。
+Anexo de outra sessão	Attachment from a previous session	Adjunto de otra sesión	Pièce jointe d’une autre session	上次会话的附件	以前のセッションの添付ファイル
+Só o registro do anexo ficou no histórico deste dispositivo.	Only the attachment details remain in the history on this device.	Solo quedan los datos del adjunto en el historial de este dispositivo.	Seules les informations de la pièce jointe restent dans l’historique de cet appareil.	此设备的历史记录中只保留了附件信息。	このデバイスの履歴には添付ファイルの情報だけが残っています。
+Mensagem para o grupo	Message the group	Mensaje para el grupo	Écrire au groupe	给群组发消息	グループにメッセージを送信
+Abrir cópia local	Open local copy	Abrir copia local	Ouvrir la copie locale	打开本地副本	ローカルコピーを開く
+Anexo guardado no histórico local.	Attachment kept in local history.	Adjunto guardado en el historial local.	Pièce jointe conservée dans l’historique local.	附件已保存到本地历史记录。	添付ファイルをローカル履歴に保存しました。
+Confira o espaço e o limite de 128 arquivos ou 128 MiB por servidor.	Check the available space and the limit of 128 files or 128 MiB per server.	Comprueba el espacio y el límite de 128 archivos o 128 MiB por servidor.	Vérifiez l’espace disponible et la limite de 128 fichiers ou 128 Mio par serveur.	请检查可用空间，每个服务器限 128 个文件或 128 MiB。	空き容量とサーバーごとの上限（128 ファイルまたは 128 MiB）を確認してください。
+Cópia removida do histórico local.	Copy removed from local history.	Copia eliminada del historial local.	Copie retirée de l’historique local.	已从本地历史记录移除副本。	ローカル履歴からコピーを削除しました。
+Guardar no histórico local para abrir offline	Keep in local history for offline use	Guardar en el historial local para abrir sin conexión	Conserver dans l’historique local pour l’ouvrir hors ligne	保存到本地历史记录以供离线查看	オフラインで開けるようにローカル履歴に保存
+Não foi possível abrir esta cópia local.	Couldn’t open this local copy.	No se pudo abrir esta copia local.	Impossible d’ouvrir cette copie locale.	无法打开此本地副本。	このローカルコピーを開けませんでした。
+Remover a cópia do histórico local	Remove copy from local history	Quitar la copia del historial local	Retirer la copie de l’historique local	从本地历史记录移除副本	ローカル履歴からコピーを削除
+Favoritar conversa neste dispositivo	Favorite conversation on this device	Añadir conversación a favoritos en este dispositivo	Ajouter la conversation aux favoris sur cet appareil	在此设备上收藏会话	このデバイスで会話をお気に入りに追加
+Mensagens não lidas	Unread messages	Mensajes sin leer	Messages non lus	未读消息	未読メッセージ
+Mensagens não lidas   Ctrl+Shift+I	Unread messages   Ctrl+Shift+I	Mensajes sin leer   Ctrl+Shift+I	Messages non lus   Ctrl+Shift+I	未读消息   Ctrl+Shift+I	未読メッセージ   Ctrl+Shift+I
+Nenhuma mensagem não lida aqui.	You’re all caught up here.	No hay mensajes sin leer aquí.	Vous avez tout lu ici.	这里没有未读消息。	未読メッセージはありません。
+Remover dos favoritos	Remove from favorites	Quitar de favoritos	Retirer des favoris	取消收藏	お気に入りから削除
+Bloco de código	Code block	Bloque de código	Bloc de code	代码块	コードブロック
+Lista	List	Lista	Liste	列表	リスト
+Prévia da mensagem	Message preview	Vista previa del mensaje	Aperçu du message	消息预览	メッセージのプレビュー
+Título	Heading	Título	Titre	标题	見出し
+Prévia indisponível. Use MP3, WAV ou OGG de até 1 minuto.	Preview unavailable. Use MP3, WAV or OGG up to 1 minute long.	Vista previa no disponible. Usa MP3, WAV u OGG de hasta 1 minuto.	Aperçu indisponible. Utilisez un fichier MP3, WAV ou OGG d’une minute au maximum.	无法试听。请使用不超过 1 分钟的 MP3、WAV 或 OGG 文件。	試聴できません。1分以内のMP3、WAV、OGGファイルをお使いください。
+Descartar gravação	Discard recording	Descartar grabación	Supprimer l’enregistrement	放弃录音	録音を破棄
+Gravando…	Recording…	Grabando…	Enregistrement…	正在录音…	録音中…
+Gravar mensagem de voz	Record a voice message	Grabar mensaje de voz	Enregistrer un message vocal	录制语音消息	ボイスメッセージを録音
+Gravação descartada.	Recording discarded.	Grabación descartada.	Enregistrement supprimé.	录音已放弃。	録音を破棄しました。
+Mensagem de voz	Voice message	Mensaje de voz	Message vocal	语音消息	ボイスメッセージ
+Parar e revisar	Stop and review	Detener y revisar	Arrêter et vérifier	停止并预览	停止して確認
+Silencie o microfone da chamada antes de gravar.	Mute your call microphone before recording.	Silencia el micrófono de la llamada antes de grabar.	Coupez votre micro dans l’appel avant d’enregistrer.	请先将通话麦克风静音再录音。	録音の前に通話のマイクをミュートしてください。
+Não foi possível preparar o áudio.	Couldn’t prepare the audio.	No se pudo preparar el audio.	Impossible de préparer l’audio.	无法准备音频。	音声の準備ができませんでした。
+A coleção fica neste dispositivo. Escolha um item para anexá-lo ao rascunho.	Your collection stays on this device. Choose an item to attach it to your draft.	Tu colección se guarda en este dispositivo. Selecciona un elemento para adjuntarlo al borrador.	Votre collection reste sur cet appareil. Choisissez une image pour la joindre au brouillon.	收藏保存在此设备上。选择一项即可附加到草稿。	コレクションはこの端末に保存されます。アイテムを選択すると下書きに添付できます。
+Adicionar aos favoritos	Add to favorites	Añadir a favoritos	Ajouter aux favoris	添加到收藏	お気に入りに追加
+Adicione sua primeira imagem	Add your first image	Añade tu primera imagen	Ajoutez votre première image	添加第一张图片	最初の画像を追加
+Amei	Love it	Me encanta	J’adore	超喜欢	大好き
+Bora jogar	Let’s play	A jugar	On joue	开玩吧	遊ぼう
+Buscar na coleção	Search collection	Buscar en la colección	Rechercher dans la collection	搜索收藏	コレクションを検索
+Cole ou arraste uma imagem para adicionar à coleção.	Paste or drop an image to add it.	Pega o arrastra una imagen para añadirla.	Collez ou déposez une image pour l’ajouter.	粘贴或拖入图片即可添加。	画像を貼り付けるかドラッグして追加できます。
+Coloque a figurinha fora de spoilers e blocos de código.	Place the sticker outside spoilers and code blocks.	Coloca el sticker fuera de los spoilers y bloques de código.	Placez l’autocollant en dehors des spoilers et des blocs de code.	请将贴纸放在剧透和代码块之外。	ネタバレやコードブロックの外にスタンプを置いてください。
+Com sono	Sleepy	Con sueño	Envie de dormir	困了	眠い
+Confira o armazenamento e o limite de 48 itens ou 16 MiB.	Check storage and the limit of 48 items or 16 MiB.	Revisa el espacio y el límite de 48 elementos o 16 MiB.	Vérifiez l’espace et la limite de 48 éléments ou 16 Mio.	请检查存储空间和 48 项或 16 MiB 的限制。	空き容量と上限（48件または16 MiB）をご確認ください。
+De boa	Chill	Tranquilo	Tranquille	淡定	余裕
+Figurinha	Sticker	Sticker	Autocollant	贴纸	スタンプ
+Figurinhas e GIFs	Stickers and GIFs	Stickers y GIF	Autocollants et GIF	贴纸和 GIF	スタンプとGIF
+Incrível	Amazing	Increíble	Incroyable	太棒了	すごい
+Minhas figurinhas	My stickers	Mis stickers	Mes autocollants	我的贴纸	マイスタンプ
+Nome para a busca neste dispositivo	Name for searching on this device	Nombre para buscar en este dispositivo	Nom de recherche sur cet appareil	本设备上的搜索名称	この端末での検索用の名前
+Ops	Oops	Uy	Oups	哎呀	しまった
+Que raiva	Fuming	Qué rabia	En colère	气死了	怒った
+Remover da coleção	Remove from collection	Quitar de la colección	Retirer de la collection	从收藏中移除	コレクションから削除
+Remover da coleção? As mensagens que você já enviou vão continuar nas conversas.	Remove from the collection? Your sent messages will stay in their chats.	¿Quitar de la colección? Tus mensajes enviados seguirán en los chats.	Retirer de la collection ? Les messages envoyés resteront dans leurs discussions.	从收藏中移除？已发送的消息仍会留在聊天中。	コレクションから削除しますか？送信済みのメッセージはチャットに残ります。
+Remover figurinha	Remove sticker	Quitar sticker	Retirer l’autocollant	移除贴纸	スタンプを削除
+Rindo muito	Cracking up	Me parto	Mort de rire	笑翻了	大笑い
+Use PNG, JPEG, WebP ou um GIF curto de até 96 quadros.	Use PNG, JPEG, WebP or a short GIF up to 96 frames.	Usa PNG, JPEG, WebP o un GIF corto de hasta 96 fotogramas.	Utilisez un PNG, JPEG, WebP ou un GIF court de 96 images maximum.	请使用 PNG、JPEG、WebP 或不超过 96 帧的短 GIF。	PNG、JPEG、WebP または96フレーム以内の短いGIFを使ってください。
+Não lidas	Unread	No leídos	Non lus	未读	未読
+Segure Shift para escolher mais	Hold Shift to pick more	Mantén Mayús para elegir más	Maintenez Maj pour en choisir plusieurs	按住 Shift 可多选	Shiftを押しながら複数選択
+Cada pessoa verá o horário no próprio fuso.	Everyone will see the time in their own time zone.	Cada persona verá la hora en su zona horaria.	Chaque personne verra l’heure dans son fuseau horaire.	每个人都会看到自己所在时区的时间。	それぞれのタイムゾーンに合わせて表示されます。
+Confira a data e a hora.	Check the date and time.	Revisa la fecha y la hora.	Vérifiez la date et l’heure.	请检查日期和时间。	日時を確認してください。
+Data e hora	Date and time	Fecha y hora	Date et heure	日期和时间	日時
+Data e hora locais	Local date and time	Fecha y hora locales	Date et heure locales	本地日期和时间	現地の日時
+Escolha uma data e hora futuras.	Choose a future date and time.	Elige una fecha y hora futuras.	Choisissez une date et une heure à venir.	请选择未来的日期和时间。	未来の日時を選んでください。
+Escolher data e hora	Choose date and time	Elegir fecha y hora	Choisir la date et l’heure	选择日期和时间	日時を選ぶ
+Hora	Time	Hora	Heure	时间	時刻
+Inserir horário	Insert time	Insertar hora	Insérer l’heure	插入时间	時刻を挿入
+O Manga precisa estar aberto para avisar.	Keep Manga open to get the reminder.	Mantén Manga abierto para recibir el aviso.	Gardez Manga ouvert pour recevoir le rappel.	请保持 Manga 打开以接收提醒。	通知を受け取るにはMangaを開いておいてください。
+Relativo	Relative	Relativo	Relatif	相对时间	相対時間
+Salvar lembrete	Save reminder	Guardar recordatorio	Enregistrer le rappel	保存提醒	リマインダーを保存
+janeiro	January	enero	janvier	一月	1月
+fevereiro	February	febrero	février	二月	2月
+março	March	marzo	mars	三月	3月
+abril	April	abril	avril	四月	4月
+maio	May	mayo	mai	五月	5月
+junho	June	junio	juin	六月	6月
+julho	July	julio	juillet	七月	7月
+agosto	August	agosto	août	八月	8月
+setembro	September	septiembre	septembre	九月	9月
+outubro	October	octubre	octobre	十月	10月
+novembro	November	noviembre	novembre	十一月	11月
+dezembro	December	diciembre	décembre	十二月	12月
+domingo	Sunday	domingo	dimanche	星期日	日曜日
+segunda-feira	Monday	lunes	lundi	星期一	月曜日
+terça-feira	Tuesday	martes	mardi	星期二	火曜日
+quarta-feira	Wednesday	miércoles	mercredi	星期三	水曜日
+quinta-feira	Thursday	jueves	jeudi	星期四	木曜日
+sexta-feira	Friday	viernes	vendredi	星期五	金曜日
+sábado	Saturday	sábado	samedi	星期六	土曜日
+agora	now	ahora	maintenant	现在	今
+em {}	in {}	en {}	dans {}	{}后	{}後
+há {}	{} ago	hace {}	il y a {}	{}前	{}前
+{} h	{} hr	{} h	{} h	{} 小时	{}時間
+{} min	{} min	{} min	{} min	{} 分钟	{}分
+{} s	{} sec	{} s	{} s	{} 秒	{}秒
+{} dia	{} day	{} día	{} jour	{} 天	{}日
+{} dias	{} days	{} días	{} jours	{} 天	{}日
+{} ano	{} year	{} año	{} an	{} 年	{}年
+{} anos	{} years	{} años	{} ans	{} 年	{}年
+AAAA-MM-DD	YYYY-MM-DD	AAAA-MM-DD	AAAA-MM-JJ	年-月-日	年-月-日
+A prévia aceita texto UTF-8 de até 512 KiB e 32.768 linhas.	Preview supports UTF-8 text up to 512 KiB and 32,768 lines.	La vista previa admite texto UTF-8 de hasta 512 KiB y 32.768 líneas.	L’aperçu accepte les fichiers texte UTF-8 jusqu’à 512 Kio et 32 768 lignes.	预览支持不超过 512 KiB 和 32,768 行的 UTF-8 文本。	プレビューは512 KiB、32,768行までのUTF-8テキストに対応しています。
+Anexar texto longo?	Attach long text?	¿Adjuntar texto largo?	Joindre un texte long ?	附加长文本？	長いテキストを添付しますか？
+Anterior	Previous	Anterior	Précédent	上一个	前へ
+Arquivo de texto	Text file	Archivo de texto	Fichier texte	文本文件	テキストファイル
+Buscar neste arquivo	Find in file	Buscar en el archivo	Rechercher dans le fichier	在文件中查找	ファイル内を検索
+Ler texto	Read text	Leer texto	Lire le texte	阅读文本	テキストを読む
+O texto não cabe em uma mensagem. Anexe o conteúdo completo como Manga.txt e mantenha o rascunho.	This text exceeds the message limit. Attach the full text as Manga.txt and keep your draft.	El texto no cabe en un mensaje. Adjunta todo el texto como Manga.txt y conserva el borrador.	Ce texte dépasse la limite d’un message. Joignez-le en entier dans Manga.txt et gardez votre brouillon.	此文本超出消息长度限制。可将全文作为 Manga.txt 附加，并保留草稿。	メッセージの上限を超えています。全文をManga.txtとして添付し、下書きを残せます。
+Próximo	Next	Siguiente	Suivant	下一个	次へ
+Antes de	Before	Antes de	Avant le	早于	より前
+Arquivos	Files	Archivos	Fichiers	文件	ファイル
+Autor	Author	Autor	Auteur	作者	投稿者
+Busca longa demais.	Search is too long.	Búsqueda demasiado larga.	Recherche trop longue.	搜索内容过长。	検索条件が長すぎます。
+Buscar canal	Find a channel	Buscar canal	Chercher un salon	搜索频道	チャンネルを検索
+Conteúdo	Content	Contenido	Contenu	内容	内容
+Cópia local	Local copy	Copia local	Copie locale	本地副本	ローカルコピー
+Datas	Dates	Fechas	Dates	日期	日付
+Datas no seu fuso horário	Dates in your time zone	Fechas en tu zona horaria	Dates dans votre fuseau horaire	按本地时区显示日期	現地時間での日付
+Depois de	After	Después de	Après le	晚于	より後
+Editadas	Edited	Editados	Modifiés	已编辑	編集済み
+Fixadas	Pinned	Fijados	Épinglés	已置顶	ピン留め
+Incluir	Include	Incluir	Inclure	包含	含める
+Omitir	Exclude	Excluir	Exclure	排除	除外
+Lembretes	Reminders	Recordatorios	Rappels	提醒	リマインダー
+Menciona	Mentions	Menciona	Mentionne	提及	メンション
+No dia	On	El día	Le	当天	当日
+Pessoas	People	Personas	Personnes	用户	ユーザー
+Salvas	Saved	Guardados	Enregistrés	已保存	保存済み
+Nome opcional	Optional name	Nombre opcional	Nom facultatif	可选名称	任意の名前
+Nome só para mim	Name only I see	Nombre solo para mí	Nom pour moi seul	仅自己可见的名称	自分だけの名前
+Ampliar vídeo	Expand video	Ampliar vídeo	Agrandir la vidéo	放大视频	動画を拡大
+Assistir à prévia	Watch preview	Ver vista previa	Voir l’aperçu	观看预览	プレビューを再生
+Conclua a gravação primeiro.	Finish recording first.	Termina de grabar primero.	Terminez d’abord l’enregistrement.	请先完成录音。	先に録音を終了してください。
+Posição do vídeo	Video position	Posición del vídeo	Position de la vidéo	播放进度	動画の再生位置
+Prévia de até 1 minuto	Up to 1 minute	Vista de hasta 1 minuto	Aperçu de 1 min maximum	最多预览 1 分钟	最大1分のプレビュー
+Prévia de até 1 minuto com FFmpeg	Preview up to 1 minute with FFmpeg	Vista previa de hasta 1 minuto con FFmpeg	Aperçu de 1 minute maximum avec FFmpeg	使用 FFmpeg 预览最多 1 分钟	FFmpeg で最大1分のプレビュー
+Prévia de vídeo	Video preview	Vista previa del vídeo	Aperçu de la vidéo	视频预览	動画プレビュー
+Prévia de vídeo indisponível.	Video preview unavailable.	Vista previa de vídeo no disponible.	Aperçu de la vidéo indisponible.	无法预览视频。	動画をプレビューできません。
+Reduzir vídeo	Shrink video	Reducir vídeo	Réduire la vidéo	缩小视频	動画を縮小
+Citar mensagem	Quote message	Citar mensaje	Citer le message	引用消息	メッセージを引用
+Encaminhar, abrir tópico, lembrar	Forward, open thread, remind	Reenviar, abrir hilo, recordar	Transférer, ouvrir un fil, rappeler	转发、打开子区、提醒	転送、スレッドを開く、リマインダー
+Esta mensagem não pode ser editada.	You can’t edit this message.	No puedes editar este mensaje.	Vous ne pouvez pas modifier ce message.	无法编辑此消息。	このメッセージは編集できません。
+Navegar pelas mensagens	Navigate messages	Navegar por los mensajes	Parcourir les messages	浏览消息	メッセージを移動
+Reagir, salvar, fixar para mim	React, save, pin for me	Reaccionar, guardar, fijar para mí	Réagir, enregistrer, épingler pour moi	回应、保存、为自己置顶	リアクション、保存、自分用にピン留め
+Reações indisponíveis.	Reactions unavailable.	Reacciones no disponibles.	Réactions indisponibles.	暂时无法回应。	リアクションは利用できません。
+Responder, citar, editar	Reply, quote, edit	Responder, citar, editar	Répondre, citer, modifier	回复、引用、编辑	返信、引用、編集
+↑ ↓   Navegar    ·    Esc   Voltar	↑ ↓   Navigate    ·    Esc   Back	↑ ↓   Navegar    ·    Esc   Volver	↑ ↓   Parcourir    ·    Esc   Retour	↑ ↓   浏览    ·    Esc   返回	↑ ↓   移動    ·    Esc   戻る
+↑ ↓   Navegar    ·    R   Responder    ·    Q   Citar    ·    +   Reagir    ·    Esc   Voltar	↑ ↓   Navigate    ·    R   Reply    ·    Q   Quote    ·    +   React    ·    Esc   Back	↑ ↓   Navegar    ·    R   Responder    ·    Q   Citar    ·    +   Reaccionar    ·    Esc   Volver	↑ ↓   Parcourir    ·    R   Répondre    ·    Q   Citer    ·    +   Réagir    ·    Esc   Retour	↑ ↓   浏览    ·    R   回复    ·    Q   引用    ·    +   回应    ·    Esc   返回	↑ ↓   移動    ·    R   返信    ·    Q   引用    ·    +   リアクション    ·    Esc   戻る
+Ajustar à janela	Fit to window	Ajustar a la ventana	Ajuster à la fenêtre	适应窗口	ウィンドウに合わせる
+Ampliar visualizador	Expand viewer	Ampliar visor	Agrandir la visionneuse	扩大查看器	ビューアを拡大
+Reduzir visualizador	Shrink viewer	Reducir visor	Réduire la visionneuse	缩小查看器	ビューアを縮小
+Aumentar zoom	Zoom in	Acercar	Zoom avant	放大	拡大
+Diminuir zoom	Zoom out	Alejar	Zoom arrière	缩小	縮小
+3 horas	3 hours	3 horas	3 heures	3 小时	3時間
+8 horas	8 hours	8 horas	8 heures	8 小时	8時間
+Até eu reativar	Until I turn it back on	Hasta que las reactive	Jusqu’à réactivation	直到我重新开启	自分で解除するまで
+Até {}	Until {}	Hasta {}	Jusqu’à {}	截止到 {}	{} まで
+Conversa silenciada	Conversation muted	Conversación silenciada	Conversation en sourdine	已将会话静音	会話はミュート中です
+Abra o menu de uma mensagem para iniciar um tópico.	Open a message menu to start a thread.	Abre el menú de un mensaje para iniciar un hilo.	Ouvrez le menu d’un message pour démarrer un fil.	打开消息菜单即可发起话题。	メッセージのメニューからスレッドを作成できます。
+Buscar tópico ou participante	Search threads or participants	Buscar hilos o participantes	Rechercher un fil ou un participant	搜索话题或成员	スレッドまたは参加者を検索
+Nenhum tópico nesta conversa.	No threads in this conversation.	No hay hilos en esta conversación.	Aucun fil dans cette conversation.	本次会话还没有话题。	この会話にはまだスレッドがありません。
+Não lidos	Unread	No leídos	Non lus	未读	未読
+Participo	Joined	Participo	Mes fils	我参与的	参加中
+Reativar avisos do tópico	Unmute thread	Reactivar avisos del hilo	Réactiver les notifications du fil	恢复话题通知	スレッドの通知を再開
+Silenciar tópico	Mute thread	Silenciar hilo	Mettre le fil en sourdine	将话题静音	スレッドをミュート
+↑ ↓   Navegar    ·    Enter   Abrir tópico	↑ ↓   Navigate    ·    Enter   Open thread	↑ ↓   Navegar    ·    Enter   Abrir hilo	↑ ↓   Parcourir    ·    Entrée   Ouvrir le fil	↑ ↓   浏览    ·    Enter   打开话题	↑ ↓   移動    ·    Enter   スレッドを開く
+A partida começa às 20h	The match starts at 8 pm	La partida empieza a las 20:00	La partie commence à 20 h	比赛晚上 8 点开始	試合は20時から
+Ajuste a leitura e a escrita em todos os chats deste dispositivo.	Customize how you read and write in all chats on this device.	Personaliza la lectura y escritura de todos los chats de este dispositivo.	Personnalisez la lecture et la rédaction sur cet appareil.	设置此设备上所有聊天的阅读和输入方式。	このデバイスのすべてのチャットの表示と入力を調整できます。
+Ajustes do chat	Chat settings	Ajustes del chat	Paramètres de discussion	聊天设置	チャット設定
+Espaço entre mensagens	Message spacing	Espacio entre mensajes	Espacement des messages	消息间距	メッセージの間隔
+Manter emojis no tamanho do texto	Keep emoji at text size	Mantener emojis del tamaño del texto	Garder les émojis à la taille du texte	表情符号与文字大小相同	絵文字をテキストと同じサイズにする
+Modo compacto, sem avatares	Compact mode without avatars	Modo compacto sin avatares	Mode compact sans avatars	紧凑模式，隐藏头像	コンパクト表示でアバターを非表示
+Ocultar quando estou digitando	Hide my typing activity	Ocultar cuando estoy escribiendo	Masquer mon indicateur de saisie	隐藏我的输入状态	入力中であることを知らせない
+Tamanho do texto	Text size	Tamaño del texto	Taille du texte	文字大小	文字サイズ
+Usar Enter para criar uma nova linha	Use Enter for a new line	Usar Enter para insertar un salto de línea	Utiliser Entrée pour aller à la ligne	按回车键换行	Enter で改行する
+Rascunhos	Drafts	Borradores	Brouillons	草稿	下書き
+Aguarde o histórico local ficar disponível.	Wait for local history to become available.	Espera a que esté disponible el historial local.	Attendez que l’historique local soit disponible.	请等待本地历史记录加载完成。	ローカル履歴の読み込みをお待ちください。
+Apagar rascunho	Delete draft	Eliminar borrador	Supprimer le brouillon	删除草稿	下書きを削除
+Clique de novo para apagar o texto.	Click again to delete the text.	Haz clic de nuevo para borrar el texto.	Cliquez encore pour effacer le texte.	再次点击以删除文本。	もう一度クリックするとテキストを削除します。
+Conversa principal	Main conversation	Conversación principal	Conversation principale	主会话	メインの会話
+Guardar rascunhos desta conversa	Keep drafts for this conversation	Guardar borradores de esta conversación	Conserver les brouillons de cette discussion	保存此会话的草稿	この会話の下書きを保存
+Nenhum rascunho de texto nesta conversa.	No text drafts in this conversation.	No hay borradores de texto en esta conversación.	Aucun brouillon de texte dans cette discussion.	此会话中没有文字草稿。	この会話にテキストの下書きはありません。
+Os rascunhos duram só nesta sessão. Ative para retomar o texto ao reabrir. Anexos e gravações são temporários.	Drafts last for this session. Enable this to resume writing after reopening the app. Attachments and recordings are temporary.	Los borradores duran esta sesión. Activa la opción para recuperar el texto al volver a abrir la app. Adjuntos y grabaciones son temporales.	Les brouillons durent le temps de cette session. Activez l’option pour retrouver le texte à la réouverture. Les fichiers et enregistrements restent temporaires.	草稿仅在此次会话中保留。开启后，重新打开应用时可继续编辑文字。附件和录音是临时的。	下書きは今回のセッションだけ有効です。オンにすると次回も続きを書けます。添付ファイルと録音は一時的です。
+Só o texto e a referência da resposta ficam neste dispositivo. Desativar apaga a cópia guardada e mantém o texto aberto.	Only the text and reply reference are stored on this device. Turning this off deletes the saved copy and keeps the open draft.	Solo se guardan el texto y la referencia de respuesta en este dispositivo. Desactivar borra la copia guardada y conserva el texto abierto.	Seuls le texte et la référence de réponse restent sur cet appareil. Désactiver efface la copie enregistrée et garde le texte ouvert.	仅在此设备上保存文本和回复引用。关闭后会删除保存的副本并保留打开的草稿。	テキストと返信先だけがこのデバイスに保存されます。オフにすると保存したコピーが消え、開いている下書きは残ります。
+Tópico indisponível	Thread unavailable	Hilo no disponible	Fil indisponible	话题不可用	スレッドを開けません
+Demonstração local	Local demo	Demostración local	Démonstration locale	本地演示	ローカルデモ
+4 horas	4 hours	4 horas	4 heures	4 小时	4 時間
+Opções de voto	Answer choices	Opciones de voto	Choix de réponse	投票选项	投票の選択肢
+Encerrar enquete?	End poll?	¿Finalizar encuesta?	Terminer le sondage ?	结束投票？	投票を終了しますか？
+Encerrar enquete	End poll	Finalizar encuesta	Terminer le sondage	结束投票	投票を終了
+Os votos continuam visíveis. Quem usa esta versão não poderá mais votar.	Votes stay visible. People on this version can no longer vote.	Los votos seguirán visibles. Las personas con esta versión ya no podrán votar.	Les votes restent visibles. Les personnes utilisant cette version ne pourront plus voter.	已投的票仍然可见。使用此版本的成员将无法继续投票。	投票結果は引き続き表示されます。このバージョンでは新たに投票できなくなります。
+Retirar meus votos	Remove my votes	Retirar mis votos	Retirer mes votes	撤回我的投票	自分の投票を取り消す
+Ativar som deste canal	Enable channel sound	Activar sonido del canal	Activer le son du salon	开启频道提示音	チャンネルの通知音をオン
+Desativar som deste canal	Disable channel sound	Desactivar sonido del canal	Désactiver le son du salon	关闭频道提示音	チャンネルの通知音をオフ
+Ative Mensagem recebida em Sons e avisos para ouvir os alertas.	Enable Message received in Sounds and alerts to hear notifications.	Activa Mensaje recibido en Sonidos y avisos para oír las alertas.	Activez Message reçu dans Sons et alertes pour entendre les notifications.	请在“声音和提醒”中开启“收到消息”以听到提示音。	通知音を聞くには「サウンドと通知」で「メッセージを受信」をオンにしてください。
+Clique com o botão direito para enviar sem som em versões compatíveis.	Right-click to turn on silent sending on supported versions.	Haz clic derecho para activar el envío silencioso en versiones compatibles.	Clic droit pour activer l’envoi silencieux sur les versions compatibles.	右键单击可在支持的版本上启用静默发送。	右クリックで対応バージョンでのサイレント送信をオンにします。
+Enviada sem som	Sent silently	Enviado sin sonido	Envoyé sans son	已静默发送	サイレント送信済み
+Enviar sem som	Send silently	Enviar sin sonido	Envoyer sans son	静默发送	サイレント送信
+Envio sem som. Clique com o botão direito para voltar ao normal.	Silent sending. Right-click to return to normal.	Envío silencioso. Haz clic derecho para volver al envío normal.	Envoi silencieux. Clic droit pour revenir à l’envoi normal.	已启用静默发送。右键单击可恢复普通发送。	サイレント送信中。右クリックで通常の送信に戻ります。
+Escreva uma mensagem após @silent.	Type a message after @silent.	Escribe un mensaje después de @silent.	Saisissez un message après @silent.	请在 @silent 后输入消息。	@silent の後にメッセージを入力してください。
+Ocultar conversa	Hide conversation	Ocultar conversación	Masquer la conversation	隐藏会话	会話を非表示にする
+Conversas ocultas	Hidden conversations	Conversaciones ocultas	Conversations masquées	隐藏的会话	非表示の会話
+Voltar às conversas	Back to conversations	Volver a las conversaciones	Retour aux conversations	返回会话	会話一覧に戻る
+Conversa oculta. Ela retorna quando você a abrir ou chegar uma mensagem.	Conversation hidden. It returns when you open it or a new message arrives.	Conversación oculta. Volverá al abrirla o recibir un mensaje.	Conversation masquée. Elle revient si vous l’ouvrez ou recevez un message.	会话已隐藏。重新打开或收到新消息后会再次显示。	会話を非表示にしました。開くか新着メッセージが届くと再び表示されます。
+Mensagem indisponível nesta conversa ou servidor.	Message unavailable in this conversation or server.	Mensaje no disponible en esta conversación o servidor.	Message indisponible dans cette conversation ou sur ce serveur.	此会话或服务器中没有可用的消息。	この会話またはサーバーではメッセージを表示できません。
+Link copiado. Abra neste servidor.	Link copied. Open it on this server.	Enlace copiado. Ábrelo en este servidor.	Lien copié. Ouvrez-le sur ce serveur.	链接已复制，请在此服务器中打开。	リンクをコピーしました。このサーバーで開いてください。
+A mensagem mudou. Abra o encaminhamento novamente.	The message changed. Reopen forwarding.	El mensaje cambió. Vuelve a abrir el reenvío.	Le message a changé. Rouvrez le transfert.	消息已更改，请重新打开转发窗口。	メッセージが変更されました。転送画面を開き直してください。
+Adicionar destino	Add destination	Añadir destino	Ajouter un destinataire	添加目标	転送先を追加
+Remover destino	Remove destination	Eliminar destino	Retirer le destinataire	移除目标	転送先を削除
+Confira os destinos indisponíveis antes de enviar.	Check unavailable destinations before sending.	Revisa los destinos no disponibles antes de enviar.	Vérifiez les destinataires indisponibles avant l’envoi.	请在发送前检查不可用的目标。	送信前に利用できない転送先を確認してください。
+Confira os destinos restantes. O envio para eles falhou.	Check the remaining destinations. Sending to them failed.	Revisa los destinos restantes. No se pudo enviar a ellos.	Vérifiez les destinataires restants. L’envoi a échoué pour eux.	请检查其余目标，向这些目标发送失败。	残りの転送先への送信に失敗しました。確認してください。
+{} de 5 destinos	{} of 5 destinations	{} de 5 destinos	{} destinataires sur 5	已选 {} 个目标，最多 5 个	転送先 {} / 5
+A menção inclui quem está conectado ao canal e disponível agora.	This mention includes people connected to the channel and available now.	Esta mención incluye a quienes están conectados al canal y disponibles ahora.	Cette mention concerne les personnes connectées au salon et disponibles maintenant.	此提及包括已连接到频道且当前在线的成员。	チャンネルに接続中で離席していない人が対象です。
+A menção inclui quem está conectado ao canal, inclusive quem está ausente.	This mention includes everyone connected to the channel, even people who are away.	Esta mención incluye a quienes están conectados al canal, incluso a los ausentes.	Cette mention concerne toutes les personnes connectées au salon, y compris les absentes.	此提及包括所有已连接到频道的成员，包括暂时离开的成员。	離席中の人を含む、チャンネルに接続中の全員が対象です。
+Disponíveis agora	Available now	Disponibles ahora	Disponibles maintenant	当前在线	オンラインの人
+Enviar menção coletiva?	Mention the channel?	¿Mencionar al canal?	Mentionner le salon ?	提及频道成员？	チャンネル全体にメンションしますか？
+Ignorar menções @everyone e @here	Ignore @everyone and @here mentions	Ignorar menciones @everyone y @here	Ignorer les mentions @everyone et @here	忽略 @everyone 和 @here 提及	@everyone と @here のメンションを無視
+Todos no canal	Everyone in the channel	Todos en el canal	Tout le salon	频道中的所有人	チャンネルの全員
+Avançar   Alt+→	Forward   Alt+→	Adelante   Alt+→	Suivant   Alt+→	前进   Alt+→	進む   Alt+→
+Avançar   ⌘+]	Forward   ⌘+]	Adelante   ⌘+]	Suivant   ⌘+]	前进   ⌘+]	進む   ⌘+]
+Voltar   Alt+←	Back   Alt+←	Atrás   Alt+←	Précédent   Alt+←	后退   Alt+←	戻る   Alt+←
+Voltar   ⌘+[	Back   ⌘+[	Atrás   ⌘+[	Précédent   ⌘+[	后退   ⌘+[	戻る   ⌘+[
+Voltar ou avançar	Go back or forward	Volver o avanzar	Reculer ou avancer	后退或前进	戻る・進む
+Abrir conversa privada	Open private chat	Abrir chat privado	Ouvrir la conversation privée	打开私聊	プライベートチャットを開く
+Ainda não há arquivos aqui.	No files here yet.	Aún no hay archivos aquí.	Pas encore de fichiers ici.	这里还没有文件。	ファイルはまだありません。
+Arquivos do tópico	Thread files	Archivos del hilo	Fichiers du fil	话题文件	スレッドのファイル
+Buscar na lista	Search this list	Buscar en la lista	Rechercher dans la liste	搜索此列表	リスト内を検索
+Detalhes da conversa	Conversation details	Detalles de la conversación	Détails de la conversation	会话详情	会話の詳細
+Detalhes da conversa   Ctrl+Shift+L	Conversation details   Ctrl+Shift+L	Detalles de la conversación   Ctrl+Shift+L	Détails de la conversation   Ctrl+Shift+L	会话详情   Ctrl+Shift+L	会話の詳細   Ctrl+Shift+L
+Links do tópico	Thread links	Enlaces del hilo	Liens du fil	话题链接	スレッドのリンク
+Membros do servidor	Server members	Miembros del servidor	Membres du serveur	服务器成员	サーバーメンバー
+Nenhum link visível aqui.	No visible links here.	No hay enlaces visibles aquí.	Aucun lien visible ici.	这里没有可见的链接。	表示できるリンクはありません。
+Nenhum resultado.	No results.	Sin resultados.	Aucun résultat.	没有结果。	結果がありません。
+Animais e natureza	Animals & nature	Animales y naturaleza	Animaux et nature	动物与自然	動物と自然
+Atividades	Activities	Actividades	Activités	活动	活動
+Carinhas e emoções	Smileys & emotion	Caritas y emociones	Smileys et émotions	表情与情感	顔と感情
+Comidas e bebidas	Food & drink	Comida y bebida	Cuisine et boissons	食物与饮品	食べ物と飲み物
+Objetos	Objects	Objetos	Objets	物品	物
+Pele clara	Light skin tone	Tono de piel claro	Peau claire	浅肤色	明るい肌の色
+Pele morena clara	Medium-light skin tone	Tono de piel claro medio	Peau moyennement claire	中浅肤色	やや明るい肌の色
+Pele morena	Medium skin tone	Tono de piel medio	Peau intermédiaire	中等肤色	中間の肌の色
+Pele morena escura	Medium-dark skin tone	Tono de piel oscuro medio	Peau moyennement foncée	中深肤色	やや濃い肌の色
+Pele escura	Dark skin tone	Tono de piel oscuro	Peau foncée	深肤色	濃い肌の色
+Pessoas e gestos	People & gestures	Personas y gestos	Personnes et gestes	人物与手势	人とジェスチャー
+Símbolos e bandeiras	Symbols & flags	Símbolos y banderas	Symboles et drapeaux	符号与旗帜	記号と旗
+Tom de pele	Skin tone	Tono de piel	Teinte de peau	肤色	肌の色
+Tom padrão	Default skin tone	Tono predeterminado	Teinte par défaut	默认肤色	デフォルトの肌の色
+Viagens e lugares	Travel & places	Viajes y lugares	Voyages et lieux	旅行与地点	旅行と場所
+Avisos discretos no computador	Private desktop alerts	Avisos discretos en el equipo	Notifications discrètes sur l’ordinateur	私密桌面通知	内容を伏せたデスクトップ通知
+Mostra um ponto no ícone. Em segundo plano, avisa sobre privados e menções sem exibir nomes ou mensagens.	Shows a dot on the icon. While Manga is in the background, alerts you to private messages and mentions without showing names or content.	Muestra un punto en el icono. En segundo plano, avisa sobre privados y menciones sin mostrar nombres ni mensajes.	Affiche un point sur l’icône. En arrière-plan, signale les messages privés et les mentions sans afficher de nom ni de contenu.	在图标上显示圆点。Manga 在后台时会提醒你有私信和提及，但不显示名称或消息内容。	アイコンに印を表示します。バックグラウンドでは、名前や本文を表示せずにプライベートメッセージやメンションを通知します。
+Você tem mensagens não lidas.	You have unread messages.	Tienes mensajes sin leer.	Vous avez des messages non lus.	你有未读消息。	未読のメッセージがあります。
+Arraste para reordenar	Drag to reorder	Arrastra para reordenar	Faites glisser pour réorganiser	拖动可调整顺序	ドラッグで並べ替え
+Mover para a direita	Move right	Mover a la derecha	Déplacer vers la droite	向右移	右に移動
+Mover para a esquerda	Move left	Mover a la izquierda	Déplacer vers la gauche	向左移	左に移動
+Nome do anexo	Attachment name	Nombre del archivo adjunto	Nom de la pièce jointe	附件名称	添付ファイル名
+Renomear anexo	Rename attachment	Cambiar nombre del archivo adjunto	Renommer la pièce jointe	重命名附件	添付ファイルの名前を変更
+Só muda o nome que vai para o chat. O arquivo original e os metadados ficam intactos.	Only the name sent to chat changes. The original file and its metadata stay intact.	Solo cambia el nombre enviado al chat. El archivo original y sus metadatos siguen intactos.	Seul le nom envoyé dans la discussion change. Le fichier original et ses métadonnées restent intacts.	只更改发送到聊天中的文件名。原始文件及其元数据保持不变。	チャットで送る名前のみ変更します。元のファイルとメタデータはそのままです。
+Use um nome de arquivo válido, sem caminhos ou espaços nas pontas.	Use a valid file name without paths or leading or trailing spaces.	Usa un nombre de archivo válido, sin rutas ni espacios al principio o al final.	Utilisez un nom de fichier valide, sans chemin ni espace au début ou à la fin.	请输入有效的文件名，不能包含路径或首尾空格。	パスや前後の空白を含まない有効なファイル名を入力してください。
+Ninguém na chamada	No one in this call	Nadie en la llamada	Personne dans cet appel	通话中暂无成员	通話中のメンバーはいません
+Atalhos e histórico da prévia	Preview shortcuts and history	Atajos e historial de la vista previa	Raccourcis et historique de la démo	预览快捷键和历史记录	プレビューのショートカットと履歴
+Nina e Caio estão offline. Abra os privados com Ctrl+K. Depois de apagar o histórico local, reabra a prévia para conferir.	Nina and Caio are offline. Press Ctrl+K to open private chats. Delete local history and reopen the preview to check the result.	Nina y Caio están sin conexión. Abre los privados con Ctrl+K. Borra el historial local y vuelve a abrir la vista previa para comprobarlo.	Nina et Caio sont hors ligne. Ouvrez les messages privés avec Ctrl+K. Effacez l’historique local et rouvrez la démo pour vérifier.	Nina 和 Caio 已离线。按 Ctrl+K 打开私聊。清除本地历史记录后，重新打开预览即可检查结果。	Nina と Caio はオフラインです。Ctrl+K でプライベートチャットを開き、ローカル履歴を消去してからもう一度プレビューを開いて確認できます。
+Nina e Caio respondem à primeira mensagem em cada conversa e tópico. Experimente criar uma enquete para receber votos.	Nina and Caio respond to the first message in each chat or thread. Try creating a poll to get their votes.	Nina y Caio responden al primer mensaje de cada chat e hilo. Crea una encuesta para ver sus votos.	Nina et Caio réagissent au premier message de chaque discussion et de chaque fil. Créez un sondage pour voir leurs votes.	Nina 和 Caio 会回应每个聊天和话题的第一条消息。试着发起投票，看看他们的选择。	Nina と Caio は各チャットやスレッドで最初のメッセージに反応します。投票を作成して二人の回答を確認しましょう。
+Perfil temporário	Temporary profile	Perfil temporal	Profil temporaire	临时个人资料	一時プロフィール
+Reabrir mantém o histórico neste teste. Anexos não enviados serão descartados. Fechar a janela pelo X apaga o perfil de teste.	Reopening keeps this test history. Unsent attachments will be lost. Closing with X deletes the test profile.	Al reabrir se conserva el historial de prueba. Los adjuntos sin enviar se perderán. Cierra con la X para eliminar el perfil de prueba.	Rouvrir conserve l’historique du test. Les pièces jointes non envoyées seront perdues. Fermer avec la croix efface le profil de test.	重新打开会保留本次测试的聊天记录，未发送的附件将丢失。点击 X 关闭窗口会删除测试资料。	再起動すると今回の履歴は残り、未送信の添付ファイルは破棄されます。X で閉じるとテスト用プロフィールが削除されます。
+Reabrir offline	Reopen offline	Reabrir sin conexión	Rouvrir hors ligne	离线重新打开	オフラインで開く
+Não foi possível reabrir a prévia.	Could not reopen the preview.	No se pudo volver a abrir la vista previa.	Impossible de rouvrir la démo.	无法重新打开预览。	プレビューを再度開けませんでした。
+Adiar por uma hora	Snooze for one hour	Posponer una hora	Reporter d’une heure	延后一小时	1時間後に再通知
+Ative Incluir privadas para ver seus lembretes de conversas privadas.	Turn on “Include DMs” to see reminders from private chats.	Activa Incluir privados para ver recordatorios de chats privados.	Activez « Inclure les MP » pour voir les rappels des discussions privées.	开启“包含私信”可查看私聊中的提醒。	「DM を含める」をオンにすると、プライベートのリマインダーも表示されます。
+Concluir e manter a mensagem salva	Complete and keep the message saved	Completar y mantener el mensaje guardado	Terminer et conserver le message enregistré	完成并保留已收藏的消息	完了にしてメッセージを保存したままにする
+Há lembretes pendentes. Abra com Ctrl+Shift+R.	You have reminders due. Open with Ctrl+Shift+R.	Tienes recordatorios pendientes. Ábrelos con Ctrl+Shift+R.	Des rappels sont en attente. Ouvrez-les avec Ctrl+Shift+R.	有待办提醒。按 Ctrl+Shift+R 打开。	期限が来たリマインダーがあります。Ctrl+Shift+R で開けます。
+Lembretes   Ctrl+Shift+R	Reminders   Ctrl+Shift+R	Recordatorios   Ctrl+Shift+R	Rappels   Ctrl+Shift+R	提醒   Ctrl+Shift+R	リマインダー   Ctrl+Shift+R
+Lembretes pendentes   Ctrl+Shift+R	Reminders due   Ctrl+Shift+R	Recordatorios pendientes   Ctrl+Shift+R	Rappels en attente   Ctrl+Shift+R	待办提醒   Ctrl+Shift+R	期限が来たリマインダー   Ctrl+Shift+R
+Pendente · {}	Due · {}	Pendiente · {}	En attente · {}	待办 · {}	期限 · {}
+Você não tem lembretes aqui.	No reminders here.	No tienes recordatorios aquí.	Aucun rappel ici.	此处没有提醒。	ここにリマインダーはありません。
+Comandos do chat	Chat commands	Comandos del chat	Commandes du chat	聊天命令	チャットコマンド

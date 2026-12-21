@@ -148,6 +148,9 @@ impl Engine<'_> {
             .iter()
             .map(|(k, p)| crate::LinkInfo {
                 id: self.peer_id(*k),
+                feedback: p.feedback,
+                attachments: p.attachments.offered,
+                groups: p.groups,
                 video: self.video_edge(k),
                 path: match p.relay {
                     Some(true) => crate::PathKind::Relay,
@@ -338,6 +341,20 @@ impl Engine<'_> {
                 if nonce == crate::wire::PHOTO_OFFER {
                     self.negotiate_photos(from);
                 }
+                if nonce == crate::wire::GROUP_OFFER {
+                    self.peers.get_mut(&from).unwrap().groups = true;
+                }
+                if nonce == crate::wire::FEEDBACK_OFFER && !self.peers[&from].feedback {
+                    self.peers.get_mut(&from).unwrap().feedback = true;
+                    self.feedback_inventory(from);
+                }
+                if nonce == crate::wire::ATTACHMENT_OFFER {
+                    let link = &mut self.peers.get_mut(&from).unwrap().attachments;
+                    if !link.offered {
+                        link.offered = true;
+                        link.refill();
+                    }
+                }
                 if nonce == crate::wire::WALL_OFFER {
                     self.peers.get_mut(&from).unwrap().wall.offered = true;
                 }
@@ -455,6 +472,7 @@ impl Engine<'_> {
                 data,
             } => self.sound_chunk(from, request, offset, &data)?,
             Op::PhotoUpdate { update } => self.receive_photo_update(from, update)?,
+            Op::Attachment { frame } => self.receive_attachment(from, frame)?,
             Op::Wall { frame } => self.receive_wall(from, frame)?,
             Op::PhotoGet { version } => self.serve_photo(from, version)?,
             Op::PhotoData { version, png } => self.receive_photo(from, version, &png)?,
@@ -490,21 +508,25 @@ impl Engine<'_> {
                     self.changed();
                 }
             }
+            Op::Group { members, note } => {
+                let _ = self.group_received(from, members, note);
+            }
             Op::Direct { note } => {
-                let _ = self.direct(from, &note, false);
+                let _ = self.direct(from, note, false);
             }
             Op::Find { target } => self.advertise(from, target),
             Op::Peers { cards } => self.learn(from, cards)?,
+            Op::Feedback { room, frame } => self.receive_feedback(from, room, frame)?,
             Op::Have {
                 room,
                 generation,
                 fingerprints,
-            } => self.have(from, room, generation, fingerprints)?,
+            } => self.have(from, room, generation, fingerprints, false)?,
             Op::History {
                 room,
                 events,
                 fresh,
-            } => self.events(from, room, events, fresh)?,
+            } => self.events(from, room, events, fresh, false)?,
             Op::Typing { room } => {
                 if room == self.focus && self.peers[&from].permit.allows(room) {
                     self.app.emit(Server::Typing {
@@ -622,6 +644,8 @@ impl Engine<'_> {
         }
         for k in removed {
             if let Some(p) = self.peers.remove(&k) {
+                self.file_disconnected(k);
+                self.disband(k);
                 self.retire(p.pipe, &p.permit);
             }
         }
@@ -674,6 +698,10 @@ impl Engine<'_> {
                 });
                 return Ok(());
             }
+            Client::PinMessage { room, id, pinned } => {
+                return self.write_feedback(room, id, crate::history::Feedback::Pin(pinned));
+            }
+            Client::ChannelChat { room, action } => return self.write_in(room, action),
             Client::Direct { peer, action } => return self.whisper(peer, action),
             Client::Say { text } => return self.write_chat(room_model::DirectAction::Say { text }),
             Client::Edit { id, text } => {
@@ -686,6 +714,16 @@ impl Engine<'_> {
                 return self.write_chat(room_model::DirectAction::React { id, icon });
             }
             Client::Typing => return self.write_chat(room_model::DirectAction::Typing),
+            Client::Browse { room } => {
+                ensure!(
+                    self.m.me.allows(room) && self.m.directory.channel(room).is_some(),
+                    "Canal indisponível."
+                );
+                self.focus = room;
+                self.state();
+                self.history();
+                return Ok(());
+            }
             Client::Join { room } => {
                 let r = self
                     .m

@@ -1,4 +1,4 @@
-Manga 2.1.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
+Manga 2.2.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
 
 English
 On Mac quit Manga with ⌘Q and drag Manga from the DMG to Applications.
@@ -12,6 +12,9 @@ for first admission. Choose a server at the top and Channels or Members
 on the left. Joining voice turns your microphone on by default.
 Press F1 to replay the six steps. Before switching computers, open Privacy
 to create an encrypted recovery file. Keep its password separately.
+Use Ctrl+K for private chats and Ctrl+F to search. Use ⌘ on Mac.
+Private history stays on participants’ devices and is excluded from
+recovery files. The conversation menu lets you erase your local copy.
 
 Português (Brasil)
 No Mac, saia com ⌘Q e arraste o Manga do DMG para Aplicativos.
@@ -25,6 +28,9 @@ a primeira entrada. Os servidores ficam no topo. Canais e Membros ficam
 à esquerda. Ao entrar na voz, o microfone liga por padrão.
 Pressione F1 para rever as seis etapas. Antes de trocar de computador,
 crie uma cópia criptografada em Privacidade e guarde a senha separadamente.
+Ctrl+K abre os privados. Ctrl+F pesquisa a conversa. Use ⌘ no Mac.
+Só os dispositivos dos participantes guardam o histórico privado, que fica
+fora da recuperação. Apague sua cópia local pelo menu da conversa.
 
 Español
 En Mac, sal con ⌘Q y arrastra Manga del DMG a Aplicaciones.
@@ -39,6 +45,9 @@ Canales y Miembros están a la izquierda. El micrófono se activa al entrar
 en un canal de voz de forma predeterminada. Pulsa F1 para repasar los seis
 pasos. Antes de cambiar de equipo, crea una copia cifrada en Privacidad
 y guarda la contraseña por separado.
+Ctrl+K abre los chats privados y Ctrl+F busca en el chat. En Mac usa ⌘.
+El historial privado queda en los dispositivos de los participantes y se
+excluye de la copia de recuperación. Borra tu copia en el menú del chat.
 
 Français
 Sur Mac, quittez avec ⌘Q et glissez Manga du DMG vers Applications.
@@ -54,6 +63,9 @@ en haut et les salons ou les membres à gauche. Le micro s’active par défaut
 quand vous entrez dans un salon vocal. F1 permet de revoir les six étapes.
 Avant de changer d’ordinateur, créez une sauvegarde chiffrée dans
 Confidentialité et conservez le mot de passe séparément.
+Ctrl+K ouvre les messages privés. Ctrl+F lance la recherche. Sur Mac, utilisez ⌘.
+Seuls les appareils des participants conservent l’historique privé, exclu du
+fichier de récupération. Le menu de la conversation permet d’effacer votre copie.
 
 简体中文
 在 Mac 上，按 ⌘Q 退出，然后将 DMG 中的 Manga 拖到“应用程序”。
@@ -66,6 +78,8 @@ P2P2- 开头的邀请，并在新成员首次加入时保持在线。
 服务器在顶部，频道和成员在左侧。加入语音频道时，麦克风默认开启。
 按 F1 可重新查看六步指南。更换电脑前，请在隐私设置中创建加密恢复文件，
 并将密码与文件分开保管。
+按 Ctrl+K 打开私聊，按 Ctrl+F 搜索聊天内容。Mac 上请使用 ⌘。
+私聊记录仅保存在参与者的设备上，不包含在恢复文件中。可在聊天菜单中删除本地副本。
 
 日本語
 Mac では ⌘Q で終了し、DMG の Manga をアプリケーションにドラッグします。
@@ -80,3 +94,6 @@ Linux では展開後に ./Manga を実行します。bash instalar.sh でアプ
 参加すると、既定ではマイクがオンになります。F1 で 6 ステップのガイドを
 見直せます。PC を変更する前にプライバシー設定から暗号化した復元ファイルを
 作成し、パスワードはファイルと別に保管してください。
+Ctrl+K で個別の会話を開き、Ctrl+F で検索します。Mac では ⌘ を使います。
+プライベートな会話の履歴は参加者の端末にだけ保存され、復元ファイルには
+含まれません。会話メニューから自分の端末の履歴を削除できます。

@@ -49,7 +49,9 @@ pub(super) fn group(
                 peer_rooms::Photo::from_png(png.into_inner())?,
             )))?;
         }
-        if std::env::args().any(|a| a == "--test=p2p-identity-change") {
+        if std::env::args()
+            .any(|a| a == "--test=p2p-identity-change" || a.starts_with("--test=p2p-chat"))
+        {
             sounds.push(control);
         } else if std::env::args().any(|a| a == "--test=p2p-wall-gallery") {
             if i == 0 {

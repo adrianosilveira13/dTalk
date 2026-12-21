@@ -1,4 +1,4 @@
-Manga 2.1.0  •  Windows 11 x64
+Manga 2.2.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -92,7 +92,7 @@ e valem para todos os servidores deste PC.
 • Compartilhar fotos em cache permite fornecer cópias a outros membros
   autorizados do mesmo servidor com acesso a um canal em comum.
   Desligue para parar de enviar essas cópias. Para a sua própria foto,
-  use Compartilhar foto em Meu perfil. O chat continua sem anexos.
+  use Compartilhar foto em Meu perfil.
 
 Em Armazenamento e dados → Cache, ajuste o limite de espaço e o prazo
 desde o último uso. O Manga começa com 256 MiB e 30 dias.
@@ -111,9 +111,9 @@ Para reduzir o movimento dos painéis, desative os efeitos de animação
 nas opções de acessibilidade do Windows.
 
 ATUALIZAÇÕES
-A partir da 1.20.0, o Manga reconhece a chave de atualização da 2.1.0.
+A partir da 1.20.0, o Manga reconhece a chave de atualização atual.
 Da 1.19.0 ou anterior, instale manualmente uma vez. Feche o guia, use Sair do Manga na bandeja e execute
-Manga-Setup-2.1.0-x64.exe na mesma conta do Windows. Mantenha a pasta
+o instalador oficial na mesma conta do Windows. Mantenha a pasta
 do perfil e dos servidores. Se o erro surgir antes do download, confira
 a conexão, a data e a hora do PC. A 1.20.0, a 2.0.0 e a 2.0.1 podem
 recusar um registro salvo antes da troca da chave de verificação.
@@ -295,9 +295,11 @@ ligados. O volume começa em 50% e vai de 0% a 100%, separado da voz e do jogo.
   Só quem fica na chamada ouve quando alguém sai.
 • Só você ouve quando ativa ou silencia seu microfone.
 • Todos na chamada ouvem o início e o fim de uma transmissão.
-• Só quem recebe uma mensagem privada nova ouve o aviso, mesmo fora da voz.
-• Ao ensurdecer, você silencia os avisos da chamada. As mensagens privadas
-  têm controle próprio. Os sons já vêm no Manga e tocam neste PC.
+• Uma mensagem privada ou de grupo pode avisar mesmo fora da chamada.
+  Para ativar som em um canal, abra os três pontos e Ativar som deste canal.
+  Mensagem recebida em Sons e avisos controla esses alertas.
+• Ao ensurdecer, você silencia os avisos da chamada. Os sons já vêm no
+  Manga e tocam neste PC.
 
 MENUS RÁPIDOS DE ÁUDIO
 No canto inferior esquerdo, use o botão direito no microfone ou no fone.
@@ -371,8 +373,21 @@ CONVERSAR
   Ao usar qualquer aplicativo, você volta a Online.
 • Clique em uma pessoa conectada em Membros para abrir um PV.
   Ctrl+K abre o PV com mensagens novas ou o mais recente. Esc volta ao
-  canal. Cada servidor tem sua lista e suas conversas. Os dois precisam
-  estar online. O PV é apagado quando um dos dois se desconecta.
+  canal. Crie um grupo de 3 a 10 pessoas pelo botão da busca de membros.
+  Para enviar, espere todos os participantes da conversa ficarem online.
+  Você pode consultar o histórico local se alguém estiver offline.
+• Ctrl+F busca nesta conversa. Ctrl+Shift+F busca no servidor e oferece
+  a opção de incluir suas conversas privadas. Ctrl+Shift+I abre não lidas.
+• Use o botão direito na mensagem para responder, reagir, abrir tópico,
+  salvar, encaminhar ou criar um lembrete. F6 foca as mensagens. Use F8
+  se F6 já estiver reservado para falar. Ctrl+/ mostra mais atalhos.
+• Use + para arquivos e enquetes. Arraste até quatro arquivos de 10 MiB
+  cada ou cole uma imagem. O destinatário pode baixar enquanto o autor
+  estiver conectado com o arquivo. O microfone do campo de escrita permite
+  gravar, ouvir e enviar até um minuto de voz.
+• Digite @silent no início para enviar sem som em clientes compatíveis.
+  Ctrl+S permite guardar rascunhos de texto neste dispositivo. Os anexos
+  pendentes e as gravações não enviadas ficam só na sessão atual.
 • Use o botão direito no nome para ajustar o volume da pessoa. Use a
   engrenagem no canto inferior esquerdo para personalizar o perfil,
   escolher o microfone e ativar, se quiser, atalhos durante o jogo.
@@ -384,6 +399,13 @@ e o histórico assinado dos canais permitidos, com até 200 registros por
 canal. Novos membros podem ler o histórico retido nos canais a que têm
 acesso. Não envie sua pasta de dados. Se for proprietário, excluir sua
 identidade local pode eliminar a única chave administrativa.
+
+Cada PV e grupo privado guarda até 1.000 mensagens nos dispositivos dos
+participantes. Clique no disco para manter uma cópia protegida de um anexo
+privado. Para remover sua cópia, use Apagar histórico local nos três pontos
+da conversa ou Privacidade → Histórico e arquivos → Apagar conversas privadas
+para o servidor inteiro. Os arquivos salvos em pastas externas e as cópias
+de outras pessoas permanecem. O arquivo de recuperação não leva esses chats.
 
 O perfil e os servidores ficam em %LOCALAPPDATA%\Manga. Os convites
 copiados podem continuar no histórico da área de transferência do Windows.
@@ -403,7 +425,7 @@ SE PRECISAR
   proprietário que abra o servidor. Use o modo Isolado apenas se os
   computadores conseguirem se alcançar pela mesma rede privada.
 
-O vídeo é processado pelo FFmpeg 8.1.2 em processos locais.
+O vídeo é processado pelo FFmpeg 8.1.4 em processos locais.
 O código-fonte do FFmpeg e as instruções de compilação estão no arquivo
-FFmpeg-8.1.2-source.zip da mesma versão no GitHub.
+FFmpeg-8.1.4-source.zip que acompanha esta versão.
 Os avisos e as licenças dos componentes estão na pasta licencas.

@@ -1,5 +1,6 @@
 //! Portable implementation of Manga's v2 P2P protocol. No UI dependencies.
 pub use room_model as model;
+pub mod attachment;
 pub mod flv;
 mod identity;
 mod photo;
@@ -26,7 +27,9 @@ pub use invite::{Invitation, PREFIX, Ticket};
 mod contacts;
 pub use contacts::RECOVERY_PREFIX;
 mod device;
+mod group;
 mod history;
+pub use group::{GroupId, MAX_GROUP, MAX_PRIVATE_GROUPS, PrivateGroup};
 mod transport;
 pub use device::{Device, MAX_SNAPSHOT, Summary};
 mod api;
@@ -34,8 +37,8 @@ pub mod metrics;
 pub mod upload;
 mod wire;
 pub use api::{
-    Availability, Command, Controller, Ephemeral, LinkCheck, LinkInfo, Member, Node, Notice,
-    PathKind, RosterMember, Vault, VideoEdge, View,
+    Availability, ChannelSnapshot, ChatTarget, Command, Controller, Ephemeral, LinkCheck, LinkInfo,
+    Member, Node, Notice, PathKind, RosterMember, Vault, VideoEdge, View,
 };
 mod bootstrap;
 mod distribution;

@@ -1,6 +1,7 @@
 //! These choices belong to the computer. Membership preferences never
 //! override the language, the colour scheme or the motion preference.
 use super::*;
+mod chat;
 use moxim::i18n::{self, tr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -10,6 +11,7 @@ pub(super) struct Appearance {
     pub(super) palette: u8,
     pub(super) reduced: bool,
     pub(super) welcomed: bool,
+    pub(super) reading: chat::Reading,
 }
 
 impl Appearance {
@@ -22,6 +24,7 @@ impl Appearance {
         }
     }
     pub fn normalize(&mut self) {
+        self.reading.normalize();
         self.language = self
             .language
             .filter(|n| usize::from(*n) < i18n::CODES.len());
@@ -248,6 +251,7 @@ mod tests {
             palette: u8::MAX,
             reduced: true,
             welcomed: true,
+            reading: Default::default(),
         };
         prefs.normalize();
         assert_eq!(prefs.language, None);

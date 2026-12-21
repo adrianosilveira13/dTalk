@@ -116,6 +116,14 @@ pub fn fonts(ctx: &Context) {
         .unwrap()
         .push("Droid CJK".into());
     let fallback = f.families[&FontFamily::Proportional].clone();
+    // Code keeps its monospace ASCII face and uses the same fallback chain
+    // as regular chat for non-Latin identifiers and emoji.
+    let mono = f.families.entry(FontFamily::Monospace).or_default();
+    for name in &fallback {
+        if !mono.contains(name) {
+            mono.push(name.clone());
+        }
+    }
     let files: [(&str, &[u8]); 6] = [
         (NORMAL, include_bytes!("../../assets/manrope-500.ttf")),
         (BOLD, include_bytes!("../../assets/manrope-700.ttf")),
@@ -491,6 +499,7 @@ pub fn switch(ui: &Ui, r: Rect, id: &str, on: &mut bool) -> bool {
     }
     a.widget_info(|| {
         let label = match id {
+            "find-private" => "Incluir mensagens privadas deste dispositivo",
             "local-metrics" | "toggle-metrics" => "Salvar métricas deste servidor",
             "automatic" => "Atualizações automáticas",
             "peer-relay-only" => "Somente relay",
@@ -506,6 +515,13 @@ pub fn switch(ui: &Ui, r: Rect, id: &str, on: &mut bool) -> bool {
             "sound-redistribution" => "Compartilhar sons em cache",
             "locale-auto" => "Usar idioma do sistema",
             "reduce-motion" => "Reduzir movimento",
+            "keep-drafts" => "Guardar rascunhos desta conversa",
+            "chat-compact" => "Modo compacto, sem avatares",
+            "chat-small-emoji" => "Manter emojis no tamanho do texto",
+            "chat-multiline" => "Usar Enter para criar uma nova linha",
+            "chat-hide-typing" => "Ocultar quando estou digitando",
+            "chat-ignore-broadcast" => "Ignorar menções @everyone e @here",
+            "chat-desktop-alerts" => "Avisos discretos no computador",
             _ => id,
         };
         WidgetInfo::selected(Role::Switch, ui.is_enabled(), *on, moxim::i18n::tr(label))
@@ -693,6 +709,20 @@ pub fn room_symbol(i: u8) -> &'static str {
         ic::GHOST,
     ][i as usize % 8]
 }
+pub fn draw_reaction(ui: &Ui, c: Pos2, icon: u8, size: f32) {
+    if moxim::core::emoji::extra_icon(icon) {
+        middle(
+            ui,
+            c,
+            moxim::core::emoji::EMOJI[icon as usize].0,
+            NORMAL,
+            size,
+            tones().fg,
+        );
+    } else {
+        solid(ui, c, reaction_symbol(icon), size, reaction_color(icon));
+    }
+}
 pub fn reaction_symbol(i: u8) -> &'static str {
     [
         ic::HEART,
@@ -707,24 +737,43 @@ pub fn reaction_color(i: u8) -> Color32 {
     [CORAL, accent_ink(), GOLD, rgb(0xff9658), GOLD, GREEN][i as usize % 6]
 }
 
+/// Emit the normalized key with source offsets so that a result can
+/// highlight the original accented text without guessing byte positions.
+pub(super) fn search_chars(s: &str, mut emit: impl FnMut(usize, char)) {
+    let mut gap = None;
+    let mut started = false;
+    for (at, original) in s.char_indices() {
+        for c in original.to_lowercase() {
+            let ch = match c {
+                'á' | 'à' | 'ã' | 'â' | 'ä' => 'a',
+                'é' | 'ê' | 'è' | 'ë' => 'e',
+                'í' | 'ì' | 'î' | 'ï' => 'i',
+                'õ' | 'ó' | 'ô' | 'ò' | 'ö' => 'o',
+                'ú' | 'ü' | 'ù' | 'û' => 'u',
+                'ç' => 'c',
+                'ñ' => 'n',
+                '\u{300}'..='\u{36f}' => continue,
+                c if c.is_alphanumeric() => c,
+                _ => {
+                    if started {
+                        gap.get_or_insert(at);
+                    }
+                    continue;
+                }
+            };
+            if let Some(space) = gap.take() {
+                emit(space, ' ');
+            }
+            emit(at, ch);
+            started = true;
+        }
+    }
+}
+
 pub(super) fn search_key(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .filter_map(|c| match c {
-            'á' | 'à' | 'ã' | 'â' | 'ä' => Some('a'),
-            'é' | 'ê' | 'è' | 'ë' => Some('e'),
-            'í' | 'ì' | 'î' | 'ï' => Some('i'),
-            'õ' | 'ó' | 'ô' | 'ò' | 'ö' => Some('o'),
-            'ú' | 'ü' | 'ù' | 'û' => Some('u'),
-            'ç' => Some('c'),
-            '\u{300}'..='\u{36f}' => None,
-            c if c.is_alphanumeric() => Some(c),
-            _ => Some(' '),
-        })
-        .collect::<String>()
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut key = String::with_capacity(s.len());
+    search_chars(s, |_, c| key.push(c));
+    key
 }
 
 #[cfg(test)]

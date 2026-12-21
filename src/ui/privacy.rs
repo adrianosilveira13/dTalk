@@ -18,6 +18,7 @@ enum Screen {
     Route,
     ConfirmRoute(bool),
     Local,
+    ClearPrivate(PublicKey),
     Recovery,
     Transfer(bool),
 }
@@ -43,6 +44,7 @@ impl Panel {
             Screen::Route => "route",
             Screen::ConfirmRoute(_) => "change-route",
             Screen::Local => "local",
+            Screen::ClearPrivate(_) => "clear-private",
             Screen::Recovery => "recovery",
             Screen::Transfer(true) => "restore",
             Screen::Transfer(false) if self.error.is_some() => "backup-error",
@@ -87,6 +89,7 @@ impl Panel {
                 Screen::Check(_) | Screen::Alert(_) => Screen::Devices,
                 Screen::ConfirmRoute(_) => Screen::Route,
                 Screen::Transfer(_) => Screen::Recovery,
+                Screen::ClearPrivate(_) => Screen::Local,
                 _ => Screen::Center,
             };
             if button(
@@ -125,7 +128,12 @@ impl Panel {
                     (Screen::ConfirmRoute(enabled), Some(v)) => {
                         self.confirm_route(ui, v, enabled, app)
                     }
-                    (Screen::Local, _) => self.local(ui, app),
+                    (Screen::Local, _) => self.local(ui, app, view.as_ref()),
+                    (Screen::ClearPrivate(key), Some(v))
+                        if v.info.server == key && app.archive.is_some() =>
+                    {
+                        self.clear_private(ui, app, v)
+                    }
                     (Screen::Recovery, _) => self.recovery(ui),
                     (Screen::Transfer(restore), _) => self.transfer(ui, app, restore),
                     _ => self.go(Screen::Center),
@@ -277,7 +285,38 @@ impl Panel {
         }
     }
 
-    fn local(&mut self, ui: &mut Ui, app: &mut App) {
+    fn clear_private(&mut self, ui: &mut Ui, app: &mut App, v: &View) {
+        heading(ui, ic::TRASH, tr("Apagar conversas privadas?"), CORAL);
+        note(ui, &v.info.name, tones().fg);
+        note(
+            ui,
+            tr(
+                "Apaga deste dispositivo o histórico privado deste servidor, inclusive grupos, anexos guardados no chat, rascunhos e marcações. Canais, arquivos salvos em pastas e cópias de outros participantes permanecem.",
+            ),
+            tones().sub,
+        );
+        if let Some(reason) = self.error {
+            note(ui, tr(reason), CORAL);
+        }
+        let r = row(ui, 40.);
+        if button(
+            ui,
+            r,
+            "privacy-erase-confirm",
+            ic::TRASH,
+            tr("Apagar para mim"),
+            Btn::Danger,
+        ) {
+            match app.erase_all_private() {
+                Ok(()) => {
+                    self.go(Screen::Local);
+                    app.notify(tr("Histórico apagado deste dispositivo."));
+                }
+                Err(_) => self.error = Some("Não foi possível apagar a cópia local."),
+            }
+        }
+    }
+    fn local(&mut self, ui: &mut Ui, app: &mut App, view: Option<&View>) {
         heading(
             ui,
             ic::HARD_DRIVES,
@@ -324,6 +363,26 @@ impl Panel {
             accent_ink(),
         ) {
             self.go(Screen::Recovery);
+        }
+        note(
+            ui,
+            tr(
+                "O Manga guarda até 1.000 mensagens por conversa privada neste dispositivo. A recuperação de acesso não inclui essas conversas.",
+            ),
+            tones().sub,
+        );
+        if let Some(v) = view
+            && app.archive.is_some()
+            && item(
+                ui,
+                "privacy-erase",
+                ic::TRASH,
+                tr("Apagar conversas privadas"),
+                &v.info.name,
+                CORAL,
+            )
+        {
+            self.go(Screen::ClearPrivate(v.info.server));
         }
     }
 }

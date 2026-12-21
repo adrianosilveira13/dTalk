@@ -16,6 +16,11 @@ use std::sync::Arc;
 /// An incoming offer is mandatory on every authenticated connection.
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
+/// These offers apply to a single authenticated connection.
+pub(crate) const GROUP_OFFER: u64 = u64::from_be_bytes(*b"dTgrp001");
+pub(crate) const FEEDBACK_OFFER: u64 = u64::from_be_bytes(*b"dTfdb001");
+pub(crate) const ATTACHMENT_OFFER: u64 = u64::from_be_bytes(*b"dTatt001");
+
 /// Server gallery and owner-only submissions. A pong is never an offer.
 pub(crate) const WALL_OFFER: u64 = u64::from_be_bytes(*b"dTwal002");
 
@@ -167,8 +172,24 @@ pub(crate) enum Whisper {
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(crate) enum FeedbackFrame {
+    Have {
+        generation: u64,
+        fingerprints: Vec<u64>,
+    },
+    Update {
+        events: Vec<Event>,
+    },
+}
+
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum Op {
+    Feedback {
+        room: Id,
+        frame: FeedbackFrame,
+    },
     Plan {
         assignment: Assignment,
     },
@@ -262,6 +283,9 @@ pub(crate) enum Op {
     PhotoUpdate {
         update: Signed,
     },
+    Attachment {
+        frame: crate::attachment::Frame,
+    },
     Wall {
         frame: crate::wall::Frame,
     },
@@ -306,6 +330,10 @@ pub(crate) enum Op {
         room: Id,
     },
     Direct {
+        note: Whisper,
+    },
+    Group {
+        members: Vec<PublicKey>,
         note: Whisper,
     },
     Ping {

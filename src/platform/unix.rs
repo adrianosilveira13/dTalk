@@ -114,6 +114,11 @@ fn local_time(ms: u64) -> Option<libc::tm> {
     }
 }
 
+pub fn day_number(ms: u64) -> Option<u32> {
+    local_time(ms).map(|t| {
+        (t.tm_year + 1900) as u32 * 10_000 + (t.tm_mon + 1) as u32 * 100 + t.tm_mday as u32
+    })
+}
 pub fn formatted_time(ms: u64) -> String {
     local_time(ms).map_or_else(
         || "--:--".to_owned(),

@@ -17,10 +17,11 @@ pub(super) enum Page {
     Privacy,
     Appearance,
     Language,
+    Chat,
 }
 
 impl Page {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Profile,
         Self::Mic,
         Self::Voice,
@@ -34,6 +35,7 @@ impl Page {
         Self::Privacy,
         Self::Appearance,
         Self::Language,
+        Self::Chat,
     ];
 
     pub fn title(self) -> &'static str {
@@ -41,6 +43,7 @@ impl Page {
             Self::Privacy => tr("Privacidade"),
             Self::Appearance => tr("Aparência"),
             Self::Language => tr("Idioma"),
+            Self::Chat => tr("Chat"),
             Self::Profile => tr("Meu perfil"),
             Self::Mic => tr("Microfone"),
             Self::Voice => tr("Perfil de voz"),
@@ -59,6 +62,7 @@ impl Page {
             Self::Privacy => ic::SHIELD_CHECK,
             Self::Appearance => ic::PALETTE,
             Self::Language => ic::TRANSLATE,
+            Self::Chat => ic::CHAT_TEXT,
             Self::Profile => ic::USER_CIRCLE,
             Self::Mic => ic::MICROPHONE,
             Self::Voice => ic::WAVEFORM,
@@ -84,7 +88,12 @@ impl Page {
     pub fn global(self) -> bool {
         matches!(
             self,
-            Self::Keys | Self::Updates | Self::Storage | Self::Language | Self::Appearance
+            Self::Keys
+                | Self::Updates
+                | Self::Storage
+                | Self::Language
+                | Self::Appearance
+                | Self::Chat
         )
     }
 
@@ -93,6 +102,7 @@ impl Page {
             Self::Privacy => tr("Verifique dispositivos, rotas e dados deste computador."),
             Self::Appearance => tr("Personalize as cores e o movimento neste computador."),
             Self::Language => tr("Use o idioma do sistema ou escolha um para este dispositivo."),
+            Self::Chat => tr("Ajuste a leitura e a escrita em todos os chats deste dispositivo."),
             Self::Profile if room => {
                 tr("Escolha se quer mostrar a foto neste servidor. Use PNG ou JPEG de até 16 MiB.")
             }
@@ -224,6 +234,14 @@ impl Page {
                 "外观 颜色 主题颜色 应用颜色 调色板 减少动态效果 减少动画 紫罗兰",
                 "外観 テーマ カラー 色 アプリの色 パレット アニメーション 動きを減らす バイオレット",
             ],
+            Self::Chat => [
+                "chat mensagens texto tamanho fonte espaco compacto avatares emojis enviar enter nova linha digitando avisos discretos notificacoes computador mencoes todos",
+                "chat messages text size font spacing compact avatars emojis send enter new line typing desktop alerts notifications mentions everyone",
+                "chat mensajes texto tamano fuente espacio compacto avatares emojis enviar enter nueva linea escribiendo avisos escritorio notificaciones menciones todos",
+                "discussion messages texte taille police espacement compact avatars emojis envoi entree ligne saisie alertes bureau notifications mentions tout le monde",
+                "聊天 消息 文字大小 字体 行距 紧凑 头像 表情 发送 回车 换行 输入状态 桌面通知 提醒 提及 所有人",
+                "チャット メッセージ 文字サイズ フォント 間隔 コンパクト アバター 絵文字 送信 改行 入力中 デスクトップ 通知 メンション 全員",
+            ],
             Self::Language => [
                 "idioma lingua linguagem traducao mudar sistema portugues ingles espanhol japones chines frances language",
                 "language translation system change english portuguese spanish french chinese japanese",
@@ -234,7 +252,7 @@ impl Page {
             ],
         }
     }
-    // Build once for the 13 sections. A search runs every frame while the
+    // Build once for all sections. A search runs every frame while the
     // field is nonempty, including when moving through hits with the keyboard.
     fn terms(self) -> &'static [&'static str] {
         static INDEX: std::sync::OnceLock<std::collections::HashMap<Page, Vec<&str>>> =
@@ -605,6 +623,17 @@ mod tests {
                     "Réduire les animations",
                     "减少动态效果",
                     "動きを減らす",
+                ],
+            ),
+            (
+                Page::Chat,
+                [
+                    "Tamanho do texto",
+                    "Compact avatars",
+                    "Texto compacto",
+                    "Taille police",
+                    "文字大小",
+                    "文字サイズ",
                 ],
             ),
             (

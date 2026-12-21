@@ -53,7 +53,7 @@ def schema():
     name, body, icon = string(24), string(1500), number(7)
     key, digest = ref("Key"), ref("Digest")
     policy = {"enum": ["isolated", "hybrid", "community"]}
-    reaction = number(5)
+    reaction = number(95)
     lan = string(21, r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{4,5}$")
     definitions = {
         "Key": string(64, "^[a-f0-9]{64}$"),
@@ -77,6 +77,13 @@ def schema():
                            seconds={"enum": [5, 10, 30, 60, 300]}, since=seq, shade=number(70)),
         "WallGallery": obj(server=key, revision=seq, images=array(ref("WallFile"), 24),
                            display=choice(ref("WallDisplay"), null)),
+        "AttachmentFrame": choice(
+            obj(kind={"const": "get"}, room=scope, message=seq, request=seq),
+            obj(kind={"const": "get"}, group=digest, room={"const": 0}, message=seq, request=seq),
+            obj(kind={"const": "data"}, request=seq, offset=number(10 * 1024 * 1024 - 1),
+                data=string(65536, "^[A-Za-z0-9_-]+$")),
+            obj(kind={"const": "cancel"}, request=seq),
+            obj(kind={"const": "missing"}, request=seq)),
         "WallFrame": choice(
             obj(kind={"const": "catalog"}, update=document(8192)),
             obj(kind={"const": "have"}, revision=seq, available=number(2**24 - 1)),
@@ -109,7 +116,13 @@ def schema():
         "Note": obj(server=key, room=room, generation=seq, author=key, nonce=seq,
                     created=seq, revision=number(u32, 1), change=ref("Change")),
         "Change": choice(obj(post=obj(profile=ref("Profile"), text=body)),
-                         {"const": "erase"}, obj(vote=obj(mask=number(63)))),
+                         {"const": "erase"}, obj(vote=obj(mask=number(63))),
+                         obj(feedback=obj(icons=dict(array(number(95, 6), 8), uniqueItems=True),
+                                          pinned=flag))),
+        "FeedbackFrame": choice(
+            obj(kind={"const": "have"}, generation=seq, fingerprints=array(number(u64), 256)),
+            obj(kind={"const": "update"}, events=array(ref("Event"), 3, 1)),
+        ),
         "Event": obj(proof=document(512), body=document(7168)),
         "Whisper": choice(
             obj(say=obj(id=seq, text=body)), obj(edit=obj(id=seq, text=body)),
@@ -145,6 +158,8 @@ def schema():
                   data=string(16384, "^[A-Za-z0-9_-]+$")),
         operation("server_image", proof=document(13 * 1024)),
         operation("photo_update", update=document(384)),
+        operation("attachment", frame=ref("AttachmentFrame")),
+        operation("feedback", room=room, frame=ref("FeedbackFrame")),
         operation("wall", frame=ref("WallFrame")),
         operation("photo_get", version=seq),
         operation("photo_data", version=seq, png=string(98304, "^[A-Za-z0-9_-]+$")),
@@ -156,6 +171,7 @@ def schema():
         operation("have", room=room, generation=seq, fingerprints=array(number(u64), 456)),
         operation("history", room=room, events=array(ref("Event"), 3), fresh=flag),
         operation("typing", room=room), operation("direct", note=ref("Whisper")),
+        operation("group", members=dict(array(key, 10, 3), uniqueItems=True), note=ref("Whisper")),
         operation("ping", nonce=number(u64)), operation("pong", nonce=number(u64), clock=number(u64)),
         operation("plan", assignment=ref("Assignment")),
         operation("fallback", stream=seq, epoch=seq), operation("cut", stream=seq),

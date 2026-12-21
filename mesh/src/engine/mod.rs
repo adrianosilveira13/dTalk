@@ -26,11 +26,13 @@ use std::{
 };
 
 mod admin;
+mod attachments;
 mod audio;
 mod backup;
 mod chat;
 mod check;
 mod direct;
+mod groups;
 mod links;
 #[cfg(test)]
 mod partition;
@@ -56,6 +58,9 @@ struct Peer {
     selective: bool,
     server_images: bool,
     photo: photos::Link,
+    attachments: attachments::Link,
+    feedback: bool,
+    groups: bool,
     wall: wall::Link,
     board: soundboard::Link,
     away: bool,
@@ -112,6 +117,8 @@ struct Engine<'a> {
     relay_status: crate::RelayStatus,
     presence: Presence,
     photos: photos::Session,
+    attachments: attachments::Session,
+    groups: HashMap<crate::GroupId, groups::GroupThread>,
     wall: wall::Session,
     board: soundboard::Session,
     away: bool,
@@ -227,6 +234,8 @@ impl<'a> Engine<'a> {
                 crate::RelayStatus::NotRequired
             },
             board,
+            attachments: Default::default(),
+            groups: Default::default(),
             photos,
             wall,
             app,
@@ -321,7 +330,13 @@ impl<'a> Engine<'a> {
         short_id(self.info.server, k)
     }
     fn key_for(&self, id: Id) -> Option<PublicKey> {
-        self.peers.keys().copied().find(|k| self.peer_id(*k) == id)
+        let mut matches = self
+            .peers
+            .keys()
+            .copied()
+            .filter(|k| self.peer_id(*k) == id);
+        let key = matches.next()?;
+        matches.next().is_none().then_some(key)
     }
     fn save(&mut self) -> Result<()> {
         self.finish_backup();
@@ -504,6 +519,51 @@ impl<'a> Engine<'a> {
             Command::SetPhoto(photo) => self.set_photo(photo)?,
             Command::DownloadPhotos(on) => self.download_photos(on),
             Command::ShareCachedPhotos(on) => self.share_cached_photos(on),
+            Command::Group { group, action } => self.group_action(group, action)?,
+            Command::SubmitText {
+                to,
+                edit,
+                text,
+                reply,
+            } => {
+                use room_model::DirectAction;
+                let action = match edit {
+                    Some(id) => DirectAction::Edit { id, text },
+                    None => DirectAction::Say { text },
+                };
+                let result = match to {
+                    _ if self.ended => Err(anyhow::anyhow!("Conexão encerrada.")),
+                    crate::ChatTarget::Channel(room) => self.write_in(room, action),
+                    crate::ChatTarget::Group(group) => self.group_action(group, action),
+                    crate::ChatTarget::Direct(peer)
+                        if self.key_for(self.peer_id(peer)) == Some(peer) =>
+                    {
+                        self.whisper(self.peer_id(peer), action)
+                    }
+                    _ => Err(anyhow::anyhow!("Participante desconectado.")),
+                };
+                let _ = reply.try_send(result);
+            }
+            Command::ChatHistory(reply) => {
+                let feeds = self
+                    .m
+                    .directory
+                    .channels
+                    .iter()
+                    .filter(|room| self.m.me.allows(room.id))
+                    .filter_map(|room| Some((room.id, self.m.feeds.get(&room.id)?.clone())))
+                    .collect();
+                let _ = reply.try_send(crate::ChannelSnapshot {
+                    feeds,
+                    trust: self.m.trust.clone(),
+                });
+                return Ok(());
+            }
+            Command::Attachment(action, progress, reply) => {
+                if let Err(error) = self.attachment_action(action, progress, &reply) {
+                    let _ = reply.try_send(Err(error));
+                }
+            }
             Command::Wall(action, reply) => {
                 if let Err(error) = self.wall_action(action, &reply) {
                     let _ = reply.try_send(Err(error));

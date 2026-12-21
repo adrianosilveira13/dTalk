@@ -1,6 +1,7 @@
 use super::*;
 use crate::platform::Network;
 mod devices;
+mod emoji;
 pub(super) use devices::quick::{AudioButton, QuickAudio};
 mod guide;
 mod invites;
@@ -20,6 +21,10 @@ pub(super) enum Confirm {
     Leave,
     Clear,
     DeleteRoom(Uid),
+    EraseLocal {
+        peer: Thread,
+        id: Option<u64>,
+    },
     DeleteMessage {
         thread: Thread,
         id: u64,
@@ -46,19 +51,29 @@ pub(super) enum Dialog {
     PeerSetup(Box<peers::Setup>),
     Confirm(Confirm),
     ServerMenu(Pos2),
-    Volume { anchor: Pos2, video: bool },
+    Volume {
+        anchor: Pos2,
+        video: bool,
+    },
     Person(Uid),
     Help,
     Guide,
     Packages,
     Stats,
     Quality,
-    Emoji,
-    Message(u64),
+    Emoji(Box<emoji::Picker>),
+    Message(u64, Option<Pos2>),
+    Conversation {
+        thread: Thread,
+        panel: Box<chat::Panel>,
+    },
     Create(Edit),
     Preferences(Box<settings::Preferences>),
     Share(Box<share::Picker>),
-    Join { code: String, focus: bool },
+    Join {
+        code: String,
+        focus: bool,
+    },
 }
 
 impl Dialog {
@@ -122,8 +137,12 @@ impl Dialog {
             Self::Packages => ("packages", tr("Arquivos desta versão"), 672., 444.),
             Self::Quality => ("quality", tr("Qualidade da conexão"), 620., 436.),
             Self::Stats => ("stats", tr("Estatísticas de vídeo"), 424., 393.),
-            Self::Emoji => ("emoji", tr("Inserir emoji"), 382., 228.),
-            Self::Message(_) => ("message", tr("Mensagem"), 343., 294.),
+            Self::Emoji(picker) if picker.message.is_some() => {
+                ("emoji-reaction", tr("Adicionar reação"), 386., 401.)
+            }
+            Self::Emoji(_) => ("emoji", tr("Inserir emoji"), 386., 401.),
+            Self::Message(..) => ("message", tr("Mensagem"), 310., 493.),
+            Self::Conversation { panel, .. } => panel.frame(),
         }
     }
 }
@@ -162,12 +181,40 @@ impl App {
         };
         let audio = matches!(dialog, Dialog::Volume { .. });
         let server = matches!(dialog, Dialog::ServerMenu(_));
-        let h = if server && !self.admin() { 206. } else { h };
+        let message_menu = matches!(dialog, Dialog::Message(..));
+        let h = if server && !self.admin() {
+            206.
+        } else if let Dialog::Message(row, _) = dialog {
+            self.thread_messages()
+                .iter()
+                .find(|m| m.id == row)
+                .map_or(h, |m| {
+                    let live = self.live_message(row);
+                    let mine = m.author == self.me;
+                    let direct = self.inbox.open.is_some();
+                    let poll = chat::model::Poll::parse(chat::model::body(m));
+                    let extra = [
+                        live && mine && poll.is_none_or(|p| p.open(now())),
+                        !direct && self.admin(),
+                        !m.reactions.is_empty(),
+                        direct,
+                        live && (mine || (!direct && self.admin())),
+                    ]
+                    .into_iter()
+                    .filter(|on| *on)
+                    .count();
+                    (84. + (10 + extra) as f32 * 28.).min(h)
+                })
+        } else {
+            h
+        };
         let panel = matches!(dialog, Dialog::Preferences(_));
         let mut close = false;
         let id = self.scope.with(("dialog", key));
         let inset = if panel {
             0
+        } else if message_menu {
+            12
         } else if server || audio {
             18
         } else {
@@ -180,6 +227,7 @@ impl App {
         let anchor = match dialog {
             Dialog::Volume { anchor, .. } => Some(anchor - vec2(outer.x * 0.60, outer.y + 16.)),
             Dialog::ServerMenu(point) => Some(point),
+            Dialog::Message(_, Some(point)) => Some(point + vec2(6., -10.)),
             _ => None,
         };
         if let Some(anchor) = anchor {
@@ -196,7 +244,9 @@ impl App {
                 close = self.preferences(ui, r, form, updates);
                 return;
             }
-            let size = if matches!(dialog, Dialog::Share(_)) {
+            let size = if matches!(&dialog,Dialog::Conversation{panel,..} if panel.expanded()) {
+                (ctx.content_rect().size() - vec2(90., 92.)).max(vec2(w, h))
+            } else if matches!(dialog, Dialog::Share(_)) {
                 vec2(w, h).min(ctx.content_rect().size() - vec2(78., 76.))
             } else {
                 vec2(w, h)
@@ -206,13 +256,30 @@ impl App {
             if audio {
                 glyph(ui, pos2(x + 9., y + 16.), ic::FADERS, 18., accent_ink());
             }
-            let title = if server {
+            let title = if let Dialog::Message(row, _) = dialog {
+                self.thread_messages()
+                    .iter()
+                    .find(|m| m.id == row)
+                    .map_or(title, |m| m.profile.name.as_str())
+            } else if server {
                 self.guild().map_or(title, |g| g.name.as_str())
             } else {
                 title
             };
-            let offset = if audio { 29. } else { 0. };
-            let font_size = if server || audio { 17. } else { 21. };
+            let offset = if audio {
+                29.
+            } else if message_menu {
+                7.
+            } else {
+                0.
+            };
+            let font_size = if message_menu {
+                15.
+            } else if server || audio {
+                17.
+            } else {
+                21.
+            };
             text(
                 ui,
                 pos2(x + offset, y + 16.),
@@ -260,8 +327,11 @@ impl App {
                 Dialog::Help => self.help(ui, r),
                 Dialog::Guide => self.guide(ui, r),
                 Dialog::Packages => self.packages_dialog(ui, r),
-                Dialog::Emoji => self.emojis(ui, r),
-                Dialog::Message(id) => self.message_menu(ui, r, *id),
+                Dialog::Emoji(picker) => picker.show(self, ui, r),
+                Dialog::Message(id, _) => self.message_menu(ui, r, *id),
+                Dialog::Conversation { thread, panel } => {
+                    *thread != self.thread() || panel.show(self, ui, r)
+                }
             };
             close |= result;
         });
@@ -275,141 +345,238 @@ impl App {
         }
     }
 
-    fn emojis(&mut self, ui: &Ui, r: Rect) -> bool {
-        let options = [
-            "😀", "😄", "😂", "😎", "😉", "😍", "😅", "😮", "😊", "😱", "😢", "😡", "😴", "😈",
-            "👻", "💀", "👍", "👎", "👏", "👋", "✌", "❤", "💜", "🔥", "💯", "⭐", "🚀", "🎮", "🎉",
-            "⚡", "🎵", "✅",
-        ];
-        for (i, s) in options.iter().enumerate() {
-            let c = pos2(
-                r.left() + 24. + (i % 8) as f32 * 47.5,
-                r.top() + 68. + (i / 8) as f32 * 44.,
-            );
-            let a = action(ui, square(c, 40.), ("em", i));
-            a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), *s));
-            if a.hovered() {
-                bg(ui, a.rect, 8, tones().over);
-            }
-            middle(
-                ui,
-                c,
-                s,
-                NORMAL,
-                22.,
-                if a.hovered() {
-                    tones().fg
-                } else {
-                    accent_ink()
-                },
-            );
-            if a.clicked() {
-                let draft = self.drafts.entry(self.thread()).or_default();
-                if draft.chars().count() < MAX_TEXT {
-                    draft.push_str(s);
-                }
-                ui.memory_mut(|mem| mem.request_focus(self.scope.with(("compose", self.thread()))));
-                return true;
-            }
-        }
-        false
-    }
-    fn message_menu(&mut self, ui: &Ui, r: Rect, id: u64) -> bool {
+    fn message_menu(&mut self, ui: &mut Ui, r: Rect, id: u64) -> bool {
         let Some(m) = self.thread_messages().iter().find(|m| m.id == id).cloned() else {
             return true;
         };
         let x = r.left();
         let t = r.top();
         let w = r.width();
-        let who = strong(
-            ui,
-            pos2(x, t + 51.),
-            &fit(ui, &m.profile.name, w - 80., BOLD, 13.),
-            13.,
-            accent_ink(),
-        );
-        label(
-            ui,
-            pos2(who.right() + 12., t + 51.),
-            &platform::formatted_time(m.time),
-            12.,
-            tones().muted,
-        );
-        for idx in 0..6 {
-            let c = pos2(x + 25. + idx as f32 * 58.5, t + 94.);
-            let a = action(
-                ui,
-                Rect::from_center_size(c, vec2(50., 40.)),
-                ("reaction", idx),
-            );
-            bg(
-                ui,
-                a.rect,
-                9,
-                if a.hovered() {
-                    tones().over
-                } else {
-                    tones().field
-                },
-            );
-            solid(ui, c, reaction_symbol(idx), 22., reaction_color(idx));
-            if a.clicked() {
-                self.chat_action(DirectAction::React { id, icon: idx });
+        use chat::{
+            Intent as A,
+            model::{Poll, body},
+        };
+        let live = self.live_message(id);
+        let poll = Poll::parse(body(&m));
+        let mine = m.author == self.me;
+        let direct = self.inbox.open.is_some();
+        if live && poll.is_none() {
+            let extra = self.more_reactions();
+            let step = w / if extra { 7. } else { 6. };
+            if extra
+                && icon_btn(
+                    ui,
+                    rect(x + 6. * step + 2., t + 36., step - 4., 36.),
+                    "add-reaction",
+                    ic::PLUS,
+                    tr("Adicionar reação"),
+                    tones().sub,
+                )
+            {
+                self.chat_intent(ui.ctx(), A::ChooseReaction(id));
                 return true;
             }
-        }
-        let mut y = t + 130.;
-        for (i, ico, title) in [
-            (0, ic::COPY, tr("Copiar texto")),
-            (1, ic::ARROW_BEND_UP_LEFT, tr("Responder")),
-            (2, ic::PENCIL_SIMPLE, tr("Editar")),
-            (3, ic::TRASH, tr("Excluir mensagem")),
-        ] {
-            if (i == 2 || i == 3 && (!self.admin() || self.inbox.open.is_some()))
-                && m.author != self.me
-            {
-                continue;
+            for idx in 0..6 {
+                let c = pos2(x + (idx as f32 + 0.5) * step, t + 54.);
+                let a = action(
+                    ui,
+                    Rect::from_center_size(c, vec2(step - 4., 36.)),
+                    ("reaction", idx),
+                );
+                let own = m
+                    .reactions
+                    .iter()
+                    .any(|r| r.icon == idx && r.users.contains(&self.me));
+                bg(
+                    ui,
+                    a.rect,
+                    9,
+                    if own {
+                        accent_surface()
+                    } else if a.hovered() {
+                        tones().over
+                    } else {
+                        tones().field
+                    },
+                );
+                solid(ui, c, reaction_symbol(idx), 20., reaction_color(idx));
+                let hint = [
+                    tr("Coração"),
+                    tr("Curtir"),
+                    tr("Sorriso"),
+                    tr("Fogo"),
+                    tr("Estrela"),
+                    tr("Raio"),
+                ][idx as usize];
+                a.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), hint));
+                if tip(a, hint).clicked() {
+                    self.chat_intent(ui.ctx(), A::React(id, idx));
+                    return true;
+                }
             }
-            #[cfg(debug_assertions)]
-            qa::target(format!("message-action-{i}"), pos2(x + w / 2., y + 18.5));
-            if menu_row(
+        } else {
+            label(
                 ui,
-                rect(x, y, w, 37.),
-                title,
-                ico,
-                if i == 3 { CORAL } else { tones().sub },
-            ) {
-                match i {
-                    0 => {
-                        ui.ctx().copy_text(m.text.clone());
-                        self.notify(tr("Texto copiado."));
+                pos2(x + 7., t + 52.),
+                if poll.is_some() {
+                    tr("Enquete")
+                } else {
+                    tr("Histórico neste dispositivo")
+                },
+                13.,
+                tones().muted,
+            );
+        }
+        let marks = self.chat_ui.marks.get(&self.thread());
+        let saved = marks.is_some_and(|q| q.saved.contains(&id));
+        let pin = marks.is_some_and(|q| q.pinned.contains(&id));
+        let options = [
+            (
+                1,
+                ic::ARROW_BEND_UP_LEFT,
+                tr("Responder"),
+                A::Reply(id),
+                true,
+            ),
+            (
+                2,
+                ic::PENCIL_SIMPLE,
+                tr("Editar"),
+                A::Edit(id),
+                mine && live && poll.is_none(),
+            ),
+            (
+                15,
+                ic::FLAG_CHECKERED,
+                tr("Encerrar enquete"),
+                A::EndPoll(id),
+                mine && live && poll.as_ref().is_some_and(|p| p.open(now())),
+            ),
+            (4, ic::CHATS_CIRCLE, tr("Abrir tópico"), A::Topic(id), true),
+            (
+                5,
+                ic::ARROW_BEND_UP_RIGHT,
+                tr("Encaminhar"),
+                A::Forward(id),
+                true,
+            ),
+            (
+                6,
+                ic::BOOKMARK_SIMPLE,
+                if saved {
+                    tr("Remover dos salvos")
+                } else {
+                    tr("Salvar mensagem")
+                },
+                A::Save(id),
+                true,
+            ),
+            (
+                7,
+                ic::PUSH_PIN,
+                if pin {
+                    tr("Desafixar para mim")
+                } else {
+                    tr("Fixar para mim")
+                },
+                A::Pin(id),
+                true,
+            ),
+            (
+                13,
+                ic::PUSH_PIN_SIMPLE,
+                if m.pinned {
+                    tr("Desafixar do canal")
+                } else {
+                    tr("Fixar para todos no canal")
+                },
+                A::SharedPin(id, !m.pinned),
+                !direct && self.admin(),
+            ),
+            (8, ic::CLOCK, tr("Lembrar mais tarde"), A::Remind(id), true),
+            (
+                9,
+                ic::ENVELOPE_SIMPLE,
+                tr("Marcar como não lida"),
+                A::Mark(id),
+                true,
+            ),
+            (
+                10,
+                ic::SMILEY,
+                if poll.is_some() {
+                    tr("Ver votos")
+                } else {
+                    tr("Ver reações")
+                },
+                A::Reactors(id),
+                !m.reactions.is_empty(),
+            ),
+            (14, ic::QUOTES, tr("Citar mensagem"), A::Quote(id), true),
+            (0, ic::COPY, tr("Copiar texto"), A::Copy(id), true),
+            (
+                11,
+                ic::LINK,
+                tr("Copiar link da mensagem"),
+                A::Link(id),
+                true,
+            ),
+            (
+                12,
+                ic::TRASH,
+                tr("Apagar só para mim"),
+                A::EraseLocal(id),
+                direct,
+            ),
+            (
+                3,
+                ic::TRASH,
+                tr("Excluir mensagem"),
+                A::Delete(id),
+                live && (mine || !direct && self.admin()),
+            ),
+        ];
+        let list = rect(x, t + 81., w, r.height() - 81.);
+        let mut child = ui.new_child(
+            UiBuilder::new()
+                .id_salt(("message-options", id))
+                .max_rect(list),
+        );
+        child.shrink_clip_rect(list);
+        let mut picked = None;
+        ScrollArea::vertical()
+            .id_salt(("actions", id))
+            .auto_shrink([false; 2])
+            .show(&mut child, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.;
+                for (_i, ico, title, cmd, visible) in options {
+                    if !visible {
+                        continue;
                     }
-                    1 | 2 => {
-                        if i == 2 {
-                            self.editing = Some(id);
-                        }
-                        self.drafts.insert(
-                            self.thread(),
-                            if i == 2 {
-                                m.text.clone()
-                            } else {
-                                format!("@{} ", m.profile.name)
-                            },
-                        );
-                        ui.memory_mut(|mem| {
-                            mem.request_focus(self.scope.with(("compose", self.thread())))
-                        });
+                    let (row, _) = ui.allocate_exact_size(vec2(w - 7., 28.), Sense::hover());
+                    #[cfg(debug_assertions)]
+                    if ui.is_rect_visible(row) {
+                        qa::target(format!("message-action-{_i}"), row.center());
                     }
-                    _ => {
-                        self.dialog = Some(Dialog::Confirm(Confirm::DeleteMessage {
-                            thread: self.thread(),
-                            id,
-                        }))
+                    let color = if matches!(cmd, A::Delete(_) | A::EraseLocal(_)) {
+                        CORAL
+                    } else {
+                        tones().sub
+                    };
+                    if menu_row(
+                        ui,
+                        row,
+                        &fit(ui, title, row.width() - 48., BOLD, 13.5),
+                        ico,
+                        color,
+                    ) {
+                        picked = Some(cmd);
                     }
                 }
-                return true;
-            }
-            y += 40.;
+            });
+        if let Some(cmd) = picked {
+            self.chat_intent(ui.ctx(), cmd);
+            return true;
         }
         false
     }
@@ -474,7 +641,7 @@ fn caption(ui: &Ui, x: f32, y: f32, s: &str) {
         tones().muted,
     );
 }
-fn tabs(ui: &Ui, r: Rect, key: &str, labels: &[&str], active: &mut usize) {
+pub(super) fn tabs(ui: &Ui, r: Rect, key: &str, labels: &[&str], active: &mut usize) {
     segments(ui, r, key, labels, &[], active);
 }
 

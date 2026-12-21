@@ -85,6 +85,14 @@ fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/pacotes" => (HTML, include_bytes!("../../../dist/guia/pacotes.html")),
         "/schema.json" => (JSON, include_bytes!("../../protocol/schema.json")),
         "/vectors.json" => (JSON, include_bytes!("../../../mesh/tests/vectors.json")),
+        "/emoji.rs" => (
+            "text/plain; charset=utf-8",
+            include_bytes!("../../../protocol/src/emoji.rs"),
+        ),
+        "/attachment.rs" => (
+            "text/plain; charset=utf-8",
+            include_bytes!("../../../mesh/src/attachment.rs"),
+        ),
         "/license.txt" => (
             "text/plain; charset=utf-8",
             include_bytes!("../../../licenses/Protocolo.txt"),

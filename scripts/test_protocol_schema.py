@@ -34,6 +34,44 @@ class SchemaTests(unittest.TestCase):
             self.validator.validate(op)
             self.assertFalse(self.validator.is_valid(dict(op, unsupported=1)))
 
+    def test_feedback(self):
+        frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "feedback"]
+        self.assertEqual([f["kind"] for f in frames], ["have", "update"])
+        for event in frames[1]["events"]:
+            self.document("Note", decode(event["body"]["data"]))
+        for icons in ([-1], [0], [5], [96], [7, 7], list(range(6, 15))):
+            with self.assertRaises(ValidationError):
+                self.document("Change", dict(feedback=dict(icons=icons, pinned=False)))
+        for bad in (dict(frames[0], fingerprints=[1]*257), dict(frames[0], generation=0),
+                    dict(frames[1], events=[]), dict(frames[1], events=frames[1]["events"]*2)):
+            self.assertFalse(self.validator.is_valid(dict(t="feedback", room=1, frame=bad)))
+
+    def test_private_group(self):
+        group = next(op for op in self.fixtures["control"] if op["t"] == "group")
+        keys = group["members"]
+        self.assertEqual(keys, sorted(keys))
+        for members in [keys[:2], keys + keys[:1], ["a" * 63] + keys,
+                        [format(i, "064x") for i in range(11)]]:
+            self.assertFalse(self.validator.is_valid(dict(group, members=members)))
+        for note in [None, "unknown", dict(say=dict(id=0, text="Hi"))]:
+            self.assertFalse(self.validator.is_valid(dict(group, note=note)))
+        frame = next(op["frame"] for op in self.fixtures["control"]
+                     if op["t"] == "attachment" and "group" in op["frame"])
+        for invalid in (dict(frame, room=1), dict(frame, group=None), dict(frame, group=keys[0]),
+                        dict(frame, group="A"*42), dict(frame, group="!"*43)):
+            self.assertFalse(self.validator.is_valid(dict(t="attachment", frame=invalid)))
+
+    def test_attachments(self):
+        frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "attachment"]
+        self.assertEqual([f["kind"] for f in frames], ["get", "data", "get", "missing", "cancel", "get"])
+        self.assertEqual(frames[2]["room"], 0)
+        self.assertEqual(base64.urlsafe_b64decode(frames[1]["data"] + "=="), b"fixture")
+        for invalid in [dict(frames[0], message=0), dict(frames[0], request=0),
+                        dict(frames[1], offset=10485760), dict(frames[1], data="A"*65537),
+                        dict(frames[1], data="="), dict(frames[2], path="/tmp"),
+                        dict(frames[3], request=0), dict(frames[4], request=0)]:
+            self.assertFalse(self.validator.is_valid(dict(t="attachment", frame=invalid)))
+
     def test_optional_screen_selection(self):
         original = next(op for op in self.fixtures["control"] if op["t"] == "presence")
         state = dict(original["state"], room=1, watching=True, screen={"user": 17, "stream": 43})
@@ -141,7 +179,7 @@ class SchemaTests(unittest.TestCase):
         for op in [
             {"t": "ping", "nonce": 2**64},
             {"t": "typing", "room": 0},
-            {"t": "direct", "note": {"react": {"id": 1, "icon": 6}}},
+            {"t": "direct", "note": {"react": {"id": 1, "icon": 96}}},
             {"t": "have", "room": 1, "generation": 3, "fingerprints": [1] * 457},
             {"t": "enroll", "token": "A" * 42},
             {"t": "admin"},

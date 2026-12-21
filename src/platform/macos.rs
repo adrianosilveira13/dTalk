@@ -161,10 +161,10 @@ extern "C" fn menu(index: u32) {
     ctx.request_repaint();
 }
 
-pub struct Tray(Option<(bool, u8, [u8; 3])>);
+pub struct Tray(Option<(bool, u8, [u8; 3], bool)>);
 impl Tray {
-    pub fn update(&mut self, call: bool, color: [u8; 3]) {
-        let state = (call, moxim::i18n::language(), color);
+    pub fn update(&mut self, call: bool, color: [u8; 3], unread: bool) {
+        let state = (call, moxim::i18n::language(), color, unread);
         if self.0 == Some(state) {
             return;
         }
@@ -187,7 +187,7 @@ impl Tray {
             "Ajuda e atalhos",
         ]
         .map(|s| CString::new(moxim::i18n::tr(s)).unwrap_or_default());
-        let icon = super::brand::small(color, 36, 36);
+        let icon = super::brand::unread(super::brand::small(color, 36, 36), unread);
         // SAFETY: AppKit copies all fifteen titles and the 36 x 36 RGBA icon.
         unsafe {
             mg_menu(

@@ -2,19 +2,36 @@
 
 This experimental desktop client targets macOS 14 or later on Apple Silicon. It uses Core Audio for voice, ScreenCaptureKit for screen selection, VideoToolbox for H.264 encoding and Keychain for the local profile key. See the [Portuguese user guide](pt-BR/macos.txt) for installation and permission prompts.
 
+In the 2.2.0 chat, use ⌘K to open private conversations and ⌘F to search. ⌘⇧F opens server search, with private history excluded by default. Type `/` to browse 24 commands. Scroll, use the arrow keys and press Tab to choose. Use ⌘E for the text emoji picker with categories, localized names and skin tone choices. Use ⌘⇧L to see participants, shared files and links. Use ⌘S to manage text drafts. ⌘⇧R opens personal reminders for the current server. Snooze for an hour or complete the reminder and keep the bookmark. Due reminders remain visible after reopening the server. Use ⌘[ and ⌘] to navigate back and forward within the current server. The regular client stores up to 1,000 messages per private conversation on participant devices. Clear your copy from the conversation menu. See the [local storage guide](local-privacy.md). Check chat shortcuts, attachments and offline history in a disposable profile when testing a new build.
+
+The optional desktop alerts setting adds an unread dot to the menu bar icon and requests attention in the Dock for new private messages and highlighted channel mentions or replies while Manga is in the background. No message text is posted to Notification Center.
+
 ## Build the app and disk image
 
 Use an Apple Silicon Mac with Xcode Command Line Tools, Python 3.11 or later, and Rust installed through rustup. Run these commands from the repository root.
 
 ```sh
-rustup toolchain install 1.98.0 --profile minimal
+rustup toolchain install 1.98.0 --profile minimal --component rust-docs
 bash scripts/build_macos.sh
 open dist/Manga.app
 ```
 
 The script checks the pinned FFmpeg source archive and voice model before packaging. The first build needs an internet connection. The app bundle includes both helpers and the notices in Contents/Resources. The DMG and its SHA-256 checksum are in `dist/`. The DMG includes an Applications shortcut for drag-and-drop installation.
 
-The default signature is ad hoc for local testing. Public distribution requires a separate Developer ID signing and notarization process. The app does not use the Windows or Linux update channel. Install new builds manually and keep the profile in `~/Library/Application Support/Manga`.
+The experimental build uses an ad hoc signature and has no Apple notarization. macOS may block the app or ask for Keychain access. Install 2.2.0 from the DMG or [update from 2.1.0](updates.md) using **Manga → Check for updates**. The updater verifies the signed `macos-arm64.json` index and replaces the app in a writable Applications folder. The profile stays in `~/Library/Application Support/Manga`.
+
+## Try chat without installing
+
+After setting up the Apple Silicon toolchain, run these commands from the source tree. The launcher starts a local room with a synthetic microphone, Nina and Caio. Use **Demonstração local → Reabrir offline** to try reopening and clearing a conversation with both peers offline. Close the window to discard the test profile.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.98.0
+export MACOSX_DEPLOYMENT_TARGET=14.0
+cargo build --locked --bin moxim
+PATH="$PWD/target/ffmpeg-9.1:$PATH" python3 scripts/package_chat_preview.py --run target/debug/moxim
+```
+
+Video playback needs FFmpeg on PATH. The rest of the chat works without it. Use the development launcher only in a test session.
 
 ## Test
 
@@ -24,6 +41,7 @@ cargo test --locked --workspace --lib --bin moxim
 cargo build --locked --bin moxim
 python3 scripts/test_desktop.py --lang pt-BR --suite navigation
 python3 scripts/test_desktop.py --lang pt-BR --suite appearance
+python3 scripts/test_desktop.py --lang pt-BR --suite chat
 python3 scripts/test_desktop.py --lang pt-BR --suite dock
 cargo test --locked --lib core_audio::silent_playback -- --ignored
 PATH="$PWD/target/ffmpeg-9.1:$PATH" cargo test --locked --lib media::session::adaptive_test -- --ignored --test-threads=1

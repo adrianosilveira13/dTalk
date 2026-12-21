@@ -19,11 +19,26 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-2.1.0-x86_64.tar.gz.sha256
-./Manga-Linux-2.1.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.2.0-x86_64.tar.gz.sha256
+./Manga-Linux-2.2.0-x86_64/Manga
 ```
 
 To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. A portable copy requires manual updates. Quit it before replacing the release folder.
+
+## Evaluating the chat
+
+Use the [text chat controls](windows.md#text-chats) for channels, private pairs and groups. The regular portable binary uses your normal Linux profile. For a fresh temporary profile, a synthetic microphone and two simulated peers, build the preview from the repository root with the compiler, binutils and packaging dependencies installed.
+
+```sh
+bash scripts/build_linux.sh --chat-preview
+./dist/avaliacao-2.2.0/Previa-Manga-Linux-2.2.0/Experimentar-Manga
+```
+
+The `chat-preview` profile optimizes the client and enables the desktop test controls. Ordinary releases omit these controls. You can also use `python3 scripts/package_chat_preview.py --run target/debug/moxim` after a debug build to run the preview without packaging it.
+
+Keep the resources folder next to the launcher. In **Demonstração local**, use **Reabrir offline** to restart with the same temporary profile and no simulated peers online. Closing the window with X discards the preview profile. Use sample files. External saves and clipboard contents can remain after closing. The interactive preview requires a graphical session. Video attachment playback uses FFmpeg from the system. To check chat automatically on an isolated desktop, run `python3 scripts/test_desktop.py --suite chat --lang pt-BR` with the debug binary.
+
+Desktop alerts are opt-in under **Settings → Chat**. They add an unread dot to the application and tray icons. In the background Manga can request a transient, silent notification via the session bus for private messages and highlighted channel mentions or replies. The service receives generic text only. A supported default action restores the window. Desktop settings determine presentation, history and attention requests. The preview suppresses system notifications.
 
 ## Upgrading and using Manga 2
 

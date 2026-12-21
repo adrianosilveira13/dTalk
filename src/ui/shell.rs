@@ -15,9 +15,10 @@ pub(super) fn sliding_panel(ui: &mut Ui, id: &str, panel: Rect, progress: f32, o
 
 impl App {
     pub(super) fn shell(&mut self, ui: &mut Ui, root: Rect, left_progress: f32) {
-        let is_text = self
-            .channel(self.focus)
-            .is_some_and(|r| r.kind == Kind::Text);
+        let is_text = self.chat_ui.expanded == Some(self.focus)
+            || self
+                .channel(self.focus)
+                .is_some_and(|r| r.kind == Kind::Text);
         let direct = self.inbox.open.is_some();
         let show_right = !direct && !is_text && self.chat_open;
         let right_progress = if direct || is_text {
@@ -91,11 +92,33 @@ impl App {
         } else {
             (route, color)
         };
+        #[cfg(debug_assertions)]
+        let demo = self.preview_open() && !needs_review && !self.on_air();
+        #[cfg(debug_assertions)]
+        let label = if demo {
+            tr("Demonstração local")
+        } else {
+            label
+        };
         let size = width(ui, label, BOLD, 13.).min(163.);
-        let status = rect(right - size - 42., y - 17., size + 42., 34.);
+        let gap = 42.;
+        #[cfg(debug_assertions)]
+        let gap = if demo { 61. } else { gap };
+        let status = rect(right - size - gap, y - 17., size + gap, 34.);
         let response = action(ui, status, "link-status");
         if response.hovered() {
             bg(ui, status, 10, tones().over);
+        }
+        #[cfg(debug_assertions)]
+        if demo {
+            border(ui, status, 10, tones().line);
+            glyph(
+                ui,
+                status.right_center() - vec2(14., 0.),
+                ic::CARET_DOWN,
+                13.,
+                tones().sub,
+            );
         }
         if self.mesh.is_some() && self.connected {
             signal(ui, status.left_center() + vec2(9., 0.), color);
@@ -119,11 +142,21 @@ impl App {
             13.,
             tones().fg,
         );
+        #[cfg(debug_assertions)]
+        let route = if demo {
+            tr("Atalhos e histórico da prévia")
+        } else {
+            route
+        };
         if tip(response, route).clicked() {
             if needs_review {
                 self.privacy_dialog();
             } else {
                 self.dialog = Some(Dialog::Quality);
+                #[cfg(debug_assertions)]
+                if demo {
+                    self.chat_panel(chat::Panel::Demo);
+                }
             }
         }
         if icon_btn(
@@ -199,8 +232,21 @@ impl App {
                 if a.hovered() { tones().fg } else { tones().sub },
             );
             if i == 0 {
-                if tip(a, tr("Minimizar para a bandeja · Shift + clique para sair")).clicked() {
-                    if ui.input(|i| i.modifiers.shift) {
+                #[cfg(debug_assertions)]
+                let demo = self.qa && self.checks.demo.is_some();
+                #[cfg(not(debug_assertions))]
+                let demo = false;
+                if tip(
+                    a,
+                    if demo {
+                        tr("Sair do Manga")
+                    } else {
+                        tr("Minimizar para a bandeja · Shift + clique para sair")
+                    },
+                )
+                .clicked()
+                {
+                    if demo || ui.input(|i| i.modifiers.shift) {
                         ui.ctx().send_viewport_cmd(ViewportCommand::Close);
                     } else {
                         self.nav = Some(Nav::Hide);
@@ -556,7 +602,9 @@ impl App {
                                 20.,
                                 if current { tones().fg } else { tones().sub },
                             );
-                            let right = if unread > 0 || !room.broadcasts.is_empty() {
+                            let draft = !current && self.has_draft(Thread::Room(room.id));
+                            let over_voice = kind == Kind::Voice && ui.rect_contains_pointer(row);
+                            let right = if unread > 0 || !room.broadcasts.is_empty() || over_voice {
                                 66.
                             } else {
                                 39.
@@ -578,14 +626,29 @@ impl App {
                                         .hover_pos()
                                         .is_some_and(|p| p.x > row.right() - 32.)
                                 });
-                            if a.hovered() && self.admin() {
-                                glyph(
-                                    ui,
-                                    pos2(x + w - 18., cy),
-                                    ic::GEAR_SIX,
-                                    17.,
-                                    if edit { tones().fg } else { tones().muted },
-                                );
+                            if over_voice || (a.hovered() && self.admin()) {
+                                if self.admin() {
+                                    glyph(
+                                        ui,
+                                        pos2(x + w - 18., cy),
+                                        ic::GEAR_SIX,
+                                        17.,
+                                        if edit { tones().fg } else { tones().muted },
+                                    );
+                                }
+                                if kind == Kind::Voice {
+                                    let c = pos2(x + w - if self.admin() { 47. } else { 18. }, cy);
+                                    if icon_btn(
+                                        ui,
+                                        square(c, 25.),
+                                        &format!("sidebar-chat-{}", room.id),
+                                        ic::CHAT_TEXT,
+                                        tr("Abrir chat sem entrar na voz"),
+                                        tones().sub,
+                                    ) {
+                                        self.browse_chat(Thread::Room(room.id), None);
+                                    }
+                                }
                             } else if !room.broadcasts.is_empty() {
                                 live_badge(ui, pos2(row.right() - 34., cy));
                             } else if unread > 0 {
@@ -602,6 +665,27 @@ impl App {
                                     HEAVY,
                                     10.,
                                     tones().fg,
+                                );
+                            } else if draft {
+                                glyph(
+                                    ui,
+                                    pos2(row.right() - 18., cy),
+                                    ic::PENCIL_SIMPLE,
+                                    16.,
+                                    accent_ink(),
+                                );
+                            } else if self
+                                .chat_ui
+                                .marks
+                                .get(&Thread::Room(room.id))
+                                .is_some_and(|m| m.muted)
+                            {
+                                glyph(
+                                    ui,
+                                    pos2(row.right() - 18., cy),
+                                    ic::BELL_SLASH,
+                                    16.,
+                                    tones().muted,
                                 );
                             } else if kind == Kind::Voice && !room.members.is_empty() {
                                 middle(
@@ -913,7 +997,8 @@ impl App {
         } else {
             0.
         };
-        let mut right_w = invite_w + 14.;
+        let expanded = is_text && channel.kind == Kind::Voice;
+        let mut right_w = invite_w + 14. + if expanded { 38. } else { 0. };
         if is_text || self.live().is_some() {
             right_w += 38.;
         }
@@ -946,6 +1031,20 @@ impl App {
             ui.ctx().request_repaint();
         }
         let mut right = r.right() - 6.;
+        if expanded {
+            if icon_btn(
+                ui,
+                square(pos2(right - 16., y), 32.),
+                "voice-chat-minimize",
+                ic::CORNERS_IN,
+                tr("Mostrar sala de voz"),
+                tones().sub,
+            ) {
+                self.chat_ui.expanded = None;
+                self.chat_open = true;
+            }
+            right -= 38.;
+        }
         if is_text && self.compact {
             if icon_btn(
                 ui,
@@ -1017,10 +1116,10 @@ impl App {
                 tr("Pesquisar mensagens"),
                 tones().sub,
             ) {
-                self.search = Some(String::new());
-                self.search_focus = true;
+                self.start_search();
             }
-            right -= 38.;
+            let wide = r.width() >= 550. && right - r.left() >= 413.;
+            right = self.chat_tools(ui, right - 38., y, wide);
         } else if self.live().is_some() {
             if icon_btn(
                 ui,
@@ -1042,11 +1141,20 @@ impl App {
         glyph(
             ui,
             pos2(x, y),
-            if is_text { ic::HASH } else { ic::SPEAKER_HIGH },
+            if channel.kind == Kind::Text {
+                ic::HASH
+            } else {
+                ic::SPEAKER_HIGH
+            },
             22.,
             tones().sub,
         );
-        let name = fit(ui, &channel.name, (title_w - 137.).max(38.), HEAVY, 15.);
+        let available = if is_text {
+            right - x - 28.
+        } else {
+            title_w - 137.
+        };
+        let name = fit(ui, &channel.name, available.max(38.), HEAVY, 15.);
         let title = text(
             ui,
             pos2(x + 19., y),
@@ -1202,12 +1310,74 @@ impl App {
         if ctx.input(|i| i.key_pressed(Key::F11)) && self.live().is_some() {
             self.fullscreen(ctx, !self.fullscreen);
         }
-        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
-            self.search = Some(String::new());
-            self.search_focus = true;
-            if self.inbox.open.is_none() {
-                self.chat_open = true;
+        if self.travel_keys(ctx) || self.message_keys(ctx) {
+            return;
+        }
+        if self.chat_visible() && !self.recording_note() {
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::L)) {
+                self.toggle_details();
+                return;
             }
+            if ctx.input_mut(|i| i.events.iter().any(|ev|matches!(ev,Event::Key{key:Key::S,pressed:true,modifiers,..} if modifiers.matches_exact(Modifiers::COMMAND))) && i.consume_key(Modifiers::COMMAND,Key::S)) {
+                self.open_chat_drafts();
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::E)) {
+                self.emoji_picker(None);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::G)) {
+                self.open_stickers(ctx);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::G)) {
+                self.open_collection(ctx, 2);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Slash)) {
+                self.chat_panel(chat::Panel::Help);
+                return;
+            }
+        }
+        if !self.fullscreen {
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::R)) {
+                self.open_reminders(ctx);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::I)) {
+                self.open_unread(ctx);
+                return;
+            }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::Escape)) {
+                self.read_server();
+                return;
+            }
+            for (key, backwards) in [(Key::ArrowUp, true), (Key::ArrowDown, false)] {
+                for (mods, only_unread) in [
+                    (Modifiers::ALT | Modifiers::SHIFT, true),
+                    (Modifiers::ALT, false),
+                ] {
+                    if ctx.input_mut(|i| i.consume_key(mods, key)) {
+                        self.cycle_chats(backwards, only_unread);
+                        return;
+                    }
+                }
+            }
+        }
+        if !self.fullscreen
+            && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::F))
+        {
+            self.open_finder(ctx, false);
+            return;
+        }
+        if !self.fullscreen
+            && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::K))
+        {
+            self.open_finder(ctx, true);
+            return;
+        }
+        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
+            self.start_search();
         }
         if !self.fullscreen && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K)) {
             self.open_inbox(None);
@@ -1215,10 +1385,30 @@ impl App {
         if self.quick_audio.is_none() && ctx.input(|i| i.key_pressed(Key::Escape)) {
             if self.fullscreen {
                 self.fullscreen(ctx, false);
+            } else if self.recording_note() {
+                self.cancel_note();
+            } else if self.chat_ui.details.take().is_some() {
+                self.chat_ui.focus = true;
+            } else if self.chat_ui.suggesting {
+                self.chat_ui.dismissed = true;
+                self.chat_ui.suggesting = false;
             } else if self.search.is_some() {
-                self.search = None;
+                self.close_filter();
             } else if self.editing.is_some() {
                 self.cancel_edit();
+            } else if self.chat_ui.replies.remove(&self.draft_key()).is_some() {
+                self.chat_ui.focus = true;
+            } else if self.chat_ui.format {
+                self.chat_ui.format = false;
+            } else if self.chat_ui.filter != chat::model::Filter::All {
+                self.close_filter();
+            } else if self
+                .chat_ui
+                .marks
+                .get(&self.thread())
+                .is_some_and(|m| m.manual_unread)
+            {
+                self.read_to_end();
             } else {
                 self.close_inbox();
             }

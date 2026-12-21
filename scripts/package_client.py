@@ -43,6 +43,7 @@ def rust_sources():
             "mesh/relay/Cargo.lock"}
     # Include only the three native macOS bridge sources used by build.rs.
     data.update({"src/macos/audio.m", "src/macos/desktop.m", "src/macos/screen.m"})
+    data.add("tests/data/chat.mp4")  # Synthetic fixture generated for the chat preview tests.
     data.update("assets/sounds/" + sound + ".mp3" for sound in (
         "channeljoin", "conected", "disconnect", "microphone_on", "microphone_off",
         "streamopenning", "streamclossing", "private_message",

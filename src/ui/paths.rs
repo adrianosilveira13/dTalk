@@ -100,6 +100,9 @@ mod tests {
 
     fn link(video: Option<VideoEdge>, path: PathKind, rtt_ms: u32) -> LinkInfo {
         LinkInfo {
+            feedback: false,
+            attachments: false,
+            groups: false,
             id: 1,
             path,
             rtt_ms: Some(rtt_ms),

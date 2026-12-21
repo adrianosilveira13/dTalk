@@ -345,6 +345,12 @@ impl LocalVault {
 pub fn choose_parent() -> Result<Option<PathBuf>> {
     pick(Pick::Directory)
 }
+pub fn choose_attachment() -> Result<Option<PathBuf>> {
+    pick(Pick::Attachment)
+}
+pub fn choose_download_directory() -> Result<Option<PathBuf>> {
+    pick(Pick::DownloadDirectory)
+}
 pub fn choose_photo() -> Result<Option<PathBuf>> {
     pick(Pick::Photo)
 }
@@ -375,6 +381,8 @@ pub fn choose_backup_source() -> Result<Option<PathBuf>> {
 }
 
 enum Pick {
+    Attachment,
+    DownloadDirectory,
     Directory,
     BackupDirectory,
     Backup,
@@ -386,6 +394,8 @@ enum Pick {
 impl Pick {
     fn title(&self) -> &'static str {
         tr(match self {
+            Self::Attachment => "Manga · Anexar arquivo de até 10 MiB",
+            Self::DownloadDirectory => "Manga · Onde salvar o arquivo",
             Self::Directory => "Manga · Escolher local para a pasta Servidores",
             Self::BackupDirectory => "Manga · Onde guardar a cópia criptografada",
             Self::Backup => "Manga · Abrir cópia de recuperação",
@@ -397,7 +407,8 @@ impl Pick {
 
     fn accept(&self) -> &'static str {
         tr(match self {
-            Self::Directory => "Escolher pasta",
+            Self::Attachment => "Anexar arquivo",
+            Self::Directory | Self::DownloadDirectory => "Escolher pasta",
             Self::BackupDirectory => "Criar cópia",
             Self::Backup => "Restaurar cópia",
             Self::Background => "Escolher imagens",
@@ -409,7 +420,8 @@ impl Pick {
     #[cfg(not(target_os = "macos"))]
     fn filter(&self) -> &'static str {
         tr(match self {
-            Self::Directory | Self::BackupDirectory => "",
+            Self::Directory | Self::DownloadDirectory | Self::BackupDirectory => "",
+            Self::Attachment => "Todos os arquivos",
             Self::Backup => "Cópia criptografada do Manga",
             Self::Background => "Imagens PNG, JPEG ou WebP",
             Self::Photo => "Imagens PNG ou JPEG",
@@ -459,7 +471,10 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
         dialog.SetOkButtonLabel(&HSTRING::from(file.accept()))?;
         let filter = HSTRING::from(file.filter());
         let (mode, pattern) = match file {
-            Pick::Directory | Pick::BackupDirectory => (FOS_PICKFOLDERS, None),
+            Pick::Directory | Pick::BackupDirectory | Pick::DownloadDirectory => {
+                (FOS_PICKFOLDERS, None)
+            }
+            Pick::Attachment => (FOS_FILEMUSTEXIST, None),
             Pick::Backup => (FOS_FILEMUSTEXIST, Some(w!("*.manga.age;*.age"))),
             Pick::Background => (
                 FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT,
@@ -529,7 +544,10 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
         .title(file.title())
         .accept_label(file.accept());
     let request = match file {
-        Pick::Directory | Pick::BackupDirectory => request.directory(true),
+        Pick::Directory | Pick::BackupDirectory | Pick::DownloadDirectory => {
+            request.directory(true)
+        }
+        Pick::Attachment => request,
         Pick::Backup => request.filter(FileFilter::new(file.filter()).glob("*.age")),
         Pick::Background => request.multiple(true).filter(images.mimetype("image/webp")),
         Pick::Photo => request.filter(images),
@@ -584,7 +602,8 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
     let title = CString::new(file.title())?;
     let prompt = CString::new(file.accept())?;
     let extensions = match file {
-        Pick::Directory | Pick::BackupDirectory => c"",
+        Pick::Directory | Pick::BackupDirectory | Pick::DownloadDirectory => c"",
+        Pick::Attachment => c"*",
         Pick::Backup => c"age",
         Pick::Background => c"png,jpg,jpeg,webp",
         Pick::Photo => c"png,jpg,jpeg",

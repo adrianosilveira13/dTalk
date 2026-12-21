@@ -16,6 +16,13 @@ for prefix in "$HOME" "$(realpath "$HOME")"; do
 done
 # The offline license collector also inspects test dependencies.
 cargo fetch --locked --target x86_64-unknown-linux-gnu
+if [[ "${1:-}" == --chat-preview ]]; then
+    shift
+    cargo build --locked --profile chat-preview --bin moxim
+    python3 scripts/voice_model.py
+    python3 scripts/package_chat_preview.py "$CARGO_TARGET_DIR/chat-preview/moxim" "$@"
+    exit 0
+fi
 cargo build --locked --release --bin moxim
 python3 scripts/voice_model.py
 python3 scripts/package_linux.py "$CARGO_TARGET_DIR/release/moxim" "$@"

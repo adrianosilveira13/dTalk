@@ -202,7 +202,9 @@ impl App {
         }
         let people = room.members.len();
         let screens = room.broadcasts.len();
-        let title = if r.width() < 400. && screens > 0 {
+        let title = if people == 0 && screens == 0 {
+            tr("Ninguém na chamada").to_owned()
+        } else if r.width() < 400. && screens > 0 {
             interpolate("{people}  ·  {screens} ao vivo", &[&people, &screens])
         } else {
             let mut title = moxim::i18n::count(people, "{people} pessoa", "{people} pessoas");

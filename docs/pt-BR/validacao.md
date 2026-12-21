@@ -1,4 +1,12 @@
-# Testes do Manga 2.0.2
+# Testes do Manga
+
+## Avaliação local da versão 2.2.0
+
+- Em perfis descartáveis, testamos canais de texto, chat de voz, PVs e grupos privados, reabertura sem os convidados, busca e exclusão da cópia local. Conferimos o envio e a retirada de votos em uma enquete de dez opções, o encerramento antecipado e o envio sem som.
+- Reabrimos um canal com um texto pendente, um rascunho de tópico e uma edição interrompida. Conferimos que as mensagens aceitas pelo aplicativo e os anexos enviados não voltaram ao campo de escrita. A restauração dos privados preservou apenas os anexos marcados para guardar.
+- Os testes de interface usam áudio sintético e conexões locais. A execução de um pacote Windows no Wine deixa pendente o teste em um Windows físico. Teste também no Mac com os dispositivos físicos e as permissões de uso diário.
+
+Os resultados abaixo descrevem as versões indicadas. Desde a 2.2.0, as mensagens privadas permanecem no dispositivo após a saída de um participante.
 
 ## Verificações da versão 2.0.2
 

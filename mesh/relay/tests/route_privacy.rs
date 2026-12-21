@@ -1,6 +1,9 @@
 //! Real private relay outage. Disposable keys, pinned certificates and a
 //! loopback relay only. An unsolicited direct route would succeed on these
 //! hosts, so a fail-open reconnect is observable even without a firewall.
+#[path = "route_privacy/chat.rs"]
+mod chat;
+
 use anyhow::{Context, Result, ensure};
 use peer_rooms::{
     Channel, Choices, Command, Device, Invitation, Node, Notice, PathKind, Policy, RelayCredential,

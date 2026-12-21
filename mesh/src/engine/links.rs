@@ -58,6 +58,14 @@ impl Engine<'_> {
             return;
         }
         if pipe.outgoing {
+            // A dial can complete after an incoming Hello has already won.
+            // Starting another handshake here can retire a live chat between
+            // advertising file transfer and receiving the first message.
+            if self.peers.get(&pipe.peer).is_some_and(|p| !p.pipe.closed())
+                || self.dial_pending(pipe.peer)
+            {
+                return;
+            }
             let Ok(bytes) = (Op::Hello {
                 card: self.card.clone(),
             })
@@ -77,6 +85,12 @@ impl Engine<'_> {
             },
         );
     }
+    fn dial_pending(&self, key: PublicKey) -> bool {
+        self.pending
+            .values()
+            .any(|p| p.pipe.peer == key && p.pipe.outgoing && !p.pipe.closed())
+    }
+
     fn enroll(&mut self, peer: PublicKey, token: &str) -> Result<Op> {
         ensure!(
             self.info.owner && self.peers.len() < MAX_PEOPLE - 1,
@@ -142,9 +156,15 @@ impl Engine<'_> {
             return Ok(());
         }
         self.m.contacts.check(&self.m.me, &contact.permit)?;
+        // Resolve crossing Hellos before acknowledging the losing socket.
+        // Only a live outbound Hello counts. A dial that is merely scheduled
+        // or still connecting must never block an incoming connection.
+        let prefer_out = self.key.public() < key;
+        ensure!(
+            pipe.outgoing || !prefer_out || !self.dial_pending(key),
+            "Duplicate connection"
+        );
         if let Some(old) = self.peers.get(&key) {
-            // Keep the socket dialed by the lexicographically smaller key.
-            let prefer_out = self.key.public() < key;
             ensure!(
                 old.pipe.closed()
                     || (pipe.outgoing == prefer_out && old.pipe.outgoing != prefer_out),
@@ -175,6 +195,9 @@ impl Engine<'_> {
             server_images: false,
             photo: Default::default(),
             wall: Default::default(),
+            attachments: Default::default(),
+            feedback: false,
+            groups: false,
             board: Default::default(),
             away: false,
             roster: None,
@@ -200,6 +223,7 @@ impl Engine<'_> {
         if let Some(old) = self.peers.insert(key, peer) {
             old.pipe.cut_off();
             self.sound_link_replaced(key);
+            self.disband(key);
         } else {
             self.meter.totals.opens += 1;
             if !self.seen.insert(key) {
@@ -235,6 +259,24 @@ impl Engine<'_> {
             key,
             Op::Ping {
                 nonce: crate::wire::SERVER_IMAGE_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::ATTACHMENT_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::FEEDBACK_OFFER,
+            },
+        );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::GROUP_OFFER,
             },
         );
         self.sync(key);
@@ -388,6 +430,8 @@ impl Engine<'_> {
         let Some(removed) = self.peers.remove(&key) else {
             return;
         };
+        self.file_disconnected(key);
+        self.disband(key);
         removed.pipe.cut_off();
         let was_coordinator = self.peer_id(key) == self.coordinator;
         self.meter.totals.departures += 1;
@@ -433,6 +477,7 @@ impl Engine<'_> {
                     // for an already pending handshake with this same peer.
                     if self.pending.values().any(|p| p.pipe.peer == key) {
                         self.sound_link_replaced(key);
+                        self.disband(key);
                     }
                     self.gone(key);
                 }
@@ -490,11 +535,16 @@ impl Engine<'_> {
                         let _ = self.hear(from, bytes);
                     } else if bytes[0] == 0 {
                         let cost = 3 + bytes.len() as u32 / 1024;
-                        if !p.allow(cost)
-                            || Op::unpack(&bytes)
-                                .and_then(|op| self.receive(from, op))
-                                .is_err()
-                        {
+                        let op = Op::unpack(&bytes);
+                        let file_data = op
+                            .as_ref()
+                            .is_ok_and(|op| self.attachments.receiving(from, op));
+                        let within_budget = if file_data {
+                            p.attachments.accept(bytes.len())
+                        } else {
+                            p.allow(cost)
+                        };
+                        if !within_budget || op.and_then(|op| self.receive(from, op)).is_err() {
                             self.gone(from);
                         }
                     }
@@ -571,6 +621,7 @@ impl Engine<'_> {
         self.poll_photos();
         self.poll_walls();
         self.poll_sounds();
+        self.poll_attachments();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;
         }
@@ -582,6 +633,7 @@ impl Engine<'_> {
         for key in self.peers.keys().copied().collect::<Vec<_>>() {
             let p = self.peers.get_mut(&key).unwrap();
             p.tokens = 500;
+            p.attachments.refill();
             if p.bad || p.pipe.closed() || p.last.elapsed() > Duration::from_secs(11) {
                 self.gone(key);
                 continue;

@@ -102,6 +102,8 @@ def destination(url, *, localized=False):
     if url.startswith(("https://", "/")):
         return url
     name = url.rsplit("/", 1)[-1]
+    if url in ("../../protocol/src/emoji.rs", "../../mesh/src/attachment.rs"):
+        return "/" + name
     if name == "vectors.json":
         return "/vectors.json"
     if name == "schema.json":

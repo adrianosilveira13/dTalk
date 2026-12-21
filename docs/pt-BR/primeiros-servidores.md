@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.1.0 no Windows 11 x64.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.2.0 para Windows 11 x64. A versão está em avaliação. Os downloads oficiais continuam na última versão publicada.
 
 ## 1. Instale e atualize o aplicativo
 
@@ -141,11 +141,56 @@ Após cinco minutos sem atividade no PC, seu estado muda de **Online** para **Au
 
 Com uma aba em foco, use **←** e **→** para alternar entre canais e membros. A busca de membros e o contador de mensagens privadas ajudam a localizar conversas.
 
-Clique no nome de uma pessoa conectada em **Membros** para abrir o PV. O nome do servidor aparece abaixo do nome da pessoa. Você continua na chamada e pode voltar ao canal com **Esc** ou clicando no canal. Use o botão direito no nome para ver o perfil ou ajustar o volume dessa pessoa.
+Clique em uma pessoa conectada em **Membros** para abrir um PV. **Ctrl + K** abre uma conversa com mensagens novas ou a mais recente. O nome do servidor aparece abaixo do nome da pessoa. Use o botão direito no nome para ver o perfil ou ajustar o volume. Você continua na chamada. **Esc** volta ao canal depois de fechar a busca, a resposta ou o tópico em uso.
 
-![Mensagem privada com Nina e um aviso de conversa ainda por ler, com a chamada em Gameplay ativa.](guide/conversa.png)
+![Resposta sem som em uma conversa com Nina. O contador ao lado de Caio indica outra mensagem não lida e a chamada continua aberta.](guide/conversa.png)
 
-O número junto ao nome indica mensagens não lidas. **Ctrl + K** abre uma conversa com mensagens novas ou a mais recente neste servidor. Se ainda não houver conversa, escolha alguém na lista. Cada servidor tem seus próprios membros e PVs. As duas pessoas precisam estar conectadas. A conversa e o rascunho ficam na memória e desaparecem quando uma delas se desconecta.
+Cada servidor tem sua lista de membros e suas conversas. Para criar um **grupo privado**, use o ícone ao lado da busca de membros e selecione de duas a nove pessoas online. O grupo inclui você. Os participantes precisam de versões compatíveis e acesso entre si. Clique no ícone do grupo para conferir os nomes e dar um apelido ao grupo neste computador. Para mudar a composição, comece outro grupo. A conversa anterior fica com os participantes originais.
+
+Você pode reler o histórico mesmo com a outra pessoa offline. Para enviar, aguarde a conexão de todos os participantes da conversa. O texto pendente fica no campo de escrita. Cabe a você enviá-lo quando quiser.
+
+Nos três pontos do privado ou grupo, **Ocultar conversa** retira a conversa da lista neste dispositivo e mantém o histórico. Para abrir de novo, procure o nome ou use o olho ao lado da busca em **Ctrl + K**. Uma mensagem nova também traz a conversa de volta. Ocultar não bloqueia a pessoa e não silencia avisos.
+
+### Escreva, responda e acompanhe tópicos
+
+Em um canal de texto, digite para começar. Para ler o chat de um canal de voz sem ativar o microfone, passe o mouse no nome do canal e use o botão de conversa. Em qualquer chat, **Enter** envia e **Shift + Enter** quebra a linha. Use **↑** com o campo vazio para editar sua última mensagem disponível. Em **Ajustes do chat**, você pode preferir **Ctrl + Enter** para enviar, mudar a fonte e o espaçamento, reduzir os emojis, usar o modo compacto ou ocultar o aviso de que está digitando.
+
+- Selecione um trecho e clique em **Aa** para formatar. Tente `**negrito**`, `_itálico_` e `||segredo||`. O spoiler só oculta o trecho na interface. Clique em cada trecho para revelá-lo separadamente. Revelar uma legenda mantém o anexo oculto. O ícone de olho riscado na mensagem volta a esconder tudo. O limite por mensagem é de 1.500 caracteres e 16 linhas, incluindo formatação e referências.
+- Para dar um título a um link, selecione um trecho de texto simples e cole o endereço HTTP ou HTTPS. Quem clicar verá o domínio e o endereço completo antes de abrir no navegador.
+- Digite **@** para mencionar alguém, **#** para indicar um canal, **:** para completar um emoji e **/** para procurar comandos. Navegue com as setas, Page Up, Page Down ou a roda do mouse. Use Tab para escolher e Esc para fechar a lista. Entre os 24 comandos, experimente `/details`, `/drafts`, `/server` e `/reminders`. **Ctrl + E** abre os emojis, **Ctrl + G** mostra seus GIFs e **Ctrl + Shift + G** abre as figurinhas.
+- Em **Ctrl + E**, explore oito categorias com 1.383 emojis de texto. Procure com o nome no idioma do Manga ou em inglês. Por exemplo, digite `:polvo` e pressione Tab. A mão ao lado da busca permite escolher o tom de pele para esta sessão. Segure Shift para escolher vários emojis. A aparência depende da fonte instalada. A lista de reações tem 96 opções.
+- Só o proprietário pode fazer uma menção coletiva. Use `@everyone` no começo da mensagem para alcançar os participantes conectados com acesso ao canal, incluindo os ausentes. Use `@here` para os disponíveis. Confirme o canal antes de enviar. Quem preferir pode ignorar essas menções em **Ajustes do chat**. Nesse caso elas contam como mensagens comuns.
+- Passe o mouse sobre a mensagem ou clique nela com o botão direito. Escolha **Responder** e defina se quer mencionar o autor. **Abrir tópico** separa as respostas da conversa principal. O ícone de tópicos no topo mostra as conversas em andamento. **Citar mensagem** copia o trecho visível para seu rascunho. Em **Encaminhar**, escolha até cinco destinos e confira os nomes antes de compartilhar algo privado. Baixe o anexo antes de encaminhar. Se algum envio falhar, o Manga deixa na lista apenas os destinos pendentes.
+- Abra **+** para anexar um arquivo, gravar voz, criar uma enquete ou inserir um horário. Em uma enquete, escolha de duas a dez opções, se permite várias respostas e quando encerrar. Um contato com versão antiga pode aceitar só seis opções. Clique na contagem para ver ou retirar votos. O autor pode encerrar pelo menu da mensagem. Os votos ficam visíveis a quem participa da conversa.
+- Para continuar depois, abra **Ctrl + S** e ative **Guardar rascunhos desta conversa**. A opção começa desligada. O Manga guarda o texto e a referência da resposta no dispositivo, inclusive em tópicos. Os anexos pendentes e as gravações não enviadas duram só nesta sessão. Ao reabrir, confira o texto e envie manualmente.
+
+### Localize mensagens e organize a leitura
+
+Use as setas no topo da janela ou **Alt + ←** e **Alt + →** para voltar e avançar entre chats e tópicos deste servidor. No Mac, use **⌘ + [** e **⌘ + ]**. Os botões laterais do mouse têm a mesma função se não estiverem reservados para falar. Esse histórico de navegação dura só até o servidor ser fechado. Ocultar uma conversa retira as visitas a ela.
+
+**Ctrl + F** pesquisa a conversa. O destaque acompanha os termos visíveis, mesmo em palavras acentuadas. Palavras em spoilers e nomes de anexos ocultos ficam fora da busca, mesmo se você já os revelou. Use `tem:spoiler` para encontrar essas mensagens. Use o seletor de filtros ou combine termos como `de:eu tem:imagem` e `tem:enquete -tem:link`. **Ctrl + Shift + F** pesquisa os canais disponíveis deste servidor. Marque a inclusão de privados se quiser consultar também suas cópias locais. Cada nova busca geral começa com os privados desmarcados. **Ctrl + Shift + K** localiza canais, grupos e pessoas. Use **Copiar link da mensagem** para apontar um trecho. Clique no link dentro do chat ou cole em **Ctrl + Shift + K**. O destino de um canal precisa estar acessível no mesmo servidor. O link de um privado só vale dentro daquela conversa.
+
+**Ctrl + Shift + L** abre os detalhes da conversa. Em **Pessoas**, veja os membros do servidor ou os participantes do privado e abra uma conversa pelo balão. Em **Arquivos** e **Links**, procure por nome ou autor e use a seta para ir à mensagem original. Em um tópico, a lista inclui a mensagem inicial e as respostas do tópico. Abrir o painel não baixa anexos nem visita sites. Nomes de arquivos ocultos e endereços cobertos por spoiler ficam fora da busca do painel.
+
+**Ctrl + Shift + I** abre as não lidas. Clique para ir ao contexto. Use o menu de uma mensagem para salvá-la, fixá-la para você, criar um lembrete ou marcar a conversa como não lida daquele ponto em diante. O proprietário também pode fixar para todos no canal. Salvar ou fixar uma mensagem mantém uma referência dentro do histórico disponível.
+
+**Ctrl + Shift + R** abre os lembretes do servidor neste dispositivo. Ao abrir a lista a partir de um canal, você pode ativar **Incluir privadas**. Clique no relógio de uma mensagem para mudar o prazo. Quando o servidor está aberto, o Manga mostra um aviso na janela no horário escolhido. Ao voltar, os lembretes vencidos continuam pendentes, mesmo se você marcar tudo como lido. Use a seta circular para adiar por uma hora e o sinal de confirmação para concluir e manter a mensagem salva. Remover a mensagem das salvas cancela o lembrete.
+
+**F6** leva o foco às mensagens. Se você usa F6 para falar, pressione **F8**. Navegue com as setas. Use **R** para responder, **Q** para citar, **S** para salvar e **Enter** para abrir o menu. **Esc** volta à escrita. **Ctrl + /** exibe os outros atalhos.
+
+### Envie e guarde arquivos
+
+Arraste até quatro arquivos de até 10 MiB cada, use **+** ou cole uma captura de tela. Uma colagem de texto muito extensa pode virar um anexo de texto. Confira as imagens pela lupa e arraste as miniaturas para mudar a ordem ou use as setas. Cada arquivo vira uma mensagem. A primeira recebe a legenda. O lápis muda o nome mostrado no chat e mantém a extensão e o arquivo no computador. O arquivo enviado pode conter metadados. O destinatário escolhe se quer baixá-lo do autor. Mantenha o Manga aberto para que os outros consigam obter os arquivos enquanto estão disponíveis.
+
+Clique para revelar uma mídia oculta. Amplie as imagens e use a roda do mouse para mudar o zoom. As setas percorrem as imagens disponíveis. As prévias de som e vídeo cobrem até um minuto. Para enviar voz, clique no microfone do campo de escrita, pare a gravação e escute antes de enviar. Os controles de gravação informam quando o microfone está indisponível.
+
+Em um privado, clique no disco de um anexo já baixado se quiser guardá-lo para abrir offline. A cota por servidor neste dispositivo é de 128 arquivos ou 128 MiB, o que chegar primeiro. **Salvar em uma pasta** cria uma cópia externa que você administra.
+
+### Apague sua cópia local
+
+O Manga guarda as últimas 1.000 mensagens de cada PV ou grupo privado nos dispositivos dos participantes. A recuperação de acesso não inclui essas conversas, os anexos guardados no chat ou os rascunhos. A opção **Apagar só para mim** remove uma mensagem do seu histórico. Nos três pontos, **Apagar histórico local** remove a conversa deste dispositivo. Em **Privacidade → Histórico e arquivos → Apagar conversas privadas**, você pode limpar os privados deste servidor de uma vez.
+
+Essas ações mantêm as cópias dos outros participantes, as mídias que você adicionou à coleção pessoal e os arquivos salvos em pastas externas. **Excluir mensagem** pede a exclusão de uma mensagem sua ainda disponível na sessão. Uma cópia que outra pessoa já guardou pode continuar existindo.
 
 ### Encontre um ajuste e escolha onde ele vale
 
@@ -173,7 +218,7 @@ Confira a prévia circular e clique em **Aplicar recorte**. **Cancelar** mantém
 
 A foto do **Início** vale para os servidores que seguem o perfil geral. Para escolher outra em um servidor, abra **Meu perfil** dentro dele. A seta curva volta a usar a foto do Início. Se mudar **Compartilhar foto** dentro de um servidor, esse grupo passa a ter sua própria escolha.
 
-Com a opção ligada, membros com acesso a um canal em comum podem receber de você uma miniatura de 128 × 128 pixels desde a versão 1.16.0. A partir da 1.17.0, outro participante autorizado do mesmo servidor também pode fornecer uma cópia quando você estiver offline. O Manga confere a assinatura do autor, a versão e a integridade da imagem. A foto aparece ao lado do nome nos canais e nas conversas privadas. O chat ainda não aceita anexos de imagem.
+Com a opção ligada, membros com acesso a um canal em comum podem receber de você uma miniatura de 128 × 128 pixels desde a versão 1.16.0. A partir da 1.17.0, outro participante autorizado do mesmo servidor também pode fornecer uma cópia quando você estiver offline. O Manga confere a assinatura do autor, a versão e a integridade da imagem. A foto aparece ao lado do nome nos canais e nas conversas privadas. O controle de foto de perfil é independente das imagens que você envia no chat.
 
 Ao desligar a opção ou remover a foto, quem estiver conectado volta a ver o avatar padrão. Quem estiver offline recebe a mudança quando reencontrar você ou outro membro autorizado que já tenha a atualização e compartilhe o cache. Uma pessoa pode ter guardado uma cópia da foto recebida.
 
@@ -186,9 +231,11 @@ Abra **Configurações → Sons e avisos**. Os oito sons começam ligados e o **
 - **Entrada e saída.** O aviso de quem entra e o de quem já estava no canal usam a mesma gravação. Você pode ajustar cada um separadamente. Quando alguém sai, só quem continua na chamada ouve o aviso de saída.
 - **Microfone.** Só você ouve quando ativa ou silencia seu microfone.
 - **Transmissão.** Quem está na chamada ouve o início e o fim. Mudar a qualidade do vídeo mantém a transmissão e não repete os avisos.
-- **Mensagem privada.** Só o destinatário ouve a chegada de uma mensagem nova, mesmo fora de uma chamada. Abrir a conversa, editar a mensagem ou escrever em um canal de texto não dispara esse som.
+- **Mensagem recebida.** Um PV ou grupo privado pode avisar mesmo fora de uma chamada. Cada canal começa sem som. Para ouvir avisos de novas mensagens enquanto estiver em outra conversa, use **Ativar som deste canal** nos três pontos. Em **Notificar só menções e respostas**, você reduz também as não lidas. É possível silenciar uma conversa por um período ou silenciar apenas um tópico.
+- **Avisos discretos no computador.** A opção começa desligada. Ative em **Configurações → Chat** para ver um ponto no ícone quando houver mensagens não lidas. Se o Manga estiver em segundo plano, ele também avisa ao receber um privado, uma menção ou uma resposta de canal com menção. O aviso não mostra nomes nem o conteúdo das conversas. No macOS, observe o ícone na barra de menus e o Dock.
+- Para enviar sem tocar o aviso nos clientes compatíveis, comece o texto com `@silent ` ou clique com o botão direito no botão de envio. O sino riscado indica esse modo. Confira o texto e envie. A mensagem ainda pode aparecer nas não lidas.
 
-O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem privada recebida**. O Manga já inclui os arquivos e reproduz cada som localmente.
+O volume dos avisos vai de 0% a 100% e acompanha o dispositivo escolhido em **Saída de áudio**. Ajustá-lo preserva os volumes de voz e do jogo. Ao ensurdecer, você silencia os avisos da chamada. Para silenciar também as mensagens, desligue **Mensagem recebida**. O Manga já inclui os arquivos e reproduz cada som localmente.
 
 ### Abra os menus do microfone e do fone
 
@@ -436,7 +483,7 @@ As fotos e o cache acompanham a pasta dos servidores. As preferências gerais, a
 - **Painel P2P → Acessos → Bloquear** remove um dispositivo e revoga todos os convites abertos. Compare as chaves completas se duas pessoas usarem o mesmo apelido. Um participante pode copiar a própria chave em **Rede e contribuição → Métricas e conexão → Reconectar → Copiar chave**.
 - Um grupo temporariamente desconectado pode demorar a descobrir um bloqueio. A remoção não apaga cópias que alguém já salvou.
 - Para esquecer um servidor, desconecte-o, abra **Esquecer neste PC** e digite o nome solicitado. A exclusão abrange a identidade, o histórico e os ajustes locais desse servidor. O Manga não tem uma central de recuperação.
-- O Manga guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. As mensagens diretas vão entre os dois participantes e ficam em memória. A gravação de diagnósticos é opcional.
+- O Manga guarda a identidade P2P e o histórico permitido com proteção vinculada à conta do Windows. São até 200 registros de mensagem por canal. Os históricos privados ficam separados, apenas nos dispositivos participantes. A gravação de diagnósticos é opcional.
 
 ## Resolva problemas frequentes
 

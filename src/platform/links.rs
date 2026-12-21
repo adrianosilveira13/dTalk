@@ -1,4 +1,4 @@
-//! Fixed destinations only. Never treat an incoming message as a package URL.
+//! Package destinations are fixed. Confirmed external web links take a separate path.
 use anyhow::Result;
 
 #[derive(Clone, Copy)]
@@ -28,32 +28,50 @@ impl PackageLink {
         format!("{source}-releases/releases/download/v{version}/{asset}")
     }
 
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub fn open(self) -> Result<()> {
-        super::unix::open(std::path::Path::new(&self.url()))
+        open_url(&self.url())
     }
+}
 
-    #[cfg(windows)]
-    pub fn open(self) -> Result<()> {
-        use std::ptr::null;
-        use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-        let url: Vec<_> = self.url().encode_utf16().chain([0]).collect();
-        // Both strings are NUL-terminated and remain alive through ShellExecuteW.
-        let result = unsafe {
-            ShellExecuteW(
-                std::ptr::null_mut(),
-                windows_sys::w!("open"),
-                url.as_ptr(),
-                null(),
-                null(),
-                SW_SHOWNORMAL,
-            )
-        };
-        if result as isize <= 32 {
-            anyhow::bail!("Could not open default browser");
-        }
-        Ok(())
+/// Only called from the explicit two-step browser confirmation.
+pub fn open_chat_link(url: &str) -> Result<()> {
+    let parsed = reqwest::Url::parse(url)?;
+    anyhow::ensure!(
+        matches!(parsed.scheme(), "http" | "https")
+            && parsed.has_host()
+            && parsed.username().is_empty()
+            && parsed.password().is_none()
+            && parsed.as_str() == url,
+        "Link inválido."
+    );
+    open_url(parsed.as_str())
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn open_url(url: &str) -> Result<()> {
+    super::unix::open(std::path::Path::new(url))
+}
+
+#[cfg(windows)]
+fn open_url(url: &str) -> Result<()> {
+    use std::ptr::null;
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let url: Vec<_> = url.encode_utf16().chain([0]).collect();
+    // Both strings are NUL-terminated and remain alive through ShellExecuteW.
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            windows_sys::w!("open"),
+            url.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if result as isize <= 32 {
+        anyhow::bail!("Could not open default browser");
     }
+    Ok(())
 }
 
 #[cfg(test)]

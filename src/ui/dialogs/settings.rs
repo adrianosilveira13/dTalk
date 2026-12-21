@@ -101,6 +101,9 @@ impl App {
     pub(in crate::ui) fn storage_dialog(&mut self) {
         self.open_preferences(Page::Storage);
     }
+    pub(in crate::ui) fn chat_settings(&mut self) {
+        self.open_preferences(Page::Chat);
+    }
     pub(in crate::ui) fn keys_dialog(&mut self) {
         self.open_preferences(Page::Keys);
     }
@@ -151,6 +154,7 @@ impl App {
                 Page::Privacy => "privacy",
                 Page::Appearance => "appearance",
                 Page::Language => "language",
+                Page::Chat => "chat",
                 Page::Profile => "profile",
                 Page::Mic => "mic",
                 Page::Voice => "voice",
@@ -433,7 +437,7 @@ impl App {
                         if self.deaf() {
                             self.notify(tr("Ative o som da chamada para ouvir o aviso."));
                         } else if self.session.is_some() {
-                            self.act(Action::PreviewSound(cue));
+                            self.act(Action::LocalSound(cue));
                         } else {
                             form.sound_preview = Some(audio::SoundPreview::start(
                                 next.output.clone(),
@@ -456,6 +460,7 @@ impl App {
                 Page::Privacy => form.privacy.show(self, ui, body, &mut next),
                 Page::Appearance => appearance::colors(ui, body, &mut next.appearance),
                 Page::Language => appearance::languages(ui, body, &mut next.appearance),
+                Page::Chat => next.appearance.reading.show(ui, body),
                 Page::Keys => pages::shortcuts(ui, body, &mut next),
                 Page::Updates => updates(ui, body),
                 Page::Storage => self.folder.show(ui, body, &self.dir, self.qa),

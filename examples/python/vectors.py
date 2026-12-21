@@ -232,6 +232,37 @@ def vectors():
         dict(t="server_image", proof=sign(owner, "server-image", dict(
             charter_signature=catalog["seal"]["sig"], image=encode(bytes([146, 102, 255, 255]) * 48 * 48)))),
     ]
+    # The file feature is offered on the authenticated link. Pin only
+    # synthetic data and leave all earlier documents byte-identical.
+    controls += [
+        dict(t="ping", nonce=int.from_bytes(b"dTatt001", "big")),
+        dict(t="attachment", frame=dict(kind="get", room=room, message=mid, request=53)),
+        dict(t="attachment", frame=dict(kind="data", request=53, offset=0, data=encode(b"fixture"))),
+        dict(t="attachment", frame=dict(kind="get", room=0, message=81, request=54)),
+        dict(t="attachment", frame=dict(kind="missing", request=54)),
+        dict(t="attachment", frame=dict(kind="cancel", request=53)),
+    ]
+    def feedback(key, card, icons, pinned):
+        change = dict(feedback=dict(icons=icons, pinned=pinned))
+        return dict(proof=card["proof"], body=sign(key, "history", dict(note, change=change)))
+
+    controls += [
+        dict(t="ping", nonce=int.from_bytes(b"dTfdb001", "big")),
+        dict(t="feedback", room=room, frame=dict(kind="have", generation=generation, fingerprints=[])),
+        dict(t="feedback", room=room, frame=dict(kind="update", events=[
+            feedback(owner, host_card, [6, 95], True),
+            feedback(guest, guest_card, [95], False),
+        ])),
+        dict(t="direct", note=dict(react=dict(id=81, icon=95))),
+    ]
+    third = Ed25519PrivateKey.from_private_bytes(repeated(3))
+    members = sorted([server, device, third.public_key().public_bytes_raw().hex()])
+    group = encode(digest(b"Manga/private/group/1/" + bytes.fromhex(server + "".join(members))))
+    controls += [
+        dict(t="ping", nonce=int.from_bytes(b"dTgrp001", "big")),
+        dict(t="group", members=members, note=dict(say=dict(id=82, text="Olá, grupo!"))),
+        dict(t="attachment", frame=dict(kind="get", group=group, room=0, message=82, request=55)),
+    ]
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)
     clear = struct.pack(">BI", 1, len(decode(INIT))) + decode(INIT) + decode(PICTURE)

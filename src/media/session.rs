@@ -55,7 +55,9 @@ pub enum Action {
     PushToTalk(Option<TalkKey>),
     OutputDevice(String),
     Sounds(audio::SoundSettings),
-    PreviewSound(audio::Sound),
+    MuteConversation(Id, bool, Vec<u64>),
+    MuteGroup([u8; 32], bool, Vec<u64>),
+    LocalSound(audio::Sound),
     Audition(audio::Playback),
     VideoPreferences {
         stream: u64,
@@ -522,12 +524,14 @@ impl Worker {
             }
             Action::OutputDevice(id) => self.out.select(id),
             Action::Sounds(prefs) => self.out.configure_alerts(prefs),
+            Action::MuteConversation(id, on, topics) => self.alerts.mute(id, on, topics),
+            Action::MuteGroup(id, on, topics) => self.alerts.mute_group(id, on, topics),
             Action::Audition(playback) => {
                 if !self.deaf {
                     self.out.audition(playback, self.vol, &self.audio_tx);
                 }
             }
-            Action::PreviewSound(cue) => {
+            Action::LocalSound(cue) => {
                 if !self.deaf {
                     self.out.alert(cue, self.vol, &self.audio_tx);
                 }
@@ -767,6 +771,13 @@ impl Worker {
                     }
                 } else {
                     self.live = live;
+                }
+            }
+            Server::Group {
+                id, author, update, ..
+            } => {
+                if let Some(sound) = self.alerts.group(self.me, *id, *author, update) {
+                    self.out.alert(sound, self.vol, &self.audio_tx);
                 }
             }
             Server::Direct { peer, update } => {

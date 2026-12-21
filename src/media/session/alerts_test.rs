@@ -62,6 +62,23 @@ fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Resul
     };
     message();
     expect(&y, Message);
+    a.send(Client::Direct {
+        peer,
+        action: DirectAction::Say {
+            text: "@silent Keep this quiet".into(),
+        },
+    });
+    loop {
+        if let Update::Server(Server::Direct {
+            update: DirectUpdate::Message(m),
+            ..
+        }) = b.updates.recv_timeout(Duration::from_secs(5))?
+            && m.text.ends_with("Keep this quiet")
+        {
+            break;
+        }
+    }
+    assert!(y.try_recv().is_err());
     a.act(Action::JoinVoice(room));
     expect(&x, Join);
     roster(&b, 0, 1, false)?;
@@ -109,7 +126,7 @@ fn two_sessions_distinguish_joiner_listener_mic_and_message_recipient() -> Resul
     prefs.set_enabled(PeerJoined, false);
     a.act(Action::Sounds(prefs));
     // The ordered action and state queues are both drained before rejoining.
-    a.act(Action::PreviewSound(MicOff));
+    a.act(Action::LocalSound(MicOff));
     expect(&x, MicOff);
     b.act(Action::JoinVoice(room));
     expect(&y, Join);

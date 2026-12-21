@@ -116,6 +116,7 @@ fn cross_language_control_and_history() -> Result<()> {
     assert!(invite.policy() == policy && invite.single() && invite.server() == f.server);
     let mut directory = None;
     let mut feed = Feed::default();
+    let mut group_id = None;
     for item in f.control {
         let op: Op = serde_json::from_value(item.clone())?;
         assert_eq!(serde_json::to_value(Op::unpack(&op.pack()?)?)?, item);
@@ -153,6 +154,57 @@ fn cross_language_control_and_history() -> Result<()> {
                 let picture = directory.as_ref().unwrap().read_image(&proof)?;
                 assert_eq!(picture.rgba(), [146, 102, 255, 255].repeat(48 * 48));
             }
+            Op::Feedback {
+                room,
+                frame: crate::wire::FeedbackFrame::Update { events },
+            } => {
+                let d = directory.as_ref().unwrap();
+                for event in events {
+                    assert!(feed.merge_visible(
+                        event,
+                        d.channel(room).unwrap(),
+                        &d.charter,
+                        true,
+                        |_| true
+                    )?);
+                }
+            }
+            Op::Group { members, note } => {
+                let group = crate::PrivateGroup::new(f.server, members.clone())?;
+                assert_eq!(group.members(), members);
+                assert!(group.contains(f.server) && group.contains(f.device));
+                assert!(group.contains(SecretKey::from_bytes(&[3; 32]).public()));
+                assert!(
+                    matches!(note, crate::wire::Whisper::Say{id:82,text} if text=="Olá, grupo!")
+                );
+                group_id = Some(group.id());
+            }
+            Op::Attachment {
+                frame:
+                    crate::attachment::Frame::Get {
+                        group: Some(group),
+                        room,
+                        message,
+                        request,
+                    },
+            } => {
+                assert_eq!((room, message, request), (0, 82, 55));
+                assert_eq!(decode(&group)?, group_id.unwrap());
+                let mut invalid = item;
+                invalid["frame"]["group"] = Value::Null;
+                assert!(serde_json::from_value::<Op>(invalid).is_err());
+            }
+            Op::Attachment {
+                frame:
+                    crate::attachment::Frame::Data {
+                        data,
+                        offset,
+                        request,
+                    },
+            } => {
+                assert_eq!((request, offset), (53, 0));
+                assert_eq!(decode(&data)?, b"fixture");
+            }
             Op::History { events, room, .. } => {
                 let d = directory.as_ref().unwrap();
                 for event in events {
@@ -162,10 +214,20 @@ fn cross_language_control_and_history() -> Result<()> {
             _ => {}
         }
     }
+    assert!(group_id.is_some());
     assert_eq!(feed.fingerprints(), [f.fingerprint]);
     let rows = feed.messages();
     assert_eq!(rows[0].text, "Olá 🌙");
     assert_eq!(rows[0].id, f.message_id);
+    assert!(rows[0].pinned);
+    assert_eq!(
+        rows[0]
+            .reactions
+            .iter()
+            .map(|r| (r.icon, r.users.len()))
+            .collect::<Vec<_>>(),
+        [(6, 1), (95, 2)]
+    );
     Ok(())
 }
 

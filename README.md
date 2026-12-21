@@ -6,17 +6,21 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.1.0
+## Manga 2.2.0
+
+Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share up to four files at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)
+
+**Private history stays on participants’ devices.** Each device keeps up to 1,000 messages per conversation per server. Open the conversation menu to clear your own copy. Saving attachments for offline use is optional. Everyone in a private conversation must be online to send. Private groups have three to ten fixed members. Update all participants for the new features. [Storage and recovery](docs/local-privacy.md)
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Setup-2.1.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Windows-2.1.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Linux-2.1.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-macOS-2.1.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Setup-2.2.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Windows-2.2.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Linux-2.2.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-macOS-2.2.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
 
-**On Mac**, quit the old copy and drag Manga from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. Subsequent releases support [in-app updates](docs/updates.md). See the [Mac guide](docs/pt-BR/macos.txt).
+**On Mac**, use **Manga → Check for updates** in 2.1.0. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
 
-**Windows update stuck before the download?** Manga 2.1.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.1.0/Manga-Setup-2.1.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+**Windows update stuck before the download?** Manga 2.2.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Setup-2.2.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
 
-**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.1.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
+**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.2.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
 
 **Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
@@ -71,6 +75,12 @@ A transport relay can forward encrypted traffic. A volunteer in a channel can he
 
 The wire specification defines interoperability. A client can have its own branding, user interface, storage and distribution channel. The Python examples cover outgoing isolated sessions. Support for a device depends on the networking, cryptography and codecs available on that platform.
 
+## Try the chat with simulated participants
+
+To try a disposable server with two simulated participants, run `cargo build --locked --bin moxim` and `python3 scripts/package_chat_preview.py --run target/debug/moxim` from the repository root on Linux or Apple Silicon macOS. Use `target/debug/moxim.exe` on Windows. Use `bash scripts/build_linux.sh --chat-preview` for an optimized, disposable Linux package. To cross-compile the Windows preview, build the desktop client with `cargo build --locked --profile chat-preview --bin moxim --target x86_64-pc-windows-gnu` and pass `target/x86_64-pc-windows-gnu/chat-preview/moxim.exe --ffmpeg path/to/bin/ffmpeg.exe` to `scripts/package_chat_preview.py`. The packager prints the launcher path.
+
+The preview uses loopback, a test microphone and a fresh temporary profile. Click **Demonstração local → Reabrir offline** to check private history after a restart with both simulated participants offline. Close with X to discard the test profile. To run the automated chat tests, follow the [desktop test instructions](docs/linux.md). See the [Portuguese test guide](docs/pt-BR/avaliacao-chat.md).
+
 ## Build the macOS client
 
 For the experimental Apple Silicon build on macOS 14 or later, follow the [macOS build and testing guide](docs/macos.md). Run `bash scripts/build_macos.sh` to produce a locally signed `Manga.app` and a disk image in `dist/`. See the [Portuguese user guide](docs/pt-BR/macos.txt) for installation.
@@ -91,7 +101,7 @@ The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose 
 
 ## Desktop updates
 
-On Windows, installed copies since 1.20.0 use the same verification key as 2.1.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.1.0) under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies since 1.20.0 use the same verification key as 2.2.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.2.0) under the same Windows account. Keep your profile and server folders in place.
 
 On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
 
