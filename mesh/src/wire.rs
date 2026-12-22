@@ -17,8 +17,10 @@ use std::sync::Arc;
 pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 
 /// These offers apply to a single authenticated connection.
+pub(crate) const GROUP_DELIVERY: u64 = u64::from_be_bytes(*b"dTgrp002");
 pub(crate) const GROUP_OFFER: u64 = u64::from_be_bytes(*b"dTgrp001");
 pub(crate) const FEEDBACK_OFFER: u64 = u64::from_be_bytes(*b"dTfdb001");
+pub(crate) const PACKAGE_OFFER: u64 = u64::from_be_bytes(*b"dThub002");
 pub(crate) const HUB_OFFER: u64 = u64::from_be_bytes(*b"dThub001");
 pub(crate) const ATTACHMENT_OFFER: u64 = u64::from_be_bytes(*b"dTatt001");
 
@@ -335,6 +337,10 @@ pub(crate) enum Op {
     },
     Direct {
         note: Whisper,
+    },
+    GroupSync {
+        members: Vec<PublicKey>,
+        frame: crate::group::mail::Frame,
     },
     Group {
         members: Vec<PublicKey>,

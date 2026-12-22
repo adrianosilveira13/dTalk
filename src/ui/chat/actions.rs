@@ -4,6 +4,7 @@ use crate::ui::dialogs::Confirm;
 #[derive(Debug, Clone)]
 pub(in crate::ui) enum Intent {
     File(u64),
+    PrivateFile(Uid, u64),
     Listen(u64),
     Watch(u64),
     Read(u64),
@@ -51,6 +52,7 @@ impl App {
             Intent::Watch(id) => self.watch_attachment(id),
             Intent::Read(id) => self.read_attachment(id),
             Intent::File(id) => self.open_file(ctx, id),
+            Intent::PrivateFile(author, id) => self.private_files(None, Some((author, id))),
             Intent::KeepFile(id) => self.keep_file(ctx, id),
             Intent::Preview(id) => self.chat_panel(Panel::Preview(files::Gallery::new(id))),
             Intent::Menu(id) => self.dialog = Some(Dialog::Message(id, ctx.pointer_latest_pos())),
@@ -203,6 +205,12 @@ impl App {
             }
             Intent::Remind(id) => self.chat_panel(Panel::Reminder(id)),
             Intent::Forward(id) => {
+                if self.thread_messages().iter().any(|m| {
+                    m.id == id && peer_rooms::hub::PrivateFile::parse(body(m), id).is_some()
+                }) {
+                    self.notify(tr("Para compartilhar em outra conversa, selecione os arquivos locais novamente."));
+                    return;
+                }
                 self.chat_panel(Panel::Forward(Box::new(forward::Form::new(id))))
             }
             Intent::Reactors(id) => {

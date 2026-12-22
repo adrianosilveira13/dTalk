@@ -44,6 +44,27 @@ impl App {
     pub(in crate::ui) fn chat_device(&self, id: Uid) -> Option<peer_rooms::PublicKey> {
         self.inbox.contacts.get(&id)?.device
     }
+    // The local archive already flushes synchronously on explicit erasure.
+    // Include the ordered delivery writer in that barrier, even on startup.
+    // No network round trip or acknowledgement from a peer is involved.
+    fn erase_deliveries(&self, group: Option<GroupId>, message: Option<u64>) -> Result<()> {
+        use peer_rooms::attachment::{Request, Response};
+        let mesh = self
+            .mesh
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("Arquivo indisponível."))?;
+        let request = match group {
+            Some(group) => Request::ForgetGroup { group, message },
+            None => Request::ForgetAllGroups,
+        };
+        let task = mesh.attachment(request)?;
+        let result = task.result.recv_timeout(Duration::from_secs(3))??;
+        anyhow::ensure!(
+            matches!(result, Response::Forgotten),
+            "Não foi possível apagar a cópia local."
+        );
+        Ok(())
+    }
     fn clear_local_media(&mut self, t: Thread, message: Option<u64>) {
         use peer_rooms::attachment::Request;
         self.chat_ui.files.forget(t, message);
@@ -52,8 +73,7 @@ impl App {
                 Thread::Direct(id) => self
                     .chat_device(id)
                     .map(|peer| Request::Forget { peer, message }),
-                Thread::Group(group) => Some(Request::ForgetGroup { group, message }),
-                Thread::Room(_) => None,
+                Thread::Group(_) | Thread::Room(_) => None,
             };
             if let Some(req) = request {
                 let _ = mesh.attachment(req);
@@ -62,17 +82,43 @@ impl App {
     }
     pub(in crate::ui) fn live_message(&self, id: u64) -> bool {
         self.inbox.open.is_none_or(|t| {
-            self.inbox
-                .contact(t)
-                .is_some_and(|c| c.connected && c.live.contains(&id))
+            self.inbox.contact(t).is_some_and(|c| {
+                (c.connected && c.live.contains(&id))
+                    || c.can_queue
+                        && c.delivery
+                            .as_ref()
+                            .is_some_and(|log| log.delivery(id).is_some())
+            })
         })
+    }
+
+    // A queued post can be edited or reacted to when offline. Inline media
+    // still requires the original author, even when a relay carried the post.
+    pub(in crate::ui) fn live_attachment(&self, message: &Chat) -> bool {
+        let Some(Thread::Group(group)) = self.inbox.open else {
+            return self.live_message(message.id);
+        };
+        if message.author == self.me {
+            return self
+                .inbox
+                .groups
+                .get(&group)
+                .is_some_and(|c| c.live.contains(&message.id));
+        }
+        self.live_message(message.id)
+            && self
+                .inbox
+                .contacts
+                .get(&message.author)
+                .is_some_and(|c| c.connected)
     }
 
     pub(in crate::ui) fn can_send_to(&self, t: Thread) -> bool {
         self.connected
             && match t {
                 Thread::Room(id) => self.channel(id).is_some(),
-                _ => self.inbox.contact(t).is_some_and(|c| c.connected),
+                Thread::Group(_) => self.inbox.contact(t).is_some_and(|c| c.can_queue),
+                Thread::Direct(_) => self.inbox.contact(t).is_some_and(|c| c.connected),
             }
     }
     pub(in crate::ui) fn add_unread(&mut self, t: Thread) {
@@ -245,6 +291,9 @@ impl App {
             old.messages
                 .drain(..old.messages.len().saturating_sub(LIMIT));
             c.messages = old.messages;
+            if let Some(log) = c.delivery.clone() {
+                c.reconcile(&log);
+            }
             if matches!(t, Thread::Group(_))
                 && marks.group_name.is_empty()
                 && !old.group_name.is_empty()
@@ -354,7 +403,7 @@ impl App {
             }) {
                 self.inbox.scanned_groups = false;
                 self.inbox.check_directory = true;
-            } else if !self.inbox.groups.is_empty() {
+            } else {
                 self.refresh_groups(&view);
             }
         }
@@ -542,7 +591,7 @@ impl App {
             self.inbox
                 .groups
                 .iter()
-                .filter(|(_, c)| c.connected)
+                .filter(|(_, c)| c.connected || c.can_queue)
                 .map(|(&id, c)| {
                     (
                         Thread::Group(id),
@@ -558,6 +607,12 @@ impl App {
         }
         self.finish_loading_chat();
         let t = peer;
+        if let Thread::Group(group) = t
+            && self.erase_deliveries(Some(group), Some(id)).is_err()
+        {
+            self.notify(tr("Não foi possível apagar a cópia local."));
+            return;
+        }
         self.chat_ui.reset_undo.insert(t);
         self.clear_local_media(peer, Some(id));
         if let Some(c) = self.inbox.contact_mut(peer) {
@@ -578,7 +633,13 @@ impl App {
         }
         self.finish_loading_chat();
         let target = match id {
-            Thread::Group(group) => Conversation::Group(group),
+            Thread::Group(group) => {
+                if self.erase_deliveries(Some(group), None).is_err() {
+                    self.notify(tr("Não foi possível apagar a cópia local."));
+                    return;
+                }
+                Conversation::Group(group)
+            }
             Thread::Direct(peer) => {
                 let Some(key) = self.chat_device(peer) else {
                     return;
@@ -599,6 +660,7 @@ impl App {
 
     pub(in crate::ui) fn erase_all_private(&mut self) -> Result<()> {
         self.finish_loading_chat();
+        self.erase_deliveries(None, None)?;
         let Some(archive) = self.archive.as_mut() else {
             anyhow::bail!("Arquivo indisponível.")
         };

@@ -2,6 +2,8 @@
 //! and initial catalog exchanges are all bounded. The membership actor
 //! rechecks the current grant and connection immediately before delivery.
 mod commands;
+mod packages;
+mod selection;
 use super::{
     protocol::{Metadata, Parts, Record},
     transfer::{Inflight, Rate, Upload},
@@ -15,6 +17,7 @@ use crate::{
 use anyhow::{Context, ensure};
 use crossbeam_channel::{Receiver, Sender, bounded};
 use iroh::SecretKey;
+use packages::{Assembly, PreparingBatch, Stored};
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     fs,
@@ -28,10 +31,22 @@ use std::{
 };
 
 type Reply = Sender<Result<()>>;
-type Slot = (PublicKey, u8);
+pub(super) type Slot = (PublicKey, u64, u16);
 impl Id {
     pub(super) fn slot(self) -> Slot {
-        (self.author, self.slot)
+        (self.author, self.slot, self.file)
+    }
+    pub(super) fn group(self) -> std::ops::RangeInclusive<Slot> {
+        (self.author, self.slot, 0)..=(self.author, self.slot, u16::MAX)
+    }
+    fn status_slot(self) -> Slot {
+        let n = package::COVERAGE as u16;
+        let file = if self.file == 0 {
+            0
+        } else {
+            1 + (self.file - 1) / n * n
+        };
+        (self.author, self.slot, file)
     }
 }
 
@@ -41,8 +56,17 @@ pub(crate) struct Access {
     pub trust: Trust,
     pub name: String,
     pub peers: BTreeMap<PublicKey, (u64, Permit)>,
+    pub packages: BTreeSet<PublicKey>,
 }
 impl Access {
+    /// A blocked participant hides their whole private conversation in
+    /// the inbox. Suspend all its transfers until the conversation returns.
+    pub(super) fn audience_active(&self, a: &Audience) -> bool {
+        !a.members().iter().any(|k| self.trust.paused(*k))
+    }
+    pub(super) fn active(&self, i: &Item) -> bool {
+        self.allowed(&i.author) && i.audience.as_ref().is_none_or(|a| self.audience_active(a))
+    }
     pub(super) fn allowed(&self, p: &Permit) -> bool {
         self.charter.permits(&self.me)
             && self.charter.permits(p)
@@ -51,7 +75,14 @@ impl Access {
     }
 }
 
-type Update = Arc<Mutex<Option<Access>>>;
+#[derive(Default)]
+struct Changes {
+    access: Option<Access>,
+    // Only local authors can remove their own live chat messages. Deduplicate
+    // their withdrawals independently of optional frames and UI commands.
+    withdrawals: BTreeSet<u64>,
+}
+type Update = Arc<Mutex<Changes>>;
 type SharedView = Arc<Mutex<crate::View>>;
 pub(crate) struct Delivery {
     pub to: PublicKey,
@@ -87,6 +118,7 @@ impl Delivery {
 }
 
 pub(crate) struct Session {
+    pub shares: Receiver<Share>,
     pub out: Receiver<Delivery>,
     input: Option<Sender<Input>>,
     commands: Option<Sender<(Request, Reply)>>,
@@ -104,6 +136,7 @@ impl Session {
     ) -> Self {
         let mut session = Self {
             out: crossbeam_channel::never(),
+            shares: crossbeam_channel::never(),
             input: None,
             commands: None,
             access: Default::default(),
@@ -114,6 +147,7 @@ impl Session {
         let (tx, rx) = bounded(80);
         let (commands, actions) = bounded(16);
         let (out, frames) = bounded(48);
+        let (share, shares) = bounded(1);
         let changes = session.access.clone();
         let stop = session.stop.clone();
         let key = key.clone();
@@ -123,7 +157,7 @@ impl Session {
             .name("manga-file-hub".into())
             .spawn(move || {
                 let result = (|| -> Result<()> {
-                    let mut w = Worker::new(store, access, key, proof, view, out)?;
+                    let mut w = Worker::new(store, access, key, proof, view, out, share)?;
                     w.run(rx, actions, changes, stop);
                     Ok(())
                 })();
@@ -139,6 +173,7 @@ impl Session {
             session.input = Some(tx);
             session.commands = Some(commands);
             session.out = frames;
+            session.shares = shares;
         }
         session
     }
@@ -147,7 +182,19 @@ impl Session {
     }
     pub fn update(&self, access: Access) {
         if let Some(input) = &self.input {
-            *self.access.lock().unwrap_or_else(|e| e.into_inner()) = Some(access);
+            self.access.lock().unwrap_or_else(|e| e.into_inner()).access = Some(access);
+            let _ = input.try_send(Input::Wake);
+        }
+    }
+    pub fn retract_file(&self, slot: u64) {
+        if let Some(input) = &self.input
+            && slot > u64::from(u8::MAX)
+        {
+            self.access
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .withdrawals
+                .insert(slot);
             let _ = input.try_send(Input::Wake);
         }
     }
@@ -188,6 +235,8 @@ pub(super) struct Local {
     pub ranges: Parts,
     pub seed: bool,
     pub paused: bool,
+    #[serde(default)]
+    pub priority: bool,
 }
 impl Local {
     pub fn index(&self, dir: &Path) -> PathBuf {
@@ -201,14 +250,14 @@ impl Local {
     }
 }
 
-pub(super) struct Task {
+pub(super) struct Task<T = [u8; 32]> {
     pub stop: Arc<AtomicBool>,
     pub read: Arc<AtomicU64>,
-    pub join: JoinHandle<Result<[u8; 32]>>,
+    pub join: JoinHandle<Result<T>>,
 }
-impl Task {
+impl<T: Send + 'static> Task<T> {
     pub fn spawn(
-        f: impl FnOnce(&AtomicU64, &AtomicBool) -> Result<[u8; 32]> + Send + 'static,
+        f: impl FnOnce(&AtomicU64, &AtomicBool) -> Result<T> + Send + 'static,
     ) -> Result<Self> {
         let stop = Arc::<AtomicBool>::default();
         let read = Arc::<AtomicU64>::default();
@@ -218,7 +267,7 @@ impl Task {
             .spawn(move || f(&r, &s))?;
         Ok(Self { stop, read, join })
     }
-    pub fn result(self) -> Result<[u8; 32]> {
+    pub fn result(self) -> Result<T> {
         self.join.join().map_err(|_| anyhow::anyhow!(INVALID))?
     }
     pub fn cancel(self) {
@@ -232,7 +281,10 @@ struct PreparingFile {
 }
 
 pub(super) struct Item {
-    pub record: Record,
+    pub audience: Option<Audience>,
+    pub record: Arc<Record>,
+    pub manifest: Option<package::Manifest>,
+    pub favorite: bool,
     pub author: Permit,
     pub id: Id,
     pub info: Option<Metadata>,
@@ -256,11 +308,41 @@ impl Item {
             .map(|f| bytes(&f.root))
             .transpose()?
             .unwrap_or_default();
-        Ok(Self {
+        let mut item = Self::make(
+            Arc::new(record),
+            author,
+            listing.id,
+            listing.file,
+            root,
+            local,
+        );
+        item.audience = listing.audience;
+        Ok(item)
+    }
+
+    /// Apply the signed scope before sending any information, including
+    /// coverage retractions and the pages of an already-started index.
+    pub fn permits(&self, link: &Link) -> bool {
+        self.audience
+            .as_ref()
+            .is_none_or(|a| link.packages && a.contains(link.permit.device))
+    }
+    fn make(
+        record: Arc<Record>,
+        author: Permit,
+        id: Id,
+        info: Option<Metadata>,
+        root: [u8; 32],
+        local: Option<Local>,
+    ) -> Self {
+        Self {
             record,
             author,
-            id: listing.id,
-            info: listing.file,
+            id,
+            info,
+            audience: None,
+            favorite: false,
+            manifest: None,
             root,
             local,
             error: None,
@@ -271,16 +353,19 @@ impl Item {
             waiting: false,
             resumed: false,
             last_have: None,
-        })
+        }
     }
     pub fn status(&self) -> Option<Parts> {
+        self.local.as_ref()?.seed.then(|| self.progress()).flatten()
+    }
+    pub fn progress(&self) -> Option<Parts> {
         let local = self.local.as_ref()?;
         let size = self.info.as_ref()?.size;
         if self.error.is_some() || local.paused || self.task.is_some() {
             return None;
         }
         if local.source.is_some() {
-            local.seed.then(|| Parts::full(size))
+            Some(Parts::full(size))
         } else {
             (!local.ranges.finished(size)).then_some(local.ranges)
         }
@@ -298,6 +383,10 @@ pub(super) struct Link {
     pub pipe: u64,
     pub permit: Permit,
     pub available: BTreeMap<Id, Parts>,
+    pub packages: bool,
+    pub stream: Option<(Id, usize)>,
+    pub indexed: BTreeMap<Slot, u64>,
+    assembly: Option<Assembly>,
     queued: BTreeSet<Slot>,
     dirty: VecDeque<Slot>,
     pub known: BTreeMap<Slot, u64>,
@@ -316,6 +405,10 @@ impl Link {
             pipe,
             permit,
             available: Default::default(),
+            packages: false,
+            stream: None,
+            indexed: Default::default(),
+            assembly: None,
             dirty: dirty.iter().copied().collect(),
             queued: dirty,
             known: Default::default(),
@@ -336,8 +429,13 @@ impl Link {
             self.dirty.push_back(slot);
         }
     }
+    pub fn mark_coverage(&mut self, id: Id, count: u16) {
+        for file in (1..=count).step_by(package::COVERAGE) {
+            self.mark(Id { file, ..id }.slot());
+        }
+    }
     pub fn pending(&self) -> bool {
-        !self.dirty.is_empty()
+        self.stream.is_some() || !self.dirty.is_empty()
     }
     pub fn next_slot(&mut self) -> Option<Slot> {
         let slot = self.dirty.pop_front()?;
@@ -369,6 +467,14 @@ struct Checkpoint {
     server: PublicKey,
     device: PublicKey,
     items: Vec<(Record, Option<Local>)>,
+    #[serde(default)]
+    packages: Vec<Stored>,
+    // Reserve storage before the chat writer submits a card. Never restore
+    // an unacknowledged send as an active source after a crash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    staged: Option<Stored>,
+    #[serde(default)]
+    favorites: Vec<Id>,
 }
 
 /// Delete the application's incomplete downloads when forgetting a server.
@@ -381,7 +487,12 @@ pub fn discard_partials(server: PublicKey, checkpoint: &[u8]) -> Result<()> {
         STORE_ERROR
     );
     let mut failed = false;
-    for (_, local) in state.items {
+    for local in state
+        .items
+        .into_iter()
+        .map(|(_, l)| l)
+        .chain(state.packages.into_iter().flat_map(|p| p.locals))
+    {
         if let Some(part) = local.and_then(|l| l.part) {
             failed |= part.discard().is_err();
         }
@@ -406,6 +517,10 @@ pub(super) struct Worker {
     pub changed: bool,
     pub error: Option<String>,
     prepare: Option<PreparingFile>,
+    batch: Option<PreparingBatch>,
+    submitting: Option<packages::PendingShare>,
+    private_error: Option<(Audience, String)>,
+    share: Sender<Share>,
     last_save: Instant,
     last_refresh: Instant,
     pub serial: u64,
@@ -420,6 +535,7 @@ impl Worker {
         proof: Signed,
         view: SharedView,
         out: Sender<Delivery>,
+        share: Sender<Share>,
     ) -> Result<Self> {
         let me = key.public();
         let server = access.me.server;
@@ -446,6 +562,10 @@ impl Worker {
             changed: true,
             error: None,
             prepare: None,
+            batch: None,
+            submitting: None,
+            private_error: None,
+            share,
             last_save: Instant::now(),
             last_refresh: Instant::now(),
             serial: 0,
@@ -460,41 +580,67 @@ impl Worker {
                 STORE_ERROR
             );
             for (record, local) in state.items {
-                let mut item = Item::new(record, server, local)?;
-                if let Some(local) = &mut item.local {
-                    let meta = item.info.as_ref().context(STORE_ERROR)?;
-                    ensure!(
-                        local.source.is_some() != local.part.is_some() && local.index != 0,
-                        STORE_ERROR
-                    );
-                    if let Some(source) = &local.source {
-                        ensure!(source.size == meta.size, STORE_ERROR);
-                        if source.read().is_err() || !local.index(&w.dir).is_file() {
-                            local.seed = false;
-                            item.error = Some(MISSING.into());
-                        }
-                    } else if let Some(part) = &local.part {
-                        ensure!(
-                            !local.ranges.seed
-                                && local.ranges.front <= pieces(meta.size)
-                                && local.ranges.back <= pieces(meta.size) - local.ranges.front,
-                            STORE_ERROR
-                        );
-                        if let Some(recovered) = part.recovered().filter(|f| f.size() == meta.size)
-                        {
-                            local.source = Some(recovered);
-                            local.part = None;
-                            w.dirty = true;
-                        } else if part.file(false).is_err() || !local.index(&w.dir).is_file() {
-                            item.error = Some(MISSING.into());
-                            local.paused = true;
-                        }
-                    }
+                w.restore_item(Item::new(record, server, local)?)?;
+            }
+            if let Some(staged) = state.staged {
+                for local in staged.locals.into_iter().flatten() {
+                    // Only index files are created for a publication.
+                    let _ = fs::remove_file(local.index(&w.dir));
                 }
-                ensure!(w.items.insert(item.id.slot(), item).is_none(), STORE_ERROR);
+                w.dirty = true;
+            }
+            for saved in state.packages {
+                w.restore_package(saved)?;
+            }
+            for id in state.favorites {
+                if let Some(item) = w.items.get_mut(&id.slot()).filter(|it| it.id == id) {
+                    item.favorite = true;
+                }
             }
         }
         Ok(w)
+    }
+    fn restore_item(&mut self, mut item: Item) -> Result<()> {
+        ensure!(
+            item.audience
+                .as_ref()
+                .is_none_or(|a| a.contains(self.key.public())),
+            STORE_ERROR
+        );
+        if let Some(local) = &mut item.local {
+            let meta = item.info.as_ref().context(STORE_ERROR)?;
+            ensure!(
+                local.source.is_some() != local.part.is_some() && local.index != 0,
+                STORE_ERROR
+            );
+            if let Some(source) = &local.source {
+                ensure!(source.size == meta.size, STORE_ERROR);
+                if source.read().is_err() || !local.index(&self.dir).is_file() {
+                    local.seed = false;
+                    item.error = Some(MISSING.into());
+                }
+            } else if let Some(part) = &local.part {
+                ensure!(
+                    !local.ranges.seed
+                        && local.ranges.front <= pieces(meta.size)
+                        && local.ranges.back <= pieces(meta.size) - local.ranges.front,
+                    STORE_ERROR
+                );
+                if let Some(recovered) = part.recovered().filter(|f| f.size() == meta.size) {
+                    local.source = Some(recovered);
+                    local.part = None;
+                    self.dirty = true;
+                } else if part.file(false).is_err() || !local.index(&self.dir).is_file() {
+                    item.error = Some(MISSING.into());
+                    local.paused = true;
+                }
+            }
+        }
+        ensure!(
+            self.items.insert(item.id.slot(), item).is_none(),
+            STORE_ERROR
+        );
+        Ok(())
     }
     pub fn save(&mut self) -> Result<()> {
         self.last_save = Instant::now();
@@ -504,7 +650,18 @@ impl Worker {
             items: self
                 .items
                 .values()
-                .map(|it| (it.record.clone(), it.local.clone()))
+                .filter(|it| it.id.file == 0 && it.manifest.is_none())
+                .map(|it| ((*it.record).clone(), it.local.clone()))
+                .collect(),
+            packages: self.saved_packages(),
+            staged: self
+                .submitting
+                .as_ref()
+                .map(packages::PendingShare::checkpoint),
+            favorites: self
+                .items
+                .values()
+                .filter_map(|it| it.favorite.then_some(it.id))
                 .collect(),
         };
         self.dirty = true;
@@ -524,9 +681,15 @@ impl Worker {
         self.incoming
             .retain(|_, d| self.links.get(&d.from).is_some_and(|l| l.pipe == d.pipe));
         for (&k, (pipe, permit)) in &access.peers {
-            self.links.entry(k).or_insert_with(|| {
-                Link::new(*pipe, permit.clone(), self.items.keys().copied().collect())
-            });
+            let headers = || self.items.keys().filter(|s| s.2 == 0).copied();
+            let link = self
+                .links
+                .entry(k)
+                .or_insert_with(|| Link::new(*pipe, permit.clone(), headers().collect()));
+            if access.packages.contains(&k) && !link.packages {
+                link.packages = true;
+                link.sync(headers());
+            }
         }
         let policy_changed = self.access.trust != access.trust
             || self.access.charter.revision != access.charter.revision;
@@ -535,17 +698,39 @@ impl Worker {
             let paused: Vec<_> = self
                 .items
                 .values()
-                .filter(|i| !self.access.allowed(&i.author))
+                .filter(|i| !self.access.active(i))
                 .map(|i| i.id)
                 .collect();
             for id in paused {
                 self.invalidate(id);
             }
             for link in self.links.values_mut() {
-                link.sync(self.items.keys().copied());
+                link.sync(self.items.keys().filter(|s| s.2 == 0).copied());
             }
         }
         self.changed = true;
+    }
+
+    fn apply_changes(&mut self, changes: &Update) {
+        let changes = std::mem::take(&mut *changes.lock().unwrap_or_else(|e| e.into_inner()));
+        if let Some(access) = changes.access {
+            self.update(access);
+        }
+        if !changes.withdrawals.is_empty() {
+            self.finish_submission(false);
+            for slot in changes.withdrawals {
+                let id = Id {
+                    author: self.key.public(),
+                    slot,
+                    revision: 1,
+                    file: 0,
+                };
+                if self.publication(id).is_ok() && self.act(Request::Withdraw(id)).is_err() {
+                    self.error = Some(STORE_ERROR.into());
+                    self.changed = true;
+                }
+            }
+        }
     }
 
     fn run(
@@ -559,10 +744,11 @@ impl Worker {
         let mut next = Instant::now();
         let mut check_sources = Instant::now();
         while !stop.load(Ordering::Acquire) {
-            if let Some(update) = changes.lock().unwrap_or_else(|e| e.into_inner()).take() {
-                self.update(update);
-            }
+            self.apply_changes(&changes);
             for (action, reply) in actions.try_iter().take(8) {
+                // A deletion can race the chat writer's acknowledgement of
+                // the original card. Resolve it before looking up its slot.
+                self.finish_submission(false);
                 self.error = None;
                 let result = self.act(action);
                 self.refresh();
@@ -589,7 +775,10 @@ impl Worker {
                 self.changed = true;
             }
             if self.last_refresh.elapsed() >= Duration::from_millis(100)
-                && (self.changed || self.prepare.is_some() || !self.incoming.is_empty())
+                && (self.changed
+                    || self.prepare.is_some()
+                    || self.batch.is_some()
+                    || !self.incoming.is_empty())
             {
                 self.refresh();
             }
@@ -606,7 +795,8 @@ impl Worker {
                     .any(|l| l.pending() || !l.uploads.is_empty())
                 {
                     6
-                } else if self.incoming.is_empty() && self.prepare.is_none() {
+                } else if self.incoming.is_empty() && self.prepare.is_none() && self.batch.is_none()
+                {
                     50
                 } else {
                     5
@@ -617,6 +807,8 @@ impl Worker {
             }
         }
         self.cancel_prepare();
+        self.finish_submission(true);
+        self.apply_changes(&changes);
         let disposable = self.store.disposable();
         for item in self.items.values_mut() {
             item.invalidate();
@@ -639,7 +831,7 @@ impl Worker {
 
     pub fn announce(&mut self, id: Id) {
         for link in self.links.values_mut() {
-            link.mark(id.slot());
+            link.mark(id.status_slot());
         }
         self.changed = true;
     }
@@ -649,6 +841,13 @@ impl Worker {
         self.cancel_requests(item.id);
         for link in self.links.values_mut() {
             link.available.remove(&item.id);
+            if item.id.file == 0 {
+                link.indexed.remove(&item.id.slot());
+                link.known.remove(&item.id.slot());
+                if link.stream.is_some_and(|(id, _)| id == item.id) {
+                    link.stream = None;
+                }
+            }
             link.slow.remove(&item.id);
             link.uploads.retain(|u| u.id != item.id);
         }
@@ -666,7 +865,7 @@ impl Worker {
         let allowed = self
             .items
             .get(&id.slot())
-            .is_some_and(|it| self.access.allowed(&it.author));
+            .is_some_and(|it| self.access.active(it));
         for link in self.links.values_mut() {
             link.uploads.retain(|u| u.id != id);
             if allowed {
@@ -681,18 +880,33 @@ impl Worker {
     }
 
     fn receive(&mut self, from: PublicKey, frame: Frame) -> Result<()> {
+        ensure!(
+            !frame.needs_packages() || self.links[&from].packages,
+            UNKNOWN
+        );
         match frame {
+            Frame::Package { permit, update } => {
+                self.receive_header(from, Record { permit, update })?
+            }
+            Frame::Index { id, page, data } => self.receive_index(from, id, page, data)?,
+            Frame::Coverage { id, parts } => self.receive_coverage(from, id, parts)?,
             Frame::Announce { permit, update } => {
                 let record = Record { permit, update };
                 let item = Item::new(record, self.access.me.server, None)?;
                 let id = item.id;
                 let slot = id.slot();
                 ensure!(
-                    self.access.allowed(&item.author)
+                    self.access.active(&item)
+                        && item
+                            .audience
+                            .as_ref()
+                            .is_none_or(|a| a.contains(self.key.public()))
+                        && item.permits(&self.links[&from])
                         && self.links[&from].permit.overlaps(&item.author),
                     UNKNOWN
                 );
                 if let Some(old) = self.items.get(&slot) {
+                    ensure!(old.audience == item.audience, INVALID);
                     if old.id.revision > id.revision {
                         let link = self.links.get_mut(&from).unwrap();
                         link.known.remove(&slot);
@@ -706,25 +920,19 @@ impl Worker {
                         link.mark(slot);
                         return Ok(());
                     }
-                } else {
-                    ensure!(self.items.len() < MAX_DEVICES * 256, BUSY);
                 }
+                self.replace_publication(vec![item], false)?;
                 self.links
                     .get_mut(&from)
                     .unwrap()
                     .known
                     .insert(slot, id.revision);
-                if let Some(old) = self.items.insert(slot, item) {
-                    self.retire(old);
-                }
-                self.announce(id);
-                self.dirty = true;
             }
             Frame::Have { id, parts } => {
                 let item = self
                     .items
                     .get(&id.slot())
-                    .filter(|it| it.id == id && self.access.allowed(&it.author))
+                    .filter(|it| it.id == id && self.access.active(it))
                     .context(UNKNOWN)?;
                 let size = item.info.as_ref().context(UNKNOWN)?.size;
                 let link = self.links.get_mut(&from).unwrap();
@@ -774,6 +982,8 @@ impl Worker {
             }
             self.changed = true;
         }
+        self.finish_batch();
+        self.finish_submission(false);
         self.check_finished();
     }
 
@@ -800,7 +1010,7 @@ impl Worker {
         for link in self.links.values_mut() {
             if !link.pending() && link.last_sync.elapsed() >= Duration::from_secs(60) {
                 link.last_sync = Instant::now();
-                link.sync(self.items.keys().copied());
+                link.sync(self.items.keys().filter(|s| s.2 == 0).copied());
                 link.known.clear();
             }
         }
@@ -809,11 +1019,12 @@ impl Worker {
     fn refresh(&mut self) {
         let device = self.key.public();
         let mut files = Vec::new();
+        let mut private = BTreeMap::<Audience, Vec<File>>::new();
         for item in self.items.values() {
             let Some(file) = &item.info else {
                 continue;
             };
-            if !self.access.allowed(&item.author) {
+            if !self.access.active(item) {
                 continue;
             }
             let id = item.id;
@@ -869,6 +1080,7 @@ impl Worker {
                         } else {
                             local.ranges.bytes(size)
                         },
+                        priority: local.priority,
                         speed: if status == Status::Downloading {
                             item.rate.speed()
                         } else {
@@ -880,7 +1092,12 @@ impl Worker {
                         error: item.error.clone(),
                     }
                 });
-            files.push(File {
+            let output = if let Some(audience) = &item.audience {
+                private.entry(audience.clone()).or_default()
+            } else {
+                &mut files
+            };
+            output.push(File {
                 id,
                 author_name: file.by.clone(),
                 name: file.name.clone(),
@@ -888,30 +1105,108 @@ impl Worker {
                 published_ms: file.when,
                 sources,
                 available,
+                available_bytes: if available {
+                    size
+                } else {
+                    Parts {
+                        front,
+                        back,
+                        seed: false,
+                    }
+                    .bytes(size)
+                },
                 seeding,
                 sent: item.sent,
                 download,
                 error: item.error.clone(),
             });
         }
-        files.sort_unstable_by_key(|f| std::cmp::Reverse((f.published_ms, f.id)));
-        let preparing = self.prepare.as_ref().map(|p| {
-            let source = p.local.source.as_ref().unwrap();
-            Preparing {
-                name: source.name().into(),
-                size: source.size,
-                read: p.task.read.load(Ordering::Relaxed),
-            }
+        if let Some(audience) = self.batch.as_ref().and_then(|b| b.audience.clone()) {
+            private.entry(audience).or_default();
+        }
+        if let Some(pending) = &self.submitting {
+            private.entry(pending.audience.clone()).or_default();
+        }
+        if let Some((audience, _)) = &self.private_error {
+            private.entry(audience.clone()).or_default();
+        }
+        let mut view = self.catalog(files, None);
+        view.split(private, |files, audience| {
+            self.catalog(files, Some(audience))
         });
-        let view = View {
-            enabled: true,
-            connections: self.links.len(),
-            files: files.into(),
-            preparing,
-            error: self.error.clone(),
-        };
         self.view.lock().unwrap_or_else(|e| e.into_inner()).hub = Arc::new(view);
         self.changed = false;
         self.last_refresh = Instant::now();
+    }
+
+    fn catalog(&self, mut files: Vec<File>, audience: Option<Audience>) -> View {
+        files.sort_unstable_by_key(|f| {
+            (
+                std::cmp::Reverse((f.published_ms, f.id.publication())),
+                f.id.file,
+            )
+        });
+        let mut catalog = Vec::new();
+        let mut start = 0;
+        for members in files.chunk_by(|a, b| a.id.publication() == b.id.publication()) {
+            let parent = &self.items[&members[0].id.publication().slot()];
+            let details = parent.manifest.as_ref().map(|m| m.header.details.clone());
+            catalog.push(Publication::collect(
+                members,
+                start,
+                details,
+                parent.favorite,
+            ));
+            start += members.len();
+        }
+        let preparing = self
+            .prepare
+            .as_ref()
+            .filter(|_| audience.is_none())
+            .map(|p| {
+                let source = p.local.source.as_ref().unwrap();
+                Preparing {
+                    cancellable: true,
+                    name: source.name().into(),
+                    size: source.size,
+                    read: p.task.read.load(Ordering::Relaxed),
+                }
+            });
+        let relevant = |key: PublicKey| audience.as_ref().is_none_or(|a| a.contains(key));
+        let package_peers: Arc<_> = self
+            .links
+            .values()
+            .filter(|l| l.packages && relevant(l.permit.device))
+            .map(|l| l.permit.device)
+            .collect::<Arc<[_]>>();
+        View {
+            enabled: true,
+            connections: self.links.keys().filter(|k| relevant(**k)).count(),
+            files: files.into(),
+            catalog: catalog.into(),
+            package_connections: package_peers.len(),
+            package_peers,
+            preparing: preparing
+                .or_else(|| {
+                    self.batch
+                        .as_ref()
+                        .filter(|b| b.audience == audience)
+                        .map(|b| b.progress())
+                })
+                .or_else(|| {
+                    self.submitting
+                        .as_ref()
+                        .filter(|p| Some(&p.audience) == audience.as_ref())
+                        .map(|p| p.progress.clone())
+                }),
+            error: self.error.clone().or_else(|| {
+                self.private_error
+                    .as_ref()
+                    .filter(|(a, _)| Some(a) == audience.as_ref())
+                    .map(|(_, e)| e.clone())
+            }),
+            conversations: Default::default(),
+            audience,
+        }
     }
 }

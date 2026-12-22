@@ -1,13 +1,23 @@
 //! Three group members and an unrelated server owner use actual loopback links.
 mod common;
+#[path = "common/group_store.rs"]
+mod group_store;
 use anyhow::{Result, bail};
 use common::*;
+use group_store::ProfileStore;
 use peer_rooms::{
     attachment::{File, Request, Response},
     model::*,
     *,
 };
 use std::time::Duration;
+
+impl ProfileStore {
+    fn resume(&self) -> Result<Node> {
+        let device = Device::restore(&self.membership.0.lock().unwrap())?;
+        device.start(self.clone())
+    }
+}
 
 const TIME: Duration = Duration::from_secs(5);
 fn receive(node: &Node, group: &PrivateGroup, test: impl Fn(&DirectUpdate) -> bool) -> Result<()> {
@@ -194,13 +204,20 @@ fn group_membership_is_fixed_and_only_the_selected_devices_receive_content() -> 
         alice.control.view().online == 3 && bob.control.view().online == 3
     })?;
     drain(&bob);
-    assert!(send(&alice, None, "offline").is_err());
-    assert!(download(&bob, a, file, Some(group.id())).is_err());
-    assert!(
-        !bob.rx
-            .try_iter()
-            .any(|p| matches!(p, Packet::Control(Server::Group { .. })))
-    );
+    send(&alice, None, "offline")?;
+    receive(
+        &bob,
+        &group,
+        |u| matches!(u,DirectUpdate::Message(m) if m.text=="offline"),
+    )?;
+    assert_eq!(download(&bob, a, file, Some(group.id()))?.data(), payload);
+    let caio = vaults[3].resume()?;
+    receive(
+        &caio,
+        &group,
+        |u| matches!(u,DirectUpdate::Message(m) if m.text=="offline"),
+    )?;
+    stop(&caio)?;
     for n in [&alice, &bob, &owner] {
         stop(n)?;
     }
@@ -256,4 +273,215 @@ fn the_owner_cannot_bridge_two_members_with_disjoint_grants() -> Result<()> {
         stop(n)?;
     }
     Ok(())
+}
+
+fn connected(nodes: &[&Node]) -> Result<()> {
+    wait(12, || {
+        nodes.iter().all(|n| {
+            let view = n.control.view();
+            view.online == nodes.len() as u32
+                && view.links.iter().filter(|p| p.group_delivery).count() + 1 == nodes.len()
+        })
+    })
+}
+
+#[test]
+fn offline_group_keeps_author_through_two_restarts_and_converges_without_duplicates() -> Result<()>
+{
+    let [host_store, a, b, c] = std::array::from_fn(|_| ProfileStore::default());
+    let owner = create(Policy::Isolated, vec![Channel::new("test", Kind::Text, 1)])?
+        .start(host_store.clone())?;
+    let ticket = invite(&owner, 0, false)?;
+    let alice = Device::join(ticket.clone(), profile(1))?.start(a.clone())?;
+    let bob = Device::join(ticket.clone(), profile(2))?.start(b.clone())?;
+    let caio = Device::join(ticket, profile(3))?.start(c.clone())?;
+    connected(&[&owner, &alice, &bob, &caio])?;
+    let [server, ka, kb, kc] = [&owner, &alice, &bob, &caio].map(|n| n.control.view().device);
+    let g = PrivateGroup::new(server, vec![ka, kb, kc])?;
+    let submit = |n: &Node, edit, text: &str| -> Result<()> {
+        n.control
+            .submit_text(ChatTarget::Group(g.clone()), edit, text.into())?
+            .recv_timeout(TIME)?
+    };
+    stop(&caio)?;
+    stop(&bob)?;
+    connected(&[&owner, &alice])?;
+    a.fail.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(submit(&alice, None, "no phantom copy").is_err());
+    a.fail.store(false, std::sync::atomic::Ordering::Relaxed);
+    submit(&alice, None, "stored while alone")?;
+    let original = alice.control.view().group_logs[&g.id()]
+        .messages()
+        .next()
+        .unwrap();
+    assert_eq!(original.text, "stored while alone");
+    let receipt = |n: &Node| {
+        n.control
+            .view()
+            .group_logs
+            .get(&g.id())
+            .and_then(|r| r.delivery(original.id))
+    };
+    assert_eq!(receipt(&alice), Some((0, 2)));
+    stop(&alice)?;
+    let alice = a.resume()?;
+    connected(&[&owner, &alice])?;
+    wait(5, || receipt(&alice) == Some((0, 2)))?;
+    submit(&alice, Some(original.id), "edited before delivery")?;
+    let bob = b.resume()?;
+    connected(&[&owner, &alice, &bob])?;
+    receive(
+        &bob,
+        &g,
+        |u| matches!(u,DirectUpdate::Message(m) if m.id==original.id && m.text=="edited before delivery" && m.edited),
+    )?;
+    wait(6, || receipt(&alice) == Some((1, 2)))?;
+    stop(&alice)?;
+    stop(&bob)?;
+    let bob = b.resume()?;
+    connected(&[&owner, &bob])?;
+    let caio = c.resume()?;
+    connected(&[&owner, &bob, &caio])?;
+    receive(&caio, &g, |u| {
+        matches!(u,DirectUpdate::Message(m)
+        if m.id==original.id && m.time==original.time && m.author==short_id(server,ka)
+        && m.profile==original.profile && m.text=="edited before delivery")
+    })?;
+    wait(5, || receipt(&bob) == Some((2, 2)))?;
+    let alice = a.resume()?;
+    connected(&[&owner, &alice, &bob, &caio])?;
+    wait(6, || receipt(&alice) == Some((2, 2)))?;
+    for n in [&alice, &bob, &caio] {
+        assert_eq!(n.control.view().group_logs[&g.id()].messages().count(), 1);
+        assert!(!n.rx.try_iter().any(|p|matches!(p,Packet::Control(Server::Group{update:DirectUpdate::Message(m),..}) if m.id==original.id)));
+    }
+    assert!(owner.control.view().group_logs.is_empty());
+    assert!(host_store.groups.lock().unwrap().is_empty());
+    assert!(
+        !owner
+            .rx
+            .try_iter()
+            .any(|p| matches!(p, Packet::Control(Server::Group { .. })))
+    );
+    stop(&caio)?;
+    connected(&[&owner, &alice, &bob])?;
+    alice.control.request(Command::Group {
+        group: g.clone(),
+        action: DirectAction::Remove { id: original.id },
+    })?;
+    receive(
+        &bob,
+        &g,
+        |u| matches!(u,DirectUpdate::Removed(id) if *id==original.id),
+    )?;
+    stop(&alice)?;
+    let caio = c.resume()?;
+    connected(&[&owner, &bob, &caio])?;
+    receive(
+        &caio,
+        &g,
+        |u| matches!(u,DirectUpdate::Removed(id) if *id==original.id),
+    )?;
+    assert!(caio.control.view().group_logs[&g.id()].removed(original.id));
+    let erase = |n: &Node, request| n.control.attachment(request)?.result.recv_timeout(TIME)?;
+    b.fail.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(
+        erase(
+            &bob,
+            Request::ForgetGroup {
+                group: g.id(),
+                message: None
+            }
+        )
+        .is_err()
+    );
+    assert!(bob.control.view().group_logs.contains_key(&g.id()));
+    b.fail.store(false, std::sync::atomic::Ordering::Relaxed);
+    assert!(matches!(
+        erase(
+            &bob,
+            Request::ForgetGroup {
+                group: g.id(),
+                message: None
+            }
+        )?,
+        Response::Forgotten
+    ));
+    assert!(!bob.control.view().group_logs.contains_key(&g.id()));
+    assert!(b.groups.lock().unwrap().is_empty());
+    assert!(matches!(
+        erase(&caio, Request::ForgetAllGroups)?,
+        Response::Forgotten
+    ));
+    assert!(caio.control.view().group_logs.is_empty());
+    assert!(c.groups.lock().unwrap().is_empty());
+    for n in [&bob, &caio, &owner] {
+        stop(n)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn partial_erasure_and_damaged_queue_do_not_revive_or_overwrite_local_copies() -> Result<()> {
+    let account = ProfileStore::default();
+    let owner = create(Policy::Isolated, vec![Channel::new("test", Kind::Text, 1)])?
+        .start(account.clone())?;
+    let code = invite(&owner, 0, false)?;
+    let join = |i| Device::join(code.clone(), profile(i))?.start(Ephemeral);
+    let [a, b, c] = [join(1)?, join(2)?, join(3)?];
+    connected(&[&owner, &a, &b, &c])?;
+    let [server, ka, kb, kc] = [&owner, &a, &b, &c].map(|n| n.control.view().device);
+    let mut groups = [
+        PrivateGroup::new(server, vec![server, ka, kb])?,
+        PrivateGroup::new(server, vec![server, ka, kc])?,
+    ];
+    groups.sort_by_key(PrivateGroup::id);
+    for guest in [&a, &b, &c] {
+        stop(guest)?;
+    }
+    connected(&[&owner])?;
+    let submit = |node: &Node, group: &PrivateGroup| -> Result<()> {
+        node.control
+            .submit_text(ChatTarget::Group(group.clone()), None, "queued".into())?
+            .recv_timeout(TIME)?
+    };
+    for g in &groups {
+        submit(&owner, g)?;
+    }
+    let clear = |node: &Node| {
+        node.control
+            .attachment(Request::ForgetAllGroups)?
+            .result
+            .recv_timeout(TIME)?
+    };
+    let retained = groups[1].id();
+    *account.fail_removing.lock().unwrap() = Some(retained);
+    assert!(clear(&owner).is_err());
+    assert!(
+        !owner
+            .control
+            .view()
+            .group_logs
+            .contains_key(&groups[0].id())
+    );
+    assert!(owner.control.view().group_logs.contains_key(&retained));
+    assert_eq!(account.groups.lock().unwrap().len(), 1);
+    stop(&owner)?;
+    *account.fail_removing.lock().unwrap() = None;
+    let mut damaged = account.groups.lock().unwrap()[&retained].clone();
+    *damaged.last_mut().unwrap() ^= 1;
+    account
+        .groups
+        .lock()
+        .unwrap()
+        .insert(retained, damaged.clone());
+    let owner = account.resume()?;
+    connected(&[&owner])?;
+    assert!(submit(&owner, &groups[1]).is_err());
+    assert!(owner.control.view().group_logs.is_empty());
+    assert_eq!(account.groups.lock().unwrap()[&retained], damaged);
+    assert!(matches!(clear(&owner)?, Response::Forgotten));
+    assert!(account.groups.lock().unwrap().is_empty());
+    submit(&owner, &groups[1])?;
+    stop(&owner)
 }

@@ -14,6 +14,7 @@ pub(super) mod model;
 mod navigate;
 mod outgoing;
 mod panels;
+mod panes;
 mod permalink;
 mod polls;
 mod query;
@@ -40,7 +41,7 @@ impl App {
         let pad = if side { 12. } else { 21. };
         let x = r.left() + pad;
         let w = r.width() - 2. * pad;
-        let mut top = r.top() + 6.;
+        let mut top = r.top();
         self.chat_ui.marks.entry(thread).or_default();
         if side {
             let y = r.top() + 25.;
@@ -101,13 +102,7 @@ impl App {
             );
             top += 50.;
         }
-        top += self.search_panel(ui, rect(x, top, w, 1.));
-        let bottom = r.bottom() - if side { 13. } else { 18. };
-        let editor = self.compose_rect(ui, rect(x, top, w, bottom - top), side);
-        let end = self.composer_header(ui, editor, side, top);
-        let area = rect(r.left() + 3., top, r.width() - 6., end - top - 6.);
-        self.timeline(ui, area, side, &channel.name);
-        self.composer(ui, editor, r, side, &channel.name);
+        self.chat_panes(ui, r.with_min_y(top), side, &channel.name);
         if let Some(area) = details
             && self.thread() == thread
         {
@@ -116,6 +111,7 @@ impl App {
         if !side
             && self.live().is_some()
             && self.search.is_none()
+            && !self.chat_ui.split
             && self.chat_ui.filter == Filter::All
         {
             self.mini_video(ui, rect(r.right() - 218., top + 4., 201., 113.));
@@ -246,7 +242,7 @@ impl App {
             }
             y += 30.;
         }
-        if self.chat_ui.filter != Filter::All {
+        if self.chat_ui.filter != Filter::All && !self.chat_ui.split {
             let f = self.chat_ui.filter;
             let (icon, title) = match f {
                 Filter::Saved => (ic::BOOKMARK_SIMPLE, tr("Mensagens salvas").to_string()),
@@ -375,83 +371,88 @@ pub(super) fn chat_art(ui: &Ui, c: Pos2) {
     solid(ui, c + vec2(-44., 19.), ic::SPARKLE, 13., back);
     p.circle_filled(c + vec2(-42., -28.), 2., accent_ink());
 }
-fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, person: Option<&Profile>) {
-    if let Some(person) = person {
-        app.private_avatar(ui, pos2(r.left() + 29., r.top() + 34.), 58., person.avatar);
-        let name = fit(ui, &person.name, r.width() - 14., HEAVY, 24.);
-        text(
-            ui,
-            pos2(r.left(), r.top() + 90.),
-            Align2::LEFT_CENTER,
-            &name,
-            HEAVY,
-            24.,
-            tones().fg,
-        );
-        label(
-            ui,
-            pos2(r.left(), r.top() + 115.),
-            if matches!(app.thread(), Thread::Group(_)) {
-                tr("Só as pessoas deste grupo recebem as mensagens.")
-            } else {
-                tr("As mensagens vão apenas para essa pessoa.")
-            },
-            13.,
-            tones().sub,
-        );
-        label(
-            ui,
-            pos2(r.left(), r.top() + 135.),
-            tr("Histórico salvo somente nos dispositivos dos participantes."),
-            13.,
-            tones().muted,
-        );
-        return;
-    }
-    let c = pos2(r.left() + 29., r.top() + 34.);
-    ui.painter().circle_filled(c, 29., tones().field);
+// Measure both descriptions at the actual column width. Narrow conversations
+// need a second line, especially when a thread or a details panel is open.
+fn welcome(app: &App, ui: &Ui, r: Rect, name: &str, bottom: bool) -> f32 {
+    let person = app.direct_profile();
     let voice = app
         .channel(app.focus)
         .is_some_and(|r| r.kind == Kind::Voice);
-    glyph(
-        ui,
-        c,
-        if voice { ic::SPEAKER_HIGH } else { ic::HASH },
-        34.,
-        accent_ink(),
-    );
-    let title = fit(
-        ui,
-        &interpolate(
+    let (intro, privacy, size) = if person.is_some() {
+        let intro = if matches!(app.thread(), Thread::Group(_)) {
+            tr("Só as pessoas deste grupo recebem as mensagens.")
+        } else {
+            tr("As mensagens vão apenas para essa pessoa.")
+        };
+        (
+            intro,
+            Some(tr(
+                "Histórico salvo somente nos dispositivos dos participantes.",
+            )),
+            13.,
+        )
+    } else if voice {
+        (
+            tr("Leia e escreva aqui mesmo sem entrar na chamada."),
+            None,
+            14.,
+        )
+    } else {
+        (tr("Este é o início do canal de texto."), None, 14.)
+    };
+    let height = |s: &str| {
+        ui.painter()
+            .layout(s.to_owned(), font(NORMAL, size), tones().sub, r.width())
+            .size()
+            .y
+    };
+    let intro_y = if person.is_some() { 107. } else { 113. };
+    let privacy_y = intro_y + height(intro) + 3.;
+    let h = (privacy_y + privacy.map_or(0., height) + 6.).max(150.);
+    let y = if bottom { r.bottom() - h } else { r.top() };
+    if !ui.is_rect_visible(rect(r.left(), y, r.width(), h)) {
+        return h;
+    }
+    let c = pos2(r.left() + 29., y + 34.);
+    let title = if let Some(person) = person {
+        app.private_avatar(ui, c, 58., person.avatar);
+        person.name.clone()
+    } else {
+        ui.painter().circle_filled(c, 29., tones().field);
+        glyph(
+            ui,
+            c,
+            if voice { ic::SPEAKER_HIGH } else { ic::HASH },
+            34.,
+            accent_ink(),
+        );
+        interpolate(
             if voice {
                 "Chat de {name}"
             } else {
                 "Boas-vindas a #{name}!"
             },
             &[&name],
-        ),
-        r.width(),
-        HEAVY,
-        24.,
-    );
+        )
+    };
     text(
         ui,
-        pos2(r.left(), r.top() + 92.),
+        pos2(r.left(), y + 90.),
         Align2::LEFT_CENTER,
-        &title,
+        &fit(ui, &title, r.width() - 8., HEAVY, 24.),
         HEAVY,
         24.,
         tones().fg,
     );
-    label(
-        ui,
-        pos2(r.left(), r.top() + 122.),
-        if voice {
-            tr("Leia e escreva aqui mesmo sem entrar na chamada.")
-        } else {
-            tr("Este é o início do canal de texto.")
-        },
-        14.,
-        tones().muted,
-    );
+    paragraph(ui, r.with_min_y(y + intro_y), intro, size, tones().sub);
+    if let Some(privacy) = privacy {
+        paragraph(
+            ui,
+            r.with_min_y(y + privacy_y),
+            privacy,
+            size,
+            tones().muted,
+        );
+    }
+    h
 }

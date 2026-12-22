@@ -5,6 +5,14 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub(in crate::ui) struct State {
     pub(super) heights: feed::Heights,
+    pub(super) topic_heights: feed::Heights,
+    // Retain the right-hand thread while the main composer has focus.
+    pub(in crate::ui) docked: Option<u64>,
+    pub(in crate::ui) split: bool,
+    pub(in crate::ui) anchor: Option<(DraftKey, Rect, Rect)>,
+    pub(in crate::ui) card: Option<(DraftKey, &'static str)>,
+    #[cfg(debug_assertions)]
+    pub(in crate::ui) card_bounds: Option<Rect>,
     pub(in crate::ui) details: Option<Box<details::Details>>,
     pub(super) sending: Option<outgoing::Sending>,
     pub(in crate::ui) files: files::Files,
@@ -44,12 +52,23 @@ pub(in crate::ui) struct State {
 }
 
 impl State {
+    pub(super) fn heights_for(&mut self, filter: Filter) -> &mut feed::Heights {
+        if matches!(filter, Filter::Topic(_)) {
+            &mut self.topic_heights
+        } else {
+            &mut self.heights
+        }
+    }
     #[cfg(debug_assertions)]
     pub(in crate::ui) fn skipped(&self) -> usize {
         self.heights.skipped
     }
     pub(in crate::ui) fn reset_view(&mut self) {
         self.details = None;
+        self.docked = None;
+        self.split = false;
+        self.anchor = None;
+        self.card = None;
         self.filter = Filter::All;
         self.cursor = None;
         self.jump = None;
@@ -98,6 +117,7 @@ impl App {
         }
     }
     pub(in crate::ui) fn end_search(&mut self) {
+        self.chat_ui.docked = None;
         if matches!(self.chat_ui.filter, Filter::Topic(_)) {
             self.cancel_edit();
             self.chat_ui.reset_undo.insert(self.thread());
@@ -110,6 +130,7 @@ impl App {
         self.chat_ui.ascending = false;
     }
     pub(in crate::ui) fn start_search(&mut self) {
+        self.chat_ui.docked = None;
         self.chat_ui.cursor = None;
         self.search.get_or_insert_with(String::new);
         self.search_focus = true;
@@ -152,6 +173,10 @@ impl App {
             return;
         };
         let raw = body(row);
+        if peer_rooms::hub::PrivateFile::parse(raw, id).is_some() {
+            self.private_files(None, Some((self.me, id)));
+            return;
+        }
         let text = peer_rooms::attachment::Info::parse(raw)
             .map_or(raw, |(caption, _)| caption)
             .to_string();
@@ -168,30 +193,21 @@ impl App {
     }
     pub(in crate::ui) fn begin_reply(&mut self, id: u64) {
         self.cancel_edit();
-        let parent = self.topic_root(id).or(self.draft_key().topic);
-        if let Some(root) = parent {
-            if self.draft_key().topic != Some(root) {
-                self.open_topic(root);
-            }
-        } else {
-            self.end_search();
+        let root = self.topic_root(id).unwrap_or(id);
+        if self.draft_key().topic != Some(root) || self.search.is_some() {
+            self.open_topic(root);
+        }
+        if self.draft_key().topic != Some(root) {
+            return;
         }
         let key = self.draft_key();
-        let reference = key.topic.map_or(Reference::Reply(id, true), |root| {
-            Reference::TopicReply(root, id, true)
-        });
-        self.chat_ui.replies.insert(key, reference);
+        self.chat_ui
+            .replies
+            .insert(key, Reference::TopicReply(root, id, true));
         self.chat_ui.focus = true;
     }
     pub(in crate::ui) fn topic_root(&self, id: u64) -> Option<u64> {
-        let rows = self.thread_messages();
-        let row = rows.iter().find(|m| m.id == id)?;
-        let root = split(&row.text).0?.topic()?;
-        (root != id
-            && rows
-                .iter()
-                .any(|m| m.id == root && split(&m.text).0.and_then(Reference::topic).is_none()))
-        .then_some(root)
+        topics::roots(self.thread_messages()).get(&id).copied()
     }
     pub(in crate::ui) fn open_topic(&mut self, id: u64) {
         let root = self.topic_root(id).unwrap_or(id);
@@ -203,6 +219,7 @@ impl App {
         self.end_search();
         self.chat_ui.input_range = None;
         self.chat_ui.reset_undo.insert(self.thread());
+        self.chat_ui.details = None;
         self.chat_ui.filter = Filter::Topic(root);
         self.chat_ui.topic_away = false;
         self.chat_ui.focus = true;

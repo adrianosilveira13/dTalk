@@ -3,7 +3,7 @@
 use super::*;
 use peer_rooms::{
     PublicKey,
-    hub::{Request, Selection, Status, Store},
+    hub::{Batch, Details, Request, Selection, Status, Store},
 };
 
 #[derive(Clone)]
@@ -88,7 +88,6 @@ fn verified_parts_survive_a_private_relay_outage() -> Result<()> {
         Request::Download {
             id,
             directory: downloads.clone(),
-            seed: true,
         },
     )?;
     let transfer = || guest.control.view().hub.file(id)?.download.clone();
@@ -124,6 +123,88 @@ fn verified_parts_survive_a_private_relay_outage() -> Result<()> {
         guest.control.view().hub.file(id).is_none()
     })?;
     ensure!(fs::read(target)? == bytes);
+    // The optional package exchange traverses the same restricted link.
+    // Only the chosen member is requested, verified and offered in return.
+    let parent = relay.directory.join("Mídia");
+    fs::create_dir(&parent)?;
+    fs::write(parent.join("escolhido.bin"), &bytes)?;
+    fs::write(parent.join("ignorado.bin"), b"never requested")?;
+    act(
+        &host,
+        Request::PublishBatch {
+            details: Details {
+                title: "Pacote".into(),
+                ..Details::default()
+            },
+            entries: Batch::inspect(&[parent])?.entries,
+        },
+    )?;
+    check(&both, "package routes", || {
+        linked(&both)
+            && guest
+                .control
+                .view()
+                .hub
+                .catalog
+                .first()
+                .is_some_and(|p| p.count() == 2 && p.complete())
+    })?;
+    let v = guest.control.view();
+    let package = v.hub.catalog[0].id;
+    let chosen = v.hub.files[0].id;
+    let skipped = v.hub.files[1].id;
+    act(
+        &guest,
+        Request::Choose {
+            id: package,
+            files: vec![chosen],
+            directory: downloads.clone(),
+        },
+    )?;
+    check(&both, "selected package file over relay", || {
+        linked(&both)
+            && guest
+                .control
+                .view()
+                .hub
+                .file(chosen)
+                .is_some_and(|f| f.seeding)
+            && host
+                .control
+                .view()
+                .hub
+                .file(chosen)
+                .is_some_and(|f| f.seeds() == 2)
+    })?;
+    ensure!(fs::read(downloads.join("Mídia/escolhido.bin"))? == bytes);
+    ensure!(!downloads.join("Mídia/ignorado.bin").exists());
+    ensure!(host.control.view().hub.file(skipped).unwrap().sent == 0);
+    ensure!(
+        guest
+            .control
+            .view()
+            .hub
+            .file(skipped)
+            .unwrap()
+            .download
+            .is_none()
+    );
+    act(
+        &guest,
+        Request::Seed {
+            id: chosen,
+            enabled: false,
+        },
+    )?;
+    check(&both, "file stopped over relay", || {
+        linked(&both)
+            && host
+                .control
+                .view()
+                .hub
+                .file(chosen)
+                .is_some_and(|f| f.seeds() == 1)
+    })?;
     stop(&guest)?;
     stop(&host)
 }

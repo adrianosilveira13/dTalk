@@ -5,6 +5,9 @@ use anyhow::{Result, ensure};
 use iroh::PublicKey;
 use std::{collections::HashSet, sync::Arc};
 
+pub(crate) mod mail;
+pub use mail::{GroupLog, GroupStore};
+
 pub const MAX_GROUP: usize = 10;
 pub const MAX_PRIVATE_GROUPS: usize = 24;
 pub type GroupId = [u8; 32];

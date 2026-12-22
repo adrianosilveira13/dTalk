@@ -118,14 +118,10 @@ def destination(url, *, localized=False):
         return "#python"
     if url.endswith("Protocolo.txt"):
         return "/license.txt"
-    if url.endswith("network-privacy.md"):
-        return "#network-privacy"
-    if url.endswith("local-privacy.md"):
-        return "#local-privacy"
     if url.endswith("protocol/README.md"):
         return "#overview"
     part = path.rsplit("/", 1)[-1].removesuffix(".md")
-    if part in CHAPTERS:
+    if part in CHAPTERS or part in ("network-privacy", "local-privacy"):
         prefix = "overview" if part == "README" else part
         return "#" + prefix + ("-" + slug(section) if marker else "")
     raise ValueError(f"Unknown link {url}")

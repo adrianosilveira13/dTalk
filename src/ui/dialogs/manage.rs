@@ -392,7 +392,13 @@ impl App {
                     } else {
                         tr("Apagar o histórico privado?")
                     },
-                    if id.is_some() {
+                    if self.private_file_view().is_some_and(|v| {
+                        v.catalog.iter().any(|p| id.is_none_or(|i| p.id.slot == i))
+                    }) {
+                        tr(
+                            "Apagar o histórico não interrompe as transferências privadas. Para parar de compartilhar um arquivo, use Stop em Meus envios.",
+                        )
+                    } else if id.is_some() {
                         tr(
                             "Remove daqui a mensagem e o anexo guardado no chat. Os arquivos salvos em pastas e as cópias dos outros participantes permanecem.",
                         )
@@ -419,7 +425,20 @@ impl App {
                 }
                 (
                     tr("Excluir mensagem?"),
-                    tr("A mensagem será removida da conversa. Não é possível desfazer essa ação."),
+                    if thread.private()
+                        && self.thread_messages().iter().any(|m| {
+                            m.id == *id
+                                && peer_rooms::hub::PrivateFile::parse(&m.text, *id).is_some()
+                        })
+                    {
+                        tr(
+                            "Excluir a mensagem também retira o envio privado e cancela os downloads incompletos. As cópias já salvas permanecem.",
+                        )
+                    } else {
+                        tr(
+                            "A mensagem será removida da conversa. Não é possível desfazer essa ação.",
+                        )
+                    },
                     tr("Excluir mensagem"),
                 )
             }

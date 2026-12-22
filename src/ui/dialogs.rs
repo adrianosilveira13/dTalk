@@ -1,5 +1,6 @@
 use super::*;
 use crate::platform::Network;
+mod chat_card;
 mod devices;
 mod emoji;
 pub(super) use devices::quick::{AudioButton, QuickAudio};
@@ -156,10 +157,22 @@ impl App {
         updates: impl FnOnce(&mut Ui, Rect),
         quality: impl FnOnce(&mut Ui, Rect),
     ) {
+        let is_card = self.dialog.as_ref().is_some_and(Dialog::in_chat);
+        if !is_card {
+            self.chat_ui.card = None;
+            #[cfg(debug_assertions)]
+            {
+                self.chat_ui.card_bounds = None;
+            }
+        }
         let Some(mut dialog) = self.dialog.take() else {
             self.crop = None;
             return;
         };
+        if is_card {
+            self.show_chat_card(ctx, dialog);
+            return;
+        }
         if self.crop.is_some() {
             self.show_crop(ctx, &mut dialog);
             self.dialog = Some(dialog);
@@ -252,13 +265,14 @@ impl App {
             }
             let size = if matches!(&dialog,Dialog::Conversation{panel,..} if panel.expanded()) {
                 (ctx.content_rect().size() - vec2(90., 92.)).max(vec2(w, h))
-            } else if matches!(dialog, Dialog::Share(_)) {
+            } else if matches!(dialog, Dialog::Share(_) | Dialog::Hub(_)) {
                 vec2(w, h).min(ctx.content_rect().size() - vec2(78., 76.))
             } else {
                 vec2(w, h)
             };
             let (r, _) = ui.allocate_exact_size(size, Sense::hover());
             let (x, y) = (r.left(), r.top());
+            let w = r.width();
             if audio {
                 glyph(ui, pos2(x + 9., y + 16.), ic::FADERS, 18., accent_ink());
             }
@@ -334,7 +348,7 @@ impl App {
                 Dialog::Help => self.help(ui, r),
                 Dialog::Guide => self.guide(ui, r),
                 Dialog::Packages => self.packages_dialog(ui, r),
-                Dialog::Emoji(picker) => picker.show(self, ui, r),
+                Dialog::Emoji(_) => unreachable!(),
                 Dialog::Message(id, _) => self.message_menu(ui, r, *id),
                 Dialog::Conversation { thread, panel } => {
                     *thread != self.thread() || panel.show(self, ui, r)

@@ -364,6 +364,11 @@ impl Finder {
             let marks = app.chat_ui.marks.get(&thread).unwrap_or(&empty);
             let name = &app.prefs.profile.name;
             let mut seen = std::collections::HashSet::new();
+            let roots = if filter == 5 {
+                topics::roots(rows)
+            } else {
+                Default::default()
+            };
             for row in rows.iter().rev() {
                 let (reference, raw) = split(&row.text);
                 let mut selected = row;
@@ -384,7 +389,7 @@ impl Finder {
                     6 if !marks.pending.iter().any(|(id, _)| *id == row.id) => continue,
                     REMINDERS if !marks.reminders.contains_key(&row.id) => continue,
                     5 => {
-                        let Some(id) = reference.and_then(Reference::topic) else {
+                        let Some(&id) = roots.get(&row.id) else {
                             continue;
                         };
                         let Some(parent) = rows.iter().find(|r| r.id == id) else {

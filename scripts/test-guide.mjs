@@ -46,7 +46,7 @@ try {
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200);
     const version = response.headers()["x-manga-version"];
-    assert.equal(version, "2.3.0");
+    assert.equal(version, "2.4.0");
     assert.ok((await page.title()).endsWith("Manga " + version));
     assert.equal(await $("main h1:visible").count(), 1);
     // Also load the below-the-fold screenshot even on short viewports.
@@ -88,7 +88,7 @@ try {
           "fundo do canal", "Do computador", "Slides", "Escurecer",
           "Soundboard", "Volume dos efeitos", "Este som", "Prévia privada", "Pausar", "Silenciar efeitos sonoros", "Aplicar a todos",
           "Baixar sons ao conectar", "Compartilhar sons em cache", "Só quem enviou pode excluir", "Aplicar recorte", "Ajustar foto", "Adicionar foto", "Trocar foto", "Compartilhar foto", "Baixar fotos de perfil", "Compartilhar fotos em cache", "Microfone ligado", "Microfone silenciado", "Entrada em 0%", "Reduzir vento", "Limpar cache", "256 MiB", "30 dias", "Por servidor", "Ausente", "Offline",
-          "Enquanto assisto", "Upload total do PC", "Métricas e conexão", "Membros", "Ctrl + K", "rascunho", "abas Canais e Membros", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem recebida", "Apagar histórico local", "Guardar rascunhos desta conversa", "Ctrl + Shift + I", "Ativar som deste canal", "10 MiB", "@silent"]) {
+          "Enquanto assisto", "Upload total do PC", "Métricas e conexão", "Membros", "Ctrl + K", "rascunho", "abas Canais e Membros", "Sem limite", "Seguir o PC", "Usar 50%", "Cota por sessão", "Sons e avisos", "Volume dos avisos", "Mensagem recebida", "Apagar histórico local", "Guardar rascunhos desta conversa", "Ctrl + Shift + I", "Ativar som deste canal", "10 MiB", "Nova publicação", "Arquivos privados", "4.096 arquivos", "Stop · Parar envio", "vira seed automaticamente", "@silent"]) {
         assert.ok(help.includes(title), title);
       }
       assert.match(help, /cartões ficam centralizados abaixo do vídeo/i);

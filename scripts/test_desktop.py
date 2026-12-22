@@ -135,7 +135,7 @@ def navigation(session):
     s.expect("actions-thread", messages=1, roomCount=3)
     s.expect("actions-search", searching=True)
     s.expect("actions-edit", editing=True)
-    s.expect("actions-emoji", editing=True, modal=True)
+    s.expect("actions-emoji", editing=True, modal=False, chatCard=True, cardInside=True)
     s.expect("actions-edited", editing=False, messages=1)
     s.expect("actions-delete-message", modal=True, messages=1)
     s.expect("actions-kept", modal=False, messages=1)
@@ -215,6 +215,92 @@ def hub_switch(s):
     s.expect("hub-closed", hubOpen=False, active=2, connected=2, voices=1, calling=1)
 
 
+def package_samples(s):
+    folder = s.profile / "Circuito do Vale"
+    for part in ("Etapa 1", "Treino"):
+        (folder / part).mkdir(parents=True)
+        (folder / part / "Pista.txt").write_text(part, encoding="utf-8")
+    (folder / ".local").write_text("hidden", encoding="utf-8")
+    for name in ("Guia.txt", "Notas.txt"):
+        (s.profile / name).write_text(name, encoding="utf-8")
+
+
+def private_samples(profile):
+    (profile / "Notas.txt").write_bytes(b"Notas da volta de treino.\n" * 430000)
+    for filename in ("Tabela.csv", "Resumo.md"):
+        (profile / "Circuito do Vale" / "Treino" / filename).write_bytes(b"Exemplo")
+
+
+def private_files(s):
+    package_samples(s)
+    private_samples(s.profile)
+    s.run("private-files", room=True)
+    for tag in s.rows:
+        s.expect(tag, connected=1, voices=1, hubPublicFiles=0)
+    s.expect("pv-card", direct=True, privateMessages=1, hubOpen=False)
+    for tag in ("details", "selection", "destination", "progress", "completed", "seeding",
+                "stopped", "compose", "content", "review", "sent", "catalog"):
+        s.expect("pv-" + tag, hubOpen=True, hubPrivate=True, hubLinks=1)
+    s.expect("pv-progress", hubTransfer="Downloading", hubAfter=True)
+    s.expect("pv-completed", hubTransfer="Complete", hubBytes=11520044, hubAfter=True, hubSeed=1)
+    s.expect("pv-stopped", hubSeed=0, hubAfter=False)
+    s.expect("pv-sent", hubOwned=6, hubSeed=6, hubPackages=2)
+    s.expect("pv-both", direct=True, privateMessages=2, hubOpen=False)
+    s.expect("pv-catalog", hubPublications=2, hubFiles=8)
+    s.expect("pv-clipboard", modal=True, direct=True)
+    s.expect("pv-paste-draft", hubOpen=True, hubPrivate=True, hubModal="pkg-create")
+    s.expect("pv-paste-sent", hubOwned=7, hubSeed=7, hubPackages=3)
+    s.expect("pv-withdraw", hubPrivate=True, hubModal="pkg-confirm")
+    s.expect("pv-withdrawn", hubOpen=False, hubOwned=6, hubSeed=6, hubPackages=2)
+    if (s.profile / "Manga.txt").stat().st_size != 10 * 1024 * 1024 + 1:
+        raise AssertionError("Large clipboard text not saved in full")
+    s.expect("pv-drop", hubPrivate=True, hubModal="pkg-create", hubDraftFiles=4)
+    s.expect("pv-drop-contents", hubPrivate=True, hubModal="pkg-content", hubDraftFiles=5)
+    s.expect("pv-public", hubOpen=True, hubPrivate=False, hubPublications=0, hubSeed=0)
+    copies = [p for p in (s.profile / "Disk").rglob("*") if p.is_file()]
+    if len(copies) != 1 or copies[0].name != "Horizonte.wav" or copies[0].stat().st_size != 11520044:
+        raise AssertionError("The private download should contain only the selected recording")
+    s.checks += 1
+
+
+def packages(s):
+    package_samples(s)
+    s.run("packages", room=True)
+    for tag in s.rows:
+        s.expect(tag, connected=1, voices=1, hubLinks=2)
+    s.expect("pkg-catalog", hubOpen=True, hubFiles=12, hubPublications=6, hubPackages=2)
+    for tag, modal in (("draft", "create"), ("content", "content"), ("review", "review"),
+                       ("back-content", "content"), ("details", "details"), ("edit", "edit"),
+                       ("sources", "sources"), ("select", "select"), ("filter", "select"),
+                       ("space", "destination"), ("missing", "destination"),
+                       ("more", "select"), ("priority", "progress"), ("sharing", "sharing"),
+                       ("withdraw", "confirm"), ("stop", "confirm"), ("cancel", "confirm")):
+        s.expect("pkg-" + tag, modal=True, hubModal="pkg-" + modal)
+    s.expect("pkg-published", hubTab="mine", hubPackages=3, hubOwned=3, hubSeed=3)
+    s.expect("pkg-own-partial", hubSeed=2)
+    s.expect("pkg-stopped", hubSeed=0)
+    s.expect("pkg-progress", hubTab="downloads", hubOwned=0, hubAfter=True)
+    s.expect("pkg-completed", hubSeed=2)
+    s.expect("pkg-partial", hubTab="mine", hubSeed=2)
+    s.expect("pkg-one-stopped", hubSeed=1)
+    s.expect("pkg-complete", hubSeed=4)
+    s.expect("pkg-available-done", hubSeed=7)
+    s.expect("pkg-waiting", hubSeed=7, hubTab="downloads")
+    s.expect("pkg-resumed", hubSeed=8, hubTab="downloads")
+    s.expect("pkg-narrow", hubOpen=True, hubTab="files")
+    s.expect("pkg-drop", hubPrivate=False, hubModal="pkg-create", hubDraftFiles=2)
+    s.expect("pkg-drop-contents", hubPrivate=False, hubModal="pkg-content", hubDraftFiles=3)
+    s.expect("pkg-chat", hubOpen=False, modal=False)
+    disk = s.profile / "Disk"
+    copies = [p for p in disk.rglob("*") if p.is_file()]
+    if len(copies) != 8 or any(p.name.endswith(".part") for p in copies):
+        raise AssertionError("Unselected or incomplete package file")
+    tracks = list(disk.rglob("*Travessia*.wav"))
+    if len(tracks) != 2 or len({p.stat().st_size for p in tracks}) != 2:
+        raise AssertionError("A resumed track must keep both differently sized copies")
+    s.checks += 2
+
+
 def hub(s):
     # Providers use a real isolated hub. Only their pace and the initial
     # free-space reading are controlled so the UI can exercise both states.
@@ -225,7 +311,7 @@ def hub(s):
     s.run("hub", room=True)
     s.expect("hub-empty", hubOpen=True, hubFiles=0, hubTab="files")
     for t in ("catalog", "search", "sources", "publish", "published", "stop",
-              "stopped", "withdraw", "withdrawn", "space", "download", "optin",
+              "stopped", "withdraw", "withdrawn", "space", "download", "auto-seed",
               "progress", "provider-progress", "paused", "resume", "cancel",
               "cancelled", "no-seed", "join", "wait", "returned", "done",
               "reseed", "off", "narrow"):
@@ -239,17 +325,17 @@ def hub(s):
     s.expect("hub-published", hubTab="mine", hubSeed=1, hubOwned=1, hubFiles=5)
     s.expect("hub-stopped", hubSeed=0, hubOwned=1, hubFiles=5)
     s.expect("hub-withdrawn", hubSeed=0, hubOwned=0, hubFiles=4)
-    s.expect("hub-space", hubHasSpace=False, hubConsent=False)
-    s.expect("hub-download", hubHasSpace=True, hubConsent=False)
-    s.expect("hub-optin", hubConsent=True)
+    s.expect("hub-space", hubHasSpace=False, hubAutoSeed=True)
+    s.expect("hub-download", hubHasSpace=True, hubAutoSeed=True)
+    s.expect("hub-auto-seed", hubAutoSeed=True)
     s.expect("hub-progress", hubTab="downloads", hubTransfer="Downloading", hubAfter=True)
     s.expect("hub-paused", hubTransfer="Paused")
     s.expect("hub-resume", hubTransfer="Downloading")
     s.expect("hub-cancelled", hubTransfer=None, hubBytes=None)
-    s.expect("hub-join", hubConsent=False)
+    s.expect("hub-join", hubAutoSeed=True)
     s.expect("hub-wait", hubTransfer="Waiting", hubBytes=0, hubSeed=0)
     s.expect("hub-returned", hubTransfer="Downloading", hubReturned=True)
-    s.expect("hub-done", hubTransfer="Complete", hubBytes=1536044, hubAfter=False, hubSeed=0)
+    s.expect("hub-done", hubTransfer="Complete", hubBytes=1536044, hubAfter=True, hubSeed=1)
     s.expect("hub-reseed", hubSeed=1, hubAfter=True)
     s.expect("hub-off", hubSeed=0, hubAfter=False)
     s.expect("hub-chat", hubOpen=False, modal=False, connected=1, voices=1)
@@ -460,12 +546,28 @@ def chat(s):
     s.expect("read-all", manualUnread=False, roomUnread=0, privateUnread=0)
     s.expect("cycle-voice", voiceRoom=3, chatRoom=4, chatExpanded=True, membersOpen=False)
     s.expect("sidebar-voice-chat", voiceRoom=3, chatRoom=4, chatExpanded=True, membersOpen=False)
-    s.expect("react-emoji", modal=True, emojiChoices=96)
+    s.expect("react-emoji", modal=False, chatCard=True, cardInside=True, emojiChoices=96)
     s.expect("shared-pin", sharedPins=1, pinnedMessages=0, extraEmoji=1, chatVotes=1)
     s.expect("shared-pins", chatFilter="pinned", sharedPins=1, extraEmoji=1)
     s.expect("extra-direct", direct=True, extraEmoji=1, sharedPins=0, privateMessages=1)
     s.expect("draft-multiple", draftFiles=2, direct=True, fileBusy=False)
     s.expect("direct-multiple", privateMessages=3, draftFiles=0, pictures=2, files=2, threadDraft=False)
+
+    s.run("chat-panes", room=True)
+    s.expect("pane-highlight", draftChars=12, threadSplit=False, messages=2)
+    s.expect("pane-reply", threadSplit=True, replying=True, chatFilter="topic", draftChars=19)
+    s.expect("pane-nested", threadSplit=True, chatReplies=2, messages=4, draftChars=0)
+    s.expect("pane-discussion", threadSplit=True, chatReplies=2, messages=4, draftChars=10)
+    s.expect("pane-main", threadSplit=True, chatFilter="all", draftChars=12)
+    s.expect("pane-resumed", threadSplit=True, chatFilter="topic", draftChars=10)
+    for name in ("pane-emoji", "pane-menu", "pane-call-emoji", "pane-call-add"):
+        s.expect(name, modal=False, chatCard=True, cardInside=True)
+    for name in ("pane-call-emoji", "pane-call-add", "pane-call-reply"):
+        s.expect(name, voices=1, people=3, chatOpen=True, voiceRoom=3, chatRoom=3)
+    s.expect("pane-closed", threadSplit=False, chatFilter="all", draftChars=12)
+    s.expect("pane-reopened", threadSplit=True, chatFilter="topic", chatReplies=2, draftChars=10)
+    s.expect("pane-dismissed", chatCard=False, modal=False, chatOpen=True)
+    s.expect("pane-call-reply", threadSplit=False, replying=True, chatFilter="topic")
 
     s.run("chat-topics", room=True)
     s.expect("topic-clean", chatFilter="topic", draftChars=0, draftFiles=0)
@@ -574,18 +676,18 @@ def chat(s):
     s.expect("row-quote", focusedMessage=0, quotedChat=True)
     s.expect("row-edit", focusedMessage=0, editing=True, draftChars=14)
     s.expect("row-reply", focusedMessage=0, editing=False, replying=True)
-    s.expect("row-reaction", focusedMessage=0, replying=False, modal=True)
+    s.expect("row-reaction", focusedMessage=0, replying=False, modal=False, chatCard=True, cardInside=True)
     s.expect("row-result", focusedMessage=1, chatResults=1, modal=False)
     s.expect("row-jump", focusedMessage=0, chatJump=True, chatResults=3)
     s.run("chat-emoji", room=True)
-    s.expect("emoji-animals", modal=True, emojiCategory=3, emojiChoices=154)
-    s.expect("emoji-shades", modal=True, emojiTone=0)
+    s.expect("emoji-animals", modal=False, chatCard=True, cardInside=True, emojiCategory=3, emojiChoices=154)
+    s.expect("emoji-shades", modal=False, chatCard=True, cardInside=True, emojiTone=0)
     s.expect("emoji-gestures", emojiCategory=2, emojiChoices=157, emojiTone=4)
     s.expect("emoji-tone-insert", modal=False, emojiGesture=True)
     s.expect("emoji-complete", suggesting=True, messages=2)
     s.expect("emoji-text", draftChars=5, messages=2)
     s.expect("emoji-sent", emojiCombined=True, draftChars=0, messages=3)
-    s.expect("emoji-recent", modal=True, emojiChoices=1383)
+    s.expect("emoji-recent", modal=False, chatCard=True, cardInside=True, emojiChoices=1383)
     s.expect("emoji-octopus", emojiCategory=0, emojiChoices=1)
     s.expect("emoji-choice", modal=False, emojiChoice=True, draftChars=1)
 
@@ -606,10 +708,10 @@ def chat(s):
         raise AssertionError("Scrolling the suggestion menu did not move the selection")
     s.expect("menu-pick", direct=True, suggesting=False, chatOffset=offset, privateMessages=1000)
     s.run("chat-keys", room=True)
-    s.expect("key-emoji", modal=True, draftChars=7)
-    s.expect("key-multiple", modal=True, draftChars=1)
+    s.expect("key-emoji", modal=False, chatCard=True, cardInside=True, draftChars=7)
+    s.expect("key-multiple", modal=False, chatCard=True, cardInside=True, draftChars=1)
     s.expect("key-insert", modal=False, draftChars=2, emojiText=True)
-    s.expect("key-navigate", modal=True, messages=3)
+    s.expect("key-navigate", modal=False, chatCard=True, cardInside=True, messages=3)
     s.expect("key-second", modal=False, draftChars=1)
     s.expect("key-shrug", messages=4, shortcutShrug=True)
     s.expect("key-quote", messages=5, shortcutQuote=True)
@@ -747,7 +849,9 @@ def chat(s):
         d.expect("draft-confirm", modal=True, textDrafts=2, expectedDraft=True)
         d.expect("draft-removed", textDrafts=1, expectedDraft=True)
         d.expect("draft-disabled", textDrafts=1, rememberDrafts=False)
-        d.expect("draft-offline", direct=True, chatConnected=False, replying=True,
+        d.expect("draft-offline-main", direct=True, chatConnected=False, replying=False, textDrafts=1,
+                 draftChars=0, chatFilter="all")
+        d.expect("draft-offline", direct=True, chatConnected=False, replying=True, chatFilter="topic",
                  expectedDraft=True, draftFiles=0, rememberDrafts=True)
         d.expect("draft-deleted", textDrafts=0, draftChars=0, replying=False)
         d.run("erased-drafts")
@@ -795,9 +899,9 @@ def chat(s):
         p.expect("welcome-panel", modal=True, chatConnected=True)
         (p.profile / "qa-review-request").unlink()
         p.run("chat-review-test", save=True)
-        p.expect("welcome-restored", privateGroup=True, voices=0, chatConnected=False, localMessages=7,
+        p.expect("welcome-restored", privateGroup=True, voices=0, chatConnected=True, localMessages=7,
                  privateMessages=3, chatReplies=2)
-        p.expect("welcome-offline", modal=True, chatConnected=False)
+        p.expect("welcome-offline", modal=True, chatConnected=True)
         p.expect("welcome-shortcuts", modal=True)
         s.checks += p.checks
 
@@ -810,28 +914,34 @@ def chat(s):
         g.expect("group-saved", privateGroup=True, privateMessages=3, chatReplies=1, savedMessages=1)
         g.expect("group-details", privateGroup=True, modal=True)
         g.expect("group-picture", privateMessages=4, pictures=1, customGroupName=True)
-        g.expect("group-offline", privateGroup=True, chatConnected=False, privateMessages=4,
-                 draftChars=8, pictures=1, savedMessages=1, keptFiles=1)
+        g.expect("group-partial", privateGroup=True, chatConnected=True, waitingDelivery=1, partialDelivery=1,
+                 privateMessages=5, draftChars=0, keptFiles=1)
+        g.expect("group-offline", privateGroup=True, chatConnected=True, protectionFailures=0,
+                 waitingDelivery=2, partialDelivery=1, privateMessages=6,
+                 draftChars=0, pictures=1, savedMessages=1, keptFiles=1)
         g.expect("group-offline-people", privateGroup=True, details=1, detailResults=3, modal=True)
         g.expect("group-offline-files", privateGroup=True, details=2, detailResults=1, modal=True)
-        g.expect("group-offline-jump", privateGroup=True, draftChars=8, details=0, modal=False)
+        g.expect("group-offline-jump", privateGroup=True, draftChars=0, details=0, modal=False)
         if len(list(g.profile.rglob("*-g-*.mga"))) != 1:
             raise AssertionError("Expected one protected attachment")
+        deliveries = list(g.profile.rglob("*-q-*.mgc"))
+        if len(deliveries) != 1 or b"Primeira volta" in deliveries[0].read_bytes():
+            raise AssertionError("Expected a separate protected copy of the group delivery queue")
         g.run("reopen-group")
-        g.expect("group-reopen", privateGroup=True, customGroupName=True, chatConnected=False, privateMessages=4,
+        g.expect("group-reopen", privateGroup=True, customGroupName=True, chatConnected=True, waitingDelivery=2, partialDelivery=1, privateMessages=6,
                  chatReplies=1, pictures=0, savedMessages=1, draftChars=0, keptFiles=1, favoriteChat=True)
-        g.expect("group-restored-file", fileBusy=False, pictures=1, keptFiles=1, chatConnected=False)
-        g.expect("group-file-removed", fileBusy=False, keptFiles=0, pictures=0, privateMessages=4)
-        g.expect("group-confirm", modal=True, privateGroup=True, privateMessages=4)
+        g.expect("group-restored-file", fileBusy=False, pictures=1, keptFiles=1, chatConnected=True, waitingDelivery=2, partialDelivery=1)
+        g.expect("group-file-removed", fileBusy=False, keptFiles=0, pictures=0, privateMessages=6)
+        g.expect("group-confirm", modal=True, privateGroup=True, privateMessages=6)
         g.expect("group-erased", modal=False, customGroupName=False, privateGroup=False, privateMessages=0,
                  localMessages=0, savedMessages=0, favoriteChat=False)
-        if any(g.profile.rglob("*-g-*.mgc")) or any(g.profile.rglob("*-g-*.mga")):
+        if any(g.profile.rglob("*-g-*.mgc")) or any(g.profile.rglob("*-g-*.mga")) or any(g.profile.rglob("*-q-*.mgc")):
             raise AssertionError("A private group archive survived deletion")
         s.checks += g.checks + 2
 
 
 def main():
-    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, trim, hub, hub_switch, chat)}
+    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, trim, hub, hub_switch, packages, private_files, chat)}
     if sys.platform == "darwin":
         suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)

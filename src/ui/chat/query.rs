@@ -306,13 +306,20 @@ impl Query {
         }) {
             return false;
         }
+        let private = peer_rooms::hub::PrivateFile::parse(body, m.id);
         let attachment = OnceCell::new();
         let file = || {
             attachment
                 .get_or_init(|| peer_rooms::attachment::Info::parse(body))
                 .as_ref()
         };
-        let caption = || file().map_or(body, |(caption, _)| *caption);
+        let caption = || {
+            if private.is_some() {
+                ""
+            } else {
+                file().map_or(body, |(caption, _)| *caption)
+            }
+        };
         // Keep concealed text and filenames out of matching and excerpts.
         // Keep explicit mention filters consistent with notification rules.
         let searchable = OnceCell::new();
@@ -373,7 +380,7 @@ impl Query {
                                 f.name == platform::peers::chat::album::STICKER
                             })
                     }
-                    Has::File => file().is_some(),
+                    Has::File => private.is_some() || file().is_some(),
                     Has::Reaction => !m.reactions.is_empty(),
                     Has::Poll => Poll::parse(body).is_some(),
                     Has::Reply => matches!(
@@ -396,7 +403,11 @@ impl Query {
                             "{} {} {}",
                             author.get_or_init(|| folded(&m.profile.name)),
                             folded(text()),
-                            visible_file().map_or_else(String::new, |(_, f)| folded(&f.name))
+                            private.as_ref().map_or_else(
+                                || visible_file()
+                                    .map_or_else(String::new, |(_, f)| folded(&f.name)),
+                                |f| folded(&f.title)
+                            )
                         )
                     })
                     .contains(term)

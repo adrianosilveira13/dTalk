@@ -6,12 +6,12 @@ O Manga reúne chat, chamadas de voz e compartilhamento de tela. Esta é uma com
 
 Para avaliar o chat com pessoas simuladas, abra **Experimentar-Manga** na pasta extraída da prévia. A prévia cria um perfil temporário e começa do zero a cada abertura. A versão portátil normal usa o perfil da sua conta. Os pacotes de avaliação são locais. As versões publicadas ficam na [página de lançamentos](https://github.com/adrianosilveira13/dTalk-releases/releases).
 
-Se você recebeu o pacote portátil 2.3.0 e seu arquivo `.sha256`, confira a soma e extraia a pasta inteira.
+Se você recebeu o pacote portátil 2.4.0 e seu arquivo `.sha256`, confira a soma e extraia a pasta inteira.
 
 ```sh
-sha256sum --check Manga-Linux-2.3.0-x86_64.tar.gz.sha256
-tar -xzf Manga-Linux-2.3.0-x86_64.tar.gz
-./Manga-Linux-2.3.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.4.0-x86_64.tar.gz.sha256
+tar -xzf Manga-Linux-2.4.0-x86_64.tar.gz
+./Manga-Linux-2.4.0-x86_64/Manga
 ```
 
 **Para instalar no menu de aplicativos**, feche o Manga, abra a pasta extraída no terminal e execute `bash instalar.sh` na sua conta, sem `sudo`. Procure **Manga** no menu. O instalador copia os arquivos para uma pasta da versão em `~/.local/opt` e atualiza o atalho. O perfil e as versões anteriores são preservados.
@@ -22,7 +22,9 @@ Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Man
 
 ## Compartilhar arquivos no servidor
 
-Abra **Hub de arquivos** na barra lateral. Escolha **Disponibilizar arquivo** para fornecer a primeira cópia. Em **Baixar**, confira a pasta e o espaço disponível. Se a pasta de downloads estiver em outro disco, use **Trocar pasta**. O Manga envia partes verificadas durante o download e só continua como seed depois de concluir se você escolher essa opção. Veja como [acompanhar a fila, pausar e retirar um anúncio](https://github.com/adrianosilveira13/dTalk/blob/v2.3.0/docs/pt-BR/primeiros-servidores.md#compartilhe-arquivos-no-hub-do-servidor).
+Em **Hub de arquivos → Nova publicação**, adicione arquivos ou pastas, escreva o título e a descrição e confira o público antes de publicar. No PV ou no grupo privado, use **+ → Enviar arquivos** ou arraste uma pasta para a conversa. No PV individual, o contato precisa estar online com o Manga 2.4 ou mais recente. Em um grupo com a 2.4, o cartão pode aguardar cada pessoa. Para baixar, é preciso encontrar alguém que tenha as partes do arquivo. Só eles recebem o cartão e podem trocar os arquivos.
+
+Abra a publicação ou o cartão e marque o que quiser baixar. Confira a pasta de destino e o espaço livre. O Manga não limita o tamanho por arquivo. Um pacote aceita até 4.096 arquivos e um índice de até 1 MiB. As partes verificadas podem ser enviadas durante o download. Cada arquivo concluído vira seed automaticamente. Em **Meus envios**, use **Stop · Parar envio** por arquivo ou pacote. O disco mantém sua cópia e o Manga lembra a escolha quando você voltar. Em **+ → Arquivos privados**, você pode gerenciar os envios mesmo depois de apagar seu histórico local.
 
 ## Cortar áudio no Soundboard
 
@@ -42,9 +44,9 @@ Os servidores ficam no topo. À esquerda, alterne entre **Canais** e **Membros**
 
 ### Chat
 
-Clique em um nome em **Membros** ou use **Ctrl + K** para abrir mensagens privadas. O botão ao lado da busca cria um grupo de três a dez pessoas. Os participantes precisam estar online para enviar. A versão normal guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Para limpar sua cópia, use os três pontos da conversa e **Apagar histórico local**. O arquivo de recuperação não contém os privados.
+Clique em um nome em **Membros** ou use **Ctrl + K** para abrir mensagens privadas. O botão ao lado da busca cria um grupo de três a dez pessoas. Para enviar no PV individual, espere a pessoa entrar. Em grupos na 2.4, a mensagem aguarda cada participante. Qualquer pessoa do grupo com uma cópia pode entregá-la aos demais quando se conectarem. Clique em Responder para abrir a conversa lateral e no contador para retomá-la. A versão normal guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Para limpar sua cópia, use os três pontos da conversa e **Apagar histórico local**. O arquivo de recuperação não contém os privados.
 
-Use **Ctrl + F** para buscar na conversa, **Ctrl + Shift + F** para buscar no servidor e **Ctrl + /** para ver os atalhos. **Ctrl + S** permite guardar rascunhos de texto. Arraste até quatro arquivos de 10 MiB cada ou cole uma imagem. Em um privado, o disco guarda o anexo neste perfil. **Salvar em uma pasta** cria uma cópia externa. As prévias de vídeo usam o FFmpeg do sistema.
+Use **Ctrl + F** para buscar na conversa, **Ctrl + Shift + F** para buscar no servidor e **Ctrl + /** para ver os atalhos. **Ctrl + S** permite guardar rascunhos de texto. Em canais, arraste até quatro arquivos de 10 MiB cada ou cole uma imagem. Em um privado, o disco guarda a mídia incorporada à mensagem neste perfil. **Salvar em uma pasta** cria uma cópia externa. As prévias de vídeo usam o FFmpeg do sistema.
 
 Abra **Privacidade** para comparar os oito grupos do código de cada dispositivo por um canal de confiança. Conexões diretas podem revelar seu IP. Com **Somente relay**, o Manga aguarda o retorno do relay se a rota ficar indisponível. Antes de trocar de PC, crie uma cópia criptografada em **Recuperação de acesso**. Guarde a senha separada do arquivo e restaure em um perfil vazio. Consulte `docs/local-privacy.md` na pasta do aplicativo.
 

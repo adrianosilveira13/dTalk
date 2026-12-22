@@ -152,6 +152,7 @@ impl Engine<'_> {
                 feedback: p.feedback,
                 attachments: p.attachments.offered,
                 groups: p.groups,
+                group_delivery: p.delivery.is_some(),
                 video: self.video_edge(k),
                 path: match p.relay {
                     Some(true) => crate::PathKind::Relay,
@@ -183,6 +184,25 @@ impl Engine<'_> {
         let roster = self.roster();
         let security = self.security_view();
         let library = self.board.visible_library(&self.m);
+        let grants = self
+            .m
+            .contacts
+            .items
+            .iter()
+            .filter(|(k, c)| {
+                !self.m.trust.paused(**k) && self.m.directory.charter.permits(&c.permit)
+            })
+            .map(|(&k, c)| (k, c.permit.scope))
+            .chain(std::iter::once((self.m.me.device, self.m.me.scope)))
+            .collect::<BTreeMap<_, _>>();
+        let logs = self
+            .groups
+            .iter()
+            .filter_map(|(&id, thread)| {
+                let log = thread.log.as_ref()?;
+                self.valid_group(&thread.group).then(|| (id, log.clone()))
+            })
+            .collect::<HashMap<_, _>>();
         let g = &mut self.meter.gauges;
         g.peers = links.len() as u32;
         g.direct = links
@@ -197,6 +217,16 @@ impl Engine<'_> {
             links.iter().filter(|l| l.in_voice).count() as u32 + u32::from(self.presence.room != 0);
         let mut view = self.app.view.lock().unwrap_or_else(|e| e.into_inner());
         view.ready = true;
+        if view.group_grants.as_ref() != &grants {
+            view.group_grants = Arc::new(grants);
+        }
+        if view.group_logs.len() != logs.len()
+            || logs
+                .iter()
+                .any(|(id, log)| view.group_logs.get(id).is_none_or(|l| !Arc::ptr_eq(l, log)))
+        {
+            view.group_logs = Arc::new(logs);
+        }
         if view.security.as_ref() != &security {
             view.security = Arc::new(security);
         }
@@ -345,9 +375,23 @@ impl Engine<'_> {
                 if nonce == crate::wire::GROUP_OFFER {
                     self.peers.get_mut(&from).unwrap().groups = true;
                 }
+                if nonce == crate::wire::GROUP_DELIVERY && self.peers[&from].groups {
+                    self.peers
+                        .get_mut(&from)
+                        .unwrap()
+                        .delivery
+                        .get_or_insert_default();
+                }
                 if nonce == crate::wire::FEEDBACK_OFFER && !self.peers[&from].feedback {
                     self.peers.get_mut(&from).unwrap().feedback = true;
                     self.feedback_inventory(from);
+                }
+                if nonce == crate::wire::PACKAGE_OFFER
+                    && self.peers[&from].hub.sent
+                    && !self.peers[&from].hub.packages
+                {
+                    self.peers.get_mut(&from).unwrap().hub.packages = true;
+                    self.hub_sync();
                 }
                 if nonce == crate::wire::HUB_OFFER
                     && self.peers[&from].hub.sent
@@ -518,6 +562,10 @@ impl Engine<'_> {
                     });
                     self.changed();
                 }
+            }
+            Op::GroupSync { members, frame } => {
+                // A group may have been blocked or cleared while in flight.
+                let _ = self.receive_mail(from, members, frame);
             }
             Op::Group { members, note } => {
                 let _ = self.group_received(from, members, note);

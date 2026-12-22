@@ -176,6 +176,37 @@ impl Engine<'_> {
             .map(|p| &p.file)
     }
 
+    pub(super) fn publish_group_file(
+        &mut self,
+        group: crate::PrivateGroup,
+        message: u64,
+        file: File,
+    ) {
+        self.attachments.publish(Publication {
+            to: Destination::Group(group),
+            message,
+            file,
+        });
+    }
+
+    pub(super) fn forget_group_media(
+        &mut self,
+        group: Option<crate::GroupId>,
+        message: Option<u64>,
+    ) {
+        let erased = |id, row| group.is_none_or(|g| g == id) && message.is_none_or(|m| m == row);
+        self.attachments
+            .sent
+            .retain(|p| !matches!(&p.to,Destination::Group(g) if erased(g.id(),p.message)));
+        if self
+            .attachments
+            .download
+            .as_ref()
+            .is_some_and(|d| d.group.is_some_and(|id| erased(id, d.message)))
+        {
+            self.fail_download(UNAVAILABLE, true);
+        }
+    }
     pub(super) fn attachment_action(
         &mut self,
         action: Request,
@@ -184,21 +215,9 @@ impl Engine<'_> {
     ) -> Result<()> {
         match action {
             Request::ForgetGroup { group, message } => {
-                if let Some(id) = message {
-                    if let Some(g) = self.groups.get_mut(&group) {
-                        g.rows.retain(|m| m.id != id);
-                    }
-                } else {
-                    self.groups.remove(&group);
-                }
-                self.attachments.sent.retain(|p|!matches!(&p.to,Destination::Group(g) if g.id()==group && message.is_none_or(|id|id==p.message)));
-                if self.attachments.download.as_ref().is_some_and(|d| {
-                    d.group == Some(group) && message.is_none_or(|id| d.message == id)
-                }) {
-                    self.fail_download(UNAVAILABLE, true);
-                }
-                let _ = reply.try_send(Ok(Response::Forgotten));
+                self.forget_group(Some(group), message, reply.clone())?;
             }
+            Request::ForgetAllGroups => self.forget_group(None, None, reply.clone())?,
             Request::Forget { peer, message } => {
                 // Forget is a local operation. Remove the session copy too,
                 // otherwise a late edit or reaction could surface erased text.
@@ -230,6 +249,18 @@ impl Engine<'_> {
                             .context(UNAVAILABLE)?
                     }
                     Destination::Group(ref g) => {
+                        let id = random_id();
+                        let note = crate::wire::Whisper::Say {
+                            id,
+                            text: text.clone(),
+                        };
+                        if self.use_delivery(g, &note) {
+                            return self.enqueue_group(
+                                g.clone(),
+                                note,
+                                groups::Reply::File(id, Box::new(file), reply.clone()),
+                            );
+                        }
                         ensure!(
                             g.members()
                                 .iter()

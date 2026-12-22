@@ -57,6 +57,12 @@ impl Form {
             return;
         }
         let source = body(m);
+        if peer_rooms::hub::PrivateFile::parse(source, m.id).is_some() {
+            app.notify(tr(
+                "Para compartilhar em outra conversa, selecione os arquivos locais novamente.",
+            ));
+            return;
+        }
         let attachment = Info::parse(source);
         let file = if let Some((_, info)) = attachment.as_ref() {
             let Some(file) = app.forward_file(m.id, info) else {

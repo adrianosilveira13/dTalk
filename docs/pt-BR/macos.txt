@@ -1,4 +1,4 @@
-Manga 2.3.0 para macOS
+Manga 2.4.0 para macOS
 Apple Silicon · macOS 14 ou posterior · versão experimental
 
 Instalação
@@ -18,18 +18,20 @@ Use o botão de ajustes da chamada para controlar Entrada, Participantes e Som d
 
 Ao adicionar um som, escolha uma gravação MP3, WAV ou OGG de até 128 MiB. Arraste as alças ou digite o início e o fim do trecho. Ouça a prévia privada e salve até um minuto no servidor. O original fica intacto.
 
-Hub de arquivos
-Abra o hub na barra lateral. Confira o servidor e clique em Disponibilizar arquivo para oferecer uma cópia. Mantenha o Manga aberto e o arquivo no lugar. Em Baixar, escolha a pasta e confira o espaço. O limite de anexos do chat vale só para o chat. O tamanho dos arquivos do hub depende do espaço e do sistema de arquivos.
+Hub de arquivos e arquivos privados
+Em Hub de arquivos, escolha Nova publicação. Dê um título, adicione arquivos ou pastas e confira o conteúdo antes de publicar. No PV ou grupo privado, use + → Enviar arquivos ou solte uma pasta. Só os participantes daquela conversa recebem o cartão e podem trocar os arquivos. No PV individual, o contato precisa estar online com o Manga 2.4 ou mais recente. Em um grupo com a 2.4, o cartão pode aguardar cada pessoa. Para baixar, é preciso encontrar alguém que tenha as partes do arquivo.
 
-Seeds oferecem o arquivo completo. Peers podem enviar as partes verificadas enquanto baixam. Em Transferências, pause e retome os downloads. Se faltarem partes, entre na fila para continuar quando uma fonte voltar. Você decide se quer continuar enviando depois de baixar. Em Meus envios, pare ou volte a enviar sem apagar a cópia local.
+Abra o cartão ou a publicação, escolha o que baixar e confira o espaço. O tamanho por arquivo depende do disco e do sistema de arquivos. Um pacote aceita até 4.096 arquivos com índice de até 1 MiB. Em Transferências, pause, retome ou dê prioridade a um arquivo.
+
+O Manga compartilha partes verificadas durante o download. Cada arquivo concluído vira seed automaticamente. Em Meus envios, use Stop · Parar envio por arquivo ou pacote. Sua cópia permanece salva. Apagar o histórico local mantém as transferências. Para consultá-las, abra + → Arquivos privados.
 
 Servidores e atalhos
 Clique no nome ou na seta para ver os servidores neste Mac. Os três pontos na linha do servidor ativo abrem suas ações. Use ⌘F para buscar no chat, ⌘K para mensagens privadas e ⌘, para abrir os ajustes.
 
 Conversas
-Abra Membros para falar com uma pessoa ou criar um grupo privado de três a dez participantes. ⌘⇧F pesquisa no servidor e ⌘S permite guardar rascunhos. Para enviar, espere todos ficarem online. Você pode ler as mensagens locais se alguém sair. O Manga guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Apagar histórico local nos três pontos remove sua cópia. Os privados ficam fora da recuperação de acesso.
+Abra Membros para falar com uma pessoa ou criar um grupo privado de três a dez participantes. ⌘⇧F pesquisa no servidor e ⌘S permite guardar rascunhos. Para enviar no PV individual, espere a pessoa entrar. Em grupos na 2.4, a mensagem aguarda cada participante. Qualquer pessoa do grupo com uma cópia pode entregá-la aos demais quando se conectarem. Clique em Responder para abrir a conversa lateral e no contador para retomá-la. Você pode ler as mensagens locais se alguém sair. O Manga guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Apagar histórico local nos três pontos remove sua cópia. Os privados ficam fora da recuperação de acesso.
 
-Arraste até quatro arquivos de até 10 MiB cada. Ao receber um anexo privado, use o disco para guardar uma cópia no histórico. Salvar em uma pasta cria uma cópia externa. As prévias de vídeo dependem do FFmpeg incluído na compilação.
+Em um canal, arraste até quatro arquivos de até 10 MiB cada. Ao receber uma mídia incorporada a uma mensagem privada, use o disco para guardar uma cópia no histórico. Salvar em uma pasta cria uma cópia externa. As prévias de vídeo dependem do FFmpeg incluído na compilação.
 
 Fechar e reabrir
 O botão vermelho ou ⌘W recolhe a janela no Dock e mantém a chamada. Use o Dock ou o ícone do Manga na barra de menus para voltar. Para sair do aplicativo, pressione ⌘Q.

@@ -63,6 +63,7 @@ struct Peer {
     attachments: attachments::Link,
     feedback: bool,
     groups: bool,
+    delivery: Option<groups::Link>,
     wall: wall::Link,
     board: soundboard::Link,
     away: bool,
@@ -122,6 +123,7 @@ struct Engine<'a> {
     hub: crate::hub::Session,
     attachments: attachments::Session,
     groups: HashMap<crate::GroupId, groups::GroupThread>,
+    mail: groups::Delivery,
     wall: wall::Session,
     board: soundboard::Session,
     away: bool,
@@ -247,6 +249,7 @@ impl<'a> Engine<'a> {
             board,
             attachments: Default::default(),
             groups: Default::default(),
+            mail: groups::Delivery::start(vault.group_store(), info.server, key.clone())?,
             photos,
             wall,
             app,
@@ -321,6 +324,14 @@ impl<'a> Engine<'a> {
             };
             select! {
                 recv(bulk)->_=>self.retry_hub(),
+                recv(self.mail.commits)->result=>match result {
+                    Ok(change)=>self.group_commit(change),
+                    Err(_)=>self.mail.commits=crossbeam_channel::never(),
+                },
+                recv(self.hub.shares)->share=>match share{
+                    Ok(share)=>self.submit_share(share),
+                    Err(_)=>self.hub.shares=crossbeam_channel::never(),
+                },
                 recv(self.hub.out)->packet=>match packet{
                     Ok(delivery)=>self.hub_delivery(delivery),
                     Err(_)=>self.hub.out=crossbeam_channel::never(),
@@ -555,7 +566,10 @@ impl<'a> Engine<'a> {
                 let result = match to {
                     _ if self.ended => Err(anyhow::anyhow!("Conexão encerrada.")),
                     crate::ChatTarget::Channel(room) => self.write_in(room, action),
-                    crate::ChatTarget::Group(group) => self.group_action(group, action),
+                    crate::ChatTarget::Group(group) => {
+                        self.submit_group(group, direct::note(action), reply);
+                        return Ok(());
+                    }
                     crate::ChatTarget::Direct(peer)
                         if self.key_for(self.peer_id(peer)) == Some(peer) =>
                     {

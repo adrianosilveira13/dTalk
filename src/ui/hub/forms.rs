@@ -1,3 +1,5 @@
+pub(super) use tracker::Confirm;
+mod tracker;
 use super::*;
 use crate::platform::peers;
 use peer_rooms::hub::{Selection, free_space};
@@ -56,12 +58,12 @@ impl<T> Default for Picker<T> {
 
 type Destination = Picker<(PathBuf, u64)>;
 pub(in crate::ui) enum Form {
+    Tracker(Box<tracker::Screen>),
     Publish(Picker<Selection>),
     Download {
         id: FileId,
         wait: bool,
         picker: Destination,
-        seed: bool,
     },
     Sources(FileId),
     Cancel(FileId),
@@ -119,7 +121,23 @@ impl Panel {
         self.file_picker(&mut picker);
         self.next = Some(Form::Publish(picker));
     }
-    pub(super) fn download(&mut self, file: &File) {
+    fn change_destination(&self, picker: &mut Destination) {
+        #[cfg(debug_assertions)]
+        let test = self.test.clone();
+        picker.start(move || {
+            #[cfg(debug_assertions)]
+            if let Some(path) = test {
+                let path = path.join("Disk");
+                std::fs::create_dir_all(&path)?;
+                return destination(path);
+            }
+            let Some(dir) = peers::choose_download_directory()? else {
+                return Ok(None);
+            };
+            destination(dir)
+        });
+    }
+    fn destination_picker(&self) -> Destination {
         let mut picker = Destination::default();
         let default = self.folder.clone();
         #[cfg(debug_assertions)]
@@ -138,11 +156,14 @@ impl Panel {
                 None => Ok(None),
             }
         });
+        picker
+    }
+    pub(super) fn download(&mut self, file: &File) {
+        let picker = self.destination_picker();
         self.next = Some(Form::Download {
             id: file.id,
             wait: !file.available,
             picker,
-            seed: false,
         });
     }
 }
@@ -150,6 +171,7 @@ impl Panel {
 impl Form {
     pub fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
+            Self::Tracker(screen) => screen.frame(),
             Self::Publish(_) => ("hub-publish", tr("Disponibilizar no hub"), 517., 329.),
             Self::Download { wait, .. } => (
                 "hub-download",
@@ -170,10 +192,22 @@ impl Form {
     }
 
     pub fn show(&mut self, app: &mut App, ui: &mut Ui, r: Rect) -> bool {
+        if !app.hub.open {
+            return true;
+        }
         let Some(ctrl) = &app.mesh else { return true };
-        let v = ctrl.view();
+        let v = app.hub.view(ctrl);
         let panel = &mut app.hub;
+        if let Self::Tracker(screen) = self {
+            let close = screen.show(ui, r, &v, ctrl, panel);
+            if let Some(form) = panel.next.take() {
+                app.dialog = Some(Dialog::Hub(Box::new(form)));
+                return true;
+            }
+            return close;
+        }
         let id = match self {
+            Self::Tracker(_) => unreachable!(),
             Self::Publish(picker) => return publish(ui, r, &v, ctrl, panel, picker),
             Self::Download { id, .. }
             | Self::Sources(id)
@@ -188,11 +222,9 @@ impl Form {
         };
         let close = match self {
             Self::Sources(_) => sources(ui, r, &v, panel, f),
-            Self::Download {
-                wait, picker, seed, ..
-            } => {
+            Self::Download { wait, picker, .. } => {
                 *wait = !f.available;
-                download(ui, r, &v, ctrl, panel, f, picker, seed)
+                download(ui, r, &v, ctrl, panel, f, picker)
             }
             _ => self.confirm(ui, r, &v, ctrl, panel, f),
         };
@@ -245,7 +277,11 @@ impl Form {
                 let last = f.seeds() <= 1;
                 (
                     tr("Sua cópia permanece neste computador."),
-                    if last {
+                    if last && id.is_private() {
+                        tr(
+                            "Você é o último seed. O envio ficará na conversa e os participantes terão de aguardar outra fonte.",
+                        )
+                    } else if last {
                         tr(
                             "Você é o último seed. Quem precisar de partes que faltam terá de esperar outra fonte. O anúncio ficará no hub.",
                         )
@@ -255,7 +291,7 @@ impl Form {
                     if last { ic::WARNING_CIRCLE } else { ic::USERS },
                     if last { GOLD } else { accent_ink() },
                     tr("Continuar enviando"),
-                    tr("Parar de enviar"),
+                    tr("Stop · Parar envio"),
                     Request::Seed { id, enabled: false },
                     Tab::Mine,
                 )
@@ -502,7 +538,6 @@ fn download(
     panel: &mut Panel,
     f: &File,
     picker: &mut Destination,
-    seed: &mut bool,
 ) -> bool {
     if f.download.is_some() {
         panel.track(f.id);
@@ -569,20 +604,7 @@ fn download(
         tr("Trocar pasta"),
         Btn::Sub,
     ) {
-        #[cfg(debug_assertions)]
-        let test = panel.test.clone();
-        picker.start(move || {
-            #[cfg(debug_assertions)]
-            if let Some(path) = test {
-                let path = path.join("Disk");
-                std::fs::create_dir_all(&path)?;
-                return destination(path);
-            }
-            let Some(dir) = peers::choose_download_directory()? else {
-                return Ok(None);
-            };
-            destination(dir)
-        });
+        panel.change_destination(picker);
     }
     let info = if let Some(error) = picker.error {
         Some(error.to_owned())
@@ -612,53 +634,12 @@ fn download(
             GOLD,
         );
     }
-    let check = rect(x, y + 316., r.width(), 42.);
-    let a = action(ui, check, "hub-seed-after");
-    let title = tr("Continuar enviando depois de baixar");
-    if a.clicked() {
-        *seed = !*seed;
-    }
-    a.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, *seed, title));
-    let box_r = rect(x + 1., check.top() + 2., 19., 19.);
-    bg(
+    hint(
         ui,
-        box_r,
-        5,
-        if *seed { accent_fill() } else { tones().base },
-    );
-    border(
-        ui,
-        box_r,
-        5,
-        if a.hovered() || a.has_focus() || *seed {
-            accent_ink()
-        } else {
-            tones().muted
-        },
-    );
-    if *seed {
-        glyph(ui, box_r.center(), ic::CHECK, 16., Color32::WHITE);
-    }
-    strong(
-        ui,
-        pos2(x + 31., check.top() + 11.),
-        &fit(ui, title, check.width() - 31., BOLD, 13.5),
-        13.5,
-        tones().fg,
-    );
-    caption(
-        ui,
-        rect(x + 31., check.top() + 19., r.width() - 31., 22.),
-        tr("Como seed, você oferece a cópia completa aos membros deste servidor."),
-        12.,
-        tones().sub,
-    );
-    caption(
-        ui,
-        rect(x, y + 359., r.width(), 20.),
-        tr("Durante o download, você pode enviar as partes já recebidas."),
-        12.,
-        tones().sub,
+        rect(x, y + 316., r.width(), 62.),
+        ic::UPLOAD_SIMPLE,
+        seed_notice(),
+        accent_ink(),
     );
     let bottom = r.bottom() - 39.;
     if button(
@@ -684,15 +665,16 @@ fn download(
     } else {
         tr("Entrar na fila")
     };
-    if button(
+    let clicked = button(
         &child,
         rect(r.right() - 212., bottom, 212., 39.),
         "hub-start",
         ic::DOWNLOAD_SIMPLE,
         title,
         Btn::Main,
-    ) && ready
-    {
+    );
+    describe_action(&child, "hub-start", seed_notice());
+    if clicked && ready {
         let (dir, _) = picker.selected.take().unwrap();
         panel.folder = Some(dir.clone());
         panel.selected = Some(f.id);
@@ -701,7 +683,6 @@ fn download(
             Request::Download {
                 id: f.id,
                 directory: dir,
-                seed: *seed,
             },
             Tab::Downloads,
             None,
@@ -904,8 +885,11 @@ fn sources(ui: &mut Ui, r: Rect, v: &View, panel: &mut Panel, f: &File) -> bool 
 impl Form {
     pub fn record(&self, state: &mut serde_json::Value) {
         state["hubModal"] = self.frame().0.into();
-        if let Self::Download { picker, seed, .. } = self {
-            state["hubConsent"] = (*seed).into();
+        if let Self::Tracker(screen) = self {
+            state["hubDraftFiles"] = screen.draft_files().into();
+        }
+        if let Self::Download { picker, .. } = self {
+            state["hubAutoSeed"] = true.into();
             state["hubHasSpace"] = picker.selected.as_ref().is_some_and(|(_, n)| *n > 0).into();
         }
     }

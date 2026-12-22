@@ -24,6 +24,7 @@ impl Engine<'_> {
                 .profile
         };
         let update = validate(&note, author, profile, &p.thread, p.feedback)?;
+        let withdrawn = removed_file(&update, &p.thread, local);
         let missing = "Mensagem indisponível.";
         if local {
             let frame = Op::Direct { note }.pack()?;
@@ -34,9 +35,29 @@ impl Engine<'_> {
             return Ok(());
         }
         apply(thread, &update)?;
+        if let Some(slot) = withdrawn {
+            self.hub.retract_file(slot);
+        }
         self.app.emit(Server::Direct { peer, update });
         Ok(())
     }
+}
+
+// Only the author deleting a live message for everyone retires the offer.
+// Deleting local history, reactions and remote IDs never change our seeds.
+pub(super) fn removed_file(
+    update: &DirectUpdate,
+    thread: &std::collections::VecDeque<Chat>,
+    local: bool,
+) -> Option<u64> {
+    let DirectUpdate::Removed(id) = update else {
+        return None;
+    };
+    if !local {
+        return None;
+    }
+    let m = thread.iter().find(|m| m.id == *id)?;
+    crate::hub::PrivateFile::parse(&m.text, *id).map(|file| file.slot)
 }
 
 pub(super) fn note(action: DirectAction) -> Whisper {
@@ -86,7 +107,15 @@ pub(super) fn validate(
                 .find(|m| m.author == author && m.id == *id)
                 .cloned()
                 .context(missing)?;
+            ensure!(
+                crate::hub::PrivateFile::parse(&m.text, *id).is_none(),
+                missing
+            );
             m.text = clean_text(text)?;
+            ensure!(
+                crate::hub::PrivateFile::parse(&m.text, *id).is_none(),
+                missing
+            );
             m.edited = true;
             DirectUpdate::Changed(m)
         }

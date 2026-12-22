@@ -8,7 +8,10 @@ import argparse
 import json
 import struct
 import warnings
-from hashlib import sha256
+from hashlib import sha256, sha512
+import hmac
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -99,6 +102,52 @@ def noise_fixture(owner, guest, enroll, quic=False, voice=None, video=None):
         a.noise_protocol.cipher_state_encrypt.set_nonce(2 << 62)
         result["video"] = record(a.encrypt(len(video).to_bytes(4, "big") + video))
     return result
+
+
+def group_delivery(server, identities, controls, profile, clock):
+    # All test seeds are public. Derive X25519 public keys independently
+    # from those fixtures so the Rust vector also checks public conversion.
+    keys = {}
+    for identity in identities:
+        public = identity.public_key().public_bytes_raw().hex()
+        scalar = sha512(identity.private_bytes_raw()).digest()[:32]
+        keys[public] = X25519PrivateKey.from_private_bytes(scalar)
+    a, b, c = keys
+    members = sorted(keys)
+    group = digest(b"Manga/private/group/1/" + bytes.fromhex(server + "".join(members)))
+
+    def pair(sender, recipient):
+        secret = keys[sender].exchange(keys[recipient].public_key())
+        first, last = sorted((sender, recipient))
+        info = bytes.fromhex(server) + group + bytes.fromhex(first + last)
+        return HKDF(algorithm=hashes.SHA256(), length=32,
+                    salt=b"dTalk/private-group/pair/1", info=info).derive(secret)
+
+    def tag(kind, sender, recipient, payload):
+        data = kind + b"\0" + bytes.fromhex(sender + recipient) + payload
+        return hmac.digest(pair(sender, recipient), data, "sha256")[:16]
+
+    def tags(kind, sender, payload):
+        return [encode(tag(kind, sender, recipient, payload))
+                for recipient in members if recipient != sender]
+
+    def token(raw):
+        return digest(b"private-group-token\0" + raw)
+
+    raw = pack(dict(server=server, group=encode(group), by=a, id=83, time=clock, version=1,
+                    body=dict(kind="message", profile=profile, text="Até amanhã!")))
+    pending = dict(data=encode(raw), tags=tags(b"message", a, raw))
+    receipt = dict(by=b, tags=tags(b"receipt", b, token(raw)))
+    controls += [
+        dict(t="ping", nonce=int.from_bytes(b"dTgrp002", "big")),
+        dict(t="group_sync", members=members, frame=dict(kind="deliver", message=pending, receipts=[])),
+        dict(t="group_sync", members=members, frame=dict(kind="confirm", token=encode(token(raw)), receipts=[receipt])),
+    ]
+    check(pair(a, b) == pair(b, a))
+    return dict(server=server, a=a, b=b, c=c, members=members, group=group.hex(),
+                pair_ab=pair(a, b).hex(), token=token(b"exemplo").hex(),
+                message_ab=tag(b"message", a, b, b"exemplo").hex(),
+                receipt_ba=tag(b"receipt", b, a, token(b"exemplo")).hex())
 
 
 def vectors():
@@ -263,6 +312,8 @@ def vectors():
         dict(t="group", members=members, note=dict(say=dict(id=82, text="Olá, grupo!"))),
         dict(t="attachment", frame=dict(kind="get", group=group, room=0, message=82, request=55)),
     ]
+    fourth = Ed25519PrivateKey.from_private_bytes(repeated(4))
+    group_sample = group_delivery(server, (guest, third, fourth), controls, profile, clock)
     # The two-piece fixture carries only the last piece and its witness.
     # The first piece is 512 KiB of zeros.
     file_id = dict(author=device, slot=3, revision=clock)
@@ -300,7 +351,7 @@ def vectors():
         fingerprint=fingerprint, invitation=invite,
         noise=noise_fixture(owner, guest, enroll),
         noise_quic=noise_fixture(owner, guest, enroll, True, voice, packet + signed),
-        control=controls,
+        group_delivery=group_sample, control=controls,
         voice=encode(voice), video=encode(packet + signed),
         flv_init=INIT, flv_frame=PICTURE,
     )

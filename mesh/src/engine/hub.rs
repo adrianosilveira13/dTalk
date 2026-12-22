@@ -8,6 +8,7 @@ use std::{collections::VecDeque, sync::atomic::Ordering};
 pub(super) struct Link {
     pub sent: bool,
     pub offered: bool,
+    pub packages: bool,
     pending: VecDeque<Delivery>,
     bytes: usize,
     frames: u32,
@@ -20,10 +21,15 @@ impl Link {
         self.announcements = 160;
     }
     pub fn accept(&mut self, frame: &Frame, n: usize) -> bool {
-        if !self.offered || !frame.valid() || self.frames == 0 || self.bytes < n {
+        if !self.offered
+            || (frame.needs_packages() && !self.packages)
+            || !frame.valid()
+            || self.frames == 0
+            || self.bytes < n
+        {
             return false;
         }
-        if matches!(frame, Frame::Announce { .. }) {
+        if matches!(frame, Frame::Announce { .. } | Frame::Package { .. }) {
             if self.announcements == 0 {
                 return false;
             }
@@ -43,11 +49,68 @@ impl Access {
             name: profile.name.clone(),
             trust: m.trust.clone(),
             peers: Default::default(),
+            packages: Default::default(),
         }
     }
 }
 
 impl Engine<'_> {
+    pub(super) fn submit_share(&mut self, share: crate::hub::Share) {
+        let result = (|| -> Result<bool> {
+            let me = self.key.public();
+            let server = self.info.server;
+            share.audience.check(server, me)?;
+            ensure!(
+                crate::hub::PrivateFile::parse(&share.text, share.slot).is_some(),
+                "Invalid private file"
+            );
+            let keys = share.audience.members();
+            if keys.len() > 2 {
+                let group = crate::PrivateGroup::new(server, keys.to_vec())?;
+                ensure!(self.valid_group(&group), "Grupo privado indisponível.");
+                self.submit_group(
+                    group,
+                    crate::wire::Whisper::Say {
+                        id: share.slot,
+                        text: share.text,
+                    },
+                    share.result.clone(),
+                );
+                return Ok(true);
+            }
+            for &key in keys {
+                if key == me {
+                    continue;
+                }
+                ensure!(
+                    !self.ended
+                        && self.m.directory.charter.permits(&self.m.me)
+                        && !self.m.trust.paused(key)
+                        && self.key_for(self.peer_id(key)) == Some(key)
+                        && self.peers.get(&key).is_some_and(|p| p.hub.sent
+                            && p.hub.offered
+                            && p.hub.packages
+                            && !p.bad
+                            && !p.pipe.closed()
+                            && p.presence.is_some()
+                            && self.m.directory.charter.permits(&p.permit)
+                            && self.m.me.overlaps(&p.permit)),
+                    crate::hub::PRIVATE_OFFLINE
+                );
+            }
+            let note = crate::wire::Whisper::Say {
+                id: share.slot,
+                text: share.text,
+            };
+            let peer = if keys[0] == me { keys[1] } else { keys[0] };
+            self.direct(peer, note, true)?;
+            Ok(false)
+        })();
+        if !matches!(result, Ok(true)) {
+            let _ = share.result.try_send(result.map(|_| ()));
+        }
+    }
+
     pub(super) fn hub_sync(&self) {
         if !self.hub.enabled() {
             return;
@@ -63,6 +126,9 @@ impl Engine<'_> {
                     && !self.m.trust.paused(key)
                 {
                     access.peers.insert(key, (p.pipe.id, p.permit.clone()));
+                    if p.hub.packages {
+                        access.packages.insert(key);
+                    }
                 }
             }
         }
@@ -74,6 +140,7 @@ impl Engine<'_> {
         ensure!(
             p.hub.offered
                 && p.hub.sent
+                && (!frame.needs_packages() || p.hub.packages)
                 && !self.ended
                 && self.m.directory.charter.permits(&self.m.me)
                 && self.m.directory.charter.permits(&p.permit)

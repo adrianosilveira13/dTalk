@@ -1,5 +1,5 @@
-//! Four independent devices. A channel can catch up through the user-selected
-//! loopback relay, but private sends require the recipients to be connected.
+//! Four devices on a user-selected loopback relay. The channel and group
+//! catch up separately after an outage. The one-to-one chat is live only.
 use super::*;
 use peer_rooms::{
     ChatTarget, PrivateGroup,
@@ -10,7 +10,7 @@ use peer_rooms::{
 const TIMEOUT: Duration = Duration::from_secs(8);
 const CHANNEL: &str = "channel during outage";
 const PRIVATE: &str = "private after manual retry";
-const GROUP: &str = "group after manual retry";
+const GROUP: &str = "queued group during outage";
 
 fn send(sender: &Node, to: ChatTarget, text: &str) -> Result<()> {
     sender
@@ -52,7 +52,7 @@ fn channel_only(node: &Node) -> bool {
 }
 
 #[test]
-fn only_channel_history_catches_up_after_a_private_relay_restarts() -> Result<()> {
+fn channel_and_fixed_group_catch_up_separately_after_a_private_relay_restarts() -> Result<()> {
     let (mut relay, network) = Relay::create(Ipv4Addr::LOCALHOST.into())?;
     let channel = Channel::new("Lobby", Kind::Text, 0);
     let room = channel.id;
@@ -93,14 +93,35 @@ fn only_channel_history_catches_up_after_a_private_relay_restarts() -> Result<()
     })?;
     send(&a, ChatTarget::Channel(room), CHANNEL)?;
     ensure!(send(&a, dm.clone(), "offline private").is_err());
-    ensure!(send(&a, members.clone(), "offline group").is_err());
+    send(&a, members, GROUP)?;
+    let view = a.control.view();
+    let queued = &view.group_logs[&group.id()];
+    let original = queued.messages().next().unwrap();
+    assert_eq!(original.text, GROUP);
+    assert_eq!(queued.delivery(original.id), Some((0, 2)));
+    assert!(
+        [&owner, &b, &c]
+            .iter()
+            .all(|n| n.control.view().group_logs.is_empty())
+    );
     relay.start()?;
     check(&all, "reconnected chat", || {
         together(&all) && all.iter().all(|n| channel_only(n))
     })?;
 
+    check(&all, "queued group and receipts", || {
+        [&a, &b, &c].iter().all(|n| {
+            n.control
+                .view()
+                .group_logs
+                .get(&group.id())
+                .is_some_and(|log| {
+                    log.delivery(original.id) == Some((2, 2)) && log.messages().count() == 1
+                })
+        })
+    })?;
+    assert!(owner.control.view().group_logs.is_empty());
     send(&a, dm.clone(), PRIVATE)?;
-    send(&a, members, GROUP)?;
     let bytes = b"private synthetic attachment".repeat(7000);
     let mut file = File::new("check.txt".into(), bytes.clone())?;
     file.rename_stem("trip")?;
@@ -142,6 +163,10 @@ fn only_channel_history_catches_up_after_a_private_relay_restarts() -> Result<()
                         ..
                     }) => {
                         assert_eq!(id, group.id());
+                        assert_eq!(
+                            (m.id, m.author, m.time),
+                            (original.id, original.author, original.time)
+                        );
                         assert_eq!(m.text, GROUP);
                         grouped[i] += 1;
                     }

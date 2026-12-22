@@ -93,13 +93,16 @@ impl Gallery {
         let thread = app.thread();
         let marks = app.chat_ui.marks.get(&thread);
         let mut list = Vec::new();
+        let roots = matches!(app.chat_ui.filter, model::Filter::Topic(_))
+            .then(|| super::super::topics::roots(app.thread_messages()))
+            .unwrap_or_default();
         for row in app.thread_messages() {
             if !row.text.contains("\nmanga://file/") {
                 continue;
             }
             if let model::Filter::Topic(root) = app.chat_ui.filter
                 && row.id != root
-                && model::split(&row.text).0.and_then(model::Reference::topic) != Some(root)
+                && roots.get(&row.id) != Some(&root)
             {
                 continue;
             }

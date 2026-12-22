@@ -202,8 +202,9 @@ pub enum Request {
         author: PublicKey,
         message: u64,
     },
-    /// Erase the local pairwise session copy and stop serving its files.
-    /// No removal is sent to the other participant.
+    /// Erase all private group queues on this device, including hidden groups.
+    ForgetAllGroups,
+    /// Stop serving this group copy. No removal goes to other participants.
     ForgetGroup {
         group: crate::GroupId,
         message: Option<u64>,

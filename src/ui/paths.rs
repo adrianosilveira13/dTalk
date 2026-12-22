@@ -103,6 +103,7 @@ mod tests {
             feedback: false,
             attachments: false,
             groups: false,
+            group_delivery: false,
             id: 1,
             path,
             rtt_ms: Some(rtt_ms),

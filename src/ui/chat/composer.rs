@@ -169,6 +169,8 @@ impl App {
         };
         if self.editing.is_some() {
             self.notify(tr("Use de 1 a 1500 caracteres e até 16 linhas."));
+        } else if self.thread().private() && self.needs_disk_paste(full.len()) {
+            self.offer_private_paste(files::PrivatePaste::Text(full));
         } else if full.len() > peer_rooms::attachment::MAX_SIZE {
             self.notify(tr("Escolha um arquivo local de 1 byte a 10 MiB."));
         } else {
@@ -178,7 +180,7 @@ impl App {
     }
 
     pub(super) fn compose_id(&self) -> Id {
-        self.scope.with(("compose", self.thread()))
+        self.scope.with(("compose", self.draft_key()))
     }
 
     pub(super) fn selected_text(&self, ctx: &Context) -> Range<usize> {
@@ -361,7 +363,7 @@ impl App {
                     &fit(
                         ui,
                         if matches!(t, Thread::Group(_)) {
-                            tr("Para enviar, todos do grupo precisam estar online.")
+                            tr("Grupo privado indisponível.")
                         } else {
                             tr("Offline · Seu rascunho fica aqui")
                         },
@@ -461,7 +463,13 @@ impl App {
             tr("Mais opções"),
             tones().sub,
         ) {
-            self.chat_panel(Panel::Create);
+            if matches!(&self.dialog,Some(Dialog::Conversation{panel,..}) if matches!(panel.as_ref(),Panel::Create(_)))
+            {
+                self.dialog = None;
+                self.chat_ui.focus = true;
+            } else {
+                self.chat_panel(Panel::Create(thread.private()));
+            }
         }
         let has_collection = r.width() > 580.;
         if has_collection
@@ -526,7 +534,12 @@ impl App {
             tr("Inserir emoji"),
             tones().sub,
         ) {
-            self.emoji_picker(None);
+            if matches!(&self.dialog, Some(Dialog::Emoji(_))) {
+                self.dialog = None;
+                self.chat_ui.focus = true;
+            } else {
+                self.emoji_picker(None);
+            }
         }
         let t = rect(
             left + 39.,
@@ -602,12 +615,12 @@ impl App {
                 && self.editing.is_none()
                 && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp))
             {
+                let roots = topics::roots(self.thread_messages());
                 if let Some(m) = self.thread_messages().iter().rev().find(|m| {
                     m.author == self.me
                         && self.live_message(m.id)
                         && Poll::parse(body(m)).is_none()
-                        && (slot.topic == split(&m.text).0.and_then(Reference::topic)
-                            || slot.topic == Some(m.id))
+                        && (slot.topic == roots.get(&m.id).copied() || slot.topic == Some(m.id))
                 }) {
                     self.begin_edit(m.id);
                 }

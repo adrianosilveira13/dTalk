@@ -17,6 +17,17 @@ class NativePreview(unittest.TestCase):
         self.client = self.debug / "moxim"
         self.markers = b"p2p-chat-preview p2p-chat-review qa-review-request"
 
+    def test_demo_has_selectable_subfolders_and_an_audio_file_larger_than_ten_mib(self):
+        preview.sample_folder(self.root)
+        folder = self.root / "Amostras" / "Circuito do Vale"
+        files = {p.relative_to(folder).as_posix(): p for p in folder.rglob("*") if p.is_file()}
+        self.assertEqual(len(files), 6)
+        self.assertNotEqual(files["Etapa 1/Pista.txt"].read_bytes(), files["Etapa 2/Pista.txt"].read_bytes())
+        track = files["Treino/Volta.wav"]
+        self.assertEqual(track.stat().st_size, 11_520_044)
+        with preview.wave.open(str(track), "rb") as audio:
+            self.assertEqual(audio.getnframes(), audio.getframerate() * 120)
+
     def test_each_host_runs_its_own_copy_and_removes_the_scratch_directory(self):
         for name, magic, ext in (("darwin", preview.MACOS, ""), ("linux", preview.LINUX, ""),
                                  ("win32", preview.WINDOWS, ".exe")):

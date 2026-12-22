@@ -39,8 +39,12 @@ impl Files {
         let p = self.player.as_ref().filter(|p| p.id == id);
         let audio = p.and_then(|p| p.preview.as_deref());
         let playing = audio.is_some_and(audio::Audition::playing);
-        let button = square(area.left_center() + vec2(21., 0.), 30.);
-        let hit = action(ui, button, ("listen", id));
+        let button = square(area.left_center() + vec2(22., 0.), 30.);
+        let hit = action(
+            ui,
+            if audio.is_none() { area } else { button },
+            ("listen", id),
+        );
         #[cfg(debug_assertions)]
         qa::target(
             if id.is_some() {
@@ -61,9 +65,14 @@ impl Files {
             },
         );
         let loading = p.is_some() && audio.is_none();
-        solid(
+        centered_ink(
             ui,
-            button.center(),
+            button.center()
+                + if playing || loading {
+                    Vec2::ZERO
+                } else {
+                    vec2(1., 0.)
+                },
             if playing {
                 ic::PAUSE
             } else if loading {
@@ -71,6 +80,7 @@ impl Files {
             } else {
                 ic::PLAY
             },
+            SOLID,
             16.,
             tones().fg,
         );
@@ -82,7 +92,7 @@ impl Files {
             tr("Ouvir prévia privada")
         };
         hit.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), hint));
-        let inner = area.shrink2(vec2(8., 6.)).with_min_x(button.right() + 10.);
+        let inner = area.shrink2(vec2(8., 6.)).with_min_x(area.left() + 44.);
         if let (Some(audio), Some(p)) = (audio, p) {
             let wave = inner.with_max_x(inner.right() - 85.);
             if wave.width() > 12. {

@@ -6,17 +6,25 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.3.0
+## Manga 2.4.0 · local evaluation
+
+In **File hub → New publication**, add files or folders and describe them with a title, description, category and tags. Search the catalog, mark favorites, inspect availability and choose individual files before downloading. Change a selection or prioritize one file while the rest of the queue runs.
+
+In a direct chat or private group, use **+ → Send files** or drop a folder. For a one-to-one chat the contact needs to be online with Manga 2.4 or later. In a private group running 2.4, the card can wait for each recipient. Downloading a file still requires a participant with the requested data. The private catalog and transfers are restricted to those participants. Both the server hub and private file transfers stream verified pieces without an application size cap per file. A package holds up to 4,096 files with a combined index of up to 1 MiB.
+
+Each verified download **seeds automatically** while Manga has the server open and the file remains in place. Choose **My uploads → Stop sharing** on a file or the package to stop until you enable it again. Stopping preserves your copy. [Try the local preview](docs/pt-BR/avaliacao-chat.md) · [File transfers](docs/windows.md#file-hub) · [Protocol and limits](docs/protocol/hub.md)
+
+## Manga 2.3.0 · published downloads
 
 In the [Soundboard](docs/windows.md#soundboard), add an MP3, WAV or OGG recording and drag the handles or type the start and end times. Preview the selection privately before adding up to one minute to the server. Longer recordings stay on your device. The library keeps pause and resume on the tile and opens individual volume controls on right-click.
 
-Update both devices to 2.3.0 to share files. In **File hub**, search the server catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. Continuing as a seed after completion is optional. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
+Update both devices to 2.3.0 to share files. In **File hub**, search the server catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. In version 2.3.0, seeding after completion requires opting in. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
 
 ## Chat and private history
 
-Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share up to four files at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)
+Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share files. Channel messages can include up to four inline attachments at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)
 
-**Private history stays on participants’ devices.** Each device keeps up to 1,000 messages per conversation per server. Open the conversation menu to clear your own copy. Saving attachments for offline use is optional. Everyone in a private conversation must be online to send. Private groups have three to ten fixed members. Update all participants for the new features. [Storage and recovery](docs/local-privacy.md)
+**Private history stays on participants’ devices.** Each device keeps up to 1,000 messages per conversation per server. Open the conversation menu to clear your own copy. Saving attachments for offline use is optional. In 2.4 groups a post can wait on the sending device. Any recipient can forward the original message with its per-recipient authentication tags to the remaining members when their devices connect. [Group delivery](docs/protocol/chat.md#optional-group-delivery) Private groups have three to ten fixed members. Update all participants for the new features. [Storage and recovery](docs/local-privacy.md)
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 

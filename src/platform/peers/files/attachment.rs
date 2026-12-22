@@ -146,10 +146,29 @@ pub fn save(parent: &Path, file: &File) -> Result<PathBuf> {
         BAD_FILE
     );
     let name = download_name(&info.name);
+    save_new(parent, &name, |out| Ok(out.write_all(file.data())?))
+}
+
+/// A clipboard transfer has no existing path to reopen for seeding.
+/// Always write a new explicitly approved file, even on a name collision.
+pub fn save_clipboard(
+    parent: &Path,
+    image: bool,
+    write: impl FnOnce(&mut std::fs::File) -> Result<()>,
+) -> Result<PathBuf> {
+    directory(parent, false)?;
+    save_new(parent, if image { "Manga.png" } else { "Manga.txt" }, write)
+}
+
+fn save_new(
+    parent: &Path,
+    name: &str,
+    write: impl FnOnce(&mut std::fs::File) -> Result<()>,
+) -> Result<PathBuf> {
     let (stem, ext) = name.rsplit_once('.').context(BAD_FILE)?;
     for n in 0..1000 {
         let to = if n == 0 {
-            parent.join(&name)
+            parent.join(name)
         } else {
             parent.join(format!("{stem} ({n}).{ext}"))
         };
@@ -158,11 +177,11 @@ pub fn save(parent: &Path, file: &File) -> Result<PathBuf> {
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e.into()),
         };
-        let result = out.write_all(file.data()).and_then(|()| out.sync_all());
+        let result = write(&mut out).and_then(|()| Ok(out.sync_all()?));
         drop(out);
         if let Err(err) = result {
             let _ = std::fs::remove_file(&to);
-            return Err(err.into());
+            return Err(err);
         }
         return Ok(to);
     }

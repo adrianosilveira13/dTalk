@@ -1,3 +1,4 @@
+mod groups;
 use super::*;
 
 fn eta(left: u64, speed: u64) -> String {
@@ -98,6 +99,14 @@ impl Panel {
     }
 
     pub(super) fn transfers(&mut self, ui: &mut Ui, r: Rect, v: &View, ctrl: &Controller) {
+        if v.hub
+            .files
+            .iter()
+            .any(|f| f.id.file != 0 && f.download.is_some())
+        {
+            self.grouped_queue(ui, r, v, ctrl);
+            return;
+        }
         let tasks: Vec<_> = v
             .hub
             .files
@@ -365,18 +374,30 @@ impl Panel {
                 );
             }
         }
+        for key in [
+            "hub-job-sources",
+            "hub-forget",
+            "hub-open-folder",
+            "hub-become-seed",
+            "hub-cancel",
+            "hub-pause",
+        ] {
+            describe_action(ui, key, &f.name);
+        }
     }
 
     pub(super) fn mine(&mut self, ui: &mut Ui, r: Rect, v: &View, ctrl: &Controller) {
         let mut items: Vec<_> = v
             .hub
-            .files
+            .catalog
             .iter()
-            .filter(|f| {
-                f.id.author == v.device
-                    || f.download
-                        .as_ref()
-                        .is_some_and(|d| d.status == Status::Complete)
+            .filter(|p| {
+                p.id.author == v.device
+                    || p.files(&v.hub).iter().any(|f| {
+                        f.download
+                            .as_ref()
+                            .is_some_and(|d| d.status == Status::Complete)
+                    })
             })
             .collect();
         if items.is_empty() {
@@ -387,34 +408,53 @@ impl Panel {
                     ic::UPLOAD_SIMPLE,
                     tr("Você ainda não está enviando"),
                     tr("Seus arquivos publicados e suas cópias baixadas aparecerão aqui."),
-                    tr("Disponibilizar arquivo"),
+                    if self.is_private() {
+                        tr("Enviar arquivos")
+                    } else {
+                        tr("Nova publicação")
+                    },
                 )
             {
-                self.choose();
+                self.new_draft(v);
             }
             return;
         }
-        items.sort_by_key(|f| f.id.author != v.device);
+        items.sort_by_key(|p| (Some(p.id) != self.selected, p.id.author != v.device));
         let body = self.heading(ui, r, tr("Minhas cópias"), items.len());
-        let mut list = ui.new_child(UiBuilder::new().id_salt("hub-copies").max_rect(body));
-        list.shrink_clip_rect(body);
-        ScrollArea::vertical()
-            .auto_shrink([false, false])
-            .show(&mut list, |ui| {
-                let width = ui.available_width() - 6.;
-                for (i, file) in items.iter().enumerate() {
-                    let (outer, _) = ui.allocate_exact_size(vec2(width, 129.), Sense::hover());
-                    if ui.is_rect_visible(outer) {
-                        let owner = (file.id.author != v.device).then(|| author(v, file));
-                        self.copy_row(ui, outer, ctrl, file, i, owner);
-                    }
-                    ui.add_space(10.);
+        let footer = body.with_min_y(body.bottom() - 52.);
+        rows(
+            ui,
+            body.with_max_y(footer.top() - 6.),
+            "hub-copies",
+            144.,
+            items.len(),
+            |ui, row, i| {
+                let outer = row.shrink2(vec2(1., 5.));
+                let p = items[i];
+                if p.details.is_some() {
+                    self.package_copy(ui, outer, v, ctrl, p, i);
+                } else {
+                    let file = &p.files(&v.hub)[0];
+                    let owner = (file.id.author != v.device).then(|| author(v, file));
+                    self.copy_row(ui, outer, ctrl, file, i, owner);
                 }
-                let (r, _) = ui.allocate_exact_size(vec2(width, 55.), Sense::hover());
-                hint(ui, r, ic::INFO, tr(
+            },
+        );
+        hint(
+            ui,
+            footer,
+            ic::INFO,
+            if self.is_private() {
+                tr(
+                    "Stop mantém os arquivos neste computador. Só o autor pode retirar o envio privado.",
+                )
+            } else {
+                tr(
                     "Parar o envio mantém o arquivo neste computador. Só quem publicou pode retirar o anúncio do hub.",
-                ), accent_ink());
-            });
+                )
+            },
+            accent_ink(),
+        );
     }
 
     fn copy_row(
@@ -473,7 +513,7 @@ impl Panel {
             self.next = Some(Form::Withdraw(file.id));
         }
         let (title, symbol, style) = if file.seeding {
-            (tr("Parar de enviar"), ic::PAUSE, Btn::Sub)
+            (tr("Stop · Parar envio"), ic::STOP, Btn::Sub)
         } else {
             (tr("Voltar a enviar"), ic::UPLOAD_SIMPLE, Btn::Main)
         };
@@ -499,5 +539,11 @@ impl Panel {
                 );
             }
         }
+        describe_row(
+            ui,
+            i,
+            &["hub-mine-sources", "hub-withdraw", "hub-seed"],
+            &file.name,
+        );
     }
 }

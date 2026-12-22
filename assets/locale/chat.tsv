@@ -218,17 +218,14 @@ Não foi possível enviar. Confira a conexão e tente de novo.	Couldn’t send. 
 Enviando…	Sending…	Enviando…	Envoi en cours…	正在发送…	送信中…
 Convide mais pessoas para criar um grupo.	Invite more people to create a group.	Invita a más personas para crear un grupo.	Invitez d’autres personnes pour créer un groupe.	邀请更多人来创建群聊。	他の人を招待してグループを作成しましょう。
 Criar grupo	Create group	Crear grupo	Créer un groupe	创建群聊	グループを作成
-Escolha de 2 a 9 pessoas. Para enviar, todos do grupo precisam estar online.	Choose 2 to 9 people. Everyone in the group must be online to send messages.	Elige de 2 a 9 personas. Para enviar mensajes, todos deben estar en línea.	Choisissez de 2 à 9 personnes. L’envoi de messages nécessite que tout le groupe soit en ligne.	选择 2 到 9 人。群内所有成员都在线时才能发送消息。	2～9 人を選択します。メッセージを送るには全員がオンラインである必要があります。
 Grupo	Group	Grupo	Groupe	群聊	グループ
 Grupo offline	Group offline	Grupo sin conexión	Groupe hors ligne	群成员未全部在线	グループはオフライン
 Grupo privado	Private group	Grupo privado	Groupe privé	私密群聊	プライベートグループ
 Grupo privado indisponível.	Private group unavailable.	Grupo privado no disponible.	Groupe privé indisponible.	私密群聊不可用。	プライベートグループを利用できません。
 Grupo privado · {} pessoas	Private group · {} people	Grupo privado · {} personas	Groupe privé · {} personnes	私密群聊 · {} 人	プライベートグループ · {} 人
 Novo grupo privado	New private group	Nuevo grupo privado	Nouveau groupe privé	新建私密群聊	新しいプライベートグループ
-Para enviar, todos do grupo precisam estar online.	Everyone in the group must be online to send messages.	Para enviar mensajes, todos deben estar en línea.	L’envoi de messages nécessite que tout le groupe soit en ligne.	群内所有成员都在线时才能发送消息。	送信するには全員がオンラインである必要があります。
 Participantes do grupo	Group members	Miembros del grupo	Membres du groupe	群成员	グループのメンバー
 Precisa de uma versão compatível	Needs a compatible version	Necesita una versión compatible	Version compatible requise	需要兼容版本	対応するバージョンが必要です
-Selecione pelo menos duas pessoas online.	Select at least two people who are online.	Selecciona al menos dos personas en línea.	Sélectionnez au moins deux personnes en ligne.	请至少选择两名在线用户。	オンラインのメンバーを2人以上選択してください。
 Só as pessoas deste grupo recebem as mensagens.	Only members of this group receive the messages.	Solo los miembros del grupo reciben los mensajes.	Seuls les membres de ce groupe reçoivent les messages.	只有本群成员会收到消息。	メッセージはこのグループのメンバーだけに届きます。
 Anexo de outra sessão	Attachment from a previous session	Adjunto de otra sesión	Pièce jointe d’une autre session	上次会话的附件	以前のセッションの添付ファイル
 Só o registro do anexo ficou no histórico deste dispositivo.	Only the attachment details remain in the history on this device.	Solo quedan los datos del adjunto en el historial de este dispositivo.	Seules les informations de la pièce jointe restent dans l’historique de cet appareil.	此设备的历史记录中只保留了附件信息。	このデバイスの履歴には添付ファイルの情報だけが残っています。
@@ -498,3 +495,13 @@ Lembretes pendentes   Ctrl+Shift+R	Reminders due   Ctrl+Shift+R	Recordatorios pe
 Pendente · {}	Due · {}	Pendiente · {}	En attente · {}	待办 · {}	期限 · {}
 Você não tem lembretes aqui.	No reminders here.	No tienes recordatorios aquí.	Aucun rappel ici.	此处没有提醒。	ここにリマインダーはありません。
 Comandos do chat	Chat commands	Comandos del chat	Commandes du chat	聊天命令	チャットコマンド
+Entrega pendente	Pending delivery	Entrega pendiente	En attente de livraison	等待送达	配信待ち
+Entregue a {} de {}	Delivered to {} of {}	Entregado a {} de {}	Remis à {} sur {}	已送达 {} 人，共 {} 人	{} 人に配信済み（全 {} 人）
+Quem estiver offline receberá a mensagem ao se conectar a alguém com uma cópia.	Offline members will get the message when they connect to someone who has a copy.	Quienes estén sin conexión recibirán el mensaje al conectarse con alguien que tenga una copia.	Les membres hors ligne recevront le message en se connectant à une personne qui en a une copie.	离线成员与持有副本的成员连接后即可收到消息。	オフラインのメンバーは、コピーを持つ人に接続するとメッセージを受信します。
+1 resposta	1 reply	1 respuesta	1 réponse	1 条回复	返信 1 件
+{} respostas	{} replies	{} respuestas	{} réponses	{} 条回复	返信 {} 件
+Escolha de 2 a 9 pessoas. Quem estiver offline receberá as mensagens ao se conectar a alguém com uma cópia.	Choose 2 to 9 people. Offline members get messages when they connect to someone with a copy.	Elige de 2 a 9 personas. Quienes estén sin conexión recibirán los mensajes al conectarse con alguien que tenga una copia.	Choisissez de 2 à 9 personnes. Les membres hors ligne recevront les messages en se connectant à une personne qui en a une copie.	请选择 2 到 9 人。离线成员与持有副本的成员连接后即可收到消息。	2～9 人を選んでください。オフラインの人はコピーを持つ人に接続するとメッセージを受信します。
+Selecione pelo menos duas pessoas.	Select at least two people.	Selecciona al menos a dos personas.	Sélectionnez au moins deux personnes.	请至少选择两人。	2 人以上選択してください。
+Não foi possível salvar as entregas do grupo neste dispositivo.	Could not save group deliveries on this device.	No se pudieron guardar las entregas del grupo en este dispositivo.	Impossible d’enregistrer les envois du groupe sur cet appareil.	无法在此设备上保存群组消息的投递记录。	このデバイスにグループの配信記録を保存できませんでした。
+Mensagem de grupo inválida.	Invalid group message.	Mensaje de grupo no válido.	Message de groupe non valide.	群组消息无效。	グループメッセージが無効です。
+Há muitas mensagens pendentes neste grupo.	Too many messages are awaiting delivery in this group.	Hay demasiados mensajes pendientes de entrega en este grupo.	Trop de messages sont en attente dans ce groupe.	此群组有太多待送达的消息。	このグループには配信待ちのメッセージが多すぎます。

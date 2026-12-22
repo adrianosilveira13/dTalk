@@ -3,7 +3,7 @@ members = ["protocol","mesh"]
 resolver = "3"
 
 [workspace.package]
-version = "2.3.0"
+version = "2.4.0"
 edition = "2024"
 
 [workspace.dependencies]
@@ -46,6 +46,7 @@ eframe = { version = "0.38", default-features = false, features = ["glow", "clip
 # Render the local emoji font's color layers.
 epaint = { version = "0.38", default-features = false, features = ["color_fonts"] }
 egui-phosphor = { version = "0.15", features = ["regular","fill"] }
+png = "0.18"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ogg = "0.9"

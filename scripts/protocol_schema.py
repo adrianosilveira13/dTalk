@@ -55,11 +55,30 @@ def schema():
     policy = {"enum": ["isolated", "hybrid", "community"]}
     reaction = number(95)
     lan = string(21, r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}:[0-9]{4,5}$")
+    package = dict(server=key, edit=seq, details=ref("HubDetails"), by=name, when=seq,
+                   count=number(4096, 1), length=number(1048576, 1), digest=digest)
+    public_package = obj(id=ref("HubId"), **package)
+    public_package["properties"]["retired"] = document(2048)
+    private_id = dict(author=key, slot=number(u64, 256), revision={"const": 1})
+    audience = ref("HubAudience")
+    tag = string(22, "^[A-Za-z0-9_-]{22}$")
+    envelope = obj(data=string(16384, "^[A-Za-z0-9_-]+$"), tags=array(choice(tag, null), 9, 2))
+    receipts = dict(array(obj(by=key, tags=array(tag, 9, 2)), 9), uniqueItems=True)
+    members = dict(array(key, 10, 3), uniqueItems=True)
+    group_post = dict(server=key, group=digest, by=key, id=seq, time=seq)
     definitions = {
         "Key": string(64, "^[a-f0-9]{64}$"),
         "Digest": string(43, "^[A-Za-z0-9_-]{43}$"),
         "Route": choice(obj(lan=lan), obj(quic=string(11, "^[A-Za-z0-9_-]{11}$"))),
         "Profile": obj(name=name, avatar=icon),
+        "GroupLetter": choice(
+            obj(**group_post, version=seq, body=obj(kind={"const": "message"}, profile=ref("Profile"), text=body)),
+            obj(**group_post, version=number(u64, 2), body=obj(kind={"const": "remove"})),
+            obj(**group_post, version=seq, body=obj(kind={"const": "reactions"}, owner=key,
+                                                 icons=dict(array(reaction, 14), uniqueItems=True)))),
+        "GroupFrame": choice(
+            obj(kind={"const": "deliver"}, message=envelope, receipts=receipts),
+            obj(kind={"const": "confirm"}, token=digest, receipts=receipts)),
         "SoundLabels": obj(name=string(32), category=string(36),
                            icon=choice(obj(emoji=number(15)),
                                        obj(photo=string(21846, "^[A-Za-z0-9_-]{21846}$")))),
@@ -78,13 +97,31 @@ def schema():
         "WallGallery": obj(server=key, revision=seq, images=array(ref("WallFile"), 24),
                            display=choice(ref("WallDisplay"), null)),
         "HubId": obj(author=key, slot=number(255), revision=seq),
+        "HubAudience": dict(array(key, 10, 2), uniqueItems=True),
+        "HubPrivateId": obj(**private_id),
+        "HubMemberId": choice(obj(author=key, slot=number(255), revision=seq, file=number(4096, 1)),
+                              obj(**private_id, file=number(4096, 1))),
+        "HubDetails": obj(title=string(80), description=dict(string(300), minLength=0),
+                          category={"enum": ["games", "video", "audio", "documents", "other"]},
+                          tags=dict(string(60), minLength=0)),
+        "HubPackage": choice(public_package, obj(id=ref("HubPrivateId"), audience=audience, **package)),
+        "HubIndex": array(obj(path=string(1024), size=number(u64), root=digest), 4096, 1),
         "HubFile": obj(name=string(255), size=number(u64), by=name, when=seq, root=digest),
-        "HubListing": obj(server=key, id=ref("HubId"), file=choice(ref("HubFile"), null)),
+        "HubListing": choice(
+            obj(server=key, id=ref("HubId"), file=choice(ref("HubFile"), null)),
+            obj(server=key, id=obj(author=key, slot=number(u64, 256), revision={"const": 2}),
+                audience=audience, file=null)),
         "HubParts": obj(front=number(2**45), back=number(2**45), seed=flag),
         "HubFrame": choice(
             obj(kind={"const": "announce"}, permit=document(512), update=document(2048)),
+            obj(kind={"const": "package"}, permit=document(512), update=document(4096)),
+            obj(kind={"const": "index"}, id=choice(ref("HubId"), ref("HubPrivateId")), page=number(21),
+                data=string(65536, "^[A-Za-z0-9_-]+$")),
+            obj(kind={"const": "coverage"}, id=ref("HubMemberId"),
+                parts=array(choice(ref("HubParts"), null), 128, 1)),
             obj(kind={"const": "have"}, id=ref("HubId"), parts=choice(ref("HubParts"), null)),
-            obj(kind={"const": "get"}, id=ref("HubId"), request=seq, piece=number(2**45 - 1)),
+            obj(kind={"const": "get"}, id=choice(ref("HubId"), ref("HubMemberId")),
+                request=seq, piece=number(2**45 - 1)),
             obj(kind={"const": "cancel"}, request=seq),
             obj(kind={"const": "reject"}, request=seq),
             obj(kind={"const": "data"}, request=seq, offset={"const": 0},
@@ -188,7 +225,8 @@ def schema():
         operation("have", room=room, generation=seq, fingerprints=array(number(u64), 456)),
         operation("history", room=room, events=array(ref("Event"), 3), fresh=flag),
         operation("typing", room=room), operation("direct", note=ref("Whisper")),
-        operation("group", members=dict(array(key, 10, 3), uniqueItems=True), note=ref("Whisper")),
+        operation("group", members=members, note=ref("Whisper")),
+        operation("group_sync", members=members, frame=ref("GroupFrame")),
         operation("ping", nonce=number(u64)), operation("pong", nonce=number(u64), clock=number(u64)),
         operation("plan", assignment=ref("Assignment")),
         operation("fallback", stream=seq, epoch=seq), operation("cut", stream=seq),

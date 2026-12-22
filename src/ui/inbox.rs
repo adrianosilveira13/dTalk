@@ -23,8 +23,11 @@ impl Thread {
 }
 struct Contact {
     connected: bool,
+    has_transfers: bool,
     device: Option<peer_rooms::PublicKey>,
     group: Option<PrivateGroup>,
+    can_queue: bool,
+    delivery: Option<Arc<peer_rooms::GroupLog>>,
     live: VecDeque<u64>,
     profile: Profile,
     messages: Vec<Chat>,
@@ -42,7 +45,10 @@ impl Contact {
             profile,
             device: None,
             group: None,
+            can_queue: false,
+            delivery: None,
             connected: false,
+            has_transfers: false,
             messages: vec![],
             live: VecDeque::new(),
             typing: HashMap::new(),
@@ -105,7 +111,11 @@ impl App {
         self.inbox
             .threads()
             .filter(|(t, c)| {
-                c.connected || !c.messages.is_empty() || c.group.is_some() || self.has_draft(*t)
+                c.connected
+                    || c.has_transfers
+                    || !c.messages.is_empty()
+                    || c.group.is_some()
+                    || self.has_draft(*t)
             })
             .map(|(thread, c)| (thread, &c.profile, c.messages.as_slice(), c.unread))
     }
@@ -298,7 +308,16 @@ impl App {
                 return;
             }
             DirectUpdate::Message(m) => {
-                if !c.connected || c.messages.iter().any(|old| old.id == m.id) {
+                // The periodic view refresh can install a committed group
+                // row before its live event is drained. Process that event
+                // once for unread state, without inserting an older copy.
+                let group = matches!(t, Thread::Group(_));
+                let visible = c.messages.iter().any(|old| old.id == m.id);
+                if !group && (!c.connected || visible)
+                    || group
+                        && (c.live.contains(&m.id)
+                            || c.delivery.as_ref().is_some_and(|log| log.removed(m.id)))
+                {
                     return;
                 }
                 marks.hidden = false;
@@ -313,14 +332,23 @@ impl App {
                 if c.live.len() > MAX_CHAT {
                     c.live.pop_front();
                 }
-                c.messages.push(m);
+                if !visible {
+                    if group {
+                        let at = c
+                            .messages
+                            .partition_point(|row| (row.time, row.id) < (m.time, m.id));
+                        c.messages.insert(at, m);
+                    } else {
+                        c.messages.push(m);
+                    }
+                }
                 if c.messages.len() > LIMIT {
                     let oldest = c.messages.remove(0);
                     self.chat_ui.files.forget(t, Some(oldest.id));
                 }
             }
             DirectUpdate::Changed(m) => {
-                if !c.live.contains(&m.id) {
+                if !matches!(t, Thread::Group(_)) && !c.live.contains(&m.id) {
                     return;
                 }
                 if let Some(item) = c.messages.iter_mut().find(|x| x.id == m.id) {
@@ -338,7 +366,7 @@ impl App {
                 }
             }
             DirectUpdate::Removed(id) => {
-                if !c.live.contains(&id) {
+                if !matches!(t, Thread::Group(_)) && !c.live.contains(&id) {
                     return;
                 }
                 c.live.retain(|k| *k != id);
@@ -350,7 +378,10 @@ impl App {
         let previous_topics = marks.muted_topics.len();
         marks.prune(&c.messages);
         c.unread = marks.pending.len() as u32;
-        let end_edit = active && self.editing.is_some_and(|id| !c.live.contains(&id));
+        let end_edit = active
+            && self
+                .editing
+                .is_some_and(|id| !c.messages.iter().any(|m| m.id == id));
         if previous_topics != marks.muted_topics.len() {
             self.set_chat_alert(t);
         }
@@ -469,6 +500,52 @@ impl App {
                 self.inbox.reveal = true;
             }
             edge -= 34.;
+            let name = fit(ui, &profile.name, (edge - x - 49.).max(38.), BOLD, 16.);
+            let server = self.guild().map_or("", |g| g.name.as_str());
+            let subtitle = fit(
+                ui,
+                &self.private_subtitle(server),
+                (edge - x - 67.).max(40.),
+                NORMAL,
+                12.,
+            );
+            let name_width = width(ui, &name, BOLD, 16.);
+            let content_right =
+                (x + 39. + name_width).max(x + 57. + width(ui, &subtitle, NORMAL, 12.));
+            let profile_area = rect(
+                if matches!(t, Thread::Direct(_)) {
+                    x - 10.
+                } else {
+                    x + 31.
+                },
+                y - 21.,
+                0.,
+                42.,
+            )
+            .with_max_x((content_right + 10.).min(edge));
+            let details = action(ui, profile_area, "conversation-title");
+            #[cfg(debug_assertions)]
+            qa::target(
+                "conversation-title",
+                pos2(x + 39. + name_width * 0.5, y - 9.),
+            );
+            let hovered = details.hovered() || details.has_focus();
+            if hovered {
+                bg(ui, profile_area, 9, glass(tones().over, 142));
+            }
+            let hint = tr("Detalhes da conversa");
+            details.widget_info(|| {
+                WidgetInfo::labeled(
+                    Role::Button,
+                    ui.is_enabled(),
+                    format!("{} · {hint}", profile.name),
+                )
+            });
+            if tip(details.on_hover_cursor(CursorIcon::PointingHand), hint).clicked()
+                && self.chat_ui.details.is_none()
+            {
+                self.toggle_details();
+            }
             self.private_avatar(ui, pos2(x + 10., y), 32., profile.avatar);
             if let Some(Thread::Direct(id)) = self.inbox.open {
                 status_dot(
@@ -489,11 +566,10 @@ impl App {
             strong(
                 ui,
                 pos2(x + 39., y - 9.),
-                &fit(ui, &profile.name, (edge - x - 45.).max(38.), BOLD, 16.),
+                &name,
                 16.,
-                tones().fg,
+                if hovered { accent_ink() } else { tones().fg },
             );
-            let server = self.guild().map_or("", |g| g.name.as_str());
             glyph(
                 ui,
                 pos2(x + 45., y + 11.),
@@ -501,19 +577,7 @@ impl App {
                 13.,
                 tones().muted,
             );
-            label(
-                ui,
-                pos2(x + 57., y + 11.),
-                &fit(
-                    ui,
-                    &self.private_subtitle(server),
-                    (edge - x - 61.).max(40.),
-                    NORMAL,
-                    12.,
-                ),
-                12.,
-                tones().muted,
-            );
+            label(ui, pos2(x + 57., y + 11.), &subtitle, 12., tones().muted);
             if icon_btn(
                 ui,
                 square(header.right_center() - vec2(65., 0.), 32.),

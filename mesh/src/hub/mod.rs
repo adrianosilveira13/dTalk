@@ -1,13 +1,18 @@
-//! Per-server, opt-in file swarm. Local paths are confined to requests,
+//! Per-server file swarm. Local paths are confined to requests,
 //! local views and the protected checkpoint. No UI or paths in wire frames.
 mod disk;
+mod package;
+mod private;
 mod protocol;
+pub use private::{Audience, PrivateFile};
+pub(crate) use private::{PRIVATE_OFFLINE, Share};
 mod transfer;
 mod tree;
 mod worker;
 use crate::PublicKey;
 use anyhow::Result;
-pub use disk::{Selection, free_space};
+pub use disk::{Batch, Entry, Selection, free_space};
+pub use package::{Category, Details, MAX_FILES, Publication};
 pub(crate) use protocol::Frame;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
@@ -38,17 +43,90 @@ pub trait Store: Send + 'static {
 #[serde(deny_unknown_fields)]
 pub struct Id {
     pub author: PublicKey,
-    pub slot: u8,
+    /// 0..=255 for server listings. Larger values are private message IDs.
+    pub slot: u64,
     pub revision: u64,
+    /// Zero for an announcement or a legacy file. Package members are 1-based.
+    #[serde(
+        default,
+        skip_serializing_if = "is_zero",
+        deserialize_with = "member_number"
+    )]
+    pub file: u16,
+}
+
+fn member_number<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<u16, D::Error> {
+    let n = u16::deserialize(d)?;
+    if (1..=MAX_FILES).contains(&usize::from(n)) {
+        Ok(n)
+    } else {
+        Err(serde::de::Error::custom("Invalid package member"))
+    }
+}
+
+fn is_zero(n: &u16) -> bool {
+    *n == 0
+}
+
+impl Id {
+    pub fn is_private(self) -> bool {
+        self.slot > u64::from(u8::MAX)
+    }
+    pub fn publication(self) -> Self {
+        Self { file: 0, ..self }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupAction {
+    Pause,
+    Resume,
+    Cancel,
+    Seed(bool),
+    Forget,
 }
 
 pub enum Request {
+    /// Prepare in the background, then obtain acceptance from the direct or
+    /// private group writer before exposing the index to its signed audience.
+    PublishPrivate {
+        audience: Audience,
+        details: Details,
+        entries: Vec<Entry>,
+    },
+    /// One atomic, signed publication. No local path is put on the wire.
+    PublishBatch {
+        details: Details,
+        entries: Vec<Entry>,
+    },
+    Edit {
+        id: Id,
+        details: Details,
+    },
+    Favorite {
+        id: Id,
+        enabled: bool,
+    },
+    /// Replace an unfinished selection. Completed copies stay untouched.
+    /// Existing members retain their original directory and verified parts.
+    Choose {
+        id: Id,
+        files: Vec<Id>,
+        directory: PathBuf,
+    },
+    Group {
+        id: Id,
+        action: GroupAction,
+    },
+    Priority {
+        id: Id,
+        enabled: bool,
+    },
     Publish(Selection),
     CancelPublish,
     Download {
         id: Id,
         directory: PathBuf,
-        seed: bool,
     },
     Pause(Id),
     Resume(Id),
@@ -79,6 +157,7 @@ pub struct Transfer {
     pub speed: u64,
     pub resumed: bool,
     pub seed_after: bool,
+    pub priority: bool,
     pub path: PathBuf,
     pub error: Option<String>,
 }
@@ -101,6 +180,8 @@ pub struct File {
     pub sources: Vec<Source>,
     /// All pieces are currently covered, even by complementary peers.
     pub available: bool,
+    /// Union of verified byte ranges offered by all connected sources.
+    pub available_bytes: u64,
     pub seeding: bool,
     pub sent: u64,
     pub download: Option<Transfer>,
@@ -118,6 +199,8 @@ impl File {
 
 #[derive(Clone, Debug)]
 pub struct Preparing {
+    /// Once the private writer is committing its message, only withdrawal applies.
+    pub cancellable: bool,
     pub name: String,
     pub size: u64,
     pub read: u64,
@@ -125,14 +208,22 @@ pub struct Preparing {
 
 #[derive(Default, Clone, Debug)]
 pub struct View {
+    pub audience: Option<Audience>,
+    conversations: std::collections::BTreeMap<Audience, Arc<View>>,
     pub enabled: bool,
     pub files: Arc<[File]>,
+    pub catalog: Arc<[Publication]>,
+    pub package_connections: usize,
+    package_peers: Arc<[PublicKey]>,
     pub preparing: Option<Preparing>,
     pub error: Option<String>,
     pub connections: usize,
 }
 
 impl View {
+    pub fn publication(&self, id: Id) -> Option<&Publication> {
+        self.catalog.iter().find(|p| p.id == id.publication())
+    }
     pub fn file(&self, id: Id) -> Option<&File> {
         self.files.iter().find(|file| file.id == id)
     }

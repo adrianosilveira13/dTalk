@@ -112,7 +112,8 @@ impl Worker {
             && !link.uploads.iter().any(|u| u.request == request)
             && self.items.get(&id.slot()).is_some_and(|item| {
                 item.id == id
-                    && self.access.allowed(&item.author)
+                    && self.access.active(item)
+                    && item.permits(link)
                     && link.permit.overlaps(&item.author)
                     && item
                         .status()
@@ -161,7 +162,7 @@ impl Worker {
         let Some(item) = self
             .items
             .get(&d.id.slot())
-            .filter(|it| it.id == d.id && self.access.allowed(&it.author))
+            .filter(|it| it.id == d.id && self.access.active(it))
         else {
             return;
         };
@@ -272,8 +273,8 @@ impl Worker {
             .values()
             .filter(|i| {
                 i.local.as_ref().is_some_and(|l| l.part.is_some())
-                    && i.status().is_some()
-                    && self.access.allowed(&i.author)
+                    && i.progress().is_some()
+                    && self.access.active(i)
             })
             .map(|i| i.id)
             .collect();
@@ -283,9 +284,13 @@ impl Worker {
         let count = active.len();
         self.cursor = (self.cursor + 1) % count;
         active.rotate_left(self.cursor);
+        // Give the flagged file first use of the next available provider.
+        // A missing source never holds up unrelated files.
+        active.sort_by_key(|id| !self.items[&id.slot()].local.as_ref().unwrap().priority);
+        let mut preferred = std::collections::BTreeSet::new();
         for id in active {
             let item = self.items.get(&id.slot()).unwrap();
-            let parts = item.status().unwrap();
+            let parts = item.progress().unwrap();
             let size = item.info.as_ref().unwrap().size;
             let mut got = false;
             let parity = self.access.me.device.as_bytes()[0] & 1 != 0;
@@ -308,6 +313,7 @@ impl Worker {
                     .iter()
                     .filter(|(k, l)| {
                         l.available.get(&id).is_some_and(|p| p.has(piece, size))
+                            && item.permits(l)
                             && l.permit.overlaps(&item.author)
                             && l.slow
                                 .get(&id)
@@ -323,9 +329,16 @@ impl Worker {
                         )
                     })
                     .map(|(k, _)| *k);
-                let Some(from) = provider else { continue };
+                let Some(from) = provider else {
+                    // A busy peer is not the same as a missing source.
+                    got |= self
+                        .links
+                        .values()
+                        .any(|l| l.available.get(&id).is_some_and(|p| p.has(piece, size)));
+                    continue;
+                };
                 got = true;
-                if self.incoming.len() >= MAX_INCOMING {
+                if self.incoming.len() >= MAX_INCOMING || preferred.contains(&id.publication()) {
                     continue;
                 }
                 let link = self.links.get_mut(&from).unwrap();
@@ -356,6 +369,9 @@ impl Worker {
                         last: now,
                     },
                 );
+            }
+            if item.local.as_ref().unwrap().priority && self.incoming.values().any(|d| d.id == id) {
+                preferred.insert(id.publication());
             }
             let item = self.items.get_mut(&id.slot()).unwrap();
             if item.waiting == got {
@@ -392,27 +408,109 @@ impl Worker {
                 .last_ad
                 .is_none_or(|t| t.elapsed() >= Duration::from_millis(12))
         {
+            if let Some((id, start)) = link.stream.take()
+                && link.packages
+                && let Some(item) = self.items.get(&id.slot()).filter(|i| i.id == id)
+                && self.access.active(item)
+                && item.permits(link)
+                && item.author.overlaps(&link.permit)
+                && let Some(manifest) = &item.manifest
+                && start < manifest.raw.len()
+            {
+                let end = (start + package::PAGE).min(manifest.raw.len());
+                let frame = Frame::Index {
+                    id,
+                    page: (start / package::PAGE) as u16,
+                    data: encode(&manifest.raw[start..end]),
+                };
+                if end < manifest.raw.len() {
+                    link.stream = Some((id, end));
+                }
+                link.last_ad = Some(Instant::now());
+                return message(link, item.author.clone(), frame, item.valid.clone()).map(Some);
+            }
             while let Some(slot) = link.next_slot() {
                 let Some(item) = self.items.get(&slot) else {
                     continue;
                 };
                 let id = item.id;
-                if !self.access.allowed(&item.author) || !item.author.overlaps(&link.permit) {
-                    // A locally blocked author can have other connected
-                    // seeders. Revoke our previous offer on those links.
-                    if link.known.remove(&slot) == Some(id.revision) && item.info.is_some() {
+                if !item.permits(link) {
+                    continue;
+                }
+                let allowed = self.access.active(item) && item.author.overlaps(&link.permit);
+                if !link.packages && (id.file != 0 || item.manifest.is_some()) {
+                    if allowed
+                        && let Some(update) = item
+                            .manifest
+                            .as_ref()
+                            .and_then(|m| m.header.retired.as_ref())
+                        && link.known.insert(slot, id.revision) != Some(id.revision)
+                    {
                         link.last_ad = Some(Instant::now());
-                        return message(
-                            link,
-                            self.access.me.clone(),
-                            Frame::Have { id, parts: None },
-                            Arc::new(AtomicBool::new(true)),
-                        )
-                        .map(Some);
+                        let frame = Frame::Announce {
+                            permit: item.record.permit.clone(),
+                            update: update.clone(),
+                        };
+                        return message(link, item.author.clone(), frame, item.valid.clone())
+                            .map(Some);
                     }
                     continue;
                 }
-                let frame = if link.known.get(&slot) != Some(&id.revision) {
+                if id.file != 0 {
+                    let parent = &self.items[&id.publication().slot()];
+                    let count = parent.manifest.as_ref().unwrap().header.count;
+                    let end = (id.file + package::COVERAGE as u16 - 1).min(count);
+                    let parts = (id.file..=end)
+                        .map(|file| {
+                            let slot = Id { file, ..id }.slot();
+                            if allowed {
+                                self.items[&slot].status()
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    let frame = Frame::Coverage { id, parts };
+                    let author = if allowed {
+                        item.author.clone()
+                    } else {
+                        self.access.me.clone()
+                    };
+                    link.last_ad = Some(Instant::now());
+                    return message(link, author, frame, parent.valid.clone()).map(Some);
+                }
+                if !allowed {
+                    // A locally blocked author can have other connected
+                    // seeders. Revoke our previous offer on those links.
+                    if link.known.remove(&slot) == Some(id.revision) {
+                        if let Some(manifest) = &item.manifest {
+                            link.mark_coverage(id, manifest.header.count);
+                        } else if item.info.is_some() {
+                            link.last_ad = Some(Instant::now());
+                            return message(
+                                link,
+                                self.access.me.clone(),
+                                Frame::Have { id, parts: None },
+                                Arc::new(AtomicBool::new(true)),
+                            )
+                            .map(Some);
+                        }
+                    }
+                    continue;
+                }
+                let frame = if let Some(manifest) = &item.manifest {
+                    link.mark_coverage(id, manifest.header.count);
+                    if link.known.insert(slot, id.revision) == Some(id.revision) {
+                        continue;
+                    }
+                    if link.indexed.get(&slot) != Some(&id.revision) {
+                        link.stream = Some((id, 0));
+                    }
+                    Frame::Package {
+                        permit: item.record.permit.clone(),
+                        update: item.record.update.clone(),
+                    }
+                } else if link.known.get(&slot) != Some(&id.revision) {
                     link.known.insert(slot, id.revision);
                     if item.info.is_some() {
                         link.follow_with_status(slot);
@@ -441,7 +539,8 @@ impl Worker {
         };
         let Some(item) = self.items.get_mut(&u.id.slot()).filter(|it| {
             it.id == u.id
-                && self.access.allowed(&it.author)
+                && self.access.active(it)
+                && it.permits(link)
                 && link.permit.overlaps(&it.author)
                 && it
                     .status()
@@ -510,7 +609,7 @@ impl Worker {
                     !l.paused
                         && l.part.is_some()
                         && l.ranges.finished(i.info.as_ref().unwrap().size)
-                }) && self.access.allowed(&i.author)
+                }) && self.access.active(i)
             })
             .map(|i| i.id)
             .collect();
@@ -534,9 +633,12 @@ impl Worker {
                     Ok(file) => {
                         local.source = Some(file);
                         local.part = None;
+                        local.priority = false;
                         item.error = None;
                         self.dirty = true;
-                        if self.save().is_err() {
+                        // Package completion uses the periodic checkpoint. A
+                        // rename before shutdown is recovered by file identity.
+                        if id.file == 0 && self.save().is_err() {
                             self.error = Some(STORE_ERROR.into());
                         }
                         self.announce(id);

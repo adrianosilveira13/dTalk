@@ -22,6 +22,25 @@ mod tests;
 const PATTERN: &str = "Noise_XX_25519_ChaChaPoly_BLAKE2s";
 #[derive(Debug)]
 pub(super) struct Rejected;
+impl Rejected {
+    /// A peer may shut down as a reconnect opens. Discard the connection
+    /// either way. Only report a protection warning for protocol failures.
+    pub(super) fn is_failure(error: &anyhow::Error) -> bool {
+        use std::io::{Error, ErrorKind};
+        error.is::<Self>()
+            && !error.downcast_ref::<Error>().is_some_and(|e| {
+                matches!(
+                    e.kind(),
+                    ErrorKind::UnexpectedEof
+                        | ErrorKind::ConnectionReset
+                        | ErrorKind::ConnectionAborted
+                        | ErrorKind::BrokenPipe
+                        | ErrorKind::NotConnected
+                        | ErrorKind::TimedOut
+                )
+            })
+    }
+}
 impl std::fmt::Display for Rejected {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Device protection handshake failed")

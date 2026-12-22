@@ -32,7 +32,7 @@ impl App {
     }
 }
 
-const COLUMNS: usize = 8;
+const MAX_COLUMNS: usize = 8;
 const HEIGHT: f32 = 40.;
 
 impl Picker {
@@ -129,14 +129,14 @@ impl Picker {
         changed
     }
 
-    fn keys(&mut self, input: &mut InputState) -> (bool, bool, bool) {
+    fn keys(&mut self, input: &mut InputState, columns: usize) -> (bool, bool, bool) {
         if self.results.is_empty() {
             return (false, false, false);
         }
         let next = if input.consume_key(Modifiers::NONE, Key::ArrowDown) {
-            COLUMNS as isize
+            columns as isize
         } else if input.consume_key(Modifiers::NONE, Key::ArrowUp) {
-            -(COLUMNS as isize)
+            -(columns as isize)
         } else if (self.grid || self.query.is_empty())
             && input.consume_key(Modifiers::NONE, Key::ArrowRight)
         {
@@ -169,8 +169,9 @@ impl Picker {
             return true;
         }
         let text_mode = self.message.is_none();
-        let (moved, enter, mut multiple) = ui.input_mut(|input| self.keys(input));
-        let bar = rect(r.left(), r.top() + 47., r.width(), 35.);
+        let columns = (((r.width() - 8.) / 37.).floor() as usize).clamp(4, MAX_COLUMNS);
+        let (moved, enter, mut multiple) = ui.input_mut(|input| self.keys(input, columns));
+        let bar = rect(r.left(), r.top() + 38., r.width(), 35.);
         let search = input(
             ui,
             bar.with_max_x(bar.right() - if text_mode { 42. } else { 0. }),
@@ -220,7 +221,12 @@ impl Picker {
             );
             top += 46.;
         }
-        let list = r.with_min_y(top).with_max_y(r.bottom() - 27.);
+        let hint = tr("Segure Shift para escolher mais");
+        let hint_width = width(ui, hint, NORMAL, 11.5);
+        let stacked = r.width() - hint_width < 150. && r.bottom() - top >= 126.;
+        let list = r
+            .with_min_y(top)
+            .with_max_y(r.bottom() - if stacked { 45. } else { 27. });
         if self.results.is_empty() {
             middle(
                 ui,
@@ -241,7 +247,7 @@ impl Picker {
         } else if moved {
             let stride = HEIGHT + child.spacing().item_spacing.y;
             scroll = scroll.vertical_scroll_offset(
-                ((self.cursor / COLUMNS) as f32 * stride + HEIGHT * 0.5 - list.height() * 0.5)
+                ((self.cursor / columns) as f32 * stride + HEIGHT * 0.5 - list.height() * 0.5)
                     .max(0.),
             );
         }
@@ -254,21 +260,25 @@ impl Picker {
         scroll.show_rows(
             &mut child,
             HEIGHT,
-            self.results.len().div_ceil(COLUMNS),
+            self.results.len().div_ceil(columns),
             |ui, range| {
-                let col_width = (list.width() - 8.) / COLUMNS as f32;
+                let col_width = (list.width() - 8.) / columns as f32;
                 for row in range {
                     let (row_rect, _) =
                         ui.allocate_exact_size(vec2(list.width() - 8., HEIGHT), Sense::hover());
-                    for (j, &i) in self.results[row * COLUMNS..]
+                    for (j, &i) in self.results[row * columns..]
                         .iter()
-                        .take(COLUMNS)
+                        .take(columns)
                         .enumerate()
                     {
                         let item = &entries[i];
                         let icon = item.symbol(tone);
                         let c = row_rect.left_center() + vec2((j as f32 + 0.5) * col_width, 0.);
-                        let a = action(ui, square(c, 39.), ("emoji", item.base));
+                        let a = action(
+                            ui,
+                            square(c, (col_width - 2.).min(38.)),
+                            ("emoji", item.base),
+                        );
                         a.widget_info(|| {
                             WidgetInfo::labeled(Role::Button, ui.is_enabled(), item.name)
                         });
@@ -277,7 +287,7 @@ impl Picker {
                                 .iter()
                                 .any(|v| Some(v.icon) == item.reaction && v.users.contains(&app.me))
                         });
-                        let current = row * COLUMNS + j == self.cursor;
+                        let current = row * columns + j == self.cursor;
                         if a.hovered() {
                             hovered = Some(i);
                         }
@@ -296,7 +306,7 @@ impl Picker {
                                 border(ui, a.rect, 8, if active { GREEN } else { accent_ink() });
                             }
                         }
-                        middle(ui, c, &icon, NORMAL, 22., tones().fg);
+                        centered_ink(ui, c, &icon, NORMAL, 22., tones().fg);
                         if tip(a, &format!("{}   :{}:", item.name, item.code)).clicked() {
                             selected = Some(i);
                             multiple = ui.input(|i| i.modifiers.shift);
@@ -308,22 +318,34 @@ impl Picker {
         let item = &entries[hovered.unwrap_or(self.results[self.cursor])];
         let x = r.left() + 4.;
         let y = r.bottom() - 9.;
-        let space = r.width() * 0.44;
+        let space = if stacked {
+            r.width()
+        } else {
+            (r.width() - hint_width - 15.).max(r.width() * 0.43)
+        };
         strong(
             ui,
-            pos2(x, y),
+            pos2(x, y - if stacked { 18. } else { 0. }),
             &fit(ui, item.name, space - 10., BOLD, 11.5),
             11.5,
             accent_ink(),
         );
         text(
             ui,
-            pos2(r.right() - 4., y),
-            Align2::RIGHT_CENTER,
+            pos2(if stacked { x } else { r.right() - 4. }, y),
+            if stacked {
+                Align2::LEFT_CENTER
+            } else {
+                Align2::RIGHT_CENTER
+            },
             &fit(
                 ui,
-                tr("Segure Shift para escolher mais"),
-                r.width() - space - 6.,
+                hint,
+                if stacked {
+                    r.width() - 8.
+                } else {
+                    r.width() - space - 6.
+                },
                 NORMAL,
                 11.5,
             ),

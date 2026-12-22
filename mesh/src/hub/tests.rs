@@ -184,8 +184,10 @@ fn announcements_cannot_change_server_author_or_signed_name() -> Result<()> {
     let other = SecretKey::generate();
     let permit = Permit::issue(&owner, member.public(), 0)?;
     let mut listing = Listing {
+        audience: None,
         server: owner.public(),
         id: Id {
+            file: 0,
             slot: 0,
             author: member.public(),
             revision: 1,
@@ -284,5 +286,216 @@ fn accepts_independent_file_vectors() -> Result<()> {
         }
     }
     assert!(removed);
+    Ok(())
+}
+
+#[test]
+fn packages_reject_unsafe_paths_aliases_and_shortcuts() -> Result<()> {
+    for bad in [
+        "",
+        "/etc/passwd",
+        "../file",
+        "a/..",
+        "a/./b",
+        "a//b",
+        "a/",
+        ".hidden/c",
+        "C:/invalid",
+        "d/CON.txt",
+        "d\\e",
+        "a/b:stream",
+        "a/\u{202e}exe",
+        "a/wrong.",
+        "a/shortcut.LnK",
+        "x.Url",
+        "launch.desktop",
+        "a/.empty",
+    ] {
+        assert!(!disk::Paths::default().insert(bad), "{bad}");
+    }
+    assert!(!disk::Paths::default().insert(&format!("{}x", "d/".repeat(32))));
+    assert!(
+        !disk::Paths::default().insert(
+            &[
+                "a".repeat(205),
+                "b".repeat(205),
+                "c".repeat(205),
+                "d".repeat(205),
+                "e".repeat(205)
+            ]
+            .join("/")
+        )
+    );
+    for (a, b) in [
+        ("Cafe\u{301}/x", "Café/x"),
+        ("A/one", "a/two"),
+        ("x/y", "x"),
+        ("x", "X/y"),
+        ("a.pdf", "A.PDF"),
+        ("same", "same"),
+    ] {
+        let mut paths = disk::Paths::default();
+        assert!(paths.insert(a));
+        assert!(!paths.insert(b), "{a} {b}");
+    }
+    let root = tempfile::tempdir()?;
+    let folder = root.path().join("Lote");
+    fs::create_dir_all(folder.join("Sub"))?;
+    for name in [
+        "voz.ogg",
+        "Sub/voz.ogg",
+        ".ignore",
+        "link.url",
+        "Link.LNK",
+        "shortcut.desktop",
+    ] {
+        fs::write(folder.join(name), b"x")?;
+    }
+    let mut batch = Batch::inspect(std::slice::from_ref(&folder))?;
+    assert_eq!(batch.entries.len(), 2);
+    assert_eq!(batch.skipped, 4);
+    batch.merge(Batch::inspect(&[folder.join("voz.ogg"), folder.clone()])?)?;
+    assert_eq!((batch.entries.len(), batch.duplicates), (2, 3));
+    fs::write(&batch.entries[0].source.path, b"new contents")?;
+    assert!(batch.entries[0].source.read().is_err());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        let other = tempfile::tempdir()?;
+        fs::write(other.path().join("outside"), b"outside")?;
+        symlink(other.path(), folder.join("Link"))?;
+        symlink(other.path().join("outside"), folder.join("file"))?;
+        let selection = Batch::inspect(std::slice::from_ref(&folder))?;
+        assert_eq!((selection.entries.len(), selection.skipped), (2, 6));
+        assert!(disk::Part::start_relative(&folder, "Link/new/file", 1).is_err());
+        assert!(disk::Part::start_relative(&folder, "file/new", 1).is_err());
+        assert!(!other.path().join("new").exists());
+        assert_eq!(fs::read(other.path().join("outside"))?, b"outside");
+    }
+    Ok(())
+}
+
+#[test]
+fn package_authority_pages_and_member_numbers_are_bound_to_one_index() -> Result<()> {
+    use super::package::{DOMAIN, Header, Manifest, Member};
+    use crate::identity::{Signed, digest};
+    let owner = SecretKey::generate();
+    let author = SecretKey::generate();
+    let server = owner.public();
+    let permit = Permit::issue(&owner, author.public(), 0)?;
+    let id = Id {
+        author: author.public(),
+        slot: 4,
+        revision: 8,
+        file: 0,
+    };
+    let previous = Listing {
+        audience: None,
+        server,
+        id: Id { revision: 7, ..id },
+        file: None,
+    };
+    let entry = |name: &str, size| Member {
+        path: name.into(),
+        size,
+        root: encode([7; 32]),
+    };
+    let raw = serde_json::to_vec(&[entry("Folder/test.txt", 4)])?;
+    let header = Header {
+        audience: None,
+        id,
+        server,
+        edit: 1,
+        details: Details {
+            title: "Demo".into(),
+            ..Default::default()
+        },
+        by: "Leila".into(),
+        when: 1,
+        count: 1,
+        digest: encode(digest(&raw)),
+        length: raw.len() as u32,
+        retired: Some(Record::sign(&author, permit.clone(), &previous)?.update),
+    };
+    let sign = |h: &Header| -> Result<Record> {
+        Ok(Record {
+            permit: permit.clone(),
+            update: Signed::make(&author, DOMAIN, h)?,
+        })
+    };
+    let record = sign(&header)?;
+    let (_, real) = Header::read(&record, server)?;
+    assert!(Header::read(&record, SecretKey::generate().public()).is_err());
+    Manifest::read(real.clone(), raw.clone().into())?;
+    let mut edit = header.clone();
+    edit.edit += 1;
+    edit.details.title = "Outro título".into();
+    assert!(real.same_content(&edit));
+    edit.digest = encode([1; 32]);
+    assert!(!real.same_content(&edit));
+    assert!(Manifest::read(edit, raw.into()).is_err());
+    for members in [
+        vec![entry("a", 1), entry("A", 2)],
+        vec![entry("a", u64::MAX), entry("b", 1)],
+        vec![entry("../file", 0)],
+        vec![entry("safe/file.url", 1)],
+    ] {
+        let data = serde_json::to_vec(&members)?;
+        let h = Header {
+            count: members.len() as u16,
+            length: data.len() as u32,
+            digest: encode(digest(&data)),
+            ..header.clone()
+        };
+        assert!(Manifest::read(h, data.into()).is_err());
+    }
+    let mut bad = header.clone();
+    bad.retired = Some(Record::sign(&author, permit.clone(), &Listing { id, ..previous })?.update);
+    assert!(Header::read(&sign(&bad)?, server).is_err());
+    let mut bad = header.clone();
+    bad.count = MAX_FILES as u16 + 1;
+    assert!(Header::read(&sign(&bad)?, server).is_err());
+    for text in ["", " ", "a\nb", "a\u{202e}b", &"x".repeat(81)] {
+        bad = header.clone();
+        bad.details.title = text.into();
+        assert!(Header::read(&sign(&bad)?, server).is_err());
+    }
+    let mut json = serde_json::to_value(id)?;
+    assert!(json.get("file").is_none());
+    for n in [0, MAX_FILES + 1, 65536] {
+        json["file"] = n.into();
+        assert!(serde_json::from_value::<Id>(json.clone()).is_err());
+    }
+    json["file"] = MAX_FILES.into();
+    let last: Id = serde_json::from_value(json)?;
+    assert!(
+        Frame::Coverage {
+            id: last,
+            parts: vec![None]
+        }
+        .valid()
+    );
+    assert!(
+        !Frame::Coverage {
+            id: last,
+            parts: vec![None, None]
+        }
+        .valid()
+    );
+    assert!(
+        !Frame::Index {
+            id,
+            page: 22,
+            data: "QQ".into()
+        }
+        .valid()
+    );
+    assert!(
+        !Frame::Have {
+            id: last,
+            parts: None
+        }
+        .valid()
+    );
     Ok(())
 }

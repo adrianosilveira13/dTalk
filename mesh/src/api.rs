@@ -53,6 +53,11 @@ pub trait Vault: Send + 'static {
     fn sound_store(&self) -> Option<Box<dyn crate::soundboard::Store>> {
         None
     }
+    /// Private group copies are independent of the membership snapshot.
+    /// Clients without a store participate for the current session only.
+    fn group_store(&self) -> Option<Box<dyn crate::GroupStore>> {
+        None
+    }
     /// Opt in to the file hub for this membership. No store means no offer.
     fn hub_store(&self) -> Option<Box<dyn crate::hub::Store>> {
         None
@@ -254,6 +259,7 @@ pub struct LinkInfo {
     /// The authenticated connection has offered on-demand chat files.
     pub attachments: bool,
     pub groups: bool,
+    pub group_delivery: bool,
     pub path: PathKind,
     pub video: Option<VideoEdge>,
     pub rtt_ms: Option<u32>,
@@ -277,6 +283,9 @@ pub struct View {
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
     pub hub: Arc<crate::hub::View>,
+    /// Authenticated messages in this device's private groups, never server history.
+    pub(crate) group_grants: Arc<std::collections::BTreeMap<iroh::PublicKey, Id>>,
+    pub group_logs: Arc<std::collections::HashMap<crate::GroupId, Arc<crate::GroupLog>>>,
     pub gallery: Arc<crate::wall::View>,
     pub soundboard: Arc<crate::soundboard::Library>,
     pub sound_status:
@@ -343,6 +352,24 @@ pub struct Controller {
     done: Receiver<()>,
     decoded: DecodedFrames,
 }
+impl View {
+    /// UI hint only. The actor verifies each grant again at send time.
+    pub fn group_available(&self, members: &[iroh::PublicKey]) -> bool {
+        let Some(mut scope) = self.group_grants.get(&self.device).copied() else {
+            return false;
+        };
+        members.iter().all(|k| {
+            let Some(&grant) = self.group_grants.get(k) else {
+                return false;
+            };
+            if scope == 0 {
+                scope = grant;
+            }
+            grant == 0 || grant == scope
+        })
+    }
+}
+
 impl Controller {
     /// Give the decoder a counter independent of UI polling or repaint frequency.
     pub fn decoded_frames(&self) -> DecodedFrames {
@@ -464,6 +491,8 @@ impl App {
             members: Arc::from([]),
             roster: Arc::from([]),
             hub: Default::default(),
+            group_logs: Default::default(),
+            group_grants: Default::default(),
             gallery: Arc::default(),
             soundboard: Arc::default(),
             sound_status: Arc::default(),

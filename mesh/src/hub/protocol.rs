@@ -1,4 +1,4 @@
-use super::{BLOCK, Id, PIECE, disk, pieces, tree};
+use super::{Audience, BLOCK, Id, PIECE, disk, package, pieces, tree};
 use crate::{
     PublicKey,
     access::Permit,
@@ -23,6 +23,8 @@ pub(super) struct Metadata {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Listing {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<Audience>,
     pub server: PublicKey,
     pub id: Id,
     /// A higher, signed revision without a file withdraws the slot.
@@ -49,8 +51,14 @@ impl Record {
         ensure!(
             listing.server == server
                 && listing.id.author == author.device
-                && listing.id.revision != 0,
+                && listing.id.revision != 0
+                && listing.id.file == 0,
             "Invalid file authority"
+        );
+        Audience::validate_slot(listing.audience.as_ref(), listing.id, server)?;
+        ensure!(
+            !listing.id.is_private() || (listing.file.is_none() && listing.id.revision == 2),
+            "Invalid private withdrawal"
         );
         if let Some(ref file) = listing.file {
             ensure!(
@@ -115,6 +123,19 @@ pub(crate) enum Frame {
         permit: Signed,
         update: Signed,
     },
+    Package {
+        permit: Signed,
+        update: Signed,
+    },
+    Index {
+        id: Id,
+        page: u16,
+        data: String,
+    },
+    Coverage {
+        id: Id,
+        parts: Vec<Option<Parts>>,
+    },
     Have {
         id: Id,
         parts: Option<Parts>,
@@ -139,6 +160,12 @@ pub(crate) enum Frame {
 }
 
 impl Frame {
+    pub fn needs_packages(&self) -> bool {
+        matches!(
+            self,
+            Self::Package { .. } | Self::Index { .. } | Self::Coverage { .. }
+        ) || matches!(self, Self::Get { id, .. } if id.file != 0 || id.is_private())
+    }
     pub fn valid(&self) -> bool {
         let bounded =
             |s: &Signed, n: usize| s.data.len() <= (n * 4).div_ceil(3) && s.sig.len() == 86;
@@ -146,8 +173,32 @@ impl Frame {
             Self::Announce { permit, update } => {
                 bounded(permit, 512) && bounded(update, MAX_DOCUMENT)
             }
-            Self::Have { id, .. } => id.revision != 0,
-            Self::Get { id, request, .. } => id.revision != 0 && *request != 0,
+            Self::Package { permit, update } => {
+                bounded(permit, 512) && bounded(update, package::MAX_HEADER)
+            }
+            Self::Index { id, page, data } => {
+                id.file == 0
+                    && (!id.is_private() || id.revision == 1)
+                    && id.revision != 0
+                    && usize::from(*page) < package::MAX_INDEX.div_ceil(package::PAGE)
+                    && !data.is_empty()
+                    && data.len() <= (package::PAGE * 4).div_ceil(3)
+            }
+            Self::Coverage { id, parts } => {
+                id.file != 0
+                    && (!id.is_private() || id.revision == 1)
+                    && id.revision != 0
+                    && !parts.is_empty()
+                    && parts.len() <= package::COVERAGE
+                    && usize::from(id.file) + parts.len() <= package::MAX_FILES + 1
+            }
+            Self::Have { id, .. } => !id.is_private() && id.revision != 0 && id.file == 0,
+            Self::Get { id, request, .. } => {
+                id.revision != 0
+                    && (!id.is_private() || (id.revision == 1 && id.file != 0))
+                    && *request != 0
+                    && usize::from(id.file) <= package::MAX_FILES
+            }
             Self::Cancel { request } | Self::Reject { request } => *request != 0,
             Self::Data {
                 request,

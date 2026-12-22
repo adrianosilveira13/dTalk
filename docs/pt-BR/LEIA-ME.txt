@@ -1,4 +1,4 @@
-Manga 2.3.0  •  Windows 11 x64
+Manga 2.4.0  •  Windows 11 x64
 
 Extraia a pasta inteira e abra Manga.exe. Mantenha ffmpeg.exe e o arquivo
 dfn3_ll.nnef.tar junto dele. Não extraia o arquivo .tar.
@@ -52,22 +52,28 @@ O proprietário pode clicar no nome do servidor e abrir Editar servidor.
 Selecione um símbolo ou clique em Escolher foto do PC. Ajuste o recorte,
 confira a prévia e clique em Salvar. Os membros recebem a miniatura.
 
-HUB DE ARQUIVOS
-Abra o Hub de arquivos na barra lateral e confira o servidor no topo.
-Busque por arquivo ou membro. Clique em Seeds ou Peers para ver quem
-oferece a cópia completa ou as partes já recebidas. Use Disponibilizar
-arquivo para publicar. Mantenha o arquivo no lugar e o servidor aberto.
-O hub aceita arquivos de qualquer tamanho que caibam no disco e sejam
-suportados pelo sistema de arquivos. Os anexos do chat têm regras próprias.
+HUB DE ARQUIVOS E ARQUIVOS PRIVADOS
+Abra Hub de arquivos e confira o servidor. Em Nova publicação, dê um
+título e acrescente uma descrição, categoria e tags. Adicione arquivos
+e pastas, confira os caminhos e revise o conteúdo antes de publicar.
+Mantenha os originais no lugar e o servidor aberto.
 
-Em Baixar, confira a pasta e o espaço livre. As partes verificadas podem
-ser enviadas a outros membros durante o download. Continuar enviando
-depois de baixar é opcional e vem desligado. Se faltarem partes, entre
-na fila. O Manga retoma o download assim que uma fonte volta.
-Em Transferências, pause, retome ou confirme o cancelamento.
-Em Meus envios, pare ou volte a fornecer cópias. Só quem publicou
-pode retirar o anúncio do hub. As cópias já baixadas ficam no disco.
-Confira quem enviou o arquivo antes de abri-lo.
+No PV ou grupo privado, use + → Enviar arquivos ou arraste uma pasta.
+Confira o destinatário. No PV individual, o contato precisa estar online
+com o Manga 2.4 ou posterior. Em grupos na 2.4, o cartão aguarda os
+participantes. O download precisa de uma fonte com o arquivo disponível.
+Para rever os envios da conversa, abra + → Arquivos privados.
+
+Clique na publicação ou no cartão e marque só o que quer baixar.
+No hub e no privado, o tamanho de cada arquivo depende do disco e do
+sistema de arquivos. Um pacote aceita até 4.096 arquivos e um índice de
+até 1 MiB. Em Transferências, pause, retome ou marque uma prioridade.
+
+O Manga compartilha partes verificadas durante o download. Cada arquivo
+concluído vira seed automaticamente. Em Meus envios, use Stop · Parar
+envio por arquivo ou pacote. Sua cópia e a escolha ficam salvas.
+Apagar o histórico local mantém os envios em andamento. Só quem publicou
+pode retirar o anúncio. Confira quem enviou o arquivo antes de abri-lo.
 
 SONS DO SERVIDOR
 Na chamada, clique nas ondas ou no atalho ao lado de Transmitir tela
@@ -394,15 +400,21 @@ CONVERSAR
 • Clique em uma pessoa conectada em Membros para abrir um PV.
   Ctrl+K abre o PV com mensagens novas ou o mais recente. Esc volta ao
   canal. Crie um grupo de 3 a 10 pessoas pelo botão da busca de membros.
-  Para enviar, espere todos os participantes da conversa ficarem online.
-  Você pode consultar o histórico local se alguém estiver offline.
+  No PV individual, espere o contato entrar para enviar. Clique no nome
+  no topo para abrir os detalhes, os arquivos e os links da conversa.
+  Nos grupos da 2.4, envie mesmo se só você estiver online. A mensagem
+  fica pendente até encontrar outro participante. Qualquer pessoa no
+  grupo que recebeu a mensagem pode entregar a cópia aos demais.
+• Responder abre um fio ao lado da conversa. Clique no contador para
+  reabri-lo. Em janelas estreitas, use Esc para voltar ao chat.
+  Os menus de emoji e de anexos aparecem junto ao campo de escrita.
 • Ctrl+F busca nesta conversa. Ctrl+Shift+F busca no servidor e oferece
   a opção de incluir suas conversas privadas. Ctrl+Shift+I abre não lidas.
 • Use o botão direito na mensagem para responder, reagir, abrir tópico,
   salvar, encaminhar ou criar um lembrete. F6 foca as mensagens. Use F8
   se F6 já estiver reservado para falar. Ctrl+/ mostra mais atalhos.
-• Use + para arquivos e enquetes. Arraste até quatro arquivos de 10 MiB
-  cada ou cole uma imagem. O destinatário pode baixar enquanto o autor
+• Use + para arquivos e enquetes. No canal, arraste até quatro arquivos
+  de 10 MiB cada ou cole uma imagem. O destinatário pode baixar enquanto o autor
   estiver conectado com o arquivo. O microfone do campo de escrita permite
   gravar, ouvir e enviar até um minuto de voz.
 • Digite @silent no início para enviar sem som em clientes compatíveis.

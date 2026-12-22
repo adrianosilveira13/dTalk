@@ -1,7 +1,7 @@
 use super::*;
 use chrono::{DateTime, Local};
 
-fn stamp(at: u64) -> String {
+pub(super) fn stamp(at: u64) -> String {
     let Some(time) = DateTime::from_timestamp_millis(at.try_into().unwrap_or(-1)) else {
         return String::new();
     };
@@ -54,143 +54,206 @@ impl Columns {
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Order {
+    #[default]
+    Recent,
+    Seeds,
+    Size,
+}
+impl Order {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Recent => tr("Recentes"),
+            Self::Seeds => tr("Mais seeds"),
+            Self::Size => tr("Maiores"),
+        }
+    }
+}
+
 impl Panel {
-    pub(super) fn catalog(&mut self, ui: &mut Ui, r: Rect, v: &View) {
-        if v.hub.files.is_empty() {
+    pub(super) fn clear_filters(&mut self) {
+        self.query.clear();
+        self.filter = Filter::All;
+        self.category = None;
+        self.favorites = false;
+    }
+
+    fn matches(&self, v: &View, p: &Publication, query: &str) -> bool {
+        let status = match self.filter {
+            Filter::All => true,
+            Filter::Online => p.complete(),
+            Filter::Offline => !p.complete(),
+            Filter::WithSeeds => p.seeds() > 0,
+            Filter::WithoutSeeds => p.seeds() == 0,
+            Filter::Mine => p.id.author == v.device,
+        };
+        let category = p.details.as_ref().map_or(Category::Other, |m| m.category);
+        status
+            && (!self.favorites || p.favorite)
+            && self.category.is_none_or(|c| c == category)
+            && (query.is_empty()
+                || search_key(&p.title).contains(query)
+                || search_key(&p.author_name).contains(query)
+                || search_key(publication_author(v, p)).contains(query)
+                || search_key(category_name(category)).contains(query)
+                || p.details.as_ref().is_some_and(|m| {
+                    search_key(&m.description).contains(query)
+                        || search_key(&m.tags).contains(query)
+                })
+                || p.files(&v.hub)
+                    .iter()
+                    .any(|f| search_key(&f.name).contains(query)))
+    }
+
+    pub(super) fn catalog(&mut self, ui: &mut Ui, r: Rect, v: &View, ctrl: &Controller) {
+        if v.hub.catalog.is_empty() {
             if empty(
                 ui,
                 r,
-                ic::FOLDER_OPEN,
-                tr("Este hub ainda está vazio"),
+                ic::FOLDERS,
+                if self.is_private() {
+                    tr("Ainda não há arquivos privados")
+                } else {
+                    tr("Este hub ainda está vazio")
+                },
                 &interpolate(
-                    "Disponibilize o primeiro arquivo para os membros de {}. O conteúdo fica no computador de quem compartilha.",
+                    if self.is_private() {
+                        "Envie arquivos ou pastas apenas para {}."
+                    } else {
+                        "Publique uma pasta ou arquivos para os membros de {}."
+                    },
                     &[&v.info.name],
                 ),
-                tr("Escolher arquivo"),
+                if self.is_private() {
+                    tr("Enviar arquivos")
+                } else {
+                    tr("Nova publicação")
+                },
             ) {
-                self.choose();
+                self.new_draft(v);
             }
             return;
         }
-        let x = r.left();
-        let y = r.top();
-        let sw = (r.width() * 0.46).min(396.);
+        let (x, y) = (r.left(), r.top());
+        let compact = r.width() < 750.;
+        let cw = if compact {
+            (r.width() - 16.) / 3.
+        } else {
+            (r.width() * 0.17).min(175.)
+        };
+        let sw = if compact {
+            r.width() - 48.
+        } else {
+            r.width() - 72. - 3. * cw
+        };
         let search = rect(x, y, sw, 38.);
         let edit = input(
             ui,
             search,
             "hub-query",
             &mut self.query,
-            tr("Buscar arquivo ou membro"),
+            tr("Título, descrição, arquivo ou autor"),
             120,
         );
         if self.focus {
             edit.request_focus();
             self.focus = false;
         }
-        let choice = rect(search.right() + 12., y, 193., 38.);
-        ui.scope_builder(
-            UiBuilder::new().id_salt("hub-filters").max_rect(choice),
-            |ui| {
-                ui.spacing_mut().interact_size.y = choice.height();
-                #[cfg(debug_assertions)]
-                qa::target("hub-filter", choice.center());
-                ComboBox::from_id_salt("filter")
-                    .width(choice.width())
-                    .selected_text(RichText::new(self.filter.name()).font(font(NORMAL, 14.)))
-                    .show_ui(ui, |ui| {
-                        for mode in [Filter::All, Filter::Online, Filter::Offline, Filter::Mine] {
-                            let o = ui.selectable_value(&mut self.filter, mode, mode.name());
-                            #[cfg(debug_assertions)]
-                            qa::target(
-                                match mode {
-                                    Filter::All => "hub-filter-all",
-                                    Filter::Online => "hub-filter-on",
-                                    Filter::Offline => "hub-filter-off",
-                                    Filter::Mine => "hub-filter-mine",
-                                },
-                                o.rect.center(),
-                            );
-                            #[cfg(not(debug_assertions))]
-                            let _ = o;
-                        }
-                    });
-            },
-        );
-        let query = search_key(self.query.trim());
-        let files: Vec<_> = v
-            .hub
-            .files
-            .iter()
-            .filter(|f| {
-                let fits = match self.filter {
-                    Filter::All => true,
-                    Filter::Online => f.seeds() != 0,
-                    Filter::Offline => f.seeds() == 0,
-                    Filter::Mine => f.id.author == v.device,
-                };
-                fits && (query.is_empty()
-                    || search_key(&f.name).contains(&query)
-                    || search_key(author(v, f)).contains(&query)
-                    || search_key(&f.author_name).contains(&query))
-            })
-            .collect();
-        let count = moxim::i18n::count(files.len(), "{} arquivo", "{} arquivos");
-        text(
+        let fx = if compact { x } else { search.right() + 8. };
+        let fy = if compact { y + 45. } else { y };
+        combo(
             ui,
-            pos2(r.right() - 5., y + 19.),
-            Align2::RIGHT_CENTER,
-            &count,
-            NORMAL,
-            13.,
+            rect(fx, fy, cw, 38.),
+            "hub-filter",
+            &mut self.filter,
+            [
+                Filter::All,
+                Filter::Online,
+                Filter::Offline,
+                Filter::Mine,
+                Filter::WithSeeds,
+                Filter::WithoutSeeds,
+            ],
+            Filter::name,
+        );
+        combo(
+            ui,
+            rect(fx + cw + 8., fy, cw, 38.),
+            "hub-category",
+            &mut self.category,
+            std::iter::once(None).chain(CATEGORIES.map(Some)),
+            |c| c.map_or_else(|| tr("Categorias"), category_name),
+        );
+        combo(
+            ui,
+            rect(fx + 2. * (cw + 8.), fy, cw, 38.),
+            "hub-sort",
+            &mut self.order,
+            [Order::Recent, Order::Seeds, Order::Size],
+            Order::name,
+        );
+        let fav = rect(r.right() - 39., y, 39., 38.);
+        if self.favorites {
+            bg(ui, fav, 9, GOLD.gamma_multiply(0.15));
+        }
+        if icon_btn(
+            ui,
+            fav,
+            "hub-only-favorites",
+            ic::STAR,
+            if self.favorites {
+                tr("Mostrar todos")
+            } else {
+                tr("Só favoritos")
+            },
+            if self.favorites { GOLD } else { tones().sub },
+        ) {
+            self.favorites = !self.favorites;
+        }
+        let query = search_key(self.query.trim());
+        let mut list: Vec<_> = v
+            .hub
+            .catalog
+            .iter()
+            .filter(|p| self.matches(v, p, &query))
+            .collect();
+        match self.order {
+            Order::Seeds => list.sort_by_key(|p| std::cmp::Reverse(p.seeds())),
+            Order::Size => list.sort_by_key(|p| std::cmp::Reverse(p.size)),
+            Order::Recent => (),
+        }
+        let bar = rect(x, fy + 50., r.width(), 34.);
+        bg(ui, bar, 9, glass(tones().field, 138));
+        let c = Columns::new(bar);
+        let heading = format!("{}  ·  {}", tr("Publicações"), list.len());
+        strong(
+            ui,
+            c.name.left_center() + vec2(3., 0.),
+            &fit(ui, &heading, c.name.width() - 3., BOLD, 12.5),
+            12.5,
             tones().sub,
         );
-        let bar = rect(x, y + 53., r.width(), 36.);
-        bg(ui, bar, 9, glass(tones().field, 138));
-        let cols = Columns::new(bar);
-        for (title, area, left) in [
-            (tr("Arquivo"), cols.name, true),
-            (tr("Tamanho"), cols.size, false),
-            (tr("Situação"), cols.state, false),
+        for (text, area, color) in [
+            (tr("Tamanho"), c.size, tones().sub),
+            ("↑ Seeds", c.seeds, GREEN),
+            ("↓ Peers", c.peers, BLUE),
+            (tr("Disponíveis"), c.state, tones().sub),
         ] {
-            let align = if left {
-                Align2::LEFT_CENTER
-            } else {
-                Align2::CENTER_CENTER
-            };
-            text(
-                ui,
-                if left {
-                    area.left_center() + vec2(4., 0.)
-                } else {
-                    area.center()
-                },
-                align,
-                &fit(ui, title, area.width(), BOLD, 12.5),
-                BOLD,
-                12.5,
-                tones().sub,
-            );
-        }
-        for (title, symbol, color, area) in [
-            ("Seeds", ic::ARROW_UP, GREEN, cols.seeds),
-            ("Peers", ic::ARROW_DOWN, BLUE, cols.peers),
-        ] {
-            glyph(ui, area.center() - vec2(20., 0.), symbol, 14., color);
             middle(
                 ui,
-                area.center() + vec2(7., 0.),
-                title,
+                area.center(),
+                &fit(ui, text, area.width() - 2., BOLD, 12.5),
                 BOLD,
-                12.,
-                tones().sub,
+                12.5,
+                color,
             );
         }
-        let footer = r.with_min_y(r.bottom() - 43.);
+        let footer = r.with_min_y(r.bottom() - 36.);
         let content = r
-            .with_min_y(bar.bottom() + 3.)
-            .with_max_y(footer.top() - 4.);
-        if files.is_empty() {
+            .with_min_y(bar.bottom() + 4.)
+            .with_max_y(footer.top() - 5.);
+        if list.is_empty() {
             middle(
                 ui,
                 content.center() - vec2(0., 20.),
@@ -201,85 +264,153 @@ impl Panel {
             );
             if button(
                 ui,
-                Rect::from_center_size(content.center() + vec2(0., 23.), vec2(175., 36.)),
+                Rect::from_center_size(content.center() + vec2(0., 23.), vec2(180., 36.)),
                 "hub-clear",
                 ic::X,
                 tr("Limpar filtros"),
                 Btn::Soft,
             ) {
-                self.query.clear();
-                self.filter = Filter::All;
+                self.clear_filters();
             }
         } else {
-            let h = if content.height() >= 422. { 69. } else { 61. };
-            let mut list = ui.new_child(UiBuilder::new().id_salt("hub-list").max_rect(content));
-            list.shrink_clip_rect(content);
-            list.spacing_mut().item_spacing.y = 0.;
-            ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .id_salt("hub-catalog")
-                .show_rows(&mut list, h, files.len(), |ui, rows| {
-                    for i in rows {
-                        let (row, _) =
-                            ui.allocate_exact_size(vec2(content.width(), h), Sense::hover());
-                        self.entry(ui, row, i, v, files[i]);
-                    }
-                });
+            rows(
+                ui,
+                content,
+                "hub-catalog",
+                if compact { 76. } else { 72. },
+                list.len(),
+                |ui, row, i| self.entry(ui, row, i, v, ctrl, list[i]),
+            );
         }
         line(ui, footer.left_top(), footer.right_top(), rim());
         glyph(
             ui,
             pos2(x + 12., footer.center().y + 2.),
             ic::USERS_THREE,
-            21.,
+            20.,
             accent_ink(),
         );
-        let info =
-            tr("Seeds têm o arquivo completo. Peers baixam e podem enviar as partes que já têm.");
         caption(
             ui,
             footer.with_min_x(x + 32.).translate(vec2(0., 2.)),
-            info,
+            tr("Seeds oferecem tudo. Peers podem completar um pacote juntos."),
             13.,
             tones().sub,
         );
     }
 
-    fn entry(&mut self, ui: &Ui, r: Rect, index: usize, v: &View, f: &File) {
-        let cols = Columns::new(r);
-        let own = v.device == f.id.author;
-        let item = action(ui, cols.name, format!("hub-detail-{index}"));
-        item.widget_info(|| WidgetInfo::labeled(Role::Button, true, &f.name));
-        if item.hovered() || item.has_focus() {
-            bg(ui, r.shrink2(vec2(0., 2.)), 10, glass(tones().over, 94));
-        }
-        file_row(
+    fn entry(
+        &mut self,
+        ui: &Ui,
+        r: Rect,
+        index: usize,
+        v: &View,
+        ctrl: &Controller,
+        p: &Publication,
+    ) {
+        let c = Columns::new(r);
+        let own = v.device == p.id.author;
+        let files = p.files(&v.hub);
+        let single = p.details.is_none().then(|| &files[0]);
+        let active = files.iter().any(|f| f.download.is_some());
+        let y = r.center().y;
+        let x = c.name.left();
+        let mark = square(pos2(x + 10., y), 27.);
+        if icon_btn(
             ui,
-            cols.name,
-            &f.name,
-            &format!("{}  ·  {}", author(v, f), stamp(f.published_ms)),
+            mark,
+            &format!("hub-favorite-{index}"),
+            if p.favorite {
+                egui_phosphor::fill::STAR
+            } else {
+                ic::STAR
+            },
+            if p.favorite {
+                tr("Remover dos favoritos")
+            } else {
+                tr("Adicionar aos favoritos")
+            },
+            if p.favorite { GOLD } else { tones().muted },
+        ) {
+            self.send(
+                ctrl,
+                Request::Favorite {
+                    id: p.id,
+                    enabled: !p.favorite,
+                },
+                Tab::Files,
+                None,
+            );
+        }
+        let body = c.name.with_min_x(x + 28.);
+        let hit = action(ui, body, format!("hub-detail-{index}"));
+        let category = p
+            .details
+            .as_ref()
+            .map_or_else(|| tr("Arquivo avulso"), |d| category_name(d.category));
+        let by = format!("{}  ·  {}", publication_author(v, p), stamp(p.published_ms));
+        let metadata = format!("{}  ·  {}", category, file_count(p.count()));
+        hit.widget_info(|| {
+            WidgetInfo::labeled(
+                Role::Button,
+                true,
+                format!("{} · {by} · {metadata} · {}", p.title, size(p.size)),
+            )
+        });
+        if hit.hovered() || hit.has_focus() {
+            bg(ui, body.shrink2(vec2(0., 2.)), 10, glass(tones().over, 94));
+        }
+        let mut left = body.left();
+        if body.width() > 245. {
+            let icon = square(pos2(left + 20., y), 40.);
+            if single.is_some() {
+                file_icon(ui, icon, &p.title);
+            } else {
+                let (symbol, color) = category_style(p.details.as_ref().unwrap().category);
+                bg(ui, icon, 11, color.gamma_multiply(0.11));
+                glyph(ui, icon.center(), symbol, 25., color);
+            }
+            left += 51.;
+        }
+        let w = (body.right() - left).max(1.);
+        strong(
+            ui,
+            pos2(left, y - 17.),
+            &fit(ui, &p.title, w, BOLD, 14.5),
+            14.5,
+            tones().fg,
         );
-        if tip(item, &f.name).clicked() {
-            self.sources(f);
+        caption(ui, rect(left, y - 7., w, 17.), &by, 12., tones().sub);
+        caption(
+            ui,
+            rect(left, y + 10., w, 18.),
+            &metadata,
+            12.,
+            accent_ink(),
+        );
+        if tip(hit, &format!("{}\n{by}\n{metadata}", p.title)).clicked() {
+            self.open_publication(p, false);
         }
         middle(
             ui,
-            cols.size.center(),
-            &size(f.size),
+            c.size.center(),
+            &fit(ui, &size(p.size), c.size.width(), NORMAL, 13.),
             NORMAL,
             13.,
             tones().fg,
         );
         for (key, area, count, color) in [
-            ("seeds", cols.seeds, f.seeds(), GREEN),
-            ("peers", cols.peers, f.peers(), BLUE),
+            ("seeds", c.seeds, p.seeds(), GREEN),
+            ("peers", c.peers, p.peers(), BLUE),
         ] {
-            let response = action(ui, area, format!("hub-{key}-{index}"));
-            response.widget_info(|| {
-                WidgetInfo::labeled(Role::Button, true, format!("{count} {key} · {}", f.name))
+            let a = action(ui, area, format!("hub-{key}-{index}"));
+            a.widget_info(|| {
+                let (seeds, peers) = source_counts(p.seeds(), p.peers());
+                let summary = if key == "seeds" { seeds } else { peers };
+                WidgetInfo::labeled(Role::Button, true, format!("{summary} · {}", p.title))
             });
-            if response.hovered() || response.has_focus() {
-                bg(ui, area.shrink2(vec2(4., 12.)), 8, accent_surface());
+            if a.hovered() || a.has_focus() {
+                bg(ui, area.shrink2(vec2(4., 14.)), 8, accent_surface());
             }
             middle(
                 ui,
@@ -289,52 +420,69 @@ impl Panel {
                 15.,
                 if count > 0 { color } else { tones().sub },
             );
-            if tip(response, tr("Detalhes do arquivo")).clicked() {
-                self.sources(f);
+            if tip(a, tr("Fontes")).clicked() {
+                self.open_publication(p, true);
             }
         }
-        let (label, c) = match f.download.as_ref().map(|d| d.status) {
-            Some(Status::Complete) => (tr("Baixado"), GREEN),
-            Some(s) => status(s),
-            None if f.seeding => (tr("Enviando"), GREEN),
-            None if f.seeds() > 0 => (tr("Disponível"), GREEN),
-            None if f.available => (tr("Via peers"), BLUE),
-            None => (tr("Sem seed"), GOLD),
+        let color = if !p.complete() {
+            GOLD
+        } else if p.seeds() == 0 {
+            BLUE
+        } else {
+            GREEN
         };
-        tag(ui, cols.state, label, c);
-        let (cta, ico) = if own {
+        let coverage = format!("{} / {}", p.available, p.count());
+        tag(ui, c.state, &coverage, color);
+        let (label, ico) = if own {
             (tr("Gerenciar"), ic::GEAR)
-        } else if f.download.is_some() {
+        } else if active {
             (tr("Ver na fila"), ic::LIST_BULLETS)
-        } else if f.available {
+        } else if single.is_none() {
+            (tr("Escolher"), ic::DOWNLOAD_SIMPLE)
+        } else if p.complete() {
             (tr("Baixar"), ic::DOWNLOAD_SIMPLE)
         } else {
             (tr("Detalhes"), ic::INFO)
         };
-        let action = Rect::from_center_size(cols.action.center(), vec2(cols.action.width(), 34.));
         if button(
             ui,
-            action,
+            Rect::from_center_size(c.action.center(), vec2(c.action.width(), 34.)),
             &format!("hub-action-{index}"),
             ico,
-            cta,
+            label,
             Btn::Sub,
         ) {
             if own {
                 self.tab = Tab::Mine;
-            } else if f.download.is_some() {
-                self.track(f.id);
-            } else if f.available {
-                self.download(f);
+                self.selected = Some(p.id);
+            } else if active {
+                self.track(p.id);
+            } else if let Some(f) = single {
+                if f.available {
+                    self.download(f);
+                } else {
+                    self.sources(f);
+                }
             } else {
-                self.sources(f);
+                self.choose_package(p, files);
             }
         }
+        describe_row(ui, index, &["hub-favorite", "hub-action"], &p.title);
         line(
             ui,
             r.left_bottom(),
             r.right_bottom(),
             glass(tones().line, 118),
         );
+    }
+}
+
+fn category_style(category: Category) -> (&'static str, Color32) {
+    match category {
+        Category::Video => (ic::FILM_STRIP, BLUE),
+        Category::Games => (ic::GAME_CONTROLLER, GOLD),
+        Category::Audio => (ic::MUSIC_NOTES, GREEN),
+        Category::Documents => (ic::FILES, CORAL),
+        Category::Other => (ic::PACKAGE, accent_ink()),
     }
 }

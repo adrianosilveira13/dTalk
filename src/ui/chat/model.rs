@@ -22,7 +22,7 @@ pub(super) fn audience(t: Thread, row: &Chat) -> Option<Audience> {
     Audience::parse(body(row))
 }
 pub(super) fn mentions(body: &str, name: &str, user: Uid) -> bool {
-    peer_rooms::attachment::Info::mentions(body, name, user)
+    !body.contains("\nmanga://pv/") && peer_rooms::attachment::Info::mentions(body, name, user)
 }
 
 /// Options 1 through 6 use the original reaction mask. The final four
@@ -160,6 +160,9 @@ pub(super) fn readable<'a>(m: &Chat, reveal: impl Into<Disclosure<'a>>) -> Strin
             ));
         }
         return out;
+    }
+    if let Some(file) = peer_rooms::hub::PrivateFile::parse(raw, m.id) {
+        return format!("📎 {}", file.title);
     }
     if let Some((caption, file)) = peer_rooms::attachment::Info::parse(raw) {
         let mut text = markup::preview(caption, reveal).into_owned();

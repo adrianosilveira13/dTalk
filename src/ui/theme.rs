@@ -709,20 +709,66 @@ pub fn room_symbol(i: u8) -> &'static str {
         ic::GHOST,
     ][i as usize % 8]
 }
-pub fn draw_reaction(ui: &Ui, c: Pos2, icon: u8, size: f32) {
-    if moxim::core::emoji::extra_icon(icon) {
-        middle(
-            ui,
-            c,
-            moxim::core::emoji::EMOJI[icon as usize].0,
-            NORMAL,
-            size,
-            tones().fg,
-        );
-    } else {
-        solid(ui, c, reaction_symbol(icon), size, reaction_color(icon));
+/// Center visible glyphs independently of the font's baseline and side
+/// bearings. Native color emoji and icon fonts have very different metrics.
+pub fn centered_ink(ui: &Ui, c: Pos2, value: &str, face: &'static str, size: f32, color: Color32) {
+    let glyphs = ui
+        .painter()
+        .layout_no_wrap(value.to_owned(), font(face, size), color);
+    let bounds = glyphs.mesh_bounds;
+    if bounds.is_positive() && bounds.is_finite() {
+        ui.painter()
+            .galley(c - bounds.center().to_vec2(), glyphs, color);
     }
 }
+
+fn reaction_glyph(icon: u8) -> (&'static str, &'static str, Color32) {
+    if moxim::core::emoji::extra_icon(icon) {
+        (
+            moxim::core::emoji::EMOJI[icon as usize].0,
+            NORMAL,
+            tones().fg,
+        )
+    } else {
+        (reaction_symbol(icon), SOLID, reaction_color(icon))
+    }
+}
+
+pub fn draw_reaction(ui: &Ui, c: Pos2, icon: u8, size: f32) {
+    let (value, face, color) = reaction_glyph(icon);
+    centered_ink(ui, c, value, face, size, color);
+}
+
+// The actual color glyph and number can be narrower or wider than their
+// nominal font sizes. Align their painted areas with a shared vertical center.
+fn reaction_origins(center: Pos2, icon: Rect, count: Rect) -> [Pos2; 2] {
+    let gap = 6.;
+    [
+        center - vec2((gap + count.width()) * 0.5, 0.) - icon.center().to_vec2(),
+        center + vec2((gap + icon.width()) * 0.5, 0.) - count.center().to_vec2(),
+    ]
+}
+
+pub fn draw_counted_reaction(ui: &Ui, center: Pos2, icon: u8, n: usize, color: Color32) {
+    let (value, face, tint) = reaction_glyph(icon);
+    let symbol = ui
+        .painter()
+        .layout_no_wrap(value.into(), font(face, 16.), tint);
+    let count = ui
+        .painter()
+        .layout_no_wrap(n.to_string(), font(BOLD, 11.5), color);
+    let ink = |text: &Galley| {
+        if text.mesh_bounds.is_positive() && text.mesh_bounds.is_finite() {
+            text.mesh_bounds
+        } else {
+            text.rect
+        }
+    };
+    let [at, label] = reaction_origins(center, ink(&symbol), ink(&count));
+    ui.painter().galley(at, symbol, tint);
+    ui.painter().galley(label, count, color);
+}
+
 pub fn reaction_symbol(i: u8) -> &'static str {
     [
         ic::HEART,
@@ -779,6 +825,37 @@ pub(super) fn search_key(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reaction_and_count_share_a_center_at_different_zoom_levels() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        for zoom in [1., 1.25, 1.5, 2.] {
+            ctx.set_pixels_per_point(zoom);
+            let mut output = ctx.run_ui(Default::default(), |ui| {
+                for icon in [0, 2, 48] {
+                    let (value, face, tint) = reaction_glyph(icon);
+                    let symbol = ui
+                        .painter()
+                        .layout_no_wrap(value.into(), font(face, 16.), tint);
+                    for n in ["1", "10", "88"] {
+                        let count = ui
+                            .painter()
+                            .layout_no_wrap(n.into(), font(BOLD, 11.5), tint);
+                        let (left, right) = (symbol.mesh_bounds, count.mesh_bounds);
+                        let center = pos2(97.5, 65.);
+                        let [a, b] = reaction_origins(center, left, right);
+                        let left = left.translate(a.to_vec2());
+                        let right = right.translate(b.to_vec2());
+                        assert!((left.union(right).center() - center).length() < 0.01);
+                        assert!((left.center().y - right.center().y).abs() < 0.01);
+                        assert!((right.left() - left.right() - 6.).abs() < 0.01);
+                    }
+                }
+            });
+            output.textures_delta.clear();
+        }
+    }
 
     #[test]
     fn light_os_appearance_keeps_legible_placeholders_on_glass() {

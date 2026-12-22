@@ -155,10 +155,10 @@ impl Feed<'_> {
         for (i, reaction) in m.reactions.iter().enumerate() {
             let icon = reaction.icon;
             let b = rect(
-                r.left() + (i % cols) as f32 * 47.,
-                r.top() + (i / cols) as f32 * 29.,
-                44.,
-                24.,
+                r.left() + (i % cols) as f32 * PILL_STEP,
+                r.top() + (i / cols) as f32 * REACTION_LINE + 1.,
+                (PILL_STEP - 4.).min(r.width()),
+                26.,
             );
             let hit = action(ui, b, ("pill", m.id, icon));
             let own = reaction.users.contains(&self.app.me);
@@ -174,16 +174,19 @@ impl Feed<'_> {
                     tones().field
                 },
             );
-            if own || hit.hovered() {
-                border(ui, b, 7, if own { accent() } else { tones().dim });
-            }
-            draw_reaction(ui, b.left_center() + vec2(12., 0.), icon, 16.);
-            middle(
+            let edge = if own {
+                accent()
+            } else if hit.hovered() {
+                tones().dim
+            } else {
+                glass(tones().dim, 105)
+            };
+            border(ui, b, 7, edge);
+            draw_counted_reaction(
                 ui,
-                b.right_center() - vec2(13., 0.),
-                &reaction.users.len().to_string(),
-                BOLD,
-                11.5,
+                b.center(),
+                icon,
+                reaction.users.len(),
                 if own { accent_ink() } else { tones().sub },
             );
             let names = self.people(&reaction.users);
@@ -274,7 +277,7 @@ impl Feed<'_> {
                 ic::ARROW_BEND_UP_RIGHT,
                 tr("Encaminhar"),
                 Intent::Forward(id),
-                wide && !self.results,
+                wide && !self.results && peer_rooms::hub::PrivateFile::parse(body(m), id).is_none(),
                 false,
             ),
         ];

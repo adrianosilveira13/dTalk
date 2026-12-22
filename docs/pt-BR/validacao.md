@@ -1,5 +1,24 @@
 # Testes do Manga
 
+## Mensagens de grupo e respostas na avaliação da 2.4.0
+
+- Em perfis descartáveis no Linux, o autor enviou com os outros participantes offline. Uma pessoa recebeu a cópia, reiniciou e a entregou ao último participante depois que o autor saiu. Verificamos autor, horário, edição, exclusão, confirmações, ausência de duplicatas e isolamento de quem estava fora do grupo.
+- Repetimos com um pacote de dois arquivos. O primeiro destinatário baixou um arquivo com mais de 10 MiB. Após reiniciar, entregou o cartão e esse arquivo ao terceiro participante. O segundo arquivo ficou sem fonte. Stop preservou o arquivo local.
+- Testamos o cenário em que a gravação da fila falha, o descarte de versões antigas, a limpeza do histórico e a separação entre servidor, dispositivo e grupo. Para repetir, use `cargo test --locked -p peer-rooms --test groups` e `cargo test --locked -p peer-rooms --test hub queued_private_batch`.
+- Conferimos em Rust e Python os valores de referência das etiquetas por destinatário para mensagens e recibos. O teste de reabertura verifica a remoção das etiquetas das mensagens entregues e a conservação das confirmações. Cópias adulteradas ou fora do grupo foram rejeitadas. Consulte os [testes de interoperabilidade](../protocol/conformance.md) e as [questões de segurança em aberto](../protocol/chat.md#limits-and-pending-review).
+- Interrompemos o relay privado local, enviamos texto no grupo e reconectamos os participantes. A entrega do grupo foi retomada sem duplicação e separada das mensagens do canal.
+- No Linux e no executável Windows pelo Wine, conferimos a entrega parcial e pendente após reabrir o perfil, um fio com duas respostas e rascunhos independentes, o menu de emoji e o de anexos no chat de uma chamada com três pessoas e os detalhes do PV pelo nome do contato. No Linux, repita com `python3 scripts/test_desktop.py --suite chat --lang pt-BR`.
+
+## Pacotes e arquivos privados na avaliação da 2.4.0
+
+- No Linux, transferimos 4 GiB + 37 bytes em três fluxos independentes. Comparamos os bytes do avulso, do item selecionado em um pacote e do arquivo no PV. Em outro teste, publicamos uma pasta com 4.096 arquivos e baixamos só o último. Veja [como executar os testes de volume](../protocol/hub.md#interoperability-checks).
+- Conferimos pausas, mudanças de seleção, prioridades, retomada depois de reabrir, seed automático, Stop por arquivo, edição, retirada e compatibilidade dos avulsos com a 2.3. Também testamos a interrupção de um relay local.
+- No PV, uma terceira pessoa no servidor ficou sem o anúncio e sem os arquivos. Em grupo privado, um dos participantes completou o download a partir de outro depois da saída do autor. Conferimos também a retirada ao excluir a mensagem para todos.
+- Os roteiros `python3 scripts/test_desktop.py --suite packages --lang pt-BR` e `python3 scripts/test_desktop.py --suite private_files --lang pt-BR` passaram nos seis idiomas no Linux. Os executáveis para Windows passaram nos dois roteiros em português pelo Wine. Testamos transferências públicas e privadas nos dois sentidos entre Linux e Windows pelo Wine no mesmo computador.
+- No Linux, verificamos os estados enviados ao AT-SPI e a saída de fala do Orca em português. Com Tab, Shift+Tab, Espaço e Enter, o leitor anunciou uma pasta parcialmente selecionada, os nomes e tamanhos dos arquivos, o aviso de seed automático e o nome do arquivo ao focar em Stop. Conferimos a mudança para **Voltar a enviar** no hub e no PV. O teste usou áudio virtual.
+- No seletor de pastas do Linux, enviamos cinco dos seis arquivos da amostra a um grupo de três pessoas. O cartão apareceu no grupo e o catálogo público ficou inalterado. A prévia do Windows abriu e limpou o perfil temporário no Wine.
+- Ainda faltam testes em máquinas físicas distintas com Windows nativo e macOS, incluindo seus leitores de tela e diferentes escalas de interface.
+
 ## Hub de arquivos da 2.3.0
 
 - Em um servidor isolado no Linux, transferimos um arquivo de 4 GiB + 37 bytes e comparamos todo o conteúdo. Testamos também o acesso à posição de 1,2 TB em um arquivo esparso. O teste de grande volume usa mais de 8 GiB temporários. Consulte [os comandos de verificação](../protocol/hub.md#interoperability-checks).

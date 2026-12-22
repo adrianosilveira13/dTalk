@@ -21,11 +21,11 @@ Use a cryptographic random source for keys, tokens, nonces, epochs and IDs. When
 
 ## Signed values
 
-An envelope has exactly two properties, `{"data":b64,"sig":b64}`. Decode `data` to the original JSON bytes. The signature is 64 bytes of pure Ed25519 over the following concatenation. The zero is one literal octet, and `label` is ASCII.
+A signed envelope has exactly two properties, `{"data":b64,"sig":b64}`. Decode `data` to the original JSON bytes. The signature is 64 bytes of pure Ed25519 over the following concatenation. The zero is one literal octet, and `label` is ASCII.
 
 ```text
 prefix = "p2p-room/2/" for invite, route, noise-xx
-prefix = "p2p-room/1/" for permit, charter, history, profile-photo, wall-gallery, soundboard, hub-file, video
+prefix = "p2p-room/1/" for permit, charter, history, profile-photo, wall-gallery, soundboard, hub-file, hub-package, video
 input(label, raw) = ASCII(prefix) || ASCII(label) || 0x00 || raw
 sig = Ed25519.Sign(private_key, input(label, raw))
 ```
@@ -43,11 +43,12 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `server-image` | Server owner | [ServerPicture](sessions.md#optional-server-image) JSON | 13,312 |
 | `wall-gallery` | Server owner | [WallGallery](wall.md) JSON | 8,192 |
 | `hub-file` | Publishing device | [HubListing](hub.md#signed-catalog) JSON | 2,048 |
+| `hub-package` | Publishing device | [HubPackage](hub.md#packages) JSON | 4,096 |
 | `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
 | `noise-xx` | Either endpoint | Its fresh Noise static public key for this connection | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |
 
-Only the first nine rows use envelopes. Noise proofs and video signatures are binary. Stable document domains keep the owner's signed grants and historical content verifiable when an author is offline. The only valid live route and invitation domains are the new ones. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
+The JSON rows use envelopes. Noise proofs and video signatures cover binary values. [Queued group messages and receipts](chat.md#optional-group-delivery) use separate per-recipient tags. Stable document domains keep the owner's signed grants and historical content verifiable when an author is offline. The only valid live route and invitation domains are the new ones. Unknown operation names, duplicate keys, inconsistent lengths, malformed JSON, wrong domains and unrecognized protocol versions MUST be rejected. Send the fields defined in this draft, including explicit `null` where the grammar permits it. Each JSON entity is independently length-delimited by its enclosing frame or envelope.
 
 ## Identifiers and authority
 

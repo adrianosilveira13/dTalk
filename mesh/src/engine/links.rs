@@ -199,6 +199,7 @@ impl Engine<'_> {
             attachments: Default::default(),
             feedback: false,
             groups: false,
+            delivery: None,
             board: Default::default(),
             away: false,
             roster: None,
@@ -280,12 +281,24 @@ impl Engine<'_> {
                 nonce: crate::wire::GROUP_OFFER,
             },
         );
+        self.send(
+            key,
+            Op::Ping {
+                nonce: crate::wire::GROUP_DELIVERY,
+            },
+        );
         if self.hub.enabled() {
             self.peers.get_mut(&key).unwrap().hub.sent = true;
             self.send(
                 key,
                 Op::Ping {
                     nonce: crate::wire::HUB_OFFER,
+                },
+            );
+            self.send(
+                key,
+                Op::Ping {
+                    nonce: crate::wire::PACKAGE_OFFER,
                 },
             );
         }
@@ -634,6 +647,7 @@ impl Engine<'_> {
         self.poll_walls();
         self.poll_sounds();
         self.poll_attachments();
+        self.flush_mail();
         self.retry_hub();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;

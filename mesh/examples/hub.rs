@@ -3,7 +3,7 @@
 mod common;
 use anyhow::{Result, bail, ensure};
 use peer_rooms::{
-    hub::{Request, Selection, Status, Store},
+    hub::{Batch, Category, Details, Request, Selection, Status, Store},
     model::Kind,
     *,
 };
@@ -46,6 +46,11 @@ fn main() -> Result<()> {
             .recv_timeout(Duration::from_secs(3))?
     };
     act(Request::Publish(Selection::inspect(&source)?))?;
+    let directory = tmp.path().join("Samples");
+    fs::create_dir(&directory)?;
+    fs::write(directory.join("A.bin"), b"not selected")?;
+    fs::write(directory.join("B.bin"), b"chosen")?;
+    let mut published = false;
     let mut expected = vec![77; 65536];
     expected.extend_from_slice(b"Python");
     let mut accepted = None;
@@ -53,19 +58,32 @@ fn main() -> Result<()> {
         std::thread::sleep(Duration::from_millis(20));
         let v = host.control.view();
         ensure!(v.hub.error.is_none());
+        if !published && v.hub.files.iter().any(|f| f.name == "Rust.bin") {
+            act(Request::PublishBatch {
+                details: Details {
+                    title: "Samples".into(),
+                    category: Category::Documents,
+                    ..Default::default()
+                },
+                entries: Batch::inspect(std::slice::from_ref(&directory))?.entries,
+            })?;
+            published = true;
+        }
         if let Some(id) = accepted {
             let Some(file) = v.hub.file(id) else {
                 // Only the sender can withdraw its publication. The copy
                 // downloaded by Rust must still be available afterwards.
                 ensure!(fs::read(tmp.path().join("Python.bin"))? == expected);
+                let sent = |path: &str| v.hub.files.iter().find(|f| f.name == path).map(|f| f.sent);
+                ensure!(sent("Samples/A.bin") == Some(0) && sent("Samples/B.bin") == Some(6));
                 host.control.shutdown();
                 return Ok(());
             };
             if let Some(t) = &file.download {
                 ensure!(t.status != Status::Failed);
-                if t.status == Status::Complete && !file.seeding {
+                if t.status == Status::Complete {
                     ensure!(fs::read(&t.path)? == expected);
-                    act(Request::Seed { id, enabled: true })?;
+                    ensure!(file.seeding);
                 }
             }
         } else if let Some(file) = v.hub.files.iter().find(|f| {
@@ -78,7 +96,6 @@ fn main() -> Result<()> {
             act(Request::Download {
                 id: file.id,
                 directory: tmp.path().to_owned(),
-                seed: false,
             })?;
         }
     }

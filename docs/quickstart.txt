@@ -1,4 +1,4 @@
-Manga 2.3.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
+Manga 2.4.0  ·  Windows 11 x64  /  Linux x86-64  /  macOS 14+ Apple Silicon
 
 English
 On Mac quit Manga with ⌘Q and drag Manga from the DMG to Applications.
@@ -15,6 +15,9 @@ to create an encrypted recovery file. Keep its password separately.
 Use Ctrl+K for private chats and Ctrl+F to search. Use ⌘ on Mac.
 Private history stays on participants’ devices and is excluded from
 recovery files. The conversation menu lets you erase your local copy.
+In File hub, publish files or folders. In private chats, use + → Send files.
+Choose what to download. Neither route caps the size of a file. Verified files
+seed automatically. Use My uploads → Stop sharing to keep a copy without sharing.
 
 Português (Brasil)
 No Mac, saia com ⌘Q e arraste o Manga do DMG para Aplicativos.
@@ -31,6 +34,9 @@ crie uma cópia criptografada em Privacidade e guarde a senha separadamente.
 Ctrl+K abre os privados. Ctrl+F pesquisa a conversa. Use ⌘ no Mac.
 Só os dispositivos dos participantes guardam o histórico privado, que fica
 fora da recuperação. Apague sua cópia local pelo menu da conversa.
+Publique arquivos ou pastas pelo hub. No PV, use + → Enviar arquivos.
+Escolha o que baixar. Os dois aceitam arquivos de qualquer tamanho.
+Você vira seed ao concluir. Para parar, use Stop em Meus envios.
 
 Español
 En Mac, sal con ⌘Q y arrastra Manga del DMG a Aplicaciones.
@@ -48,6 +54,9 @@ y guarda la contraseña por separado.
 Ctrl+K abre los chats privados y Ctrl+F busca en el chat. En Mac usa ⌘.
 El historial privado queda en los dispositivos de los participantes y se
 excluye de la copia de recuperación. Borra tu copia en el menú del chat.
+Publica archivos o carpetas en el centro de archivos. En privado, usa
++ → Enviar archivos. Elige qué descargar, sin límite de tamaño por archivo.
+Al terminar serás seed. Usa Stop en Mis envíos para dejar de compartir.
 
 Français
 Sur Mac, quittez avec ⌘Q et glissez Manga du DMG vers Applications.
@@ -66,6 +75,10 @@ Confidentialité et conservez le mot de passe séparément.
 Ctrl+K ouvre les messages privés. Ctrl+F lance la recherche. Sur Mac, utilisez ⌘.
 Seuls les appareils des participants conservent l’historique privé, exclu du
 fichier de récupération. Le menu de la conversation permet d’effacer votre copie.
+Publiez des fichiers ou dossiers dans l’espace de fichiers. En privé,
+utilisez + → Envoyer des fichiers. Choisissez les fichiers à télécharger,
+sans limite de taille par fichier. Le partage démarre automatiquement à
+la fin. Pour l’arrêter, utilisez Stop dans Mes envois.
 
 简体中文
 在 Mac 上，按 ⌘Q 退出，然后将 DMG 中的 Manga 拖到“应用程序”。
@@ -80,6 +93,9 @@ P2P2- 开头的邀请，并在新成员首次加入时保持在线。
 并将密码与文件分开保管。
 按 Ctrl+K 打开私聊，按 Ctrl+F 搜索聊天内容。Mac 上请使用 ⌘。
 私聊记录仅保存在参与者的设备上，不包含在恢复文件中。可在聊天菜单中删除本地副本。
+在文件中心发布文件或文件夹。私聊时使用「+ → 发送文件」。
+可以选择要下载的文件，两种方式都不限制单个文件的大小。
+下载并校验完成后会自动做种。在「我的上传」中选择「停止共享」即可停止。
 
 日本語
 Mac では ⌘Q で終了し、DMG の Manga をアプリケーションにドラッグします。
@@ -97,3 +113,7 @@ Linux では展開後に ./Manga を実行します。bash instalar.sh でアプ
 Ctrl+K で個別の会話を開き、Ctrl+F で検索します。Mac では ⌘ を使います。
 プライベートな会話の履歴は参加者の端末にだけ保存され、復元ファイルには
 含まれません。会話メニューから自分の端末の履歴を削除できます。
+ファイルハブでファイルやフォルダーを公開できます。個別の会話では
+「+ → ファイルを送信」を選びます。どちらもファイルサイズの上限はなく、
+必要なファイルだけを選べます。検証が終わると自動で共有が始まります。
+止めるには「自分の投稿」で「共有を停止」を選びます。

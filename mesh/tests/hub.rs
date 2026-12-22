@@ -1,7 +1,10 @@
 //! Real isolated transport, fresh accounts, synthetic payloads only.
 mod common;
+#[path = "common/group_store.rs"]
+mod group_store;
 use anyhow::{Context, Result, ensure};
 use common::*;
+use group_store::ProfileStore;
 use peer_rooms::{
     hub::{Id, Request, Selection, Status, Store},
     model::Kind,
@@ -17,21 +20,25 @@ use std::{
 #[derive(Clone)]
 struct Disk {
     root: Arc<tempfile::TempDir>,
-    membership: Memory,
+    account: ProfileStore,
     saved: Arc<Mutex<Option<Vec<u8>>>>,
+    writable: Arc<Mutex<bool>>,
+    last_stage: Arc<Mutex<Option<Vec<u8>>>>,
     disposable: bool,
 }
 impl Disk {
     fn new() -> Result<Self> {
         Ok(Self {
             root: Arc::new(tempfile::tempdir()?),
-            membership: Memory::default(),
+            account: ProfileStore::default(),
             saved: Default::default(),
+            writable: Arc::new(Mutex::new(true)),
+            last_stage: Default::default(),
             disposable: false,
         })
     }
     fn resume(&self) -> Result<Node> {
-        let device = Device::restore(&self.membership.0.lock().unwrap())?;
+        let device = Device::restore(&self.account.membership.0.lock().unwrap())?;
         device.start(self.clone())
     }
     fn dir(&self) -> PathBuf {
@@ -57,13 +64,23 @@ impl Store for Disk {
         Ok(self.saved.lock().unwrap().clone())
     }
     fn save(&mut self, _: PublicKey, _: PublicKey, bytes: &[u8]) -> Result<()> {
+        ensure!(
+            *self.writable.lock().unwrap(),
+            "Simulated profile write failure"
+        );
+        if bytes.windows(9).any(|w| w == br#""staged":"#) {
+            *self.last_stage.lock().unwrap() = Some(bytes.to_vec());
+        }
         *self.saved.lock().unwrap() = Some(bytes.to_vec());
         Ok(())
     }
 }
 impl Vault for Disk {
     fn store(&mut self, info: &Summary, bytes: &[u8]) -> Result<()> {
-        self.membership.store(info, bytes)
+        self.account.store(info, bytes)
+    }
+    fn group_store(&self) -> Option<Box<dyn GroupStore>> {
+        self.account.group_store()
     }
     fn hub_store(&self) -> Option<Box<dyn Store>> {
         Some(Box::new(self.clone()))
@@ -110,14 +127,13 @@ fn publish(n: &Node, path: &Path) -> Result<Id> {
     })?;
     Ok(hub(n).files.iter().find(|f| f.name == name).unwrap().id)
 }
-fn download(n: &Node, id: Id, d: &Disk, seed: bool) -> Result<()> {
+fn download(n: &Node, id: Id, d: &Disk) -> Result<()> {
     wait_for(n, "catalog", |v| v.file(id).is_some())?;
     act(
         n,
         Request::Download {
             id,
             directory: d.dir(),
-            seed,
         },
     )
 }
@@ -166,17 +182,19 @@ fn secondary_seed_can_finish_without_author_and_withdrawal_keeps_every_copy() ->
     copies(&bob, id, 1)?;
     assert!(act(&bob, Request::Withdraw(id)).is_err());
     assert!(!b.dir().join(name).exists());
-    download(&bob, id, &b, true)?;
+    download(&bob, id, &b)?;
     let second = complete(&bob, id, &bytes)?;
     copies(&carol, id, 2)?;
     close(&alice)?;
     copies(&carol, id, 1)?;
     fs::write(c.dir().join(name), b"do not overwrite")?;
-    download(&carol, id, &c, false)?;
+    download(&carol, id, &c)?;
     let third = complete(&carol, id, &bytes)?;
     assert_ne!(third, c.dir().join(name));
     assert_eq!(fs::read(c.dir().join(name))?, b"do not overwrite");
-    assert!(!file(&carol, id).seeding);
+    assert!(file(&carol, id).seeding);
+    copies(&bob, id, 2)?;
+    act(&carol, Request::Seed { id, enabled: false })?;
     copies(&bob, id, 1)?;
     act(&carol, Request::Seed { id, enabled: true })?;
     copies(&bob, id, 2)?;
@@ -216,7 +234,7 @@ fn pause_reopen_wait_resume_parallel_cancel_and_preserve_chat_limit() -> Result<
     assert!(peer_rooms::attachment::File::new("Large.tar".into(), bytes.clone()).is_err());
     let id = publish(&alice, &path)?;
     let other = publish(&alice, &a.source("Labels.txt", b"metadata")?)?;
-    download(&bob, id, &b, false)?;
+    download(&bob, id, &b)?;
     wait_for(&bob, "partial progress", |v| {
         v.file(id)
             .and_then(|f| f.download.as_ref())
@@ -225,7 +243,7 @@ fn pause_reopen_wait_resume_parallel_cancel_and_preserve_chat_limit() -> Result<
     act(&bob, Request::Pause(id))?;
     let saved = file(&bob, id).download.unwrap().received;
     assert!(saved > 0 && saved < bytes.len() as u64);
-    download(&bob, other, &b, false)?;
+    download(&bob, other, &b)?;
     complete(&bob, other, b"metadata")?;
     act(&alice, Request::Seed { id, enabled: false })?;
     close(&bob)?;
@@ -242,7 +260,7 @@ fn pause_reopen_wait_resume_parallel_cancel_and_preserve_chat_limit() -> Result<
     act(&bob, Request::Forget(id))?;
     act(&alice, Request::Seed { id, enabled: false })?;
     copies(&bob, id, 0)?;
-    download(&bob, id, &b, true)?;
+    download(&bob, id, &b)?;
     wait_for(&bob, "queued without a seed", |v| {
         status(v, id, Status::Waiting)
     })?;
@@ -265,7 +283,7 @@ fn peers_exchange_verified_parts_without_a_seed_then_both_finish() -> Result<()>
     connections(&[&alice, &bob, &carol])?;
     let bytes = payload(48 * 1024 * 1024 + 123);
     let id = publish(&alice, &a.source("Coop.zip", &bytes)?)?;
-    download(&bob, id, &b, false)?;
+    download(&bob, id, &b)?;
     wait_for(&bob, "first verified pieces", |v| {
         v.file(id)
             .and_then(|f| f.download.as_ref())
@@ -281,7 +299,7 @@ fn peers_exchange_verified_parts_without_a_seed_then_both_finish() -> Result<()>
         v.file(id)
             .is_some_and(|f| f.seeds() == 0 && f.peers() == 1 && !f.available)
     })?;
-    download(&carol, id, &c, true)?;
+    download(&carol, id, &c)?;
     wait_for(&carol, "all available parts", |v| {
         status(v, id, Status::Waiting)
             && v.file(id).unwrap().download.as_ref().unwrap().received == partial
@@ -293,8 +311,8 @@ fn peers_exchange_verified_parts_without_a_seed_then_both_finish() -> Result<()>
     act(&alice, Request::Seed { id, enabled: true })?;
     complete(&bob, id, &bytes)?;
     complete(&carol, id, &bytes)?;
-    copies(&alice, id, 2)?;
-    assert!(!file(&bob, id).seeding);
+    copies(&alice, id, 3)?;
+    assert!(file(&bob, id).seeding);
     for node in [&bob, &carol, &alice] {
         close(node)?;
     }
@@ -312,13 +330,13 @@ fn offline_author_catalog_propagates_late_join_and_kick_excludes_cached_records(
     let path = b.source("Joined.txt", b"available to a later member")?;
     let id = publish(&bob, &path)?;
     let member = short_id(alice.control.view().info.server, bob.control.view().device);
-    download(&alice, id, &a, true)?;
+    download(&alice, id, &a)?;
     let mine = complete(&alice, id, b"available to a later member")?;
     close(&bob)?;
     let carol = Device::join(code, profile(2))?.start(c.clone())?;
     connections(&[&alice, &carol])?;
     copies(&carol, id, 1)?;
-    download(&carol, id, &c, true)?;
+    download(&carol, id, &c)?;
     let copy = complete(&carol, id, b"available to a later member")?;
     command(&alice, Client::Kick { id: member })?;
     for n in [&alice, &carol] {
@@ -354,13 +372,12 @@ fn stale_source_legacy_link_and_unrelated_server_never_receive_payloads() -> Res
             Request::Download {
                 id,
                 directory: b.dir(),
-                seed: true
             }
         )
         .is_err()
     );
     fs::write(&path, b"different contents")?;
-    download(&carol, id, &c, false)?;
+    download(&carol, id, &c)?;
     copies(&carol, id, 0)?;
     wait_for(&carol, "changed source refused", |v| {
         status(v, id, Status::Waiting)
@@ -371,7 +388,7 @@ fn stale_source_legacy_link_and_unrelated_server_never_receive_payloads() -> Res
     act(&carol, Request::Cancel(id))?;
     act(&alice, Request::Withdraw(id))?;
     let empty = publish(&alice, &a.source("empty", b"")?)?;
-    download(&carol, empty, &c, false)?;
+    download(&carol, empty, &c)?;
     complete(&carol, empty, b"")?;
     assert_eq!(alice.control.view().online, 3);
     for n in [&unrelated, &carol, &legacy, &alice] {
@@ -385,6 +402,22 @@ fn stale_source_legacy_link_and_unrelated_server_never_receive_payloads() -> Res
 #[test]
 #[ignore = "writes more than 8 GiB to the temporary directory"]
 fn transfer_beyond_four_gibibytes() -> Result<()> {
+    large_transfer(false, false)
+}
+
+#[test]
+#[ignore = "writes more than 8 GiB to the temporary directory"]
+fn package_beyond_four_gibibytes() -> Result<()> {
+    large_transfer(true, false)
+}
+
+#[test]
+#[ignore = "writes more than 8 GiB to the temporary directory"]
+fn private_beyond_four_gibibytes() -> Result<()> {
+    large_transfer(true, true)
+}
+
+fn large_transfer(package: bool, private: bool) -> Result<()> {
     use std::io::{BufReader, BufWriter, Read, Write};
     const SIZE: u64 = (1 << 32) + 37;
     let (a, b) = (Disk::new()?, Disk::new()?);
@@ -405,16 +438,62 @@ fn transfer_beyond_four_gibibytes() -> Result<()> {
     let bob = Device::join(invite(&alice, 0, false)?, profile(1))?.start(b.clone())?;
     connections(&[&alice, &bob])?;
     let start = Instant::now();
-    act(&alice, Request::Publish(Selection::inspect(&path)?))?;
-    while hub(&alice).files.is_empty() {
+    let audience = hub::Audience::new(
+        alice.control.view().info.server,
+        alice.control.view().device,
+        ChatTarget::Direct(bob.control.view().device),
+    )?;
+    let scope = |v: &hub::View| {
+        if private {
+            v.conversation(&audience)
+        } else {
+            Arc::new(v.clone())
+        }
+    };
+    if package {
+        wait_for(&alice, "package device", |v| v.package_connections == 1)?;
+        let skipped = a.source("skip", b"do not request")?;
+        let details = hub::Details {
+            title: "Large file".into(),
+            ..Default::default()
+        };
+        let entries = hub::Batch::inspect(&[path.clone(), skipped])?.entries;
+        let action = if private {
+            Request::PublishPrivate {
+                audience: audience.clone(),
+                details,
+                entries,
+            }
+        } else {
+            Request::PublishBatch { details, entries }
+        };
+        act(&alice, action)?;
+    } else {
+        act(&alice, Request::Publish(Selection::inspect(&path)?))?;
+    }
+    while scope(&hub(&alice)).files.is_empty() {
         ensure!(start.elapsed() < Duration::from_secs(240) && hub(&alice).error.is_none());
         std::thread::sleep(Duration::from_millis(100));
     }
-    let id = hub(&alice).files[0].id;
-    download(&bob, id, &b, false)?;
+    let id = scope(&hub(&alice)).files[0].id;
+    if package {
+        wait_for(&bob, "package with a large file", |v| {
+            scope(v).file(id).is_some()
+        })?;
+        act(
+            &bob,
+            Request::Choose {
+                id: id.publication(),
+                files: vec![id],
+                directory: b.dir(),
+            },
+        )?;
+    } else {
+        download(&bob, id, &b)?;
+    }
     let mut progress = 0;
     loop {
-        let v = hub(&bob);
+        let v = scope(&hub(&bob));
         let file = v.file(id).context("missing publication")?;
         let d = file.download.as_ref().context("missing download")?;
         ensure!(d.received >= progress && d.received <= SIZE && d.error.is_none());
@@ -427,7 +506,7 @@ fn transfer_beyond_four_gibibytes() -> Result<()> {
         }
         progress = d.received;
         if d.status == Status::Complete {
-            ensure!(progress == SIZE && !file.seeding);
+            ensure!(progress == SIZE && file.seeding);
             break;
         }
         ensure!(
@@ -449,6 +528,12 @@ fn transfer_beyond_four_gibibytes() -> Result<()> {
         copy.read_exact(&mut received[..n])?;
         ensure!(expected[..n] == received[..n], "downloaded bytes differ");
     }
+    if package {
+        ensure!(!b.dir().join("skip").exists() && scope(&hub(&alice)).files[1].sent == 0);
+    }
+    if private {
+        ensure!(hub(&alice).files.is_empty() && hub(&bob).files.is_empty());
+    }
     eprintln!("{SIZE} bytes verified byte for byte");
     close(&bob)?;
     close(&alice)
@@ -466,10 +551,10 @@ fn forgetting_and_disposable_shutdown_delete_only_owned_incomplete_files() -> Re
     act(&alice, Request::Seed { id, enabled: false })?;
     let other = publish(&alice, &a.source("keep.txt", b"keep")?)?;
     for (node, vault) in [(&bob, &b), (&carol, &c)] {
-        download(node, other, vault, false)?;
+        download(node, other, vault)?;
         complete(node, other, b"keep")?;
         copies(node, id, 0)?;
-        download(node, id, vault, true)?;
+        download(node, id, vault)?;
         wait_for(node, "incomplete", |v| status(v, id, Status::Waiting))?;
         fs::write(
             vault.dir().join(".manga-1122334455667788.part"),
@@ -505,7 +590,7 @@ fn cached_copies_follow_the_original_scope_and_local_blocks() -> Result<()> {
     let carol = Device::join(code, profile(2))?.start(c.clone())?;
     connections(&[&alice, &bob, &carol])?;
     let id = publish(&bob, &b.source("restricted.txt", b"private")?)?;
-    download(&alice, id, &a, true)?;
+    download(&alice, id, &a)?;
     complete(&alice, id, b"private")?;
     copies(&carol, id, 2)?;
     let dan = Device::join(invite(&alice, second, true)?, profile(3))?.start(d.clone())?;
@@ -518,7 +603,6 @@ fn cached_copies_follow_the_original_scope_and_local_blocks() -> Result<()> {
             Request::Download {
                 id,
                 directory: d.dir(),
-                seed: false
             }
         )
         .is_err()
@@ -535,14 +619,13 @@ fn cached_copies_follow_the_original_scope_and_local_blocks() -> Result<()> {
             Request::Download {
                 id,
                 directory: c.dir(),
-                seed: true
             }
         )
         .is_err()
     );
     act(&alice, Request::Seed { id, enabled: false })?;
     act(&alice, Request::Seed { id, enabled: true })?;
-    download(&carol, public, &c, false)?;
+    download(&carol, public, &c)?;
     complete(&carol, public, b"public")?;
     assert!(hub(&carol).file(id).is_none() && hub(&dan).file(id).is_none());
     carol
@@ -551,7 +634,7 @@ fn cached_copies_follow_the_original_scope_and_local_blocks() -> Result<()> {
     wait_for(&carol, "unblocked publication", |v| {
         v.file(id).is_some_and(|f| f.available)
     })?;
-    download(&carol, id, &c, false)?;
+    download(&carol, id, &c)?;
     complete(&carol, id, b"private")?;
     for n in [&dan, &carol, &bob, &alice] {
         close(n)?;
@@ -568,7 +651,7 @@ fn a_cached_seed_retracts_availability_and_offline_peers_learn_withdrawals() -> 
     let carol = Device::join(code, profile(2))?.start(c.clone())?;
     connections(&[&alice, &bob, &carol])?;
     let id = publish(&bob, &b.source("retract.txt", b"temporary")?)?;
-    download(&carol, id, &c, true)?;
+    download(&carol, id, &c)?;
     let path = complete(&carol, id, b"temporary")?;
     copies(&alice, id, 2)?;
     carol
@@ -598,3 +681,9 @@ fn a_cached_seed_retracts_availability_and_offline_peers_learn_withdrawals() -> 
     close(&carol)?;
     close(&alice)
 }
+
+#[path = "hub/packages.rs"]
+mod packages;
+
+#[path = "hub/private.rs"]
+mod private;

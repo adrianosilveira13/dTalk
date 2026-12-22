@@ -252,7 +252,7 @@ impl App {
             )
         } else {
             tr(
-                "Nina e Caio respondem à primeira mensagem em cada conversa e tópico. Experimente criar uma enquete para receber votos.",
+                "Escolha faixas de Noite na serra no hub e abra Horizonte no privado da Nina. Ao baixar, você vira seed. Use Stop em Meus envios.",
             )
         };
         paragraph(ui, rect(x, top, w, 76.), note, 14., tones().fg);

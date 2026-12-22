@@ -30,7 +30,7 @@ pub use contacts::RECOVERY_PREFIX;
 mod device;
 mod group;
 mod history;
-pub use group::{GroupId, MAX_GROUP, MAX_PRIVATE_GROUPS, PrivateGroup};
+pub use group::{GroupId, GroupLog, GroupStore, MAX_GROUP, MAX_PRIVATE_GROUPS, PrivateGroup};
 mod transport;
 pub use device::{Device, MAX_SNAPSHOT, Summary};
 mod api;

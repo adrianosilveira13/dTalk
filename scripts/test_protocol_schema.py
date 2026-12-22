@@ -61,6 +61,32 @@ class SchemaTests(unittest.TestCase):
                         dict(frame, group="A"*42), dict(frame, group="!"*43)):
             self.assertFalse(self.validator.is_valid(dict(t="attachment", frame=invalid)))
 
+    def test_group_delivery(self):
+        post, confirmation = (op for op in self.fixtures["control"] if op["t"] == "group_sync")
+        letter = decode(post["frame"]["message"]["data"])
+        self.document("GroupLetter", letter)
+        remove = dict(letter, body={"kind": "remove"})
+        self.document("GroupLetter", dict(remove, version=2))
+        reaction = dict(kind="reactions", owner=letter["by"], icons=[1, 48])
+        self.document("GroupLetter", dict(letter, body=reaction))
+        for bad in (dict(letter, version=0), remove, dict(letter, by=None), dict(letter, group=""),
+                    dict(letter, body=dict(reaction, icons=[1, 1])), dict(letter, body=dict(reaction, icons=[96]))):
+            with self.assertRaises(ValidationError):
+                self.document("GroupLetter", bad)
+        envelope = post["frame"]["message"]
+        pruned = dict(envelope, tags=[None, None])
+        self.document("GroupFrame", dict(post["frame"], message=pruned))
+        for invalid in (dict(envelope, tags=[]), dict(envelope, tags=["x", None]),
+                        dict(envelope, sig="x"*86), dict(envelope, tags=[None]*10)):
+            with self.assertRaises(ValidationError):
+                self.document("GroupFrame", dict(post["frame"], message=invalid))
+        frame = confirmation["frame"]
+        for bad in (dict(frame, token="!"), dict(frame, receipts=frame["receipts"] * 2),
+                    dict(frame, receipts=[dict(frame["receipts"][0], by="")]),
+                    dict(frame, receipts=[dict(frame["receipts"][0], tags=[None, None])]), dict(frame, message={})):
+            self.assertFalse(self.validator.is_valid(dict(confirmation, frame=bad)))
+        self.assertFalse(self.validator.is_valid(dict(post, members=post["members"][:2])))
+
     def test_hub(self):
         frames = [item["frame"] for item in self.fixtures["control"] if item["t"] == "hub"]
         self.assertEqual({item["kind"] for item in frames},
@@ -83,6 +109,64 @@ class SchemaTests(unittest.TestCase):
                     dict(get, id=dict(get["id"], slot=256)), dict(data, offset=1, proof=None),
                     dict(data, offset=65536), dict(data, proof=None), dict(data, data="*" * 2),
                     dict(data, data="A" * 87383), dict(data, proof="A" * 1921)]:
+            with self.assertRaises(ValidationError):
+                self.document("HubFrame", bad)
+
+    def test_hub_packages(self):
+        announcement = next(item["frame"] for item in self.fixtures["control"]
+                            if item["t"] == "hub" and item["frame"]["kind"] == "announce")
+        listing = decode(announcement["update"]["data"])
+        base = listing["id"]
+        member = dict(base, file=1)
+        meta = dict(title="Mix", description="", category="audio", tags="live")
+        header = dict(server=listing["server"], id=base, edit=1, details=meta, by="DJ",
+                      when=1, count=2, length=98, digest="A" * 43)
+        self.document("HubPackage", header)
+        self.document("HubIndex", [dict(path="mix/0.wav", size=2**64 - 1, root="A" * 43)])
+        page = dict(kind="index", id=base, page=0, data="A"*65536)
+        coverage = dict(kind="coverage", id=member, parts=[dict(front=1, back=0, seed=True), None])
+        get = dict(kind="get", id=member, request=2, piece=0)
+        for valid in [dict(announcement, kind="package"), page, coverage, get]:
+            self.document("HubFrame", valid)
+        for bad in [dict(page, page=22), dict(page, data="A"*65537), dict(page, id=member),
+                    dict(coverage, id=base), dict(coverage, parts=[None]*129), dict(coverage, parts=[]),
+                    dict(get, id=dict(base, file=0)), dict(get, id=dict(base, file=4097))]:
+            with self.assertRaises(ValidationError):
+                self.document("HubFrame", bad)
+        for bad in [dict(header, count=4097), dict(header, edit=0), dict(header, id=member),
+                    dict(header, details=dict(meta, title="")), dict(header, length=1048577)]:
+            with self.assertRaises(ValidationError):
+                self.document("HubPackage", bad)
+
+    def test_private_packages(self):
+        sender, other = "1" * 64, "2" * 64
+        audience = [sender, other]
+        private = dict(author=sender, revision=1, slot=2**64 - 1)
+        header = dict(server="0" * 64, id=private, audience=audience, edit=3, by="DJ",
+                      details=dict(title="Private", description="", category="audio", tags=""),
+                      when=1, count=1, length=100, digest="A" * 43)
+        self.document("HubPackage", header)
+        member = dict(private, file=1)
+        for frame in [dict(kind="index", id=private, page=0, data="AA"),
+                      dict(kind="get", id=member, request=1, piece=0),
+                      dict(kind="coverage", id=member, parts=[None])]:
+            self.document("HubFrame", frame)
+        withdrawal = dict(server="0" * 64, id=dict(private, revision=2), audience=audience, file=None)
+        self.document("HubListing", withdrawal)
+        for bad in [dict(header, id=dict(private, slot=255)), dict(header, audience=[sender]*2),
+                    dict(header, id=dict(private, revision=2)), dict(header, audience=[sender]),
+                    dict(header, retired=dict(data="A", sig="B" * 86)),
+                    {k: v for k, v in header.items() if k != "audience"}]:
+            with self.assertRaises(ValidationError):
+                self.document("HubPackage", bad)
+        for bad in [dict(withdrawal, id=private), dict(withdrawal, audience=[]),
+                    dict(withdrawal, id=dict(private, slot=0)),
+                    {k: v for k, v in withdrawal.items() if k != "audience"}]:
+            with self.assertRaises(ValidationError):
+                self.document("HubListing", bad)
+        for bad in [dict(kind="have", id=private, parts=None),
+                    dict(kind="get", id=private, request=1, piece=0),
+                    dict(kind="coverage", id=dict(member, revision=2), parts=[None])]:
             with self.assertRaises(ValidationError):
                 self.document("HubFrame", bad)
 

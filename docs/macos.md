@@ -2,7 +2,7 @@
 
 This experimental desktop client targets macOS 14 or later on Apple Silicon. It uses Core Audio for voice, ScreenCaptureKit for screen selection, VideoToolbox for H.264 encoding and Keychain for the local profile key. See the [Portuguese user guide](pt-BR/macos.txt) for installation and permission prompts.
 
-In 2.3.0, open **File hub** in the sidebar to browse this server’s files. Select a file to see who has the complete file and who is still downloading. Choose a destination in Finder. You can pause and resume at any time. Downloaders can share verified pieces while downloading. Keeping a completed copy available as a seed is optional.
+In the 2.4 source build, open **File hub → New publication** to share files or folders. For a private conversation, use **+ → Send files** or drop a folder. For a one-to-one chat the contact needs to be online with Manga 2.4 or later. In a private group running 2.4, the card can wait for each recipient. Downloading a file still requires a participant with the requested data. Select individual files and choose a destination in Finder. Transfers have no application size cap per file. Downloads supply verified parts and seed automatically on completion. Use **My uploads → Stop sharing** to keep a file without sending it. [Transfer controls](windows.md#file-hub)
 
 When adding a sound, drag the handles on the waveform or type the start and end times. Preview the selection privately before saving up to a minute to the server.
 

@@ -1,5 +1,6 @@
 """Exchange synthetic files on the Rust hub fixture's isolated loopback link."""
 
+import json
 import socket
 from hashlib import sha256
 
@@ -8,6 +9,7 @@ from interop import PROFILE, enroll, identify, invitation, now, run
 from wire import Link, check, decode, encode, sign, verify
 
 OFFER = int.from_bytes(b"dThub001", "big")
+PACKAGES = int.from_bytes(b"dThub002", "big")
 PIECE, BLOCK = 512 * 1024, 65536
 
 
@@ -16,15 +18,19 @@ def leaf(data):
 
 
 def frames(link):
-    negotiated = False
+    negotiated = packages = False
     for _ in range(128):
         msg = link.receive()
         if msg["t"] == "ping":
             link.send("pong", nonce=msg["nonce"], clock=now())
             if msg["nonce"] == OFFER:
                 negotiated = True
+            if msg["nonce"] == PACKAGES:
+                packages = True
         elif msg["t"] == "hub":
             check(negotiated)
+            if msg["frame"]["kind"] in ("package", "index", "coverage"):
+                check(packages)
             yield msg["frame"]
     raise TimeoutError("too many messages")
 
@@ -32,6 +38,7 @@ def frames(link):
 def download(link, stream, server):
     listing = None
     for frame in stream:
+        check(frame["kind"] not in ("package", "index", "coverage"))
         if frame["kind"] == "announce":
             permit = verify(server, "permit", frame["permit"], 512)
             check(permit == dict(server=server, device=server, scope=0))
@@ -65,6 +72,41 @@ def download(link, stream, server):
                 check(sha256(b"\x01" + siblings).digest() == decode(info["root"]))
                 check(received == expected)
                 break
+
+
+def package(link, stream, server):
+    # Withhold the extension until the v1 transfer has finished.
+    link.send("ping", nonce=PACKAGES)
+    header, index = None, bytearray()
+    for frame in stream:
+        if frame["kind"] == "package":
+            permit = verify(server, "permit", frame["permit"], 512)
+            check(permit == dict(server=server, device=server, scope=0))
+            header = verify(server, "hub-package", frame["update"], 4096)
+            check(header["server"] == server and header["id"]["author"] == server)
+            check(header["details"]["title"] == "Samples" and header["count"] == 2)
+            check(0 < header["length"] <= 1048576)
+        elif frame["kind"] == "index":
+            check(header and frame["id"] == header["id"])
+            check(frame["page"] * 49152 == len(index))
+            index.extend(decode(frame["data"]))
+            if len(index) == header["length"]:
+                check(sha256(index).digest() == decode(header["digest"]))
+                files = json.loads(index)
+                check([item["path"] for item in files] == ["Samples/A.bin", "Samples/B.bin"])
+                check(files[1]["size"] == 6)
+        elif frame["kind"] == "coverage":
+            check(frame["id"] == dict(header["id"], file=1))
+            check(len(index) == header["length"] and frame["parts"][1]["seed"])
+            break
+    member = dict(header["id"], file=2)
+    link.send("hub", frame=dict(kind="get", id=member, request=77, piece=0))
+    for frame in stream:
+        if frame["kind"] == "data":
+            check(frame["request"] == 77 and frame["offset"] == 0 and frame["proof"] == "")
+            data = decode(frame["data"])
+            check(data == b"chosen" and leaf(data) == decode(files[1]["root"]))
+            return
 
 
 def upload(link, stream, server, key, permit):
@@ -109,6 +151,7 @@ def exercise(code, port):
         link.send("ping", nonce=OFFER)
         stream = frames(link)
         download(link, stream, server)
+        package(link, stream, server)
         upload(link, stream, server, key, permit)
         # Wait for the host to observe the signed withdrawal before closing.
         while sock.recv(8192):
@@ -117,4 +160,4 @@ def exercise(code, port):
 
 if __name__ == "__main__":
     run("hub", exercise, __doc__)
-    print("OK: signed listings, verified two-way file transfers, seeding and withdrawal")
+    print("OK: v1 files, signed package index, selective download, automatic seeding and withdrawal")

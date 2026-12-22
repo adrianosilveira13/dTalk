@@ -1,6 +1,25 @@
 use super::*;
 use tokio::io::{duplex, split};
 
+#[test]
+fn disconnects_during_reconnect_do_not_raise_a_device_warning() {
+    use std::io::{Error, ErrorKind};
+    for kind in [
+        ErrorKind::UnexpectedEof,
+        ErrorKind::ConnectionReset,
+        ErrorKind::BrokenPipe,
+    ] {
+        let err = anyhow::Error::new(Error::from(kind)).context(Rejected);
+        assert!(!Rejected::is_failure(&err));
+    }
+    assert!(Rejected::is_failure(
+        &anyhow::anyhow!("Wrong device").context(Rejected)
+    ));
+    assert!(Rejected::is_failure(
+        &anyhow::Error::new(Error::from(ErrorKind::InvalidData)).context(Rejected)
+    ));
+}
+
 pub(super) async fn sessions() -> Result<(Session, Session)> {
     let a = SecretKey::generate();
     let b = SecretKey::generate();

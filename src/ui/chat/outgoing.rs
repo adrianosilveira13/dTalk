@@ -1,5 +1,5 @@
 //! An input stays in its original composer until the local writer accepts
-//! it. No offline queue or automatic retransmission of private messages.
+//! it. Group sends wait for the delivery log to commit the message.
 use super::{model::*, *};
 use crossbeam_channel::{Receiver, TryRecvError};
 use peer_rooms::ChatTarget;
@@ -54,7 +54,7 @@ impl App {
     }
     pub(super) fn sending_offline(&mut self, t: Thread) {
         self.notify(if matches!(t, Thread::Group(_)) {
-            tr("Para enviar, todos do grupo precisam estar online.")
+            tr("Grupo privado indisponível.")
         } else {
             tr("Aguarde a pessoa se conectar para enviar.")
         });
@@ -120,7 +120,7 @@ impl App {
             return;
         }
         if current {
-            if slot.topic.is_none() {
+            if slot.topic.is_none() && self.chat_ui.docked.is_none() {
                 self.end_search();
             }
             self.scroll_to_latest();

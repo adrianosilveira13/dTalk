@@ -10,6 +10,8 @@ use std::{
     thread::JoinHandle,
 };
 
+mod paste;
+pub(in crate::ui) use paste::PrivatePaste;
 mod text;
 pub(in crate::ui) use text::Reader;
 mod cards;
@@ -203,6 +205,8 @@ enum Work {
     Prepare(DraftKey, Vec<(File, Option<local::Preview>)>),
     Ready(u64, File, Option<local::Preview>),
     Saved(String),
+    PrivatePaste(peer_rooms::hub::Audience, PathBuf),
+    PasteFailed,
     Kept(u64, bool),
     StorageError,
     Unavailable,
@@ -426,6 +430,10 @@ impl App {
         self.chat_ui.focus = true;
     }
     pub(super) fn pick_file(&mut self, ctx: &Context) {
+        if self.thread().private() {
+            self.private_files(Some(vec![]), None);
+            return;
+        }
         self.accept_file(ctx, 1, || match peers::choose_attachment()? {
             Some(path) => Ok(Some(vec![local::input(&path)?])),
             None => Ok(None),
@@ -440,34 +448,21 @@ impl App {
             self.pick_file(ctx);
             return;
         }
-        let inside = ctx.input(|i| i.pointer.hover_pos().is_none_or(|p| r.contains(p)));
-        let dragged = inside && ctx.input(|i| !i.raw.hovered_files.is_empty());
-        if dragged {
-            let cover = ui.painter().clone().with_layer_id(LayerId::new(
-                Order::Foreground,
-                self.scope.with("drop-file"),
-            ));
-            cover.rect_filled(r, 12, glass(tones().base, 227));
-            cover.rect_stroke(
-                r.shrink(3.),
-                10,
-                Stroke::new(2., accent()),
-                StrokeKind::Inside,
+        let dropped = crate::ui::hub::file_drop(
+            ui,
+            r,
+            if self.thread().private() {
+                tr("Solte arquivos ou pastas para enviar no privado")
+            } else {
+                tr("Solte até 4 arquivos de 10 MiB cada")
+            },
+        );
+        if !dropped.is_empty() && self.thread().private() {
+            self.private_files(
+                Some(dropped.iter().map(|item| item.path().to_owned()).collect()),
+                None,
             );
-            cover.text(
-                r.center(),
-                Align2::CENTER_CENTER,
-                tr("Solte até 4 arquivos de 10 MiB cada"),
-                font(BOLD, 13.),
-                tones().fg,
-            );
-        }
-        let dropped = if inside {
-            ctx.input_mut(|i| std::mem::take(&mut i.raw.dropped_files))
-        } else {
-            Vec::new()
-        };
-        if !dropped.is_empty() {
+        } else if !dropped.is_empty() {
             self.accept_file(ctx, dropped.len(), move || {
                 let files = dropped
                     .iter()
@@ -476,7 +471,15 @@ impl App {
                 Ok(Some(files))
             });
         } else if typing && let Some(image) = pasted_image(ctx) {
-            self.accept_file(ctx, 1, move || Ok(Some(vec![from_paste(image)?])));
+            // Keep small inline previews. Store larger screenshots directly
+            // on disk without making a second full-size pixel buffer.
+            if self.thread().private()
+                && self.needs_disk_paste(image.pixels().len().saturating_mul(4))
+            {
+                self.offer_private_paste(PrivatePaste::Image(image));
+            } else {
+                self.accept_file(ctx, 1, move || Ok(Some(vec![from_paste(image)?])));
+            }
         }
     }
 
@@ -610,7 +613,12 @@ impl App {
                         marks.kept.insert(id);
                     } else {
                         marks.kept.remove(&id);
-                        if t != self.thread() || !self.live_message(id) {
+                        if t != self.thread()
+                            || !self
+                                .thread_messages()
+                                .iter()
+                                .any(|m| m.id == id && self.live_attachment(m))
+                        {
                             self.chat_ui
                                 .files
                                 .ready
@@ -631,6 +639,23 @@ impl App {
                 )),
                 Some(Work::Unavailable) => {
                     self.notify(tr("Não foi possível abrir esta cópia local."))
+                }
+                Some(Work::PrivatePaste(audience, path)) => {
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    if self.thread() == t
+                        && self.dialog.is_none()
+                        && !self.hub.open
+                        && self
+                            .private_file_view()
+                            .is_some_and(|v| v.audience.as_ref() == Some(&audience))
+                    {
+                        self.private_files(Some(vec![path]), None);
+                    } else {
+                        self.notify(interpolate("Arquivo salvo como {}.", &[&name]));
+                    }
+                }
+                Some(Work::PasteFailed) => {
+                    self.notify(tr("Não foi possível salvar o arquivo nesta pasta."))
                 }
                 Some(Work::Saved(name)) => {
                     self.notify(interpolate("Arquivo salvo como {}.", &[&name]))

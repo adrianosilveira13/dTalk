@@ -31,7 +31,15 @@ pub(super) fn group(
             d.summary().policy == Policy::Isolated && d.summary().local.ip.is_loopback()
         );
         let id = short_id(ticket.server(), d.public_key());
-        let hub = std::env::args().any(|a| a == "--test=p2p-hub" || a == "--test=p2p-chat-preview");
+        let hub = std::env::args().any(|a| {
+            matches!(
+                a.as_str(),
+                "--test=p2p-hub"
+                    | "--test=p2p-packages"
+                    | "--test=p2p-private-files"
+                    | "--test=p2p-chat-preview"
+            )
+        });
         let node = if hub {
             let device = d.public_key();
             let guest = super::files::start(d, publisher)?;

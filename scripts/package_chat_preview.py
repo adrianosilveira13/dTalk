@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import mmap
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import wave
 from tempfile import TemporaryDirectory
 import tomllib
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -68,6 +70,31 @@ def run_native(binary: Path):
         subprocess.run([launcher], check=True, cwd=app)
 
 
+def sample_folder(app: Path):
+    """Synthetic files to try the folder picker and private transfers offline."""
+    root = app / "Amostras" / "Circuito do Vale"
+    for number in (1, 2):
+        folder = root / f"Etapa {number}"
+        folder.mkdir(parents=True)
+        (folder / "Pista.txt").write_text(f"Etapa {number} · pista de exemplo\n", encoding="utf8")
+    practice = root / "Treino"
+    practice.mkdir()
+    (practice / "Tempos.csv").write_text("Volta,Segundos\n1,86\n2,82\n3,80\n", encoding="utf8")
+    (practice / "Notas.txt").write_text("Volta mais rápida na terceira tentativa.\n", encoding="utf8")
+    (root / "Guia.txt").write_text(
+        "Escolha uma etapa ou só o áudio em Treino. Os arquivos são fictícios.\n", encoding="utf8")
+    # Two minutes of PCM exceed the channel attachment limit. Write one
+    # second at a time and use quiet, short tones at fifteen-second intervals.
+    rate = 48000
+    pulse = b"".join(int(2600 * math.sin(math.tau * 440 * k / rate) *
+                         math.sin(math.pi * k / 12000) ** 2).to_bytes(2, "little", signed=True)
+                     for k in range(12000))
+    with wave.open(str(practice / "Volta.wav"), "wb") as audio:
+        audio.setparams((1, 2, rate, 0, "NONE", "uncompressed"))
+        for second in range(120):
+            audio.writeframesraw(pulse.ljust(2 * rate, b"\0") if second % 15 == 0 else bytes(2 * rate))
+
+
 def stage(app: Path, binary: Path, codec: Path | None):
     windows = codec is not None
     target = "x86_64-pc-windows-gnu" if windows else "x86_64-unknown-linux-gnu"
@@ -100,6 +127,7 @@ def stage(app: Path, binary: Path, codec: Path | None):
         shutil.copyfile(source, licenses / "Rust/licenses" / source.name)
     (licenses / "dependencias.txt").write_text(rust_notices(target), encoding="utf8")
     shutil.copyfile(ROOT / "docs/pt-BR/avaliacao-chat.md", app / "LEIA-ME.txt")
+    sample_folder(app)
     return build_launcher(app, ext, target)
 
 

@@ -1441,6 +1441,8 @@ impl App {
                 self.chat_ui.format = false;
             } else if self.chat_ui.filter != chat::model::Filter::All {
                 self.close_filter();
+            } else if self.chat_ui.docked.take().is_some() {
+                self.chat_ui.focus = true;
             } else if self
                 .chat_ui
                 .marks

@@ -14,6 +14,7 @@ pub(in crate::ui) struct Details {
 }
 
 enum Source {
+    Private,
     File(Info),
     Link(String),
 }
@@ -51,16 +52,24 @@ impl Item {
 /// Hidden file names and concealed link destinations cannot be searched here.
 fn index(rows: &[Chat], topic: Option<u64>, files: bool) -> Vec<Item> {
     let mut items = Vec::new();
+    let roots = topic.map(|_| topics::roots(rows)).unwrap_or_default();
     for row in rows.iter().rev() {
-        let (reference, text) = split(&row.text);
+        let (_, text) = split(&row.text);
         if let Some(root) = topic
             && row.id != root
-            && reference.and_then(Reference::topic) != Some(root)
+            && roots.get(&row.id) != Some(&root)
         {
             continue;
         }
         if files {
-            if let Some((_, info)) = Info::parse(text) {
+            if let Some(file) = peer_rooms::hub::PrivateFile::parse(text, row.id) {
+                items.push(Item::new(
+                    row,
+                    file.title,
+                    tr("Arquivos privados").to_string(),
+                    Source::Private,
+                ));
+            } else if let Some((_, info)) = Info::parse(text) {
                 let (name, detail) = if info.spoiler {
                     (tr("Anexo oculto").to_owned(), String::new())
                 } else {
@@ -98,6 +107,10 @@ fn index(rows: &[Chat], topic: Option<u64>, files: bool) -> Vec<Item> {
 impl App {
     pub(in crate::ui) fn toggle_details(&mut self) {
         if self.chat_ui.details.take().is_none() && self.thread() != Thread::Direct(0) {
+            if matches!(self.chat_ui.filter, Filter::Topic(_)) {
+                self.end_search();
+            }
+            self.chat_ui.docked = None;
             self.chat_ui.cursor = None;
             self.chat_ui.details = Some(Box::default());
         }
@@ -412,6 +425,7 @@ fn entry(app: &App, ui: &Ui, r: Rect, item: &Item, i: usize) -> Option<Open> {
         let (icon, hint) = match &item.source {
             Source::Link(url) => (ic::GLOBE, url.as_str()),
             Source::File(info) if info.spoiler => (ic::EYE_SLASH, tr("Ir à mensagem")),
+            Source::Private => (ic::FOLDER_LOCK, tr("Ir à mensagem")),
             Source::File(_) => (ic::FILE_TEXT, tr("Ir à mensagem")),
         };
         bg(ui, b, 7, accent_surface());
@@ -451,7 +465,7 @@ fn entry(app: &App, ui: &Ui, r: Rect, item: &Item, i: usize) -> Option<Open> {
         return Some(match &item.source {
             Source::Link(url) => Open::Link(url.clone()),
             Source::File(_) if picture.is_some() => Open::Picture(id),
-            Source::File(_) => Open::Message(id),
+            Source::Private | Source::File(_) => Open::Message(id),
         });
     }
     None
@@ -476,6 +490,37 @@ mod tests {
             reactions: vec![],
             pinned: false,
         }
+    }
+
+    #[test]
+    fn replies_share_one_root_without_hiding_cycles_or_cross_conversation_references() {
+        let rows = [
+            row(3, Reference::Reply(2, false).header() + "nested"),
+            row(2, Reference::Reply(1, true).header() + "older reply"),
+            row(4, Reference::TopicReply(1, 3, true).header() + "new reply"),
+            row(1, "original"),
+            row(5, Reference::Reply(6, true).header() + "cycle"),
+            row(6, Reference::Reply(5, true).header() + "cycle"),
+            row(7, Reference::Thread(99).header() + "orphan"),
+            row(8, Reference::Thread(8).header() + "self"),
+            row(9, Reference::Thread(4).header() + "invalid nesting"),
+        ];
+        let roots = topics::roots(&rows);
+        assert_eq!(roots.len(), 3);
+        assert_eq!(topics::index(&rows, &roots)[&1].0, 3);
+        assert!(roots.values().all(|&id| id == 1));
+        let links = (1..=1000)
+            .map(|i| {
+                if i == 1000 {
+                    row(i, "original")
+                } else {
+                    row(i, Reference::Reply(i + 1, true).header() + "ok")
+                }
+            })
+            .collect::<Vec<_>>();
+        let chain = topics::roots(&links);
+        assert_eq!(chain.len(), 999);
+        assert_eq!(chain[&1], 1000);
     }
 
     #[test]

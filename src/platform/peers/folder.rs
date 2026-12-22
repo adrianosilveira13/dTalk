@@ -345,6 +345,13 @@ impl LocalVault {
 pub fn choose_parent() -> Result<Option<PathBuf>> {
     pick(Pick::Directory)
 }
+pub fn choose_hub_batch(folders: bool) -> Result<Vec<PathBuf>> {
+    pick_many(if folders {
+        Pick::HubFolders
+    } else {
+        Pick::HubFiles
+    })
+}
 pub fn choose_hub_file() -> Result<Option<PathBuf>> {
     pick(Pick::Hub)
 }
@@ -385,6 +392,8 @@ pub fn choose_backup_source() -> Result<Option<PathBuf>> {
 
 enum Pick {
     Hub,
+    HubFiles,
+    HubFolders,
     Attachment,
     DownloadDirectory,
     Directory,
@@ -396,9 +405,28 @@ enum Pick {
 }
 
 impl Pick {
+    fn multiple(&self) -> bool {
+        matches!(self, Self::HubFiles | Self::HubFolders | Self::Background)
+    }
+    fn validate_count(&self, count: usize) -> Result<()> {
+        if matches!(self, Self::HubFiles | Self::HubFolders) {
+            ensure!(
+                count <= peer_rooms::hub::MAX_FILES,
+                "O pacote excede o limite de arquivos ou de nomes."
+            );
+        } else {
+            ensure!(
+                count <= super::files::wall::MAX_SLIDES,
+                "Escolha até 12 imagens por vez."
+            );
+        }
+        Ok(())
+    }
     fn title(&self) -> &'static str {
         tr(match self {
             Self::Hub => "Manga · Disponibilizar arquivo no hub",
+            Self::HubFiles => "Manga · Adicionar arquivos",
+            Self::HubFolders => "Manga · Adicionar pastas",
             Self::Attachment => "Manga · Anexar arquivo de até 10 MiB",
             Self::DownloadDirectory => "Manga · Onde salvar o arquivo",
             Self::Directory => "Manga · Escolher local para a pasta Servidores",
@@ -413,6 +441,8 @@ impl Pick {
     fn accept(&self) -> &'static str {
         tr(match self {
             Self::Hub => "Escolher arquivo",
+            Self::HubFiles => "Adicionar arquivos",
+            Self::HubFolders => "Adicionar pastas",
             Self::Attachment => "Anexar arquivo",
             Self::Directory | Self::DownloadDirectory => "Escolher pasta",
             Self::BackupDirectory => "Criar cópia",
@@ -426,8 +456,11 @@ impl Pick {
     #[cfg(not(target_os = "macos"))]
     fn filter(&self) -> &'static str {
         tr(match self {
-            Self::Directory | Self::DownloadDirectory | Self::BackupDirectory => "",
-            Self::Attachment | Self::Hub => "Todos os arquivos",
+            Self::Directory
+            | Self::DownloadDirectory
+            | Self::BackupDirectory
+            | Self::HubFolders => "",
+            Self::Attachment | Self::Hub | Self::HubFiles => "Todos os arquivos",
             Self::Backup => "Cópia criptografada do Manga",
             Self::Background => "Imagens PNG, JPEG ou WebP",
             Self::Photo => "Imagens PNG ou JPEG",
@@ -444,6 +477,9 @@ fn pick_many(file: Pick) -> Result<Vec<PathBuf>> {
     pick_system(file).map_err(|error| {
         // Portal and shell errors can echo the path or URI of a private file.
         let message = match error.to_string().as_str() {
+            "O pacote excede o limite de arquivos ou de nomes." => {
+                "O pacote excede o limite de arquivos ou de nomes."
+            }
             "Escolha até 12 imagens por vez." => "Escolha até 12 imagens por vez.",
             "Escolha um arquivo local." => "Escolha um arquivo local.",
             _ => "Não foi possível abrir o seletor de arquivos do sistema.",
@@ -481,6 +517,14 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
                 (FOS_PICKFOLDERS, None)
             }
             Pick::Attachment | Pick::Hub => (FOS_FILEMUSTEXIST, None),
+            Pick::HubFiles => (
+                FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT | FOS_NODEREFERENCELINKS,
+                None,
+            ),
+            Pick::HubFolders => (
+                FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT | FOS_NODEREFERENCELINKS,
+                None,
+            ),
             Pick::Backup => (FOS_FILEMUSTEXIST, Some(w!("*.manga.age;*.age"))),
             Pick::Background => (
                 FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT,
@@ -509,7 +553,7 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
             }
             return Err(error.into());
         }
-        if !matches!(file, Pick::Background) {
+        if !file.multiple() {
             let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
             let path = PathBuf::from(OsString::from_wide(name.as_wide()));
             CoTaskMemFree(Some(name.as_ptr().cast()));
@@ -518,10 +562,7 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
         let selection = dialog.GetResults()?;
         let mut paths = Vec::new();
         let count = selection.GetCount()?;
-        ensure!(
-            count <= super::files::wall::MAX_SLIDES as u32,
-            "Escolha até 12 imagens por vez."
-        );
+        file.validate_count(count as usize)?;
         for index in 0..count {
             let name = selection
                 .GetItemAt(index)?
@@ -554,6 +595,8 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
             request.directory(true)
         }
         Pick::Attachment | Pick::Hub => request,
+        Pick::HubFiles => request.multiple(file.multiple()),
+        Pick::HubFolders => request.directory(true).multiple(true),
         Pick::Backup => request.filter(FileFilter::new(file.filter()).glob("*.age")),
         Pick::Background => request.multiple(true).filter(images.mimetype("image/webp")),
         Pick::Photo => request.filter(images),
@@ -579,10 +622,7 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
         Err(ashpd::Error::Response(ResponseError::Cancelled)) => return Ok(vec![]),
         result => result.context("Não foi possível abrir o seletor de arquivos do sistema.")?,
     };
-    ensure!(
-        files.uris().len() <= super::files::wall::MAX_SLIDES,
-        "Escolha até 12 imagens por vez."
-    );
+    file.validate_count(files.uris().len())?;
     files
         .uris()
         .iter()
@@ -608,8 +648,8 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
     let title = CString::new(file.title())?;
     let prompt = CString::new(file.accept())?;
     let extensions = match file {
-        Pick::Directory | Pick::BackupDirectory | Pick::DownloadDirectory => c"",
-        Pick::Attachment | Pick::Hub => c"*",
+        Pick::Directory | Pick::BackupDirectory | Pick::DownloadDirectory | Pick::HubFolders => c"",
+        Pick::Attachment | Pick::Hub | Pick::HubFiles => c"*",
         Pick::Backup => c"age",
         Pick::Background => c"png,jpg,jpeg,webp",
         Pick::Photo => c"png,jpg,jpeg",
@@ -621,17 +661,14 @@ fn pick_system(file: Pick) -> Result<Vec<PathBuf>> {
             title.as_ptr(),
             prompt.as_ptr(),
             extensions.as_ptr(),
-            matches!(file, Pick::Background),
+            file.multiple(),
         );
         ensure!(!p.is_null(), "Escolha um arquivo local.");
         let items = serde_json::from_slice::<Vec<PathBuf>>(CStr::from_ptr(p).to_bytes());
         libc::free(p.cast());
         items?
     };
-    ensure!(
-        paths.len() <= super::files::wall::MAX_SLIDES,
-        "Escolha até 12 imagens por vez."
-    );
+    file.validate_count(paths.len())?;
     ensure!(
         paths.iter().all(|p| p.is_absolute()),
         "Escolha um arquivo local."

@@ -117,6 +117,7 @@ fn cross_language_control_and_history() -> Result<()> {
     let mut directory = None;
     let mut feed = Feed::default();
     let mut group_id = None;
+    let mut group_log = None;
     for item in f.control {
         let op: Op = serde_json::from_value(item.clone())?;
         assert_eq!(serde_json::to_value(Op::unpack(&op.pack()?)?)?, item);
@@ -179,6 +180,21 @@ fn cross_language_control_and_history() -> Result<()> {
                 );
                 group_id = Some(group.id());
             }
+            Op::GroupSync { members, frame } => {
+                let group = crate::PrivateGroup::new(f.server, members.clone())?;
+                let book = group_log.get_or_insert_with(|| crate::GroupLog::new(group));
+                assert_eq!(members, book.group().members());
+                let first = matches!(frame, crate::group::mail::Frame::Deliver { .. });
+                let from = if first {
+                    f.device
+                } else {
+                    SecretKey::from_bytes(&[3; 32]).public()
+                };
+                let applied = book.receive(&SecretKey::from_bytes(&[4; 32]), from, frame)?;
+                assert_eq!(applied.update.is_some(), first);
+                assert_eq!(book.delivery(83), Some((if first { 1 } else { 2 }, 2)));
+                assert_eq!(book.messages().next().unwrap().text, "Até amanhã!");
+            }
             Op::Attachment {
                 frame:
                     crate::attachment::Frame::Get {
@@ -215,6 +231,7 @@ fn cross_language_control_and_history() -> Result<()> {
         }
     }
     assert!(group_id.is_some());
+    assert_eq!(group_log.unwrap().delivery(83), Some((2, 2)));
     assert_eq!(feed.fingerprints(), [f.fingerprint]);
     let rows = feed.messages();
     assert_eq!(rows[0].text, "Olá 🌙");

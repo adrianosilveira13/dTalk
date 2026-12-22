@@ -57,7 +57,7 @@ impl App {
                 .find(self.thread(), id)
                 .is_some_and(|f| f.file.info() == info)
         {
-            return 104.;
+            return 105.;
         }
         60. + self
             .file_picture(id, info, revealed)
@@ -95,7 +95,7 @@ impl App {
             .get(&t)
             .is_some_and(|m| m.kept.contains(&id));
         let can_keep = !hidden && t.private() && (kept || ready) && self.local_key(t).is_some();
-        let expired = !hidden && !ready && !kept && loading.is_none() && !self.live_message(id);
+        let expired = !hidden && !ready && !kept && loading.is_none() && !self.live_attachment(m);
         let mut top = r.top();
         let w = r.width().min(410.);
         let mut intent = None;
@@ -125,7 +125,7 @@ impl App {
             && player::playable(info)
             && self.chat_ui.files.audio_controls(
                 ui,
-                rect(b.left(), b.bottom() + 2., b.width(), 40.),
+                rect(b.left(), b.bottom() + 4., b.width(), 41.),
                 Some(id),
             )
         {
@@ -208,7 +208,7 @@ impl App {
         };
         label(
             ui,
-            b.left_center() + vec2(44., 10.),
+            b.left_center() + vec2(44., 9.),
             &fit(ui, &caption, main.width() - 83., NORMAL, 11.5),
             11.5,
             tones().muted,
@@ -382,7 +382,7 @@ impl App {
             }));
             return;
         }
-        if !self.live_message(id) {
+        if !self.live_attachment(m) {
             self.notify(tr(
                 "Só o registro do anexo ficou no histórico deste dispositivo.",
             ));

@@ -1,18 +1,23 @@
-//! Group messages are sent separately to the fixed set of authorized
-//! devices. There is no fan-out by a host and no group content in snapshots.
+//! The v1 live path remains available to mixed groups. New groups use the
+//! same fixed roster with replayable, individually authenticated deliveries.
+mod sync;
+mod worker;
 use super::*;
 use crate::{GroupId, MAX_PRIVATE_GROUPS, PrivateGroup, wire::Whisper};
 use room_model::{Chat, DirectAction, DirectUpdate};
 use std::collections::VecDeque;
+pub(super) use sync::Link;
+pub(super) use worker::{Delivery, Reply};
 
-const UNAVAILABLE: &str = "Para enviar, todos do grupo precisam estar online.";
+const UNAVAILABLE: &str = "Grupo privado indisponível.";
 pub(super) struct GroupThread {
     pub group: PrivateGroup,
     pub rows: VecDeque<Chat>,
+    pub log: Option<Arc<crate::GroupLog>>,
 }
 
 impl Engine<'_> {
-    pub(super) fn valid_group(&self, group: &PrivateGroup) -> bool {
+    fn live_group(&self, group: &PrivateGroup) -> bool {
         let me = self.key.public();
         let charter = &self.m.directory.charter;
         if self.ended
@@ -62,13 +67,37 @@ impl Engine<'_> {
             group.contains(from) && from != self.key.public(),
             "Invalid group sender"
         );
+        // A legacy live edit must never replace a queued group message.
+        ensure!(
+            self.live_group(&group)
+                || (matches!(note, Whisper::Typing) && self.valid_group(&group)),
+            UNAVAILABLE
+        );
+        ensure!(!self.queued_group_note(&group, &note), UNAVAILABLE);
         self.group_update(group, from, note)
     }
     pub(super) fn group_action(&mut self, group: PrivateGroup, action: DirectAction) -> Result<()> {
-        self.group_update(group, self.key.public(), direct::note(action))
+        let note = direct::note(action);
+        if matches!(note, Whisper::Typing) {
+            self.group_typing(&group);
+            return Ok(());
+        }
+        if self.use_delivery(&group, &note) {
+            return self.enqueue_group(group, note, Reply::Action);
+        }
+        self.group_update(group, self.key.public(), note)
     }
-    fn group_update(&mut self, group: PrivateGroup, from: PublicKey, note: Whisper) -> Result<()> {
-        ensure!(self.valid_group(&group), UNAVAILABLE);
+    pub(super) fn group_update(
+        &mut self,
+        group: PrivateGroup,
+        from: PublicKey,
+        note: Whisper,
+    ) -> Result<()> {
+        ensure!(
+            self.valid_group(&group)
+                && (matches!(note, Whisper::Typing) || self.live_group(&group)),
+            UNAVAILABLE
+        );
         let me = self.key.public();
         let local = from == me;
         let id = group.id();
@@ -128,8 +157,13 @@ impl Engine<'_> {
         let thread = self.groups.entry(id).or_insert_with(|| GroupThread {
             group,
             rows: VecDeque::new(),
+            log: None,
         });
+        let withdrawn = direct::removed_file(&update, &thread.rows, local);
         direct::apply(&mut thread.rows, &update)?;
+        if let Some(slot) = withdrawn {
+            self.hub.retract_file(slot);
+        }
         self.app.emit(Server::Group {
             id,
             members,
@@ -142,7 +176,7 @@ impl Engine<'_> {
         let ended: Vec<GroupId> = self
             .groups
             .iter()
-            .filter_map(|(&id, g)| g.group.contains(peer).then_some(id))
+            .filter_map(|(&id, g)| (g.group.contains(peer) && g.log.is_none()).then_some(id))
             .collect();
         for id in ended {
             self.groups.remove(&id);

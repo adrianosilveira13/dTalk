@@ -20,7 +20,10 @@ iroh = { version = "1.7.0", default-features = false, features = ["tls-ring"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
 snow = { version = "0.10", default-features = false, features = ["std","default-resolver","use-chacha20poly1305","use-blake2","use-curve25519","use-getrandom"] }
 chacha20poly1305 = "0.11"
-sha2 = "0.11"
+sha2 = { version = "0.11", features = ["zeroize"] }
+hkdf = "0.13"
+hmac = { version = "0.13", features = ["zeroize"] }
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 tempfile = "3.27"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }

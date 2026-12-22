@@ -178,7 +178,7 @@ async fn tcp(
                     }).await;
                     if let Ok(Ok((peer,rx,tx)))=result{
                         tcp_peer(sink,peer,true,*addr.ip(),rx,tx).await;
-                    }else if matches!(result,Ok(Err(ref e)) if e.is::<protected::Rejected>()) {
+                    }else if matches!(result,Ok(Err(ref e)) if protected::Rejected::is_failure(e)) {
                         let _=sink.emit(Event::ProtectionFailed(peer));
                     }else{let _=sink.emit(Event::DialFailed(peer));}
                 });

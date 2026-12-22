@@ -13,7 +13,8 @@ mod folder;
 mod hub;
 pub use folder::{
     choose_attachment, choose_backgrounds, choose_backup_destination, choose_backup_source,
-    choose_download_directory, choose_hub_file, choose_parent, choose_photo, choose_sound,
+    choose_download_directory, choose_hub_batch, choose_hub_file, choose_parent, choose_photo,
+    choose_sound,
 };
 mod media;
 mod profile;
@@ -228,6 +229,9 @@ impl LocalVault {
 }
 
 impl Vault for LocalVault {
+    fn group_store(&self) -> Option<Box<dyn peer_rooms::GroupStore>> {
+        Some(Box::new(self.clone()))
+    }
     fn hub_store(&self) -> Option<Box<dyn peer_rooms::hub::Store>> {
         Some(Box::new(self.clone()))
     }
@@ -282,6 +286,9 @@ impl Drop for SessionVault {
 }
 
 impl Vault for SessionVault {
+    fn group_store(&self) -> Option<Box<dyn peer_rooms::GroupStore>> {
+        self.local.group_store()
+    }
     fn hub_store(&self) -> Option<Box<dyn peer_rooms::hub::Store>> {
         Some(Box::new(self.local.clone()))
     }

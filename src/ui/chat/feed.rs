@@ -6,6 +6,9 @@ use super::{
 use std::collections::HashMap;
 mod controls;
 
+const PILL_STEP: f32 = 55.;
+const REACTION_LINE: f32 = 32.;
+
 // Keep geometry only, never a second copy of the conversation. Unlike the
 // editor and the rich text widgets, this cache can skip work on clipped rows.
 #[derive(Default)]
@@ -42,6 +45,9 @@ struct Feed<'a> {
     marks: &'a Marks,
     side: bool,
     results: bool,
+    filter: Filter,
+    #[cfg(debug_assertions)]
+    active: bool,
     query: Query,
     intent: Option<Intent>,
     focused: Option<u64>,
@@ -122,19 +128,20 @@ impl App {
             }
         })
     }
-    pub(super) fn timeline(&mut self, ui: &mut Ui, b: Rect, side: bool, room: &str) {
+    pub(super) fn timeline(
+        &mut self,
+        ui: &mut Ui,
+        b: Rect,
+        side: bool,
+        room: &str,
+        filter: Filter,
+    ) {
         if b.height() <= 8. || b.width() <= 8. {
             return;
         }
         let t = self.thread();
-        if self.chat_ui.filter == Filter::All
-            && self.search.is_none()
-            && let Some(id) = self.chat_ui.jump
-            && self.topic_root(id).is_some()
-        {
-            self.jump_to(id);
-        }
-        let navigation = self.scroll_key(ui);
+        let active = filter == self.chat_ui.filter;
+        let navigation = active.then(|| self.scroll_key(ui)).flatten();
         if navigation == Some(Navigate::First) {
             self.chat_ui.limit = platform::peers::chat::LIMIT;
         }
@@ -142,17 +149,21 @@ impl App {
             self.chat_ui.bottom = false;
             self.chat_ui.jump = None;
         }
-        let filter = self.chat_ui.filter;
-        let mut cursor = self.chat_ui.cursor;
-        let mut heights = std::mem::take(&mut self.chat_ui.heights);
-        let term = self.search.as_deref().unwrap_or_default().trim();
+        let mut cursor = self.chat_ui.cursor.filter(|_| active);
+        let mut heights = std::mem::take(self.chat_ui.heights_for(filter));
+        let term = if active {
+            self.search.as_deref().unwrap_or_default().trim()
+        } else {
+            ""
+        };
         let query = Query::parse(term);
         let results = !term.is_empty() || !matches!(filter, Filter::All | Filter::Topic(_));
         let marks = &self.chat_ui.marks[&t];
         let all = self.thread_messages();
         let names = Names::new(self);
         let by_id = all.iter().map(|m| (m.id, m)).collect::<HashMap<_, _>>();
-        let topics = topics::index(all, &by_id);
+        let roots = topics::roots(all);
+        let topics = topics::index(all, &roots);
         let mut feed = Feed {
             app: self,
             names,
@@ -160,6 +171,9 @@ impl App {
             topics,
             marks,
             side,
+            #[cfg(debug_assertions)]
+            active,
+            filter,
             results,
             query,
             intent: None,
@@ -168,18 +182,15 @@ impl App {
         let mut selected: Vec<_> = all
             .iter()
             .filter(|m| {
-                let (r, raw) = split(&m.text);
+                let (_, raw) = split(&m.text);
                 let pass = match filter {
-                    Filter::All => {
-                        results
-                            || r.and_then(Reference::topic)
-                                .is_none_or(|id| !feed.topics.contains_key(&id))
-                    }
-                    Filter::Topic(id) => m.id == id || r.and_then(Reference::topic) == Some(id),
+                    Filter::All => results || !roots.contains_key(&m.id),
+                    Filter::Topic(id) => m.id == id || roots.get(&m.id) == Some(&id),
                     Filter::Saved => marks.saved.contains(&m.id),
                     Filter::Pinned => m.pinned || marks.pinned.contains(&m.id),
                     Filter::Files => {
                         raw.contains("manga://file/")
+                            || peer_rooms::hub::PrivateFile::parse(raw, m.id).is_some()
                             || raw
                                 .split_whitespace()
                                 .any(|s| s.starts_with("https://") || s.starts_with("http://"))
@@ -287,19 +298,21 @@ impl App {
                     tones().muted,
                 );
             } else {
-                welcome(
-                    self,
-                    ui,
-                    rect(inner.left(), list.bottom() - 161., inner.width(), 150.),
-                    room,
-                    self.direct_profile(),
-                );
+                welcome(self, ui, inner.with_max_y(list.bottom() - 10.), room, true);
             }
             if cursor.is_some() {
                 self.return_to_input();
             }
-            self.chat_ui.heights = heights;
+            *self.chat_ui.heights_for(filter) = heights;
             return;
+        }
+        // Keep the original at the top if the first reply arrived over a
+        // faster link or a different participant's clock is ahead.
+        if let Filter::Topic(root) = filter
+            && !results
+            && let Some(at) = selected.iter().position(|m| m.id == root)
+        {
+            selected[..=at].rotate_right(1);
         }
         let mut key_jump = None;
         if let Some(cursor) = &mut cursor {
@@ -337,7 +350,7 @@ impl App {
         let mut child = ui.new_child(UiBuilder::new().id_salt("chat-thread").max_rect(list));
         child.shrink_clip_rect(list);
         let mut older = false;
-        let jump = key_jump.or(self.chat_ui.jump);
+        let jump = key_jump.or(self.chat_ui.jump.filter(|_| active));
         let over_menu = self.chat_ui.suggesting
             && self
                 .chat_ui
@@ -368,16 +381,7 @@ impl App {
                     );
                     y += 40.;
                 } else if !side && !results && filter == Filter::All {
-                    if y + 148. >= ui.clip_rect().top() {
-                        welcome(
-                            self,
-                            ui,
-                            rect(inner.left(), y, inner.width(), 138.),
-                            room,
-                            self.direct_profile(),
-                        );
-                    }
-                    y += 150.;
+                    y += welcome(self, ui, inner.with_min_y(y), room, false);
                 }
                 for m in &selected {
                     let previous = heights.rows.get(&m.id).filter(|h| h.time == m.time);
@@ -412,6 +416,9 @@ impl App {
                         && plain
                         && !contents(&m.text).1;
                     let start_y = y;
+                    let delivery = (m.author == self.me)
+                        .then(|| self.group_delivery(m.id))
+                        .flatten();
                     let key = egui::epaint::util::hash((
                         &m.text,
                         m.edited,
@@ -422,6 +429,7 @@ impl App {
                         },
                         joined,
                         m.reactions.len(),
+                        delivery,
                         marks.revealed.get(&m.id),
                         feed.topics.contains_key(&m.id) && filter != Filter::Topic(m.id),
                         if m.text.contains("manga://file/") {
@@ -440,7 +448,7 @@ impl App {
                             heights.skipped += 1;
                         }
                     } else {
-                        let height = feed.row(ui, inner, y, m, joined);
+                        let height = feed.row(ui, inner, y, m, joined, delivery);
                         heights.rows.insert(
                             m.id,
                             Measurement {
@@ -475,7 +483,7 @@ impl App {
                         Navigate::Newer => list.top() + stride,
                     };
                     ui.scroll_to_rect(rect(inner.left(), next, 1., 1.), Some(Align::TOP));
-                } else if self.chat_ui.bottom && !results {
+                } else if active && self.chat_ui.bottom && !results {
                     ui.scroll_to_rect(rect(inner.left(), y + 6., 1., 1.), Some(Align::BOTTOM));
                 }
             });
@@ -573,8 +581,27 @@ impl App {
             }
         }
         let intent = feed.intent;
+        *self.chat_ui.heights_for(filter) = heights;
+        if !active {
+            if older || mark_all || go_bottom || intent.is_some() {
+                self.focus_pane(filter);
+                if older {
+                    self.chat_ui.limit = platform::peers::chat::LIMIT;
+                    self.chat_ui.jump = next;
+                }
+                if mark_all {
+                    self.read_to_end();
+                }
+                if go_bottom {
+                    self.scroll_to_latest();
+                }
+                if let Some(intent) = intent {
+                    self.chat_intent(ui.ctx(), intent);
+                }
+            }
+            return;
+        }
         self.chat_ui.cursor = cursor;
-        self.chat_ui.heights = heights;
         #[cfg(debug_assertions)]
         {
             self.chat_ui.qa_scroll = keyboard_position;
@@ -675,7 +702,15 @@ impl Feed<'_> {
                 }))
     }
 
-    fn row(&mut self, ui: &mut Ui, area: Rect, y: f32, m: &Chat, joined: bool) -> f32 {
+    fn row(
+        &mut self,
+        ui: &mut Ui,
+        area: Rect,
+        y: f32,
+        m: &Chat,
+        joined: bool,
+        delivery: Option<(usize, usize)>,
+    ) -> f32 {
         let side = self.side;
         let reading = self.app.prefs.appearance.reading;
         let clock_w = if side { 34. } else { 44. };
@@ -707,13 +742,22 @@ impl Feed<'_> {
         let w = (area.right() - x - 2.).max(38.);
         let size = reading.size(side);
         let id = m.id;
-        let reference=reference.filter(|r|!matches!(r,Reference::Thread(root) if self.app.chat_ui.filter==Filter::Topic(*root)));
+        let reference = reference.filter(|r| self.filter != Filter::Topic(r.id()));
         let poll = Poll::parse(body);
         let file = peer_rooms::attachment::Info::parse(body);
-        let content = file.as_ref().map_or_else(
-            || poll.as_ref().map_or(body, |p| p.question),
-            |(caption, _)| *caption,
-        );
+        let private = if self.app.thread().private() {
+            peer_rooms::hub::PrivateFile::parse(body, id)
+        } else {
+            None
+        };
+        let content = if private.is_some() {
+            ""
+        } else {
+            file.as_ref().map_or_else(
+                || poll.as_ref().map_or(body, |p| p.question),
+                |(caption, _)| *caption,
+            )
+        };
         let (content, stamp) = if poll.is_none() {
             stickers::split(content)
         } else {
@@ -742,26 +786,29 @@ impl Feed<'_> {
         } else if compact {
             (f32::from(reading.gap) * 0.5).max(3.)
         } else {
-            f32::from(reading.gap)
+            f32::from(reading.gap).max(6.)
         };
         let header = if joined || compact { 0. } else { 22. };
         let quote = if reference.is_some() { 23. } else { 0. };
         let code_padding = if !document.blocks.is_empty() { 14. } else { 0. };
-        let reaction_cols = (w / 47.).floor().max(1.) as usize;
+        let reaction_cols = ((w + 4.) / PILL_STEP).floor().max(1.) as usize;
         let reacts = if let Some(p) = &poll {
             p.options.len() as f32 * 35. + 32.
         } else {
-            m.reactions.len().div_ceil(reaction_cols) as f32 * 29.
+            m.reactions.len().div_ceil(reaction_cols) as f32 * REACTION_LINE
         };
         let children = self.topics.get(&id).map_or(0, |v| v.0);
-        let topic = if children > 0 && self.app.chat_ui.filter != Filter::Topic(id) {
+        let topic = if children > 0 && self.filter != Filter::Topic(id) {
             31.
         } else {
             0.
         };
-        let file_height = file
-            .as_ref()
-            .map_or(0., |(_, info)| self.app.file_height(id, info, revealed, w));
+        let file_height = if private.is_some() {
+            70.
+        } else {
+            file.as_ref()
+                .map_or(0., |(_, info)| self.app.file_height(id, info, revealed, w))
+        };
         let text_height = if content.is_empty() {
             0.
         } else {
@@ -772,13 +819,20 @@ impl Feed<'_> {
         } else {
             0.
         };
-        let height =
-            gap + header + quote + text_height + sticker_height + file_height + reacts + topic + 1.;
+        // Reserve the avatar's full diameter even with a small font or a
+        // single short line. Keep hit testing and painting on the same bounds.
+        let face = !joined && !compact;
+        let inset = if face { 5. } else { 1. };
+        let pending = delivery.filter(|(received, total)| received < total);
+        let receipt_height = if pending.is_some() { 21. } else { 0. };
+        let content_height =
+            header + text_height + sticker_height + file_height + reacts + topic + receipt_height;
+        let height = gap + quote + content_height.max(if face { 40. } else { 0. }) + inset;
         let row = rect(
-            area.left() - 6.,
-            y + gap - 3.,
-            area.width() + 12.,
-            height - gap + 3.,
+            area.left() - 7.,
+            y + gap - inset,
+            area.width() + 14.,
+            height - gap + inset,
         );
         if !ui.is_rect_visible(row) {
             return height;
@@ -829,7 +883,11 @@ impl Feed<'_> {
         }
         #[cfg(debug_assertions)]
         qa::target(
-            "visible-message",
+            if self.active {
+                "visible-message"
+            } else {
+                "other-message"
+            },
             pos2(area.right() - 7., row.intersect(ui.clip_rect()).center().y),
         );
         hit.widget_info(|| {
@@ -865,7 +923,11 @@ impl Feed<'_> {
                 |other| format!("{}   {}", other.profile.name, short_text(other)),
             );
             if link.clicked() {
-                self.intent = Some(Intent::Jump(target));
+                self.intent = Some(if self.results {
+                    Intent::Topic(id)
+                } else {
+                    Intent::Jump(target)
+                });
             }
             let txt = if matches!(reference, Reference::Thread(_)) {
                 format!("{} · {preview}", tr("Tópico"))
@@ -923,7 +985,7 @@ impl Feed<'_> {
                 quiet_icon(ui, pos2(x - 14. - marker_width, pos));
             }
         } else if !joined {
-            let c = pos2(area.left() + if side { 14. } else { 19. }, top + 17.);
+            let c = pos2(area.left() + if side { 14.5 } else { 19. }, top + 20.);
             let diameter = if side { 29. } else { 38. };
             self.app
                 .member_avatar(ui, c, diameter, m.author, m.profile.avatar);
@@ -1116,6 +1178,15 @@ impl Feed<'_> {
             }
             top += sticker_height;
         }
+        if let Some(private) = &private {
+            if self
+                .app
+                .private_card(ui, rect(x, top, w, file_height), m, private)
+            {
+                self.intent = Some(Intent::PrivateFile(m.author, id));
+            }
+            top += file_height;
+        }
         let mut spoiler = document.spoiler;
         if let Some((_, info)) = &file {
             spoiler |= info.spoiler;
@@ -1156,7 +1227,11 @@ impl Feed<'_> {
                 accent_ink(),
             );
             let fresh = self.marks.activity.contains_key(&id);
-            let s = interpolate("{} no tópico", &[&children]);
+            let s = if children == 1 {
+                tr("1 resposta").to_owned()
+            } else {
+                interpolate("{} respostas", &[&children])
+            };
             let title_w = width(ui, &s, BOLD, 12.).min(130.);
             if target.width() > title_w + 143.
                 && let Some((_, last)) = self.topics.get(&id)
@@ -1189,9 +1264,38 @@ impl Feed<'_> {
                 15.,
                 tones().muted,
             );
+            a.widget_info(|| {
+                WidgetInfo::labeled(
+                    Role::Button,
+                    ui.is_enabled(),
+                    format!("{} · {s}", tr("Abrir tópico")),
+                )
+            });
             if tip(a, tr("Abrir tópico")).clicked() {
                 self.intent = Some(Intent::Topic(id))
             }
+        }
+        if let Some((received, total)) = pending {
+            let status = if received == 0 {
+                tr("Entrega pendente").to_string()
+            } else {
+                interpolate("Entregue a {} de {}", &[&received, &total])
+            };
+            let p = pos2(x, top + reacts + topic + 10.);
+            glyph(ui, p + vec2(7., 0.), ic::CLOCK, 14., tones().muted);
+            let b = label(
+                ui,
+                p + vec2(20., 0.),
+                &fit(ui, &status, w - 22., NORMAL, 11.5),
+                11.5,
+                tones().muted,
+            );
+            tip(
+                ui.interact(b, ui.scope_id().with(("delivery", id)), Sense::hover()),
+                tr(
+                    "Quem estiver offline receberá a mensagem ao se conectar a alguém com uma cópia.",
+                ),
+            );
         }
         if hot || focused || hit.has_focus() {
             self.actions(ui, row, m, spoiler && self.marks.revealed.contains_key(&id));

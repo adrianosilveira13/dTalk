@@ -27,7 +27,31 @@ fn title(view: &View, group: &PrivateGroup) -> String {
         .join(", ")
 }
 
+impl Contact {
+    // Restore authenticated copies even if shutdown happened between the queue
+    // checkpoint and the background writer of the display history.
+    pub(super) fn reconcile(&mut self, log: &peer_rooms::GroupLog) {
+        let mut current = log.messages().map(|m| (m.id, m)).collect::<HashMap<_, _>>();
+        self.messages.retain_mut(|row| {
+            if let Some(m) = current.remove(&row.id) {
+                *row = m;
+            }
+            !log.removed(row.id)
+        });
+        self.messages.extend(current.into_values());
+        self.messages.sort_by_key(|m| (m.time, m.id));
+        self.messages
+            .drain(..self.messages.len().saturating_sub(LIMIT));
+    }
+}
+
 impl App {
+    pub(in crate::ui) fn group_delivery(&self, id: u64) -> Option<(usize, usize)> {
+        let Thread::Group(g) = self.thread() else {
+            return None;
+        };
+        self.inbox.groups.get(&g)?.delivery.as_ref()?.delivery(id)
+    }
     pub(in crate::ui) fn group(&self, id: GroupId) -> Option<&PrivateGroup> {
         self.inbox.groups.get(&id)?.group.as_ref()
     }
@@ -43,7 +67,12 @@ impl App {
             if c.group.as_ref() != Some(&group) {
                 return false;
             }
-            c.connected |= live;
+            c.can_queue = view.group_available(group.members());
+            c.connected |= live
+                && group
+                    .members()
+                    .iter()
+                    .any(|&k| k != view.device && enabled(view, k));
             return true;
         }
         if self.inbox.groups.len() >= MAX_PRIVATE_GROUPS {
@@ -53,7 +82,11 @@ impl App {
             name: title(view, &group),
             avatar: 0,
         });
-        c.connected = live || group.members().iter().all(|&k| enabled(view, k));
+        c.can_queue = view.group_available(group.members());
+        c.connected = group
+            .members()
+            .iter()
+            .any(|&k| k != view.device && enabled(view, k));
         let id = group.id();
         c.group = Some(group);
         self.inbox.groups.insert(id, c);
@@ -71,6 +104,26 @@ impl App {
         group.id() == id && self.ensure_group(&view, group, false)
     }
     pub(super) fn refresh_groups(&mut self, view: &View) {
+        let mut touched = false;
+        let active: std::collections::HashSet<_> = view.hub.local_pairs(view.device).collect();
+        for c in self.inbox.contacts.values_mut() {
+            let current = c.device.is_some_and(|k| active.contains(&k));
+            touched |= c.has_transfers != current;
+            c.has_transfers = current;
+        }
+        if touched {
+            self.chat_ui.revision = self.chat_ui.revision.wrapping_add(1);
+        }
+        for group in view.hub.local_groups(view.info.server, view.device) {
+            if !self.inbox.groups.contains_key(&group.id()) {
+                self.ensure_group(view, group, false);
+            }
+        }
+        for (&id, log) in view.group_logs.iter() {
+            if !self.inbox.groups.contains_key(&id) && log.messages().next().is_some() {
+                self.ensure_group(view, log.group().clone(), false);
+            }
+        }
         let mut hidden = vec![];
         for (&id, c) in &mut self.inbox.groups {
             let Some(g) = &c.group else { continue };
@@ -84,7 +137,21 @@ impl App {
                 .get(&Thread::Group(id))
                 .filter(|m| !m.group_name.is_empty())
                 .map_or_else(|| title(view, g), |m| m.group_name.clone());
-            c.connected = g.members().iter().all(|&k| enabled(view, k));
+            c.can_queue = view.group_available(g.members());
+            c.connected = g
+                .members()
+                .iter()
+                .any(|&k| k != view.device && enabled(view, k));
+            let delivery = view.group_logs.get(&id);
+            if let Some(log) = delivery
+                && c.delivery
+                    .as_ref()
+                    .is_none_or(|previous| previous.revision() != log.revision())
+            {
+                c.reconcile(log);
+                self.chat_ui.revision = self.chat_ui.revision.wrapping_add(1);
+            }
+            c.delivery = delivery.cloned();
         }
         for id in hidden {
             let t = Thread::Group(id);
@@ -120,6 +187,8 @@ impl App {
         }
         if self.ensure_group(&view, group, true) {
             self.receive_private(Thread::Group(id), author, update);
+            // Refresh receipts as soon as the authenticated copy is committed.
+            self.inbox.last_check = None;
         }
     }
     pub(in crate::ui) fn end_group(&mut self, id: GroupId) {
@@ -206,7 +275,9 @@ impl App {
         let info = if existing.is_some() {
             tr("Só as pessoas deste grupo recebem as mensagens.")
         } else {
-            tr("Escolha de 2 a 9 pessoas. Para enviar, todos do grupo precisam estar online.")
+            tr(
+                "Escolha de 2 a 9 pessoas. Quem estiver offline receberá as mensagens ao se conectar a alguém com uma cópia.",
+            )
         };
         paragraph(ui, rect(left + 2., y, w - 4., 56.), info, 13., tones().sub);
         let y = y + 49.;
@@ -326,7 +397,11 @@ impl App {
                         if online { accent_ink() } else { tones().muted },
                     );
                     if existing.is_none() {
-                        let possible = online && selected.len() < MAX_GROUP - 1 || selected_now;
+                        let mut prospective = selected.clone();
+                        prospective.push(key);
+                        let possible = view.group_available(&prospective)
+                            && selected.len() < MAX_GROUP - 1
+                            || selected_now;
                         let pos = b.right_center() - vec2(20., 0.);
                         glyph(
                             ui,
@@ -396,7 +471,7 @@ impl App {
             }
             return false;
         }
-        let ready = selected.len() >= 2 && selected.iter().all(|&k| enabled(&view, k));
+        let ready = selected.len() >= 2 && view.group_available(selected);
         label(
             ui,
             pos2(left, r.bottom() - 28.),
@@ -422,7 +497,7 @@ impl App {
                 return false;
             };
             if !ready {
-                self.notify(tr("Selecione pelo menos duas pessoas online."));
+                self.notify(tr("Selecione pelo menos duas pessoas."));
                 return false;
             }
             let mut members = selected.clone();

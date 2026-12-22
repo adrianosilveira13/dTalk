@@ -65,6 +65,9 @@ enum Await {
     Feedback(usize),
     Attachments(usize),
     Retained(usize),
+    LastDelivery(usize, usize),
+    OneGuest,
+    ToastGone,
     FilePicture,
     Movie,
     FileReady,
@@ -119,6 +122,7 @@ enum Step {
     OpenGroup(usize, usize),
     ShareGuest,
     HubOnline,
+    HubPackageOnline,
     GuestChat(usize),
     GuestFile(bool),
     LongChat,
@@ -130,11 +134,14 @@ enum Step {
     PastePicture,
     PasteScene(usize),
     PasteLong,
+    PastePrivateFile,
+    DropSample(&'static str),
     PasteWeb,
     RememberLink,
     PasteMessageLink,
     Whisper,
     DropGuests,
+    DropOneGuest,
     EndServer,
     MismatchedContact,
     TrayAction(platform::TrayRequest),
@@ -264,6 +271,8 @@ impl Checks {
             "p2p-reopen-chat" => conversations::restored(),
             "p2p-erased-chat" => conversations::erased(),
             "p2p-hub" => files::exercise(),
+            "p2p-packages" => files::packages(),
+            "p2p-private-files" => files::private_files(),
             "p2p-hub-switch" => files::switch_servers(),
             "p2p-chat-preview" => conversations::preview(),
             "p2p-chat-review" => conversations::review(),
@@ -288,6 +297,7 @@ impl Checks {
             "p2p-chat-gallery" => conversations::gallery(),
             "p2p-chat-rows" => conversations::keyboard_rows(),
             "p2p-chat-emoji" => conversations::emoji(),
+            "p2p-chat-panes" => conversations::panes(),
             "p2p-chat-suggestions" => conversations::suggestions(),
             "p2p-chat-keys" => conversations::keys(),
             "p2p-chat-stickers" => conversations::stickers(),
@@ -636,7 +646,7 @@ impl Checks {
             _ => None,
         }
     }
-    pub(super) fn events(&mut self, raw: &mut RawInput) {
+    pub(super) fn events(&mut self, raw: &mut RawInput, profile: &std::path::Path) {
         // Ignore real pointer movements during the test.
         if self.test != "manual" {
             raw.events.clear();
@@ -658,6 +668,7 @@ impl Checks {
                         | Secondary(_)
                         | PointAt(_)
                         | HoldOn(_)
+                        | DropSample(_)
                         | DropOn(_)
                         | Click(..)
                         | RightClick(..)
@@ -797,6 +808,14 @@ impl Checks {
             PasteWeb => raw
                 .events
                 .push(Event::Paste("https://example.org/Mapa_(Norte)".to_owned())),
+            DropSample(file) => {
+                raw.events.push(Event::PointerGone);
+                raw.dropped_files
+                    .push(Arc::new(files::SampleDrop(profile.join(file))));
+            }
+            PastePrivateFile => raw
+                .events
+                .push(Event::Paste("z".repeat(10 * 1024 * 1024 + 1))),
             PasteLong => raw
                 .events
                 .push(Event::Paste(conversations::long_clipboard())),
@@ -904,7 +923,12 @@ impl App {
             let mut timeout = Duration::from_secs(15);
             let ok = match condition {
                 Await::Ready => !self.rooms.is_empty(),
-                Await::Hub(stage) => files::ready(self, stage),
+                Await::Hub(stage) => {
+                    if stage == "pv-complete" {
+                        timeout = Duration::from_secs(40);
+                    }
+                    files::ready(self, stage)
+                }
                 Await::CropReady => self.crop.as_ref().is_some_and(|e| e.ready()),
                 Await::CropError => self.crop.as_ref().is_some_and(|e| e.failed()),
                 Await::ServerDraft => {
@@ -979,6 +1003,14 @@ impl App {
                 Await::HistoryReady => self.qa_history_ready(),
                 Await::Party => people == self.checks.guests.len() + 1,
                 Await::Whispers => self.direct_unread() as usize == self.checks.guests.len(),
+                Await::OneGuest => self.online.len() == 2,
+                Await::ToastGone => self.toast.is_none(),
+                Await::LastDelivery(count, total) => {
+                    self.thread_messages()
+                        .last()
+                        .and_then(|m| self.group_delivery(m.id))
+                        == Some((count, total))
+                }
                 Await::Alone => self.online.len() == 1,
                 Await::GuestScreen => self
                     .channel(self.voice)
@@ -1133,7 +1165,8 @@ impl App {
                     }
                 }
             }
-            HubOnline => files::sample_online(self),
+            HubOnline => files::sample_online(self, false),
+            HubPackageOnline => files::sample_online(self, true),
             GuestChat(n) => conversations::guest_chat(self, n),
             RememberLink => self.checks.sample_link = self.messages[0].text.clone(),
             LongChat => self.qa_long_history(),
@@ -1178,6 +1211,7 @@ impl App {
                     });
                 }
             }
+            DropOneGuest => self.checks.sound_guests[1].shutdown(),
             DropGuests => {
                 self.checks.guests.clear();
                 self.checks.sound_guests.clear();
@@ -1347,14 +1381,14 @@ mod tests {
         checks.plan = vec![(0., Tap("choose-sound"))];
         let mut input = RawInput::default();
         frame();
-        checks.events(&mut input);
+        checks.events(&mut input, std::path::Path::new("."));
         assert_eq!(checks.step, 0);
         assert!(input.events.is_empty());
 
         frame();
         let point = pos2(80., 56.);
         target("choose-sound", point);
-        checks.events(&mut input);
+        checks.events(&mut input, std::path::Path::new("."));
         assert_eq!(checks.step, 1);
         assert!(matches!(
             input.events.as_slice(),
@@ -1364,7 +1398,7 @@ mod tests {
                 Event::PointerButton { pressed: false, .. }
             ] if *pos == point
         ));
-        checks.events(&mut input);
+        checks.events(&mut input, std::path::Path::new("."));
         assert!(input.events.is_empty());
     }
 
@@ -1374,6 +1408,6 @@ mod tests {
         let mut checks = Checks::new();
         checks.plan = vec![(-3., Tap("choose-sound"))];
         frame();
-        checks.events(&mut RawInput::default());
+        checks.events(&mut RawInput::default(), std::path::Path::new("."));
     }
 }

@@ -1,6 +1,6 @@
-//! Local-only copies. No peer snapshot, recovery export, recording, or
-//! networking object has a reference to this store. A display ID is never a
-//! storage identity. Bind each file to all three public keys instead.
+//! Local-only history. The group delivery worker has its own sealed records
+//! and cannot access drafts, bookmarks or saved attachments. Neither store
+//! belongs to a membership snapshot, recovery export or recording.
 pub mod album;
 mod retained;
 use super::{LocalVault, PublicKey, decode_record, open, protect, replace};
@@ -221,11 +221,14 @@ impl Scope {
         ))
     }
     fn groups(&self) -> Result<Vec<GroupId>> {
+        self.group_ids("g")
+    }
+    fn group_ids(&self, kind: &str) -> Result<Vec<GroupId>> {
         if !present(&self.root)? {
             return Ok(vec![]);
         }
         directory(&self.root, false)?;
-        let stem = format!("{}g-", self.device_prefix());
+        let stem = format!("{}{kind}-", self.device_prefix());
         let mut ids = vec![];
         for entry in fs::read_dir(&self.root)? {
             let entry = entry?;
@@ -289,6 +292,68 @@ impl Scope {
     }
 }
 
+// Distinct name and protection purpose even when the server, device and
+// participants are identical. Local erasure goes through the delivery worker
+// so it can stop forwarding and retain only the IDs of forgotten messages.
+impl Scope {
+    fn delivery(&self, group: GroupId) -> (PathBuf, Vec<u8>) {
+        let path = self.root.join(format!(
+            "{}q-{}.mgc",
+            self.device_prefix(),
+            blake3::Hash::from_bytes(group).to_hex()
+        ));
+        let mut purpose = self.purpose(Conversation::Group(group));
+        purpose.extend_from_slice(b"/delivery/1");
+        (path, purpose)
+    }
+}
+impl LocalVault {
+    fn chat_scope(&self, server: PublicKey, device: PublicKey) -> Scope {
+        Scope {
+            root: self.0.join("Conversas"),
+            server,
+            device,
+        }
+    }
+}
+impl peer_rooms::GroupStore for LocalVault {
+    fn groups(&self, server: PublicKey, device: PublicKey) -> Result<Vec<GroupId>> {
+        self.chat_scope(server, device).group_ids("q")
+    }
+    fn read(&self, server: PublicKey, device: PublicKey, group: GroupId) -> Result<Vec<u8>> {
+        let scope = self.chat_scope(server, device);
+        directory(&scope.root, false)?;
+        let (path, purpose) = scope.delivery(group);
+        Ok(open(&bounded(&path, 2 * MAX_BYTES)?, &purpose)?.to_vec())
+    }
+    fn erase(&self, server: PublicKey, device: PublicKey, group: GroupId) -> Result<()> {
+        let scope = self.chat_scope(server, device);
+        if !present(&scope.root)? {
+            return Ok(());
+        }
+        directory(&scope.root, false)?;
+        let path = scope.delivery(group).0;
+        if present(&path)? {
+            remove_snapshot(&path)?;
+        }
+        Ok(())
+    }
+    fn write(
+        &self,
+        server: PublicKey,
+        device: PublicKey,
+        group: GroupId,
+        bytes: &[u8],
+    ) -> Result<()> {
+        let scope = self.chat_scope(server, device);
+        directory(&scope.root, true)?;
+        let (path, purpose) = scope.delivery(group);
+        let sealed = protect(bytes, &purpose)?;
+        ensure!(sealed.len() as u64 <= 2 * MAX_BYTES, INVALID);
+        replace(&path, &sealed)
+    }
+}
+
 fn clear_records(root: &std::path::Path, server: PublicKey, selected: Option<&str>) -> Result<()> {
     if !present(root)? {
         return Ok(());
@@ -324,7 +389,7 @@ fn clear_records(root: &std::path::Path, server: PublicKey, selected: Option<&st
         if parts.next().is_some_and(hash)
             && match parts.next() {
                 Some("p" | "g") => true,
-                Some("c") => selected.is_none() && media.is_none(),
+                Some("c" | "q") => selected.is_none() && media.is_none(),
                 _ => false,
             }
             && parts.next().is_some_and(hash)
@@ -354,11 +419,7 @@ pub struct Archive {
 impl Archive {
     pub fn new(root: &LocalVault, server: PublicKey, device: PublicKey) -> Self {
         Self {
-            scope: Scope {
-                root: root.0.join("Conversas"),
-                server,
-                device,
-            },
+            scope: root.chat_scope(server, device),
             pending: Default::default(),
             worker: None,
         }
@@ -493,6 +554,55 @@ mod tests {
             pinned: false,
         }
     }
+    #[test]
+    fn group_delivery_is_sealed_scoped_and_erased_independently_of_display_history() -> Result<()> {
+        use peer_rooms::GroupStore;
+        let root =
+            std::env::temp_dir().join(format!("manga-delivery-{}", moxim::core::random_id()));
+        let vault = LocalVault(root.clone());
+        let (server, device, other) = (key(), key(), key());
+        let first = PrivateGroup::new(server, vec![device, other, key()])?.id();
+        let second = PrivateGroup::new(server, vec![device, other, key()])?.id();
+        let scope = vault.chat_scope(server, device);
+        let text = b"pending-group-sample-491";
+        vault.write(server, device, first, text)?;
+        vault.write(other, device, second, text)?;
+        assert_eq!(vault.groups(server, device)?, [first]);
+        assert!(scope.groups()?.is_empty());
+        let stored = fs::read(scope.delivery(first).0)?;
+        assert!(!stored.windows(text.len()).any(|w| w == text));
+        let mut damaged = stored.clone();
+        damaged[stored.len() / 2] ^= 1;
+        fs::write(scope.delivery(first).0, damaged)?;
+        assert!(vault.read(server, device, first).is_err());
+        fs::write(scope.delivery(first).0, &stored)?;
+        assert_eq!(vault.read(server, device, first)?, text);
+        for (s, d, g) in [
+            (server, device, second),
+            (other, device, first),
+            (server, other, first),
+        ] {
+            let path = vault.chat_scope(s, d).delivery(g).0;
+            fs::write(&path, &stored)?;
+            assert!(vault.read(s, d, g).is_err());
+            vault.erase(s, d, g)?;
+        }
+        let history = Conversation::Group(first);
+        fs::write(scope.path(history), stored)?;
+        assert!(scope.load(history).is_err());
+        scope.erase(history)?;
+        assert_eq!(vault.read(server, device, first)?, text);
+        vault.erase(server, device, first)?;
+        vault.erase(server, device, first)?;
+        assert!(vault.groups(server, device)?.is_empty());
+        vault.write(server, device, first, text)?;
+        vault.forget_chat(server)?;
+        assert!(vault.groups(server, device)?.is_empty());
+        assert_eq!(vault.read(other, device, second)?, text);
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
     #[test]
     fn drafts_require_opt_in_and_do_not_share_a_scope_with_other_people_or_rooms() -> Result<()> {
         let root = std::env::temp_dir().join(format!("manga-draft-{}", moxim::core::random_id()));

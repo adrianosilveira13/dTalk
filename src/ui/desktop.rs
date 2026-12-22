@@ -184,7 +184,7 @@ impl Desktop {
             return;
         }
         let previous = self.current_mut();
-        let follow_hub = previous.hub.open && target.is_some();
+        let follow_hub = previous.hub.open && !previous.hub.is_private() && target.is_some();
         previous.fullscreen(ctx, false);
         previous.foreground = false;
         previous.finish_preferences();
@@ -412,7 +412,8 @@ impl eframe::App for Desktop {
     #[cfg(debug_assertions)]
     fn raw_input_hook(&mut self, _: &Context, raw: &mut RawInput) {
         if self.home.qa {
-            self.current_mut().checks.events(raw);
+            let page = self.current_mut();
+            page.checks.events(raw, &page.dir);
             qa::frame();
         }
     }

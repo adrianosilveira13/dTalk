@@ -19,11 +19,15 @@ For a release, run the packaging script. The first build downloads Cargo depende
 ```sh
 ./scripts/build_linux.sh
 cd dist
-sha256sum --check Manga-Linux-2.3.0-x86_64.tar.gz.sha256
-./Manga-Linux-2.3.0-x86_64/Manga
+sha256sum --check Manga-Linux-2.4.0-x86_64.tar.gz.sha256
+./Manga-Linux-2.4.0-x86_64/Manga
 ```
 
 To move the application, extract the entire `.tar.gz` on a compatible machine. Keep `dfn3_ll.nnef.tar`, the guides and the license notices beside `Manga`. The archive omits profiles, credentials and system codecs. A portable copy requires manual updates. Quit it before replacing the release folder.
+
+## File hub and private transfers in 2.4
+
+In **File hub → New publication**, select files and folders, describe the contents and review their relative paths. In a private chat use **+ → Send files** or drop a folder. Only the participants can exchange it. For a one-to-one chat the contact needs to be online with Manga 2.4 or later. In a private group running 2.4, the card can wait for each recipient. Downloading a file still requires a participant with the requested data. Neither route imposes a size limit per file. Pick the files you need and review the space left on the target filesystem. Verified downloads seed automatically. In **My uploads**, use **Stop sharing** to keep a file without sending it. [Transfer controls](windows.md#file-hub)
 
 ## Evaluating the chat
 
@@ -31,7 +35,7 @@ Use the [text chat controls](windows.md#text-chats) for channels, private pairs 
 
 ```sh
 bash scripts/build_linux.sh --chat-preview
-./dist/avaliacao-2.3.0/Previa-Manga-Linux-2.3.0/Experimentar-Manga
+./dist/avaliacao-2.4.0/Previa-Manga-Linux-2.4.0/Experimentar-Manga
 ```
 
 The `chat-preview` profile optimizes the client and enables the desktop test controls. Ordinary releases omit these controls. You can also use `python3 scripts/package_chat_preview.py --run target/debug/moxim` after a debug build to run the preview without packaging it.

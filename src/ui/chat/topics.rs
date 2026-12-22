@@ -3,18 +3,60 @@
 use super::{model::*, *};
 use std::collections::{HashMap, HashSet};
 
+/// Resolve older inline reply chains once, including out-of-order messages.
+/// A missing target, a cycle or a nested thread stays visible in the feed.
+pub(super) fn roots(rows: &[Chat]) -> HashMap<u64, u64> {
+    let links: HashMap<_, _> = rows.iter().map(|m| (m.id, split(&m.text).0)).collect();
+    let mut resolved = HashMap::new();
+    let mut path = Vec::new();
+    for (&start, link) in &links {
+        if link.is_none() || resolved.contains_key(&start) {
+            continue;
+        }
+        let mut at = start;
+        let root = loop {
+            if let Some(&known) = resolved.get(&at) {
+                break known;
+            }
+            let Some(&link) = links.get(&at) else {
+                break None;
+            };
+            let Some(reference) = link else {
+                break Some(at);
+            };
+            // Mark a visit before following a link. A second visit within
+            // this path returns None, even when the cycle excludes start.
+            resolved.insert(at, None);
+            path.push(at);
+            at = reference.topic().unwrap_or_else(|| reference.id());
+            if reference.topic().is_some()
+                && links
+                    .get(&at)
+                    .copied()
+                    .flatten()
+                    .and_then(Reference::topic)
+                    .is_some()
+            {
+                break None;
+            }
+        };
+        for id in path.drain(..) {
+            resolved.insert(id, root);
+        }
+    }
+    resolved
+        .into_iter()
+        .filter_map(|(id, root)| Some((id, root?)))
+        .collect()
+}
+
 pub(super) fn index<'a>(
     all: &'a [Chat],
-    by_id: &HashMap<u64, &'a Chat>,
+    roots: &HashMap<u64, u64>,
 ) -> HashMap<u64, (usize, &'a Chat)> {
     let mut topics = HashMap::new();
     for message in all {
-        if let Some(id) = split(&message.text).0.and_then(Reference::topic)
-            && id != message.id
-            && by_id
-                .get(&id)
-                .is_some_and(|m| split(&m.text).0.and_then(Reference::topic).is_none())
-        {
+        if let Some(&id) = roots.get(&message.id) {
             let item = topics.entry(id).or_insert((0, message));
             item.0 += 1;
             item.1 = message;
@@ -112,15 +154,13 @@ impl List {
         let all = app.thread_messages();
         let marks = app.chat_ui.marks.get(&app.thread());
         let by_id = all.iter().map(|m| (m.id, m)).collect::<HashMap<_, _>>();
-        let topics = index(all, &by_id);
+        let roots = roots(all);
+        let topics = index(all, &roots);
         let query = folded(&self.query);
         let mut matched = HashSet::new();
         let mut participating = HashSet::new();
         for row in all {
-            let id = split(&row.text)
-                .0
-                .and_then(Reference::topic)
-                .unwrap_or(row.id);
+            let id = roots.get(&row.id).copied().unwrap_or(row.id);
             if !topics.contains_key(&id) {
                 continue;
             }

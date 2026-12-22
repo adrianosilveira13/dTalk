@@ -14,12 +14,12 @@ The first device creates a server, picks its policy and signs a directory. The o
 2. [Transport profiles](transports.md) defines two mutually authenticated ways to carry the same frames.
 3. [Admission and access control](admission.md) describes invitation, membership and directory objects.
 4. [Discovery and sessions](sessions.md) covers the connection state machine, contact exchange, [optional soundboard](sessions.md#optional-soundboard), [server backgrounds](wall.md) and recovery.
-5. [Chat replication](chat.md) covers histories, edits, deletions, reactions, private messages and [optional file transfers](chat.md#optional-file-transfer).
-6. [File hub](hub.md) covers server publications, piece availability, parallel transfers and withdrawal.
+5. [Chat replication](chat.md) covers histories, edits, deletions, reactions, private messages, [queued group delivery](chat.md#optional-group-delivery) and [optional file transfers](chat.md#optional-file-transfer).
+6. [File hub](hub.md) covers single files, multi-file packages, selective downloads, private transfers, automatic seeding and withdrawal.
 7. [Real-time media](media.md) describes audio, video, signed ciphertext and forwarding.
 8. [Implementation and verification](conformance.md) explains interoperability tests, capabilities, security limits and versioning.
 
-Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 43 control operations**, [file listings and proofs](hub.md), [private groups](chat.md#optional-private-groups), [shared pins and additional emoji](chat.md#optional-channel-feedback), a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), [background approval and transfer](wall.md), deterministic Noise exchanges for both transports, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
+Use the [machine-readable schema](schema.json) to check control objects and decoded documents. The [public test vectors](../../mesh/tests/vectors.json) include **all 44 control operations**, [file listings and proofs](hub.md), [private groups](chat.md#optional-private-groups), [shared pins and additional emoji](chat.md#optional-channel-feedback), a [signed profile photo and its removal](sessions.md#optional-direct-profile-photos), [cache exchange](sessions.md#optional-profile-photo-cache-exchange), [background approval and transfer](wall.md), deterministic Noise exchanges for both transports, a 10 ms Opus payload and an encrypted H.264 keyframe. The [reference client](../../examples/python/README.md) runs independently of the Rust libraries.
 
 ## What to implement first
 

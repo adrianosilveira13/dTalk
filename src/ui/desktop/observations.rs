@@ -41,13 +41,23 @@ impl Desktop {
             "previewIsolation":preview.map(|_| page.prefs.voice.processing().isolation),
             "decoded":self.call().map_or(0, |key| self.open[&key].stats.decoded_total),
             "broadcasts":self.open.values().filter(|p|p.on_air()).count(),
-            "modal":page.dialog.is_some(),"messages":page.messages.len(),
+            "modal":page.dialog.as_ref().is_some_and(|d|!d.in_chat()),"messages":page.messages.len(),
             "drafts":page.drafts.values().filter(|s|!s.is_empty()).count(),
         });
         let choices = page.mesh.as_ref().map_or_else(
             || page.prefs.network_choices(),
             |mesh| mesh.view().info.choices,
         );
+        state["chatCard"] = page.dialog.as_ref().is_some_and(|d| d.in_chat()).into();
+        state["cardInside"] = page
+            .chat_ui
+            .anchor
+            .zip(page.chat_ui.card_bounds)
+            .is_some_and(|((_, area, editor), card)| {
+                area.contains_rect(card) && card.bottom() <= editor.top() + 0.5
+            })
+            .into();
+        state["threadSplit"] = page.chat_ui.split.into();
         state["updatePhase"] = self.updates.phase().into();
         state["language"] = moxim::i18n::CODES[usize::from(moxim::i18n::language())].into();
         state["theme"] = page.prefs.appearance.palette.into();
@@ -64,6 +74,7 @@ impl Desktop {
         if let Some(mesh) = &page.mesh {
             let view = mesh.view();
             state["identityChanges"] = view.security.changes.len().into();
+            state["protectionFailures"] = view.security.failed.len().into();
             state["relayStatus"] = format!("{:?}", view.security.relay).into();
         }
         state["blocked"] = page
@@ -113,7 +124,7 @@ impl Desktop {
             state["serverDraft"] =
                 matches!(&page.dialog, Some(Dialog::Create(form)) if form.preview_photo()).into();
         }
-        if tag.starts_with("hub-")
+        if (tag.starts_with("hub-") || tag.starts_with("pkg-") || tag.starts_with("pv-"))
             && let Some(mesh) = &page.mesh
         {
             page.hub.record(&mut state, &mesh.view());
@@ -207,7 +218,10 @@ impl Desktop {
             .drafts
             .get(&page.draft_key())
             .is_some_and(|s| match page.draft_key() {
-                chat::model::DraftKey { topic: Some(_), .. } => s == "Tópico local 3921",
+                chat::model::DraftKey {
+                    thread: Thread::Room(_),
+                    topic: Some(_),
+                } => s == "Tópico local 3921",
                 chat::model::DraftKey {
                     thread: Thread::Room(_),
                     ..
@@ -499,6 +513,26 @@ impl Desktop {
             .into();
         state["privateGroup"] = matches!(thread, Thread::Group(_)).into();
         state["chatConnected"] = page.can_send_to(thread).into();
+        state["partialDelivery"] = rows
+            .iter()
+            .filter(|m| {
+                m.author == page.me
+                    && page
+                        .group_delivery(m.id)
+                        .is_some_and(|(n, total)| n > 0 && n < total)
+            })
+            .count()
+            .into();
+        state["waitingDelivery"] = rows
+            .iter()
+            .filter(|m| {
+                m.author == page.me
+                    && page
+                        .group_delivery(m.id)
+                        .is_some_and(|(n, total)| n < total)
+            })
+            .count()
+            .into();
         state["direct"] = page.direct_profile().is_some().into();
         state["directView"] = page.inbox.open.is_some().into();
         state["typing"] = page.typing_status().is_some().into();

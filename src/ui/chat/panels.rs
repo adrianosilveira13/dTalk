@@ -17,9 +17,10 @@ pub(in crate::ui) enum Panel {
     },
     Find(Box<navigate::Finder>),
     Filters(Box<filters::Picker>),
-    Create,
+    Create(bool),
     Time(timestamp::Form),
     Pasted(String),
+    PrivatePaste(peer_rooms::hub::Audience, files::PrivatePaste),
     Read(Box<files::Reader>),
     Watch(Box<files::Watch>),
     Collection(Box<files::Collection>),
@@ -54,7 +55,18 @@ impl Panel {
                 482.,
             ),
             Self::Drafts(_) => ("chat-drafts", tr("Rascunhos"), 490., 415.),
-            Self::Create => ("new-message", tr("Adicionar à conversa"), 342., 411.),
+            Self::Create(private) => (
+                "new-message",
+                tr("Adicionar à conversa"),
+                342.,
+                if *private { 447. } else { 411. },
+            ),
+            Self::PrivatePaste(..) => (
+                "private-paste",
+                tr("Salvar para enviar no privado"),
+                475.,
+                272.,
+            ),
             Self::Pasted(_) => ("paste-file", tr("Anexar texto longo?"), 430., 282.),
             Self::Watch(_) => ("movie", tr("Prévia de vídeo"), 700., 492.),
             Self::Read(_) => ("text-file", tr("Arquivo de texto"), 694., 471.),
@@ -133,13 +145,21 @@ impl Panel {
             Self::Collection(picker) => return picker.show(app, ui, r),
             Self::Preview(view) => return view.show(app, ui, r),
             Self::Rename(editor) => return editor.show(app, ui, r),
+            Self::PrivatePaste(audience, source) => return source.show(app, ui, r, audience),
             Self::Pasted(value) => return app.large_paste(ui, r, value),
             Self::Watch(view) => return view.show(app, ui, r),
             Self::Read(view) => return view.show(app, ui, r),
             Self::Time(form) => return form.show(app, ui, r),
-            Self::Create => {
+            Self::Create(_) => {
                 for (i, (icon, title)) in [
-                    (ic::PAPERCLIP, tr("Anexar arquivo")),
+                    (
+                        ic::PAPERCLIP,
+                        if t.private() {
+                            tr("Enviar arquivos")
+                        } else {
+                            tr("Anexar arquivo")
+                        },
+                    ),
                     (ic::CHART_BAR_HORIZONTAL, tr("Criar enquete")),
                     (ic::TEXT_AA, tr("Formatação")),
                     (ic::KEYBOARD, tr("Atalhos do chat")),
@@ -147,8 +167,10 @@ impl Panel {
                     (ic::STICKER, tr("Figurinhas e GIFs")),
                     (ic::CLOCK, tr("Inserir horário")),
                     (ic::NOTE_PENCIL, tr("Rascunhos")),
+                    (ic::FOLDER_LOCK, tr("Arquivos privados")),
                 ]
                 .into_iter()
+                .take(if t.private() { 9 } else { 8 })
                 .enumerate()
                 {
                     let b = rect(x, y + 36. * i as f32, w, 34.);
@@ -166,6 +188,7 @@ impl Panel {
                             5 => app.open_stickers(ui.ctx()),
                             6 => app.chat_panel(Self::Time(timestamp::Form::new(None, None))),
                             7 => app.open_chat_drafts(),
+                            8 => app.private_files(None, None),
                             _ => app.chat_panel(Self::Help),
                         }
                         return true;
@@ -174,9 +197,15 @@ impl Panel {
                 paragraph(
                     ui,
                     rect(x + 10., r.bottom() - 57., w - 20., 56.),
-                    tr(
-                        "Arraste até 4 arquivos de 10 MiB cada ou cole imagens. Deixe o Manga aberto para que possam baixar.",
-                    ),
+                    if t.private() {
+                        tr(
+                            "Envie arquivos de qualquer tamanho ou arraste pastas. Só os participantes da conversa têm acesso.",
+                        )
+                    } else {
+                        tr(
+                            "Arraste até 4 arquivos de 10 MiB cada ou cole imagens. Deixe o Manga aberto para que possam baixar.",
+                        )
+                    },
                     12.5,
                     tones().muted,
                 );

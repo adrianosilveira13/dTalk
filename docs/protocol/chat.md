@@ -70,7 +70,7 @@ In Manga 2.2, a separate local archive retains the most recent 1,000 messages pe
 
 ## Optional private groups
 
-An authenticated ping with the eight ASCII bytes `dTgrp001` interpreted as a big-endian u64 offers private groups. Require the offer from every other member on their current connection. A pong by itself does not negotiate support. This feature includes the full 96-reaction set for group messages.
+An authenticated ping with the eight ASCII bytes `dTgrp001` interpreted as a big-endian u64 offers private groups. For live-only delivery, require the offer from every other member on their current connection. A pong by itself does not negotiate support. This feature includes the full 96-reaction set for group messages.
 
 ```text
 {"t":"group","members":[Key],"note":Whisper}
@@ -81,12 +81,69 @@ An authenticated ping with the eight ASCII bytes `dTgrp001` interpreted as a big
 - Apply the same `Whisper` format, length, authorship, live retention and local erasure rules as direct text, with one separate thread per member set. Keep at most 24 live groups. Discard the live thread when a member disconnects. Never broadcast, replay or include these records in shared snapshots. Each member can independently retain the latest 1,000 messages in protected local storage.
 - For local lookup and attachment requests, compute `SHA256(ASCII("Manga/private/group/1/") || raw_server_key || concatenated_sorted_raw_member_keys)`. This identifier carries no permissions. Keep the full ordered list for validation.
 
+## Optional group delivery
+
+Offer `dTgrp001` then a `ping` whose big-endian nonce spells `dTgrp002`. Send `group_sync` only to authenticated members that offered both. A pong alone is insufficient. Live-only peers can still use the previous operation when everyone is present. An offline member needs this extension to receive queued changes. Typing stays ephemeral. A legacy edit, removal or reaction cannot modify a queued record.
+
+```text
+{"t":"group_sync","members":[Key],"frame":GroupFrame}
+GroupFrame = {"kind":"deliver","message":Envelope,"receipts":[Receipt]}
+           | {"kind":"confirm","token":Digest,"receipts":[Receipt]}
+Envelope = {"data":b64,"tags":[Tag|null]}
+Receipt = {"by":Key,"tags":[Tag]}
+Tag = b64(16 bytes)
+GroupLetter = {"server":Key,"group":Digest,"by":Key,"id":u64,"time":u64,"version":u64,"body":Body}
+Body = {"kind":"message","profile":Profile,"text":Text}
+     | {"kind":"remove"}
+     | {"kind":"reactions","owner":Key,"icons":[u8]}
+```
+
+Apply the same fixed, sorted membership and group identifier as above. Bind the local device, the authenticated peer and every issuer to this group on this server. Require current permits with pairwise overlapping scopes and check blocks before receipt and transmission. A previously authenticated contact may supply an offline device’s cached permit. A roster listing alone cannot. An owner outside the group never receives the operation.
+
+### Authentication by each recipient
+
+The provisional `dTgrp002` format authenticates the letter and each receipt separately for every recipient. `data` encodes the exact UTF-8 JSON bytes of the letter, at most 12,288 bytes before base64url encoding. Use those decoded bytes directly. Never reserialize before computing the token or checking a tag.
+
+Use the server-specific Ed25519 device keys. Convert the peer public point to its Montgomery u-coordinate through the library. For interoperability, the local scalar input is the first 32 bytes of SHA-512 of the 32-byte Ed25519 seed. [X25519](https://www.rfc-editor.org/rfc/rfc7748.html#section-5) clamps it. Reject an all-zero shared secret. See also [Ed25519 key generation](https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1.5) and [HKDF](https://www.rfc-editor.org/rfc/rfc5869.html). In the following expressions use raw bytes for keys and digests, one byte for zero, ASCII for literals and unsigned lexicographic ordering on the two Ed25519 public keys.
+
+```text
+shared = X25519(local_scalar_input, peer_montgomery_u)
+info = server || group_id || min(from, to) || max(from, to)
+pair = HKDF-SHA256(ikm=shared, salt="dTalk/private-group/pair/1", info=info, length=32)
+token = SHA256("private-group-token" || 0x00 || letter_bytes)
+tag(kind, payload) = HMAC-SHA256(pair, kind || 0x00 || from || to || payload)[0:16]
+message_tag = tag("message", letter_bytes)
+receipt_tag = tag("receipt", token)
+```
+
+Every tag array follows the sorted membership with the **issuer** omitted. For a message the issuer is `GroupLetter.by`. For a receipt the issuer is `Receipt.by` and its recipients include the original author. Each array has exactly one slot per other member. Verify the local slot with a constant-time MAC check. Clear temporary key material after use. Never serialize derived keys. The [Python implementation](../../examples/python/README.md) in `examples/python/vectors.py` produces the `group_delivery` values and wire examples in the [test vectors](../../mesh/tests/vectors.json).
+
+### Receiving and forwarding
+
+1. Validate all lengths, fields, membership and message contents. For an unknown token, reject a letter attributed to the local device. Require a present, valid tag for this device from the author. A missing or invalid slot discards that frame. Leave the link open for another copy. A previously stored token only needs receipt processing, even if the sender included a letter. A stand-alone confirmation needs a locally known token.
+2. The author implicitly holds the record. Require a distinct issuer other than the author for each receipt. Verify this device’s slot in every foreign receipt against the same token. Accept a receipt in the local device’s name only as an exact echo of its stored receipt. A forwarding member must supply its own receipt. Reject the entire change on any failure.
+3. On first acceptance, issue the local receipt for all other members. For each accepted receipt, including the local one, set the corresponding **message** slot to `null`. Keep all receipt tags intact to allow devices with incomplete counts to catch up. Preserve the other message slots. A fully delivered letter has only null slots.
+4. Save the new state atomically before acknowledging or forwarding. On failure keep the previous state. Every `GroupStore` must authenticate reads bound to server, device and group. Loading verifies the structure and fields of this protected snapshot because some message tags are already gone. Never place records in channel history, directory entries, recovery codes or diagnostics.
+5. Send a letter to a member missing the record and exchange confirmations with holders. Reconcile outstanding versions on reconnect. Repeated deliveries produce no new timeline row or alert. An acknowledgement concerns a device copy only. It conveys no read state or file availability.
+
+The original ID and Unix time in milliseconds are nonzero. Start at version 1. Only the original author can replace the message with a strictly higher version and the same creation time and profile. An edit may arrive before the original. A removal requires version 2 or higher and prevents older posts from reappearing. Private package cards cannot be edited as chat text.
+
+For reactions, `owner` identifies the author of the referenced post. Keep a separate version sequence per reactor and post. Replace that member’s icons with the entire strictly increasing list, including an empty list to clear. Use indices 0–95, at most eight outside the first six. Require the original post and check its owner and creation time. Retry early reactions after the post arrives.
+
+The desktop client retains at most 1,000 message roots per group and 24 local groups. Retire fully confirmed entries first. Reject new sends if all slots are pending. Bound catch-up per link. Clearing one local row stops its delivery on that device and retains a bounded list of discarded IDs. Clearing the conversation removes the local queue. Other devices keep their copies. Sending `remove` is a separate author-only operation.
+
+### Limits and pending review
+
+Either endpoint can generate its pair’s tag. A third party cannot use it alone to establish which endpoint produced it. A forwarder cannot verify tags for other recipients. An author can withhold usable tags or send inconsistent versions. Each device enforces the version rule locally. The scheme provides no global proof of consistency or forward secrecy for authentication keys. The private package headers [`hub-package` and `hub-file`](hub.md) still carry device signatures and require separate review.
+
+**Independent security review is pending before release.** This design also uses the long-term device signing key for key agreement. [ed25519-dalek advises against this reuse in general](https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html#method.to_scalar_bytes). Passing interoperability tests does not resolve that decision.
+
 ## Text conventions
 
 These conventions use ordinary signed posts and pairwise text. All metadata counts toward the usual limits. Older clients can display the plain text. No markup grants access, loads a remote resource or starts a transfer.
 
 - A reply starts with `↪ manga://reply/` followed by the original message ID as 16 hexadecimal digits, LF and the body. Use `quiet` in place of `reply` to omit the reply mention. A reply preview resolves against the current conversation. A copied `manga://message/<id>` link has the same scope.
-- Use `thread` in the same position for a contribution to a topic rooted at that message. For an inline reply inside that topic use `↪ manga://thread/<root>/reply/<target>` or `↪ manga://thread/<root>/quiet/<target>`, followed by LF and the body. Both identifiers are 16 hexadecimal digits. A topic does not change channel membership or visibility. The root and contributions share the original retention window.
+- Use `thread` in the same position for a contribution to a topic rooted at that message. For an inline reply inside that topic use `↪ manga://thread/<root>/reply/<target>` or `↪ manga://thread/<root>/quiet/<target>`, followed by LF and the body. Both identifiers are 16 hexadecimal digits. A topic does not change channel membership or visibility. The root and contributions share the original retention window. The 2.4 client opens replies in a side thread and also groups older inline replies by their visible root. It leaves missing or cyclic references in the main conversation.
 - The exact token `@silent`, followed by a space or newline and nonempty content, is interpreted only at the start of the body after an optional reference. Compatible clients suppress the incoming sound while keeping normal unread counts. Strip this one token for display and mention matching. Use `<@id>` to name a person called `silent` at that position. Carry the directive on each separate attachment in a batch. Older clients may show it as text and play their usual alert.
 - A poll begins with `📊 ` and a question of up to 200 characters. Two through ten lines follow. Each line has its position's ballot icon (`❤ 👍 😀 🔥 ⭐ ⚡ 🚀 🎮 🎉 🎵`), one space and a distinct answer of up to 100 characters. The last line is `manga://poll/one/<deadline>` or `manga://poll/multi/<deadline>`. Use Unix milliseconds, zero for no deadline and 1 to end voting early by editing only the deadline. Preserve any preceding reply or topic reference.
 - The first six ballot positions use original reactions 0 through 5. The final four require extended reactions 27 through 30. Offer no more than six answers for a direct contact without the feedback extension. Count only reactions for the listed answers. A participant can remove votes while voting remains open. The client implements single selection and deadlines. Older clients may still send reactions independently. Votes are public within the conversation and unsuitable for binding decisions.
@@ -110,6 +167,8 @@ Each record carries the absolute additional reactions of its signer, in strictly
 
 ## Optional file transfer
 
+The following rules describe inline attachments. Manga 2.4 uses [private packages](hub.md#private-conversations) for files and folders selected in a direct or group conversation. The inline byte limit does not apply to that profile. The chat contains a short reference and the ordinary hub worker handles the file data.
+
 An authenticated ping with `dTatt001`, encoded as for feedback, offers on-demand file transfer. Wait for the peer's ping on this connection before sending any `attachment` frames or a direct attachment. A channel may contain an ordinary descriptor even when a reader has an older client.
 
 ```text
@@ -128,7 +187,7 @@ The descriptor must end the original message. Encode the nonzero random token as
 {"t":"attachment","frame":{"kind":"missing","request":u64}}
 ```
 
-- Send `get` to the original author over an authenticated link only after the reader requests the file. Pick a fresh nonzero request ID. Room zero with no `group` field selects the current pairwise thread. A group download requires room zero and the unpadded base64url group identifier. Reject explicit null. Recheck live group membership, author, message and grants before each block. The token and digest cannot authorize a download.
+- Send `get` to the original author over an authenticated link only after the reader requests the file. Pick a fresh nonzero request ID. Room zero with no `group` field selects the current pairwise thread. A group download requires room zero and the unpadded base64url group identifier. Reject explicit null. Recheck the author’s live connection, the fixed membership, the message and all grants before each block. The token and digest cannot authorize a download.
 - Authorize both grants and the original, still visible message on every block. For a channel verify its current generation and both scopes. For direct text verify the author and the exact device on this link. Never mirror an attachment through another member. If the file is unavailable answer `missing`. A new request replaces any previous upload on that link.
 - Only accept data from the requested author with the current request ID. Count offsets in decoded bytes starting at zero, using contiguous blocks of 4–48 KiB except for a shorter final block. Limit encoded data to 65,536 characters. Reject empty, oversized, malformed or out-of-order blocks. Discard partial data on cancel, access change, descriptor change, timeout or disconnect. Verify total size and digest before decoding, presenting or saving anything.
 - Manga keeps one download active, times out after 20 seconds without progress and sends at most one 16 KiB block per maintenance tick during a call. Otherwise it serves at most two peers per tick with up to 48 KiB each. It skips busy links. Publications live in session memory with a combined 64 MiB and 128-file limit. Private publications expire with the link. A descriptor can outlive its bytes.
