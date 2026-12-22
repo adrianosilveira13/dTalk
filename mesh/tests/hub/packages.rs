@@ -177,7 +177,14 @@ fn selective_auto_seed_stop_per_file_survives_restart_and_keeps_completed_files(
     let external = tempfile::tempdir()?;
     choose(&bob, id, &[skipped], external.path().into())?;
     let extra = complete(&bob, skipped, b"unselected")?;
-    assert!(extra.starts_with(external.path()));
+    // Temp directories can use an alias on macOS or a non-verbatim path on Windows.
+    assert_eq!(
+        extra,
+        external
+            .path()
+            .join("Edição/Extras/faixa.flac")
+            .canonicalize()?
+    );
     assert!(!file(&bob, audio).seeding && file(&bob, skipped).seeding);
     group(&alice, id, GroupAction::Seed(false))?;
     seeds(&alice, id, 0, 2)?;
