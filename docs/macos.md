@@ -2,7 +2,11 @@
 
 This experimental desktop client targets macOS 14 or later on Apple Silicon. It uses Core Audio for voice, ScreenCaptureKit for screen selection, VideoToolbox for H.264 encoding and Keychain for the local profile key. See the [Portuguese user guide](pt-BR/macos.txt) for installation and permission prompts.
 
-In the 2.2.0 chat, use ⌘K to open private conversations and ⌘F to search. ⌘⇧F opens server search, with private history excluded by default. Type `/` to browse 24 commands. Scroll, use the arrow keys and press Tab to choose. Use ⌘E for the text emoji picker with categories, localized names and skin tone choices. Use ⌘⇧L to see participants, shared files and links. Use ⌘S to manage text drafts. ⌘⇧R opens personal reminders for the current server. Snooze for an hour or complete the reminder and keep the bookmark. Due reminders remain visible after reopening the server. Use ⌘[ and ⌘] to navigate back and forward within the current server. The regular client stores up to 1,000 messages per private conversation on participant devices. Clear your copy from the conversation menu. See the [local storage guide](local-privacy.md). Check chat shortcuts, attachments and offline history in a disposable profile when testing a new build.
+In 2.3.0, open **File hub** in the sidebar to browse this server’s files. Select a file to see who has the complete file and who is still downloading. Choose a destination in Finder. You can pause and resume at any time. Downloaders can share verified pieces while downloading. Keeping a completed copy available as a seed is optional.
+
+When adding a sound, drag the handles on the waveform or type the start and end times. Preview the selection privately before saving up to a minute to the server.
+
+In chat, use ⌘K to open private conversations and ⌘F to search. ⌘⇧F opens server search, with private history excluded by default. Type `/` to browse 24 commands. Scroll, use the arrow keys and press Tab to choose. Use ⌘E for the text emoji picker with categories, localized names and skin tone choices. Use ⌘⇧L to see participants, shared files and links. Use ⌘S to manage text drafts. ⌘⇧R opens personal reminders for the current server. Snooze for an hour or complete the reminder and keep the bookmark. Due reminders remain visible after reopening the server. Use ⌘[ and ⌘] to navigate back and forward within the current server. The regular client stores up to 1,000 messages per private conversation on participant devices. Clear your copy from the conversation menu. See the [local storage guide](local-privacy.md). Check chat shortcuts, attachments and offline history in a disposable profile when testing a new build.
 
 The optional desktop alerts setting adds an unread dot to the menu bar icon and requests attention in the Dock for new private messages and highlighted channel mentions or replies while Manga is in the background. No message text is posted to Notification Center.
 
@@ -18,7 +22,7 @@ open dist/Manga.app
 
 The script checks the pinned FFmpeg source archive and voice model before packaging. The first build needs an internet connection. The app bundle includes both helpers and the notices in Contents/Resources. The DMG and its SHA-256 checksum are in `dist/`. The DMG includes an Applications shortcut for drag-and-drop installation.
 
-The experimental build uses an ad hoc signature and has no Apple notarization. macOS may block the app or ask for Keychain access. Install 2.2.0 from the DMG or [update from 2.1.0](updates.md) using **Manga → Check for updates**. The updater verifies the signed `macos-arm64.json` index and replaces the app in a writable Applications folder. The profile stays in `~/Library/Application Support/Manga`.
+The experimental build uses an ad hoc signature and has no Apple notarization. macOS may block the app or ask for Keychain access. Install 2.3.0 from the DMG or [update from 2.1.0 or later](updates.md) using **Manga → Check for updates**. The updater verifies the signed `macos-arm64.json` index and replaces the app in a writable Applications folder. The profile stays in `~/Library/Application Support/Manga`.
 
 ## Try chat without installing
 

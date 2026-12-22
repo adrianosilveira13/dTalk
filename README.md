@@ -6,13 +6,13 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.3.0 in development
+## Manga 2.3.0
 
 In the [Soundboard](docs/windows.md#soundboard), add an MP3, WAV or OGG recording and drag the handles or type the start and end times. Preview the selection privately before adding up to one minute to the server. Longer recordings stay on your device. The library keeps pause and resume on the tile and opens individual volume controls on right-click.
 
-In **File hub**, search this server's catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. Continuing as a seed after completion is optional. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
+Update both devices to 2.3.0 to share files. In **File hub**, search the server catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. Continuing as a seed after completion is optional. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
 
-## Manga 2.2.0
+## Chat and private history
 
 Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share up to four files at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)
 
@@ -20,13 +20,13 @@ Open a channel or a private conversation to reply in a thread, react, run a poll
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Setup-2.2.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Windows-2.2.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Linux-2.2.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-macOS-2.2.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Setup-2.3.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Windows-2.3.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Linux-2.3.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-macOS-2.3.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
 
-**On Mac**, use **Manga → Check for updates** in 2.1.0. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
+**On Mac**, use **Manga → Check for updates** in 2.1.0 or later. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
 
-**Windows update stuck before the download?** Manga 2.2.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.2.0/Manga-Setup-2.2.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+**Windows update stuck before the download?** Manga 2.3.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Setup-2.3.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
 
-**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.2.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
+**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.3.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
 
 **Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
@@ -107,7 +107,7 @@ The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose 
 
 ## Desktop updates
 
-On Windows, installed copies since 1.20.0 use the same verification key as 2.2.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.2.0) under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies since 1.20.0 use the same verification key as 2.3.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0) under the same Windows account. Keep your profile and server folders in place.
 
 On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
 

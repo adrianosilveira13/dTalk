@@ -22,7 +22,7 @@ Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Man
 
 ## Compartilhar arquivos no servidor
 
-Abra **Hub de arquivos** na barra lateral. Escolha **Disponibilizar arquivo** para fornecer a primeira cópia. Em **Baixar**, confira a pasta e o espaço disponível. Se a pasta de downloads estiver em outro disco, use **Trocar pasta**. O Manga envia partes verificadas durante o download e só continua como seed depois de concluir se você escolher essa opção. Veja como [acompanhar a fila, pausar e retirar um anúncio](primeiros-servidores.md#compartilhe-arquivos-no-hub-do-servidor).
+Abra **Hub de arquivos** na barra lateral. Escolha **Disponibilizar arquivo** para fornecer a primeira cópia. Em **Baixar**, confira a pasta e o espaço disponível. Se a pasta de downloads estiver em outro disco, use **Trocar pasta**. O Manga envia partes verificadas durante o download e só continua como seed depois de concluir se você escolher essa opção. Veja como [acompanhar a fila, pausar e retirar um anúncio](https://github.com/adrianosilveira13/dTalk/blob/v2.3.0/docs/pt-BR/primeiros-servidores.md#compartilhe-arquivos-no-hub-do-servidor).
 
 ## Cortar áudio no Soundboard
 
@@ -40,7 +40,7 @@ Você pode desativar as verificações automáticas na mesma tela. Por padrão, 
 
 Os servidores ficam no topo. À esquerda, alterne entre **Canais** e **Membros**. O chat da sala fica à direita. Para rever as seis etapas iniciais, pressione **F1**. Em **Configurações**, escolha o idioma ou abra **Aparência** para trocar a paleta e reduzir o movimento. O ícone do aplicativo acompanha a paleta.
 
-### Chat na 2.2.0
+### Chat
 
 Clique em um nome em **Membros** ou use **Ctrl + K** para abrir mensagens privadas. O botão ao lado da busca cria um grupo de três a dez pessoas. Os participantes precisam estar online para enviar. A versão normal guarda até 1.000 mensagens por conversa nos dispositivos dos participantes. Para limpar sua cópia, use os três pontos da conversa e **Apagar histórico local**. O arquivo de recuperação não contém os privados.
 

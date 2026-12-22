@@ -20,7 +20,7 @@ Durante o download, outros membros com acesso podem receber as partes verificada
 
 **Parar de enviar** interrompe sua participação. **Retirar do hub** remove o anúncio de quem publicou conforme os dispositivos se conectam. As cópias já concluídas continuam com cada pessoa. Confira a origem de arquivos antes de abri-los.
 
-## Conversas privadas na 2.2.0
+## Conversas privadas desde a 2.2.0
 
 O Manga mantém até mil mensagens por conversa nos dispositivos dos participantes. A identidade do servidor, a identidade local e as identidades completas dos participantes separam as conversas. Um apelido igual em outro servidor não dá acesso ao histórico. O proprietário que não participa de um privado não recebe o conteúdo. O autor precisa estar online com o arquivo para atender a um novo pedido de download.
 

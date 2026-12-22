@@ -4,7 +4,7 @@
 
 ![Ao reabrir o Manga, os dois servidores continuam na barra superior. A tela Início destaca a Equipe Sul, o último servidor usado.](guide/janela.png)
 
-Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.2.0 para Windows 11 x64. A versão está em avaliação. Os downloads oficiais continuam na última versão publicada.
+Na primeira vez, uma pessoa cria o grupo e as outras entram por convite. Para conversar de casas diferentes, mantenha o modo **Híbrido**. As instruções a seguir usam o Manga 2.3.0 para Windows 11 x64. Para compartilhar no hub, atualize os dispositivos que vão enviar ou baixar arquivos.
 
 ## 1. Instale e atualize o aplicativo
 

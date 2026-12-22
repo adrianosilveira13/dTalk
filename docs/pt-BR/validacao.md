@@ -1,9 +1,16 @@
 # Testes do Manga
 
-## Soundboard da 2.3.0 em desenvolvimento
+## Hub de arquivos da 2.3.0
+
+- Em um servidor isolado no Linux, transferimos um arquivo de 4 GiB + 37 bytes e comparamos todo o conteúdo. Testamos também o acesso à posição de 1,2 TB em um arquivo esparso. O teste de grande volume usa mais de 8 GiB temporários. Consulte [os comandos de verificação](../protocol/hub.md#interoperability-checks).
+- Dois peers com partes complementares terminaram de baixar depois que o seed saiu. Conferimos pausa, reabertura, cancelamento, consentimento para continuar enviando e retirada do anúncio. No teste com relay privado local, o download manteve o progresso durante a queda e retomou pela mesma rota.
+- Testamos a troca nos dois sentidos entre o Linux e o executável Windows pelo Wine com pastas separadas no mesmo computador. Os arquivos que já existiam com o mesmo nome foram preservados. O exemplo Python também enviou e recebeu arquivos do exemplo Rust.
+- Os roteiros de interface `hub` e `hub_switch` de `scripts/test_desktop.py` passaram em seis idiomas no Linux. O segundo abre outro servidor com uma chamada em andamento. A leitura de disco cheio no roteiro é simulada.
+
+## Soundboard da 2.3.0
 
 - No Linux, o teste de interface `python3 scripts/test_desktop.py --suite trim --lang pt-BR` passou em português, inglês, espanhol, francês, chinês simplificado e japonês. Usamos um perfil temporário em 930 × 610 e áudio sintético. Conferimos arraste, restauração, movimento além do primeiro minuto, entrada por teclado, zoom, prévia privada, reprodução depois de salvar e integridade do arquivo de origem.
-- A seleção de 1:12,250 a 1:14,750 em uma gravação de 1:45 gerou 120.000 quadros a 48 kHz, sem disparos na chamada. Também reproduzimos o fluxo no executável para Windows pelo Wine. Faltam a verificação em Windows nativo e a execução em macOS.
+- A seleção de 1:12,250 a 1:14,750 em uma gravação de 1:45 gerou 120.000 quadros a 48 kHz, sem disparos na chamada. Também reproduzimos o fluxo no executável para Windows pelo Wine. Para testar em outro sistema, use o mesmo roteiro com um perfil temporário.
 - Em MP3, WAV de 24 bits, OGG Vorbis e OGG Opus, os testes cobrem gravações de 1,25 s, 60 s, 60,001 s e 105 s. A seleção continua limitada a 60 s. As prévias do chat mantêm as regras anteriores. Use `scripts/test-sound-import.ps1` para gerar esses arquivos e executar o teste no Windows.
 
 ## Avaliação local da versão 2.2.0

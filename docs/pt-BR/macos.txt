@@ -16,6 +16,13 @@ Entre em um canal de voz e abra o seletor de compartilhamento. Escolha uma janel
 Na chamada
 Use o botão de ajustes da chamada para controlar Entrada, Participantes e Som do jogo. O isolamento de ruídos atua só no seu microfone. No Soundboard, cada clique substitui o seu som anterior. A pausa e a retomada controlam apenas o último som que você tocou. Os fones abrem uma prévia privada.
 
+Ao adicionar um som, escolha uma gravação MP3, WAV ou OGG de até 128 MiB. Arraste as alças ou digite o início e o fim do trecho. Ouça a prévia privada e salve até um minuto no servidor. O original fica intacto.
+
+Hub de arquivos
+Abra o hub na barra lateral. Confira o servidor e clique em Disponibilizar arquivo para oferecer uma cópia. Mantenha o Manga aberto e o arquivo no lugar. Em Baixar, escolha a pasta e confira o espaço. O limite de anexos do chat vale só para o chat. O tamanho dos arquivos do hub depende do espaço e do sistema de arquivos.
+
+Seeds oferecem o arquivo completo. Peers podem enviar as partes verificadas enquanto baixam. Em Transferências, pause e retome os downloads. Se faltarem partes, entre na fila para continuar quando uma fonte voltar. Você decide se quer continuar enviando depois de baixar. Em Meus envios, pare ou volte a enviar sem apagar a cópia local.
+
 Servidores e atalhos
 Clique no nome ou na seta para ver os servidores neste Mac. Os três pontos na linha do servidor ativo abrem suas ações. Use ⌘F para buscar no chat, ⌘K para mensagens privadas e ⌘, para abrir os ajustes.
 

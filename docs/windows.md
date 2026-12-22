@@ -8,7 +8,7 @@
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.2.0) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
+Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
 
 On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
 
@@ -265,7 +265,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.2.0 uses FFmpeg 8.1.4 with `gfxcapture`, H.264, libx264, AMF, NVENC, QSV and the decoders for attachment previews. The matching `FFmpeg-8.1.4-source.zip` contains the build script and dependency sources. See [the cross-build recipe](../scripts/ffmpeg_windows.sh). Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.3.0 uses FFmpeg 8.1.4 with `gfxcapture`, H.264, libx264, AMF, NVENC, QSV and the decoders for attachment previews. The matching `FFmpeg-8.1.4-source.zip` contains the build script and dependency sources. See [the cross-build recipe](../scripts/ffmpeg_windows.sh). Only use binaries from sources you trust.
 
 ### Voice model
 
