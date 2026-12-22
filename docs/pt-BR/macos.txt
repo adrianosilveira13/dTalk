@@ -1,5 +1,8 @@
-Manga 2.4.0 para macOS
+Manga para macOS
 Apple Silicon · macOS 14 ou posterior · versão experimental
+
+A versão publicada para Mac continua na 2.3.0. As novidades da 2.4.0 descritas neste guia podem ser testadas em uma compilação local. A 2.4.0 foi lançada para Windows e Linux.
+https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0
 
 Instalação
 Abra o DMG e arraste o Manga para Aplicativos. Ejete a imagem de disco e abra o aplicativo. Para usar a cópia local gerada no Mac, abra o Manga.app diretamente. Esta compilação tem assinatura local e não foi notarizada pela Apple.

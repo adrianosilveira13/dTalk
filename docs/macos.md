@@ -1,5 +1,7 @@
 # Manga on macOS
 
+[Download the current Mac release, 2.3.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0). The 2.4.0 features below are available to test in a local build. Public 2.4.0 packages cover Windows and Linux.
+
 This experimental desktop client targets macOS 14 or later on Apple Silicon. It uses Core Audio for voice, ScreenCaptureKit for screen selection, VideoToolbox for H.264 encoding and Keychain for the local profile key. See the [Portuguese user guide](pt-BR/macos.txt) for installation and permission prompts.
 
 In Manga 2.4, open **File hub → New publication** to share files or folders. For a private conversation, use **+ → Send files** or drop a folder. For a one-to-one chat the contact needs to be online with Manga 2.4 or later. In a private group running 2.4, the card can wait for each recipient. Downloading a file still requires a participant with the requested data. Select individual files and choose a destination in Finder. Transfers have no application size cap per file. Downloads supply verified parts and seed automatically on completion. Use **My uploads → Stop sharing** to keep a file without sending it. [Transfer controls](windows.md#file-hub)
@@ -22,7 +24,7 @@ open dist/Manga.app
 
 The script checks the pinned FFmpeg source archive and voice model before packaging. The first build needs an internet connection. The app bundle includes both helpers and the notices in Contents/Resources. The DMG and its SHA-256 checksum are in `dist/`. The DMG includes an Applications shortcut for drag-and-drop installation.
 
-The experimental build uses an ad hoc signature and has no Apple notarization. macOS may block the app or ask for Keychain access. Install 2.4.0 from the DMG or [update from 2.1.0 or later](updates.md) using **Manga → Check for updates**. The updater verifies the signed `macos-arm64.json` index and replaces the app in a writable Applications folder. The profile stays in `~/Library/Application Support/Manga`.
+The experimental build uses an ad hoc signature and has no Apple notarization. macOS may block the app or ask for Keychain access. Install the published 2.3.0 build from its DMG or [update from 2.1.0 or later](updates.md) using **Manga → Check for updates**. The updater verifies the signed `macos-arm64.json` index and replaces the app in a writable Applications folder. The profile stays in `~/Library/Application Support/Manga`.
 
 ## Try chat without installing
 

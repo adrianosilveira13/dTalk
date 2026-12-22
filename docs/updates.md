@@ -2,11 +2,11 @@
 
 Manga can install a signed update from **Settings → Updates** or **Home → Updates**. Room members and relay operators have no role in choosing which software is installed.
 
-## First upgrade to 2.4.0
+## Available updates
 
-- **macOS 14+ on Apple Silicon.** In 2.1.0 or later, choose **Manga → Check for updates** while idle. For 2.0.2, quit Manga and drag the app from the DMG to Applications. The bundle is ad hoc signed and has no Apple notarization. macOS may request Keychain access again. To receive updates in the app, use a user-owned copy at `/Applications/Manga.app` or `~/Applications/Manga.app`.
-- **Linux x86-64.** Versions through 2.0.0 need one manual installation. Quit Manga from the tray, extract the [release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.4.0), run `bash instalar.sh` inside the extracted folder without sudo and open Manga from the applications menu. Keep the same account and keyring. See [Manga for Linux](linux.md).
-- **Windows x64.** Windows builds since 1.20.0 use the same [verification key](../installer/update-channel.json). Versions through 1.19.0 need one manual upgrade. Close the guide and quit Manga in the tray. Run `Manga-Setup-2.4.0-x64.exe` under the same account and keep your profile and server folders.
+- **macOS 14+ on Apple Silicon.** The current update is [2.3.0](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0). The 2.4.0 release keeps the signed Mac index pointing to 2.3.0. In 2.1.0 or later, choose **Manga → Check for updates** while idle. For 2.0.2, quit Manga and drag the app from the DMG to Applications. The bundle is ad hoc signed and has no Apple notarization. macOS may request Keychain access again. To receive updates in the app, use a user-owned copy at `/Applications/Manga.app` or `~/Applications/Manga.app`.
+- **Linux x86-64, version 2.4.0.** Versions through 2.0.0 need one manual installation. Quit Manga from the tray, extract the [release](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.4.0), run `bash instalar.sh` inside the extracted folder without sudo and open Manga from the applications menu. Keep the same account and keyring. See [Manga for Linux](linux.md).
+- **Windows x64, version 2.4.0.** Windows builds since 1.20.0 use the same [verification key](../installer/update-channel.json). Versions through 1.19.0 need one manual upgrade. Close the guide and quit Manga in the tray. Run `Manga-Setup-2.4.0-x64.exe` under the same account and keep your profile and server folders.
 - All three editions of Manga 2 use dTalk Draft 2. Existing members can keep using their 2.0.0 invitations. Groups moving from 1.x should upgrade together and owners should issue new invitations.
 
 ## What users see

@@ -2,7 +2,7 @@
 
 **dTalk is an open peer-to-peer protocol for small groups to talk, exchange messages and share a screen.** You can implement it in any language that supports the chosen transport and media formats. This repository includes a Rust library, Manga for [Windows](docs/windows.md), [Linux](docs/linux.md) and [macOS](docs/macos.md), and a second implementation of the isolated profile in Python.
 
-[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows, Linux and macOS](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
+[Read the protocol](docs/protocol/README.md) · [Run a local demo](#run-a-local-demo) · [Build a client](docs/implementing-a-client.md) · [Download Manga for Windows and Linux](https://github.com/adrianosilveira13/dTalk-releases/releases/latest)
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
@@ -30,9 +30,9 @@ Each device keeps up to 1,000 messages per private conversation per server. Open
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Setup-2.4.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Windows-2.4.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Linux-2.4.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-macOS-2.4.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Setup-2.4.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Windows-2.4.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Linux-2.4.0-x86_64.tar.gz) · [Mac 2.3.0 for Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0) · [Quick start in six languages](docs/quickstart.txt)
 
-**On Mac**, use **Manga → Check for updates** in 2.1.0 or later. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
+**Mac remains on 2.3.0.** The 2.4.0 packages are available for Windows and Linux. On Mac, use **Manga → Check for updates** in 2.1.0 or later. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
 
 **Windows update stuck before the download?** Manga 2.4.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Setup-2.4.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
 
