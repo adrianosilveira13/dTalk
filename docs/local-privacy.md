@@ -1,4 +1,4 @@
-# Privacidade local e recuperação no Manga 2.3
+# Privacidade local e recuperação no Manga 2.4
 
 O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar de PC, prepare uma cópia de recuperação enquanto você ainda consegue abrir os servidores. Sem a chave do sistema e sem uma cópia válida com senha, não há uma conta central para recuperar a identidade ou o histórico.
 

@@ -136,7 +136,7 @@ The desktop client retains at most 1,000 message roots per group and 24 local gr
 
 Either endpoint can generate its pair’s tag. A third party cannot use it alone to establish which endpoint produced it. A forwarder cannot verify tags for other recipients. An author can withhold usable tags or send inconsistent versions. Each device enforces the version rule locally. The scheme provides no global proof of consistency or forward secrecy for authentication keys. The private package headers [`hub-package` and `hub-file`](hub.md) still carry device signatures and require separate review.
 
-**Independent security review is pending before release.** This design also uses the long-term device signing key for key agreement. [ed25519-dalek advises against this reuse in general](https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html#method.to_scalar_bytes). Passing interoperability tests does not resolve that decision.
+**Independent security review remains open for 2.4.0.** This design also uses the long-term device signing key for key agreement. [ed25519-dalek advises against this reuse in general](https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html#method.to_scalar_bytes). Passing interoperability tests does not resolve that decision.
 
 ## Text conventions
 

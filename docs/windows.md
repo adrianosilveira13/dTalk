@@ -8,7 +8,7 @@
 
 Manga has replaced Moxim since version 1.10.0. Use **Início → Atualizações** in an installed Manga or Moxim client. For manual installation, quit the previous application and close its guide first. Starting with 1.12.0, right-click the tray icon and choose **Sair do Manga** (Quit Manga). The installer recognizes a registered per-user Moxim or Fluxo installation, replaces its program files in place and updates the Start menu entries to **Manga** and **Guia do Manga**. A separate portable copy stays untouched.
 
-Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
+Windows installations from 1.20.0 onward recognize the current update key. For older versions or a [blocked update check](#updates), quit the app and guide and use the [official Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.4.0) under the original Windows account. Existing device memberships and retained history migrate. Replace invitation and reconnection codes from 1.x. All 2.x participants use Draft 2.
 
 On first launch select a language, choose an avatar and review voice, privacy and appearance. Existing users keep their profile and can replay the steps from **F1**. **Settings → Language** applies immediately. The Portuguese labels used in the detailed examples correspond to the same controls in other languages.
 
@@ -161,7 +161,7 @@ Only the publisher can withdraw a listing. Deleting a private file message for e
 
 Join a voice channel and select either the waveform in the call controls or the Soundboard shortcut beside **Share screen** at the bottom left. Both buttons open the same library. The panel follows the button when you resize, maximize or hide chat. Use **+** beside the tabs to create a category. The arrow opens the full list. The library belongs to this server. Every member can create categories and use **Adicionar**. Choose a WAV, MP3 or OGG (Vorbis or Opus) recording. Import accepts mono or stereo files up to 128 MiB at 8–192 kHz. The member limit is 128 sounds and 128 custom categories. Each library holds up to 512 sounds and 512 category announcements.
 
-In **Manga 2.3.0**, drag either handle on the waveform or type the start and end times in minutes and seconds. Drag the selection to move it. For recordings longer than a minute the first 60 seconds are selected initially. Use the magnifier to zoom in or out and the reset arrow to restore the initial selection. Press play to hear a private preview. Choose a name, category and emoji or photo, then confirm **Add sound**. Only the selected audio (up to 60 seconds) goes into the server library. The original file stays unchanged.
+Drag either handle on the waveform or type the start and end times in minutes and seconds. Drag the selection to move it. For recordings longer than a minute the first 60 seconds are selected initially. Use the magnifier to zoom in or out and the reset arrow to restore the initial selection. Press play to hear a private preview. Choose a name, category and emoji or photo, then confirm **Add sound**. Only the selected audio (up to 60 seconds) goes into the server library. The original file stays unchanged.
 
 ![Trim and preview a selection before adding a sound](pt-BR/guide/adicionar-som.png)
 
@@ -269,7 +269,7 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/build.sh
 ```
 
-Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.3.0 uses FFmpeg 8.1.4 with `gfxcapture`, H.264, libx264, AMF, NVENC, QSV and the decoders for attachment previews. The matching `FFmpeg-8.1.4-source.zip` contains the build script and dependency sources. See [the cross-build recipe](../scripts/ffmpeg_windows.sh). Only use binaries from sources you trust.
+Copy `target/x86_64-pc-windows-gnu/release/moxim.exe` to a Windows directory as `Manga.exe`. Place a compatible `ffmpeg.exe` alongside it. Manga 2.4.0 uses FFmpeg 8.1.4 with `gfxcapture`, H.264, libx264, AMF, NVENC, QSV and the decoders for attachment previews. The matching `FFmpeg-8.1.4-source.zip` contains the build script and dependency sources. See [the cross-build recipe](../scripts/ffmpeg_windows.sh). Only use binaries from sources you trust.
 
 ### Voice model
 

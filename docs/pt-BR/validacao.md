@@ -1,15 +1,15 @@
 # Testes do Manga
 
-## Mensagens de grupo e respostas na avaliação da 2.4.0
+## Mensagens de grupo e respostas na versão 2.4.0
 
 - Em perfis descartáveis no Linux, o autor enviou com os outros participantes offline. Uma pessoa recebeu a cópia, reiniciou e a entregou ao último participante depois que o autor saiu. Verificamos autor, horário, edição, exclusão, confirmações, ausência de duplicatas e isolamento de quem estava fora do grupo.
 - Repetimos com um pacote de dois arquivos. O primeiro destinatário baixou um arquivo com mais de 10 MiB. Após reiniciar, entregou o cartão e esse arquivo ao terceiro participante. O segundo arquivo ficou sem fonte. Stop preservou o arquivo local.
 - Testamos o cenário em que a gravação da fila falha, o descarte de versões antigas, a limpeza do histórico e a separação entre servidor, dispositivo e grupo. Para repetir, use `cargo test --locked -p peer-rooms --test groups` e `cargo test --locked -p peer-rooms --test hub queued_private_batch`.
 - Conferimos em Rust e Python os valores de referência das etiquetas por destinatário para mensagens e recibos. O teste de reabertura verifica a remoção das etiquetas das mensagens entregues e a conservação das confirmações. Cópias adulteradas ou fora do grupo foram rejeitadas. Consulte os [testes de interoperabilidade](../protocol/conformance.md) e as [questões de segurança em aberto](../protocol/chat.md#limits-and-pending-review).
 - Interrompemos o relay privado local, enviamos texto no grupo e reconectamos os participantes. A entrega do grupo foi retomada sem duplicação e separada das mensagens do canal.
-- No Linux e no executável Windows pelo Wine, conferimos a entrega parcial e pendente após reabrir o perfil, um fio com duas respostas e rascunhos independentes, o menu de emoji e o de anexos no chat de uma chamada com três pessoas e os detalhes do PV pelo nome do contato. No Linux, repita com `python3 scripts/test_desktop.py --suite chat --lang pt-BR`.
+- No Linux e no executável Windows pelo Wine, conferimos a entrega parcial e pendente após reabrir o perfil, um fio com duas respostas e rascunhos independentes, o menu de emoji e o de anexos no chat de uma chamada com três pessoas e os detalhes do PV pelo nome do contato. Para repetir esses cenários, use `python3 scripts/test_desktop.py --suite delivery --lang pt-BR`. O roteiro completo `--suite chat` também os inclui.
 
-## Pacotes e arquivos privados na avaliação da 2.4.0
+## Pacotes e arquivos privados na versão 2.4.0
 
 - No Linux, transferimos 4 GiB + 37 bytes em três fluxos independentes. Comparamos os bytes do avulso, do item selecionado em um pacote e do arquivo no PV. Em outro teste, publicamos uma pasta com 4.096 arquivos e baixamos só o último. Veja [como executar os testes de volume](../protocol/hub.md#interoperability-checks).
 - Conferimos pausas, mudanças de seleção, prioridades, retomada depois de reabrir, seed automático, Stop por arquivo, edição, retirada e compatibilidade dos avulsos com a 2.3. Também testamos a interrupção de um relay local.

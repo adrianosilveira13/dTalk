@@ -29,7 +29,7 @@ O remetente cria uma etiqueta para cada outro membro. Cada dispositivo confere a
 
 Quem repassa a mensagem não consegue conferir as etiquetas destinadas aos demais. Um remetente pode dificultar a entrega ou enviar versões diferentes. Cada aparelho aceita uma versão por vez. Não existe uma prova global de que todos viram o mesmo texto. O autor de uma mídia de sessão precisa estar conectado para enviá-la. Os pacotes privados podem ter várias fontes no grupo. Seus cabeçalhos `hub-package` e `hub-file` continuam assinados e podem associar o autor ao título, ao resumo dos arquivos, ao horário e aos destinatários.
 
-O [protocolo de entrega](protocol/chat.md#optional-group-delivery) usa a chave persistente do dispositivo também para o acordo de chaves entre pares. As chaves de autenticação não têm sigilo futuro. A [biblioteca ed25519-dalek](https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html#method.to_scalar_bytes) em geral desaconselha o uso duplo. Este ponto aguarda revisão independente antes da publicação. A avaliação dos cabeçalhos de pacotes privados é separada.
+O [protocolo de entrega](protocol/chat.md#optional-group-delivery) usa a chave persistente do dispositivo também para o acordo de chaves entre pares. As chaves de autenticação não têm sigilo futuro. A [biblioteca ed25519-dalek](https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html#method.to_scalar_bytes) em geral desaconselha o uso duplo. O uso da chave para as duas funções na versão 2.4.0 ainda aguarda revisão independente. A avaliação dos cabeçalhos de pacotes privados é separada.
 
 ## Identidade e troca de chaves
 

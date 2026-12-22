@@ -415,6 +415,98 @@ def server_photo(s):
              savedServerPhoto=False, serverRenamed=True)
 
 
+def _chat_details(s):
+    s.run("chat-details", room=True)
+    s.expect("details-people", direct=False, details=1, detailResults=3, messages=4)
+    s.expect("details-files", details=2, detailResults=1, pictures=1)
+    s.expect("details-picture", modal=True, details=2, pictures=1)
+    s.expect("details-links", modal=False, details=3, detailResults=1)
+    s.expect("details-confirm", modal=True, details=3, webLinkReview=True)
+    s.expect("details-miss", modal=False, details=3, detailResults=0, draftChars=0)
+    s.expect("details-private", direct=True, details=0, draftChars=0)
+    s.expect("details-two", direct=True, details=1, detailResults=2, modal=False)
+    s.expect("details-narrow", direct=True, details=1, detailResults=2, modal=True)
+    s.expect("details-closed", direct=True, details=0, modal=False, voiceRoom=3)
+    s.expect("details-protected", direct=True, modal=True, found=0, includePrivate=False)
+    s.expect("details-public", direct=True, modal=True, found=1, includePrivate=False)
+
+
+def _chat_panes(s):
+    s.run("chat-panes", room=True)
+    s.expect("pane-highlight", draftChars=12, threadSplit=False, messages=2)
+    s.expect("pane-reply", threadSplit=True, replying=True, chatFilter="topic", draftChars=19)
+    s.expect("pane-nested", threadSplit=True, chatReplies=2, messages=4, draftChars=0)
+    s.expect("pane-discussion", threadSplit=True, chatReplies=2, messages=4, draftChars=10)
+    s.expect("pane-main", threadSplit=True, chatFilter="all", draftChars=12)
+    s.expect("pane-resumed", threadSplit=True, chatFilter="topic", draftChars=10)
+    for name in ("pane-emoji", "pane-menu", "pane-call-emoji", "pane-call-add"):
+        s.expect(name, modal=False, chatCard=True, cardInside=True)
+    for name in ("pane-call-emoji", "pane-call-add", "pane-call-reply"):
+        s.expect(name, voices=1, people=3, chatOpen=True, voiceRoom=3, chatRoom=3)
+    s.expect("pane-closed", threadSplit=False, chatFilter="all", draftChars=12)
+    s.expect("pane-reopened", threadSplit=True, chatFilter="topic", chatReplies=2, draftChars=10)
+    s.expect("pane-dismissed", chatCard=False, modal=False, chatOpen=True)
+    s.expect("pane-call-reply", threadSplit=False, replying=True, chatFilter="topic")
+
+
+def _chat_note(s):
+    s.run("chat-note", room=True)
+    s.expect("note-recording", voiceNote=True, messages=2)
+    s.expect("note-cancelled", voiceNote=False, draftFiles=0, messages=2)
+    s.expect("note-again", voiceNote=True, messages=2)
+    s.expect("note-draft", voiceNote=False, draftFiles=1, messages=2, audioPlaying=False)
+    s.expect("note-preview", audioReady=True, audioPlaying=True, draftFiles=1, messages=2)
+    s.expect("note-sent", draftFiles=0, messages=3, files=1, audioReady=False)
+    s.expect("note-search", searching=True, chatResults=1)
+    s.expect("note-private", direct=True, voiceNote=True)
+    s.expect("note-switched", direct=False, voiceNote=False, draftFiles=0)
+    s.expect("note-returned", direct=True, voiceNote=False, draftFiles=0, files=0)
+
+
+def _chat_delivery(s):
+    # Reopen the only server in a separate profile, with both guests offline.
+    with TemporaryDirectory(prefix="manga-groups-") as tmp:
+        g = Session(s.args, Path(tmp))
+        g.run("chat-group", room=True)
+        g.expect("group-selected", modal=True, privateGroup=False)
+        g.expect("group-open", privateGroup=True, chatConnected=True, privateMessages=0, favoriteChat=True)
+        g.expect("group-saved", privateGroup=True, privateMessages=3, chatReplies=1, savedMessages=1)
+        g.expect("group-details", privateGroup=True, modal=True)
+        g.expect("group-picture", privateMessages=4, pictures=1, customGroupName=True)
+        g.expect("group-partial", privateGroup=True, chatConnected=True, waitingDelivery=1, partialDelivery=1,
+                 privateMessages=5, draftChars=0, keptFiles=1)
+        g.expect("group-offline", privateGroup=True, chatConnected=True, protectionFailures=0,
+                 waitingDelivery=2, partialDelivery=1, privateMessages=6,
+                 draftChars=0, pictures=1, savedMessages=1, keptFiles=1)
+        g.expect("group-offline-people", privateGroup=True, details=1, detailResults=3, modal=True)
+        g.expect("group-offline-files", privateGroup=True, details=2, detailResults=1, modal=True)
+        g.expect("group-offline-jump", privateGroup=True, draftChars=0, details=0, modal=False)
+        if len(list(g.profile.rglob("*-g-*.mga"))) != 1:
+            raise AssertionError("Expected one protected attachment")
+        deliveries = list(g.profile.rglob("*-q-*.mgc"))
+        if len(deliveries) != 1 or b"Primeira volta" in deliveries[0].read_bytes():
+            raise AssertionError("Expected a separate protected copy of the group delivery queue")
+        g.run("reopen-group")
+        g.expect("group-reopen", privateGroup=True, customGroupName=True, chatConnected=True, waitingDelivery=2, partialDelivery=1, privateMessages=6,
+                 chatReplies=1, pictures=0, savedMessages=1, draftChars=0, keptFiles=1, favoriteChat=True)
+        g.expect("group-restored-file", fileBusy=False, pictures=1, keptFiles=1, chatConnected=True, waitingDelivery=2, partialDelivery=1)
+        g.expect("group-file-removed", fileBusy=False, keptFiles=0, pictures=0, privateMessages=6)
+        g.expect("group-confirm", modal=True, privateGroup=True, privateMessages=6)
+        g.expect("group-erased", modal=False, customGroupName=False, privateGroup=False, privateMessages=0,
+                 localMessages=0, savedMessages=0, favoriteChat=False)
+        if any(g.profile.rglob("*-g-*.mgc")) or any(g.profile.rglob("*-g-*.mga")) or any(g.profile.rglob("*-q-*.mgc")):
+            raise AssertionError("A private group archive survived deletion")
+        s.checks += g.checks + 2
+
+
+def delivery(s):
+    """Focused checks for changes to private delivery and chat controls in 2.4."""
+    _chat_details(s)
+    _chat_panes(s)
+    _chat_note(s)
+    _chat_delivery(s)
+
+
 def chat(s):
     s.run("chat", room=True)
     s.expect("chat-new", memberCount=3, voices=1, messages=2, direct=False)
@@ -478,19 +570,7 @@ def chat(s):
     s.expect("forward-second", chatRoom=4, chatForward=1, messages=1, pictures=1, files=1)
     s.expect("forward-removed", chatRoom=3, voiceRoom=3, messages=0, localMessages=1)
 
-    s.run("chat-details", room=True)
-    s.expect("details-people", direct=False, details=1, detailResults=3, messages=4)
-    s.expect("details-files", details=2, detailResults=1, pictures=1)
-    s.expect("details-picture", modal=True, details=2, pictures=1)
-    s.expect("details-links", modal=False, details=3, detailResults=1)
-    s.expect("details-confirm", modal=True, details=3, webLinkReview=True)
-    s.expect("details-miss", modal=False, details=3, detailResults=0, draftChars=0)
-    s.expect("details-private", direct=True, details=0, draftChars=0)
-    s.expect("details-two", direct=True, details=1, detailResults=2, modal=False)
-    s.expect("details-narrow", direct=True, details=1, detailResults=2, modal=True)
-    s.expect("details-closed", direct=True, details=0, modal=False, voiceRoom=3)
-    s.expect("details-protected", direct=True, modal=True, found=0, includePrivate=False)
-    s.expect("details-public", direct=True, modal=True, found=1, includePrivate=False)
+    _chat_details(s)
 
     s.run("chat-web", room=True)
     s.expect("web-title", draftChars=50, messages=2)
@@ -553,21 +633,7 @@ def chat(s):
     s.expect("draft-multiple", draftFiles=2, direct=True, fileBusy=False)
     s.expect("direct-multiple", privateMessages=3, draftFiles=0, pictures=2, files=2, threadDraft=False)
 
-    s.run("chat-panes", room=True)
-    s.expect("pane-highlight", draftChars=12, threadSplit=False, messages=2)
-    s.expect("pane-reply", threadSplit=True, replying=True, chatFilter="topic", draftChars=19)
-    s.expect("pane-nested", threadSplit=True, chatReplies=2, messages=4, draftChars=0)
-    s.expect("pane-discussion", threadSplit=True, chatReplies=2, messages=4, draftChars=10)
-    s.expect("pane-main", threadSplit=True, chatFilter="all", draftChars=12)
-    s.expect("pane-resumed", threadSplit=True, chatFilter="topic", draftChars=10)
-    for name in ("pane-emoji", "pane-menu", "pane-call-emoji", "pane-call-add"):
-        s.expect(name, modal=False, chatCard=True, cardInside=True)
-    for name in ("pane-call-emoji", "pane-call-add", "pane-call-reply"):
-        s.expect(name, voices=1, people=3, chatOpen=True, voiceRoom=3, chatRoom=3)
-    s.expect("pane-closed", threadSplit=False, chatFilter="all", draftChars=12)
-    s.expect("pane-reopened", threadSplit=True, chatFilter="topic", chatReplies=2, draftChars=10)
-    s.expect("pane-dismissed", chatCard=False, modal=False, chatOpen=True)
-    s.expect("pane-call-reply", threadSplit=False, replying=True, chatFilter="topic")
+    _chat_panes(s)
 
     s.run("chat-topics", room=True)
     s.expect("topic-clean", chatFilter="topic", draftChars=0, draftFiles=0)
@@ -755,17 +821,7 @@ def chat(s):
         raise AssertionError("Home did not rewind the preview")
     s.checks += 2
 
-    s.run("chat-note", room=True)
-    s.expect("note-recording", voiceNote=True, messages=2)
-    s.expect("note-cancelled", voiceNote=False, draftFiles=0, messages=2)
-    s.expect("note-again", voiceNote=True, messages=2)
-    s.expect("note-draft", voiceNote=False, draftFiles=1, messages=2, audioPlaying=False)
-    s.expect("note-preview", audioReady=True, audioPlaying=True, draftFiles=1, messages=2)
-    s.expect("note-sent", draftFiles=0, messages=3, files=1, audioReady=False)
-    s.expect("note-search", searching=True, chatResults=1)
-    s.expect("note-private", direct=True, voiceNote=True)
-    s.expect("note-switched", direct=False, voiceNote=False, draftFiles=0)
-    s.expect("note-returned", direct=True, voiceNote=False, draftFiles=0, files=0)
+    _chat_note(s)
 
     s.run("chat-markup", room=True)
     s.expect("format-bold", draftChars=9, formatTools=False)
@@ -905,39 +961,7 @@ def chat(s):
         p.expect("welcome-shortcuts", modal=True)
         s.checks += p.checks
 
-    # Reopen the only server in a separate profile, with both guests offline.
-    with TemporaryDirectory(prefix="manga-groups-") as tmp:
-        g = Session(s.args, Path(tmp))
-        g.run("chat-group", room=True)
-        g.expect("group-selected", modal=True, privateGroup=False)
-        g.expect("group-open", privateGroup=True, chatConnected=True, privateMessages=0, favoriteChat=True)
-        g.expect("group-saved", privateGroup=True, privateMessages=3, chatReplies=1, savedMessages=1)
-        g.expect("group-details", privateGroup=True, modal=True)
-        g.expect("group-picture", privateMessages=4, pictures=1, customGroupName=True)
-        g.expect("group-partial", privateGroup=True, chatConnected=True, waitingDelivery=1, partialDelivery=1,
-                 privateMessages=5, draftChars=0, keptFiles=1)
-        g.expect("group-offline", privateGroup=True, chatConnected=True, protectionFailures=0,
-                 waitingDelivery=2, partialDelivery=1, privateMessages=6,
-                 draftChars=0, pictures=1, savedMessages=1, keptFiles=1)
-        g.expect("group-offline-people", privateGroup=True, details=1, detailResults=3, modal=True)
-        g.expect("group-offline-files", privateGroup=True, details=2, detailResults=1, modal=True)
-        g.expect("group-offline-jump", privateGroup=True, draftChars=0, details=0, modal=False)
-        if len(list(g.profile.rglob("*-g-*.mga"))) != 1:
-            raise AssertionError("Expected one protected attachment")
-        deliveries = list(g.profile.rglob("*-q-*.mgc"))
-        if len(deliveries) != 1 or b"Primeira volta" in deliveries[0].read_bytes():
-            raise AssertionError("Expected a separate protected copy of the group delivery queue")
-        g.run("reopen-group")
-        g.expect("group-reopen", privateGroup=True, customGroupName=True, chatConnected=True, waitingDelivery=2, partialDelivery=1, privateMessages=6,
-                 chatReplies=1, pictures=0, savedMessages=1, draftChars=0, keptFiles=1, favoriteChat=True)
-        g.expect("group-restored-file", fileBusy=False, pictures=1, keptFiles=1, chatConnected=True, waitingDelivery=2, partialDelivery=1)
-        g.expect("group-file-removed", fileBusy=False, keptFiles=0, pictures=0, privateMessages=6)
-        g.expect("group-confirm", modal=True, privateGroup=True, privateMessages=6)
-        g.expect("group-erased", modal=False, customGroupName=False, privateGroup=False, privateMessages=0,
-                 localMessages=0, savedMessages=0, favoriteChat=False)
-        if any(g.profile.rglob("*-g-*.mgc")) or any(g.profile.rglob("*-g-*.mga")) or any(g.profile.rglob("*-q-*.mgc")):
-            raise AssertionError("A private group archive survived deletion")
-        s.checks += g.checks + 2
+    _chat_delivery(s)
 
 
 def main():
@@ -947,11 +971,14 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--executable", type=Path, default=ROOT / "target" / "debug" / CLIENT)
     args.add_argument("--lang", choices=LANGUAGES, default="en")
-    args.add_argument("--suite", choices=suites)
+    args.add_argument("--suite", choices=[*suites, "delivery"])
     options = args.parse_args()
     options.executable = options.executable.resolve(strict=True)
     if options.executable.name.lower() != CLIENT or options.executable.parent.name != "debug":
         args.error("Use the debug executable in the Cargo target directory")
+    # A full run already includes the delivery checks as part of chat.
+    if options.suite == "delivery":
+        suites = {"delivery": delivery}
     for name, run in suites.items():
         if options.suite and options.suite != name:
             continue

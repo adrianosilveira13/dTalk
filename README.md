@@ -6,35 +6,37 @@
 
 **Draft 2 is experimental.** The protocol has not had an independent security audit. The draft version, Rust crate versions and desktop release number evolve independently.
 
-## Manga 2.4.0 · local evaluation
+## Manga 2.4.0 · File packages and private conversations
 
-In **File hub → New publication**, add files or folders and describe them with a title, description, category and tags. Search the catalog, mark favorites, inspect availability and choose individual files before downloading. Change a selection or prioritize one file while the rest of the queue runs.
+Use **File hub → New publication** to share files or folders together. Enter a title, description, category and tags. Search the catalog, mark favorites, inspect availability and choose individual files before downloading. Change a selection or prioritize one file while the rest of the queue runs.
 
 In a direct chat or private group, use **+ → Send files** or drop a folder. For a one-to-one chat the contact needs to be online with Manga 2.4 or later. In a private group running 2.4, the card can wait for each recipient. Downloading a file still requires a participant with the requested data. The private catalog and transfers are restricted to those participants. Both the server hub and private file transfers stream verified pieces without an application size cap per file. A package holds up to 4,096 files with a combined index of up to 1 MiB.
 
 Each verified download **seeds automatically** while Manga has the server open and the file remains in place. Choose **My uploads → Stop sharing** on a file or the package to stop until you enable it again. Stopping preserves your copy. [Try the local preview](docs/pt-BR/avaliacao-chat.md) · [File transfers](docs/windows.md#file-hub) · [Protocol and limits](docs/protocol/hub.md)
 
-## Manga 2.3.0 · published downloads
+## Soundboard
 
 In the [Soundboard](docs/windows.md#soundboard), add an MP3, WAV or OGG recording and drag the handles or type the start and end times. Preview the selection privately before adding up to one minute to the server. Longer recordings stay on your device. The library keeps pause and resume on the tile and opens individual volume controls on right-click.
 
-Update both devices to 2.3.0 to share files. In **File hub**, search the server catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. In version 2.3.0, seeding after completion requires opting in. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
-
 ## Chat and private history
 
-Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share files. Channel messages can include up to four inline attachments at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)
+Select **Reply** to open a thread beside the chat. Click the reply count to reopen it. Each composer keeps its draft. In a narrow space the thread uses the chat column. Emoji and attachment menus open above the composer. Select a contact’s name at the top of a private chat to see people, files and links.
 
-**Private history stays on participants’ devices.** Each device keeps up to 1,000 messages per conversation per server. Open the conversation menu to clear your own copy. Saving attachments for offline use is optional. In 2.4 groups a post can wait on the sending device. Any recipient can forward the original message with its per-recipient authentication tags to the remaining members when their devices connect. [Group delivery](docs/protocol/chat.md#optional-group-delivery) Private groups have three to ten fixed members. Update all participants for the new features. [Storage and recovery](docs/local-privacy.md)
+**Private groups now support pending delivery.** A group has three to ten fixed members. Send a message with everyone else offline. As participants reconnect, a member with a copy can pass it along even after the author has left. A delivery count records device receipts. Each recipient still needs to connect to someone with a copy. [Group delivery and pending security review](docs/protocol/chat.md#limits-and-pending-review)
+
+Each device keeps up to 1,000 messages per private conversation per server. Open the conversation menu to clear your own copy. Saving inline attachments for offline use is optional. Channels still support up to four inline attachments of 10 MiB each. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md) · [Storage and recovery](docs/local-privacy.md)
+
+**Update all participants to 2.4.0** for packages, private transfers and group delivery. Existing 2.x servers and invitations remain valid. Devices running 2.3 can still exchange individual files in the server hub.
 
 [![Manga in a voice channel with three participants, the server bar and room chat](docs/manga.png)](docs/windows.md)
 
-[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Setup-2.3.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Windows-2.3.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Linux-2.3.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-macOS-2.3.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
+[Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Setup-2.4.0-x64.exe) · [Windows portable ZIP](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Windows-2.4.0-x64.zip) · [Linux x86-64](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Linux-2.4.0-x86_64.tar.gz) · [macOS 14+ Apple Silicon](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-macOS-2.4.0-arm64.dmg) · [Quick start in six languages](docs/quickstart.txt)
 
 **On Mac**, use **Manga → Check for updates** in 2.1.0 or later. For a manual installation, quit Manga and drag the app from the DMG into Applications. This build is ad hoc signed and has no Apple notarization. macOS may block it or ask for Keychain access. Version 2.0.2 requires this manual step. For [in-app updates](docs/updates.md), keep a user-owned copy in Applications. See the [Mac guide](docs/pt-BR/macos.txt).
 
-**Windows update stuck before the download?** Manga 2.3.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.3.0/Manga-Setup-2.3.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
+**Windows update stuck before the download?** Manga 2.4.0 recognizes update records saved before 1.20.0. If your installed copy cannot check for updates, close the guide, quit Manga in the tray and run the [Windows installer](https://github.com/adrianosilveira13/dTalk-releases/releases/download/v2.4.0/Manga-Setup-2.4.0-x64.exe) once under the same account. See [Windows verification](docs/updates.md#windows-verification-fails-before-the-download).
 
-**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.3.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
+**Upgrading from 2.0.x?** Keep your servers, profile and invitations. On Linux, use **Settings → Updates** from 2.0.1. From 2.0.0, run `bash instalar.sh` in the extracted 2.4.0 folder once to enable [in-app updates](docs/screens/updates-linux.png).
 
 **Coming from 1.x?** Everyone needs a Draft 2 client to reconnect. Existing memberships and retained history migrate under the original operating system account. Owners should replace unused invitations with fresh `P2P2-` codes. Ask for a fresh `P2PR2-` code if you need to reconnect a device.
 
@@ -115,7 +117,7 @@ The [quick audio controls](docs/windows.md#quick-audio-controls) let you choose 
 
 ## Desktop updates
 
-On Windows, installed copies since 1.20.0 use the same verification key as 2.3.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.3.0) under the same Windows account. Keep your profile and server folders in place.
+On Windows, installed copies since 1.20.0 use the same verification key as 2.4.0. From 1.19.0 or earlier, close the guide and quit Manga in the tray. Run the [official installer](https://github.com/adrianosilveira13/dTalk-releases/releases/tag/v2.4.0) under the same Windows account. Keep your profile and server folders in place.
 
 On [Linux](docs/linux.md), choose **Settings → Updates → Check and update**. With no call active, stay on the page to install and restart in one step. In a call you can download now and choose when to restart.
 
