@@ -20,6 +20,10 @@ Você também pode usar o aplicativo portátil. Mantenha `dfn3_ll.nnef.tar` ao l
 
 Para fechar de vez, segure **Shift** e clique no **X**, ou escolha **Sair do Manga** no ícone da bandeja. Um clique simples no **X** minimiza a janela e mantém a chamada. Em Wayland, você também pode reabrir o Manga pela barra de tarefas.
 
+## Compartilhar arquivos no servidor
+
+Abra **Hub de arquivos** na barra lateral. Escolha **Disponibilizar arquivo** para fornecer a primeira cópia. Em **Baixar**, confira a pasta e o espaço disponível. Se a pasta de downloads estiver em outro disco, use **Trocar pasta**. O Manga envia partes verificadas durante o download e só continua como seed depois de concluir se você escolher essa opção. Veja como [acompanhar a fila, pausar e retirar um anúncio](primeiros-servidores.md#compartilhe-arquivos-no-hub-do-servidor).
+
 ## Cortar áudio no Soundboard
 
 Entre em uma chamada, abra o **Soundboard** e clique em **Adicionar**. Escolha um MP3, WAV ou OGG de até 128 MiB. Arraste as alças ou digite o início e o fim. A lupa amplia o trecho. Ouça a prévia privada e clique em **Adicionar som**. Só o corte de até um minuto entra na biblioteca. O arquivo original fica intacto. O controle de pausa fica no cartão. Clique com o botão direito para ajustar o volume individual.

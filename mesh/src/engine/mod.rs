@@ -33,6 +33,7 @@ mod chat;
 mod check;
 mod direct;
 mod groups;
+mod hub;
 mod links;
 #[cfg(test)]
 mod partition;
@@ -58,6 +59,7 @@ struct Peer {
     selective: bool,
     server_images: bool,
     photo: photos::Link,
+    hub: hub::Link,
     attachments: attachments::Link,
     feedback: bool,
     groups: bool,
@@ -117,6 +119,7 @@ struct Engine<'a> {
     relay_status: crate::RelayStatus,
     presence: Presence,
     photos: photos::Session,
+    hub: crate::hub::Session,
     attachments: attachments::Session,
     groups: HashMap<crate::GroupId, groups::GroupThread>,
     wall: wall::Session,
@@ -226,7 +229,15 @@ impl<'a> Engine<'a> {
         let photos = photos::Session::new(vault, &m);
         let wall = wall::Session::new(vault, &m)?;
         let board = soundboard::Session::new(vault, &m)?;
+        let hub = crate::hub::Session::start(
+            vault.hub_store(),
+            crate::hub::Access::for_member(&m, &info.profile),
+            &key,
+            &m.proof,
+            app.view.clone(),
+        );
         let mut e = Self {
+            hub,
             protection_failures: Default::default(),
             relay_status: if info.choices.relay_only {
                 crate::RelayStatus::Connected
@@ -303,7 +314,17 @@ impl<'a> Engine<'a> {
         let timer = tick(Duration::from_millis(100));
         while !self.ended {
             let audio = self.audio_timer();
+            let bulk = if self.hub_pending() {
+                crossbeam_channel::after(Duration::from_millis(1))
+            } else {
+                crossbeam_channel::never()
+            };
             select! {
+                recv(bulk)->_=>self.retry_hub(),
+                recv(self.hub.out)->packet=>match packet{
+                    Ok(delivery)=>self.hub_delivery(delivery),
+                    Err(_)=>self.hub.out=crossbeam_channel::never(),
+                },
                 recv(audio)->_=>{},
                 recv(app.commands)->cmd=>match cmd {
                     Ok(Command::Shutdown)|Err(_)=>break,
@@ -559,6 +580,7 @@ impl<'a> Engine<'a> {
                 });
                 return Ok(());
             }
+            Command::Hub(action, reply) => self.hub.command(action, reply),
             Command::Attachment(action, progress, reply) => {
                 if let Err(error) = self.attachment_action(action, progress, &reply) {
                     let _ = reply.try_send(Err(error));

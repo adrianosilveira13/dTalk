@@ -140,6 +140,7 @@ impl Engine<'_> {
     }
 
     pub(super) fn refresh(&mut self) {
+        self.hub_sync();
         let sampled_at = Instant::now();
         self.collect_counters();
         self.meter.gauges.video = self.video_context();
@@ -348,6 +349,15 @@ impl Engine<'_> {
                     self.peers.get_mut(&from).unwrap().feedback = true;
                     self.feedback_inventory(from);
                 }
+                if nonce == crate::wire::HUB_OFFER
+                    && self.peers[&from].hub.sent
+                    && !self.peers[&from].hub.offered
+                {
+                    let link = &mut self.peers.get_mut(&from).unwrap().hub;
+                    link.offered = true;
+                    link.refill();
+                    self.hub_sync();
+                }
                 if nonce == crate::wire::ATTACHMENT_OFFER {
                     let link = &mut self.peers.get_mut(&from).unwrap().attachments;
                     if !link.offered {
@@ -472,6 +482,7 @@ impl Engine<'_> {
                 data,
             } => self.sound_chunk(from, request, offset, &data)?,
             Op::PhotoUpdate { update } => self.receive_photo_update(from, update)?,
+            Op::Hub { frame } => self.hub_frame(from, frame)?,
             Op::Attachment { frame } => self.receive_attachment(from, frame)?,
             Op::Wall { frame } => self.receive_wall(from, frame)?,
             Op::PhotoGet { version } => self.serve_photo(from, version)?,

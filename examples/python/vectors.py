@@ -263,6 +263,31 @@ def vectors():
         dict(t="group", members=members, note=dict(say=dict(id=82, text="Olá, grupo!"))),
         dict(t="attachment", frame=dict(kind="get", group=group, room=0, message=82, request=55)),
     ]
+    # The two-piece fixture carries only the last piece and its witness.
+    # The first piece is 512 KiB of zeros.
+    file_id = dict(author=device, slot=3, revision=clock)
+    left = digest(bytes(1 + 512 * 1024))
+    tail = b"fixture"
+    root = digest(bytes([1]) + left + digest(bytes([0]) + tail))
+    metadata = dict(name="Ícone.bin", size=512 * 1024 + len(tail), by=profile["name"],
+                    when=clock, root=encode(root))
+
+    def announcement(identifier, file):
+        listing = dict(server=server, id=identifier, file=file)
+        return dict(kind="announce", permit=guest_card["proof"], update=sign(guest, "hub-file", listing))
+
+    controls.append(dict(t="ping", nonce=int.from_bytes(b"dThub001", "big")))
+    controls.extend(dict(t="hub", frame=frame) for frame in [
+        announcement(file_id, metadata),
+        dict(kind="have", id=file_id, parts=dict(front=2, back=0, seed=True)),
+        dict(kind="have", id=file_id, parts=dict(front=0, back=1, seed=False)),
+        dict(kind="get", id=file_id, request=56, piece=1),
+        dict(kind="data", request=56, offset=0, proof=encode(left), data=encode(tail)),
+        dict(kind="cancel", request=57),
+        dict(kind="reject", request=58),
+        dict(kind="have", id=file_id, parts=None),
+        announcement(dict(file_id, revision=clock + 1), None),
+    ])
     voice = struct.pack(">BIQQQ", 1, room, 0, seq, clock) + decode(OPUS)
     header = struct.pack(">BIQQQQ", 2, room, stream, epoch, seq, clock)
     clear = struct.pack(">BI", 1, len(decode(INIT))) + decode(INIT) + decode(PICTURE)

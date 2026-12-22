@@ -141,6 +141,16 @@ The owner chooses **Imagem** for a still or **Slides** for 2–12 pictures. Sele
 
 **Usar fundos locais** returns control to each member. Under **Só neste PC**, choose a built-in landscape or import personal pictures with **Do computador**. Local backgrounds stay private and retain the per-channel preferences from earlier versions.
 
+## File hub
+
+Choose **File hub** in the server sidebar. Search by name or member, filter the catalog and open the source counts. Seeds offer complete files. Active peers can share verified parts, and complementary peers can finish a download without a seed. The catalog follows the selected server. Switching views leaves the transfer and any call running.
+
+**Share a file** selects a regular file. Check the server, file name and size before publishing. Manga reads the file in the background and makes you the first seed. Keep the file in place and the server open. Each publisher has 256 reusable catalog slots per server. There is no product size cap per file. Check the available space on the destination and allow some space on the profile drive for verification data.
+
+Choose **Download** to confirm the directory and decide whether to keep seeding once complete. During transfer, other authorized members can request pieces you have already verified. Pause to retain progress and stop sending. Confirm cancellation to discard the partial. A queued transfer resumes when a source can supply more data. A completed file is saved under a distinct name if a collision occurs. Check the sender before opening any download.
+
+Use the sharing tab to stop or resume uploads independently of the original listing. Only the publisher can withdraw a listing. Saved copies stay with their recipients. See [how the hub exchanges files](protocol/hub.md).
+
 ## Soundboard
 
 ![English Soundboard opened from the sidebar](screens/soundboard.png)

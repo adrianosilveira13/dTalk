@@ -30,6 +30,7 @@ pub const CATALOGS: &[&str] = &[
     include_str!("../assets/locale/other.tsv"),
     include_str!("../assets/locale/guide.tsv"),
     include_str!("../assets/locale/chat.tsv"),
+    include_str!("../assets/locale/hub.tsv"),
 ];
 
 static ACTIVE: AtomicU8 = AtomicU8::new(0);

@@ -11,7 +11,7 @@ use std::{
 
 pub const TIMEOUT: Duration = Duration::from_secs(60);
 
-pub fn launch(kind: Kind) -> Result<(Node, Id, Instant)> {
+pub fn launch(kind: Kind, vault: impl Vault) -> Result<(Node, Id, Instant)> {
     let channel = Channel::new("Shared", kind, 0);
     let hidden = if kind == Kind::Text {
         Kind::Voice
@@ -29,7 +29,7 @@ pub fn launch(kind: Kind) -> Result<(Node, Id, Instant)> {
             avatar: 1,
         },
     )?;
-    let host = device.start(Ephemeral)?;
+    let host = device.start(vault)?;
     let started = Instant::now();
     while !host.control.view().ready {
         if let Ok(Notice::Error(message)) = host.control.notices.try_recv() {

@@ -14,6 +14,7 @@ pub(super) fn group(
     let ticket = Invitation::parse(code)?;
     let sidebar = std::env::args().any(|a| a == "--test=p2p-board-sidebar");
     let mut guests = vec![];
+    let mut publisher = None;
     for (i, name) in ["Nina", "Caio", "Bia", "André", "Sofia", "Alexis"]
         .into_iter()
         .take(count)
@@ -30,8 +31,16 @@ pub(super) fn group(
             d.summary().policy == Policy::Isolated && d.summary().local.ip.is_loopback()
         );
         let id = short_id(ticket.server(), d.public_key());
-        let (session, control) =
-            Session::peer(d.start(Ephemeral)?, Arc::new(|| {}), Volume::default());
+        let hub = std::env::args().any(|a| a == "--test=p2p-hub" || a == "--test=p2p-chat-preview");
+        let node = if hub {
+            let device = d.public_key();
+            let guest = super::files::start(d, publisher)?;
+            publisher.get_or_insert(device);
+            guest
+        } else {
+            d.start(Ephemeral)?
+        };
+        let (session, control) = Session::peer(node, Arc::new(|| {}), Volume::default());
         let deadline = Instant::now() + Duration::from_secs(5);
         while !control.view().ready {
             anyhow::ensure!(Instant::now() < deadline, "Demo guest not admitted");
@@ -49,8 +58,9 @@ pub(super) fn group(
                 peer_rooms::Photo::from_png(png.into_inner())?,
             )))?;
         }
-        if std::env::args()
-            .any(|a| a == "--test=p2p-identity-change" || a.starts_with("--test=p2p-chat"))
+        if hub
+            || std::env::args()
+                .any(|a| a == "--test=p2p-identity-change" || a.starts_with("--test=p2p-chat"))
         {
             sounds.push(control);
         } else if std::env::args().any(|a| a == "--test=p2p-wall-gallery") {

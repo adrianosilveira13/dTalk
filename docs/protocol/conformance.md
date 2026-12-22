@@ -53,7 +53,9 @@ A client should publish the profiles and features it implements. For example, th
 | Unauthorized roster or duplicate identity | Reject the update before applying any entries. |
 | Private group | Confirm that a non-participating owner receives neither group events nor file data. Reject missing peers, duplicate or unsorted members, mismatched scopes, and attempts to read group files via a pair or another group. |
 | Peer leaves or owner becomes unreachable | Keep authorized labels and discard stale live status. Disable sending and live edits when a direct link closes. Allow the participant to read and erase their own local copy. |
-| No `dTatt001`, `dTgrp001` or `dTfdb001` ping, including a pong by itself | Withhold the corresponding optional frames and direct extensions. Keep the original channel history interoperable. |
+| No `dTatt001`, `dTgrp001`, `dThub001` or `dTfdb001` ping, including a pong by itself | Withhold the corresponding optional frames and direct extensions. Keep the original channel history interoperable. |
+| [File hub](hub.md) | Test both directions, a late joiner, complementary peers without a seed, verified restart, explicit seeding, stopping, signed removal and stale slots. Verify a saved file survives withdrawal. |
+| Invalid hub listing, stale transfer, changed source or invalid proof | Reject unauthorized bytes and keep existing files intact. Recheck original scope even when another member supplies the piece. Never accept paths over the network. |
 | Requested file deleted, revoked, blocked, mismatched or out of order | Discard partial bytes. Recheck both participants, the original author, channel generation and descriptor on every block. |
 | Private history and attachments | No third device, channel search by default, recovery file or diagnostic export receives them. Verify local deletion after reopening. |
 | Additional reaction or channel pin | Verify a separate signed collection. Only the server owner can pin for everyone. Reordered updates must preserve ordinary votes and never generate a new post alert. |
@@ -109,10 +111,11 @@ From the repository root run the following. Python tests use a virtual environme
 ```sh
 cargo test --locked -p peer-rooms
 cargo test --locked --manifest-path mesh/relay/Cargo.toml --test route_privacy
-cargo build --locked -p peer-rooms --example echo --example media_echo --example handover
+cargo build --locked -p peer-rooms --example echo --example media_echo --example handover --example hub
 python examples/python/interop.py
 python examples/python/media.py
 python examples/python/handover.py
+python examples/python/hub.py
 python examples/python/vectors.py
 python scripts/protocol_schema.py
 python scripts/test_protocol_schema.py

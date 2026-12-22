@@ -195,6 +195,7 @@ impl Engine<'_> {
             server_images: false,
             photo: Default::default(),
             wall: Default::default(),
+            hub: Default::default(),
             attachments: Default::default(),
             feedback: false,
             groups: false,
@@ -279,6 +280,15 @@ impl Engine<'_> {
                 nonce: crate::wire::GROUP_OFFER,
             },
         );
+        if self.hub.enabled() {
+            self.peers.get_mut(&key).unwrap().hub.sent = true;
+            self.send(
+                key,
+                Op::Ping {
+                    nonce: crate::wire::HUB_OFFER,
+                },
+            );
+        }
         self.sync(key);
         self.send(
             key,
@@ -539,7 +549,9 @@ impl Engine<'_> {
                         let file_data = op
                             .as_ref()
                             .is_ok_and(|op| self.attachments.receiving(from, op));
-                        let within_budget = if file_data {
+                        let within_budget = if let Ok(Op::Hub { frame }) = &op {
+                            p.hub.accept(frame, bytes.len())
+                        } else if file_data {
                             p.attachments.accept(bytes.len())
                         } else {
                             p.allow(cost)
@@ -622,6 +634,7 @@ impl Engine<'_> {
         self.poll_walls();
         self.poll_sounds();
         self.poll_attachments();
+        self.retry_hub();
         if now.duration_since(self.last_tick) < Duration::from_secs(1) {
             return;
         }
@@ -634,6 +647,7 @@ impl Engine<'_> {
             let p = self.peers.get_mut(&key).unwrap();
             p.tokens = 500;
             p.attachments.refill();
+            p.hub.refill();
             if p.bad || p.pipe.closed() || p.last.elapsed() > Duration::from_secs(11) {
                 self.gone(key);
                 continue;

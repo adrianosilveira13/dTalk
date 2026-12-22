@@ -30,6 +30,7 @@ impl Welcome {
 pub(in crate::ui) struct Demo {
     server: PublicKey,
     offline: bool,
+    waiting_source: Option<Instant>,
     replied: std::collections::HashSet<(usize, Thread, Option<u64>)>,
     pending: Vec<(Instant, usize, Welcome)>,
     lookups: Vec<Lookup>,
@@ -45,6 +46,7 @@ impl Demo {
         Self {
             server: info.server,
             offline,
+            waiting_source: None,
             replied: Default::default(),
             pending: Vec::new(),
             lookups: Vec::new(),
@@ -124,6 +126,7 @@ impl Demo {
         if self.offline {
             return;
         }
+        super::files::return_source(controls, &mut self.waiting_source);
         for (i, guest) in guests.iter().enumerate() {
             let Some(control) = controls.get(i) else {
                 continue;

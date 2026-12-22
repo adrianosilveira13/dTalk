@@ -41,6 +41,7 @@ pub(super) struct Edit {
     focus: bool,
 }
 pub(super) enum Dialog {
+    Hub(Box<hub::Form>),
     Soundboard(Box<board::Board>),
     Wallpaper(Box<wall::Editor>),
     PeerPanel(Box<peers::Panel>),
@@ -88,6 +89,7 @@ impl Dialog {
 
     fn frame(&self) -> (&'static str, &'static str, f32, f32) {
         match self {
+            Self::Hub(form) => form.frame(),
             Self::Soundboard(_) => unreachable!(),
             Self::PeerReports(_) => ("peer-reports", tr("Métricas locais"), 606., 500.),
             Self::PeerRecovery(_) => ("peer-recover", tr("Reconectar ao servidor"), 606., 500.),
@@ -308,6 +310,7 @@ impl App {
                 return;
             }
             let result = match &mut dialog {
+                Dialog::Hub(form) => form.show(self, ui, r),
                 Dialog::PeerReports(form) => self.peer_reports(ui, r, form),
                 Dialog::PeerRecovery(form) => self.peer_recovery(ui, r, form),
                 Dialog::PeerLive(form) => self.live_panel(ui, r, form),

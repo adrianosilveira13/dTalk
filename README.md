@@ -10,6 +10,8 @@
 
 In the [Soundboard](docs/windows.md#soundboard), add an MP3, WAV or OGG recording and drag the handles or type the start and end times. Preview the selection privately before adding up to one minute to the server. Longer recordings stay on your device. The library keeps pause and resume on the tile and opens individual volume controls on right-click.
 
+In **File hub**, search this server's catalog by file or member, inspect seeds and peers and share a file from disk. Pause and resume downloads or queue one until the missing pieces return. The [hub](docs/protocol/hub.md) streams independently verified pieces without a per-file size cap. Active downloads can supply verified pieces. Continuing as a seed after completion is optional. Keep the original in place and Manga running until someone else has a complete copy. Chat attachments keep their existing limits.
+
 ## Manga 2.2.0
 
 Open a channel or a private conversation to reply in a thread, react, run a poll, record a voice message or share up to four files at once. Type `/` for commands. Press **Ctrl+K** to start a private conversation and **Ctrl+Shift+F** to search the server. Use **⌘** in place of **Ctrl** on Mac. [Chat controls](docs/windows.md#text-chats) · [Guia em português](docs/pt-BR/primeiros-servidores.md)

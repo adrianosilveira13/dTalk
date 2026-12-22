@@ -6,10 +6,11 @@ Use a Python 3.11+ virtual environment. From the repository root, build the Rust
 
 ```sh
 python -m pip install -r examples/python/requirements.txt
-cargo build --locked -p peer-rooms --example echo --example media_echo --example handover
+cargo build --locked -p peer-rooms --example echo --example media_echo --example handover --example hub
 python examples/python/interop.py
 python examples/python/media.py
 python examples/python/handover.py
+python examples/python/hub.py
 python examples/python/vectors.py
 ```
 
@@ -19,7 +20,9 @@ The second script uses another loopback server. Python signs and encrypts a real
 
 The third script creates a **three-device network**. A Rust owner grants scoped access to a second Rust device and the Python client. Python requests nearby contacts with `find`, verifies the owner's signature on the other guest's permit and that guest's signature on its address, then authenticates it through Noise XX. It confirms that the owner socket has actually closed before the guests exchange signed text. Finally, it drops the remaining connection and redials the cached guest, still without the owner. The response must replay with its original signature.
 
-The default executables are Cargo's debug examples named `echo`, `media_echo` and `handover`, with `.exe` on Windows. If Cargo uses a custom target directory, pass `--server` and the path to the compiled fixture. This program launches that binary. Use only your own trusted build.
+`hub.py` exchanges two synthetic files over the isolated link. It verifies the signed catalog and the proofs of a two-piece download in reverse order, sends a two-block file to Rust, waits for the new seed and withdraws its listing. The host checks every byte of its saved copy after withdrawal.
+
+The default executables are Cargo's debug examples named `echo`, `media_echo`, `handover` and `hub`, with `.exe` on Windows. If Cargo uses a custom target directory, pass `--server` and the path to the compiled fixture. This program launches that binary. Use only your own trusted build.
 
 The client is intentionally limited to the bundled fixtures. It reserves a private loopback port while dialing out, does not accept incoming links and keeps no durable identity. It does not accept invitations from users or render untrusted messages. Use [the full specification](../../docs/protocol/README.md) for production validation, peer discovery, ongoing playback and forwarding.
 

@@ -76,6 +76,7 @@ secret-service = { version = "6", default-features = false, features = ["rt-toki
 tempfile = "3.27"
 
 [target.'cfg(windows)'.dependencies]
+tempfile = "3.27"
 wasapi = "0.28"
 raw-window-handle = "0.6"
 windows = { version = "0.62", features = [

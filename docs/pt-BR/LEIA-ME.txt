@@ -52,6 +52,23 @@ O proprietário pode clicar no nome do servidor e abrir Editar servidor.
 Selecione um símbolo ou clique em Escolher foto do PC. Ajuste o recorte,
 confira a prévia e clique em Salvar. Os membros recebem a miniatura.
 
+HUB DE ARQUIVOS
+Abra o Hub de arquivos na barra lateral e confira o servidor no topo.
+Busque por arquivo ou membro. Clique em Seeds ou Peers para ver quem
+oferece a cópia completa ou as partes já recebidas. Use Disponibilizar
+arquivo para publicar. Mantenha o arquivo no lugar e o servidor aberto.
+O hub aceita arquivos de qualquer tamanho que caibam no disco e sejam
+suportados pelo sistema de arquivos. Os anexos do chat têm regras próprias.
+
+Em Baixar, confira a pasta e o espaço livre. As partes verificadas podem
+ser enviadas a outros membros durante o download. Continuar enviando
+depois de baixar é opcional e vem desligado. Se faltarem partes, entre
+na fila. O Manga retoma o download assim que uma fonte volta.
+Em Transferências, pause, retome ou confirme o cancelamento.
+Em Meus envios, pare ou volte a fornecer cópias. Só quem publicou
+pode retirar o anúncio do hub. As cópias já baixadas ficam no disco.
+Confira quem enviou o arquivo antes de abri-lo.
+
 SONS DO SERVIDOR
 Na chamada, clique nas ondas ou no atalho ao lado de Transmitir tela
 na barra lateral para abrir o Soundboard. Use + para criar uma categoria.

@@ -6,6 +6,7 @@ mod desktop;
 mod dialogs;
 pub use desktop::Desktop;
 use desktop::Nav;
+mod hub;
 mod inbox;
 mod media_preferences;
 mod onboarding;
@@ -229,6 +230,7 @@ pub struct App {
     voice_gains: HashMap<Uid, f32>,
     wind: std::collections::HashSet<Uid>,
     archive: Option<platform::peers::chat::Archive>,
+    hub: hub::Panel,
     chat_ui: chat::State,
     session: Option<Session>,
     scope: Id,
@@ -499,6 +501,7 @@ impl App {
             nav: None,
             voice_gains: HashMap::new(),
             wind: Default::default(),
+            hub: hub::Panel::default(),
             chat_ui: chat::State::default(),
             archive: None,
             session: None,
@@ -721,6 +724,7 @@ impl App {
         self.save_prefs();
     }
     fn choose(&mut self, room: Uid) {
+        self.hub.open = false;
         self.close_inbox();
         if self.on_air()
             && room != self.voice
@@ -1035,7 +1039,7 @@ impl App {
                 || self
                     .channel(self.focus)
                     .is_some_and(|r| r.kind == Kind::Text);
-            let center = if (in_call || chat) && self.dialog.is_none() {
+            let center = if (in_call || chat) && self.dialog.is_none() && !self.hub.open {
                 // Leave the title bar, channel header and call controls visible,
                 // including when the encoder falls back during screen sharing.
                 let top = if self.fullscreen { 60. } else { 116. };

@@ -180,6 +180,17 @@ Use as setas no topo da janela ou **Alt + ←** e **Alt + →** para voltar e av
 
 **F6** leva o foco às mensagens. Se você usa F6 para falar, pressione **F8**. Navegue com as setas. Use **R** para responder, **Q** para citar, **S** para salvar e **Enter** para abrir o menu. **Esc** volta à escrita. **Ctrl + /** exibe os outros atalhos.
 
+### Compartilhe arquivos no hub do servidor
+
+1. Abra **Hub de arquivos** na barra lateral. Confira o servidor no topo. Busque pelo arquivo ou pelo membro e use o filtro. Troque de servidor no topo para consultar outro catálogo. Cada servidor mantém o próprio histórico de transferências.
+2. Clique em **Disponibilizar arquivo**, escolha um arquivo e confira o nome, o tamanho e o público. Ao publicar, você passa a fornecer a primeira cópia completa. Mantenha o Manga e o servidor abertos, com o arquivo no lugar, até que outra pessoa conclua o download e também se torne seed.
+3. Clique no arquivo ou nos números de **Seeds** e **Peers**. Um seed fornece uma cópia completa. Um peer baixa o arquivo e pode fornecer as partes que já recebeu e verificou. Mesmo sem um seed, a soma das partes disponíveis pode cobrir todo o arquivo.
+4. Em **Baixar**, confira o espaço e use **Trocar pasta** quando precisar. Durante o download, o Manga pode enviar partes verificadas a outros membros com acesso. A opção **Continuar enviando depois de baixar** começa desmarcada. Sem todas as partes, use **Entrar na fila**. O Manga tenta continuar assim que uma fonte volta.
+5. Abra **Transferências** para acompanhar o progresso, a velocidade e a estimativa de tempo. **Pausar** guarda as partes e interrompe os envios desse download. **Retomar** aproveita o progresso salvo. Confirme o cancelamento para descartar o arquivo incompleto. O Manga confere a cópia inteira antes de concluí-la. Se já existir um arquivo com esse nome, ele salva a nova cópia com outro nome.
+6. Em **Meus envios**, use **Parar de enviar** ou **Voltar a enviar**. Se aparecer **Último seed**, outras pessoas podem precisar esperar sua volta. Só quem publicou pode **Retirar do hub**. A retirada chega aos membros conforme eles se conectam. As cópias concluídas permanecem nos dispositivos de quem baixou.
+
+O hub não impõe um limite por arquivo. O espaço livre e o sistema de arquivos da pasta de destino determinam o que cabe. Reserve também espaço no perfil para os dados de verificação. Cada dispositivo pode manter até 256 anúncios por servidor. Confira o remetente antes de abrir um arquivo recebido.
+
 ### Envie e guarde arquivos
 
 Arraste até quatro arquivos de até 10 MiB cada, use **+** ou cole uma captura de tela. Uma colagem de texto muito extensa pode virar um anexo de texto. Confira as imagens pela lupa e arraste as miniaturas para mudar a ordem ou use as setas. Cada arquivo vira uma mensagem. A primeira recebe a legenda. O lápis muda o nome mostrado no chat e mantém a extensão e o arquivo no computador. O arquivo enviado pode conter metadados. O destinatário escolhe se quer baixá-lo do autor. Mantenha o Manga aberto para que os outros consigam obter os arquivos enquanto estão disponíveis.

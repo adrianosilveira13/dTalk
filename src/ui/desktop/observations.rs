@@ -113,6 +113,14 @@ impl Desktop {
             state["serverDraft"] =
                 matches!(&page.dialog, Some(Dialog::Create(form)) if form.preview_photo()).into();
         }
+        if tag.starts_with("hub-")
+            && let Some(mesh) = &page.mesh
+        {
+            page.hub.record(&mut state, &mesh.view());
+            if let Some(Dialog::Hub(form)) = &page.dialog {
+                form.record(&mut state);
+            }
+        }
         if let Some(Dialog::Soundboard(board)) = &page.dialog
             && let Some(mesh) = &page.mesh
         {

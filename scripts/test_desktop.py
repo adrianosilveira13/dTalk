@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 import wave
+import zipfile
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -200,6 +201,67 @@ def sidebar(s):
         s.expect("side-" + tag, board="library", boardSidebar=side, soundLocal=11,
                  soundLive=active, soundOwn=int(plays>0), soundHeld=paused, triggers=plays,
                  soundAdjusting=tag == "preview", voices=1)
+
+
+def hub_switch(s):
+    with zipfile.ZipFile(s.profile / "Manga-hub.zip", "w") as archive:
+        archive.writestr("Local.txt", "South")
+    s.run("hub-switch")
+    for tag, active, count in [("south", 2, 1), ("north", 1, 0), ("back", 2, 1)]:
+        s.expect("hub-" + tag, active=active, hubOpen=True, hubFiles=count, hubSeed=count,
+                 hubOwned=count, hubLinks=0, connected=2, voices=1, calling=1)
+    s.expect("hub-north", hubTab="files")
+    s.expect("hub-back", hubTab="mine")
+    s.expect("hub-closed", hubOpen=False, active=2, connected=2, voices=1, calling=1)
+
+
+def hub(s):
+    # Providers use a real isolated hub. Only their pace and the initial
+    # free-space reading are controlled so the UI can exercise both states.
+    original = s.profile / "Manga-hub.zip"
+    with zipfile.ZipFile(original, "w") as archive:
+        archive.writestr("Teste.txt", "Manga")
+    before = original.read_bytes()
+    s.run("hub", room=True)
+    s.expect("hub-empty", hubOpen=True, hubFiles=0, hubTab="files")
+    for t in ("catalog", "search", "sources", "publish", "published", "stop",
+              "stopped", "withdraw", "withdrawn", "space", "download", "optin",
+              "progress", "provider-progress", "paused", "resume", "cancel",
+              "cancelled", "no-seed", "join", "wait", "returned", "done",
+              "reseed", "off", "narrow"):
+        s.expect("hub-" + t, hubOpen=True, hubLinks=2, connected=1, voices=1)
+    for t, name in {"sources": "sources", "publish": "publish", "stop": "stop",
+                    "withdraw": "withdraw", "space": "download", "download": "download",
+                    "provider-progress": "sources", "cancel": "cancel",
+                    "no-seed": "sources", "join": "download"}.items():
+        s.expect("hub-" + t, modal=True, hubModal="hub-" + name)
+    s.expect("hub-catalog", hubFiles=4, hubOwned=0)
+    s.expect("hub-published", hubTab="mine", hubSeed=1, hubOwned=1, hubFiles=5)
+    s.expect("hub-stopped", hubSeed=0, hubOwned=1, hubFiles=5)
+    s.expect("hub-withdrawn", hubSeed=0, hubOwned=0, hubFiles=4)
+    s.expect("hub-space", hubHasSpace=False, hubConsent=False)
+    s.expect("hub-download", hubHasSpace=True, hubConsent=False)
+    s.expect("hub-optin", hubConsent=True)
+    s.expect("hub-progress", hubTab="downloads", hubTransfer="Downloading", hubAfter=True)
+    s.expect("hub-paused", hubTransfer="Paused")
+    s.expect("hub-resume", hubTransfer="Downloading")
+    s.expect("hub-cancelled", hubTransfer=None, hubBytes=None)
+    s.expect("hub-join", hubConsent=False)
+    s.expect("hub-wait", hubTransfer="Waiting", hubBytes=0, hubSeed=0)
+    s.expect("hub-returned", hubTransfer="Downloading", hubReturned=True)
+    s.expect("hub-done", hubTransfer="Complete", hubBytes=1536044, hubAfter=False, hubSeed=0)
+    s.expect("hub-reseed", hubSeed=1, hubAfter=True)
+    s.expect("hub-off", hubSeed=0, hubAfter=False)
+    s.expect("hub-chat", hubOpen=False, modal=False, connected=1, voices=1)
+    if not 0 < s.rows["hub-paused"]["hubBytes"] <= s.rows["hub-resume"]["hubBytes"]:
+        raise AssertionError("Resuming lost previously verified pieces")
+    downloaded = s.profile / "Disk" / "Sinais da partida.wav"
+    with wave.open(str(downloaded), "rb") as wav:
+        if wav.getnframes() != 16 * 48000:
+            raise AssertionError("Unexpected WAV payload")
+    if list(downloaded.parent.iterdir()) != [downloaded] or original.read_bytes() != before:
+        raise AssertionError("Unexpected upload or partial file change")
+    s.checks += 3
 
 
 def trim(s):
@@ -769,7 +831,7 @@ def chat(s):
 
 
 def main():
-    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, trim, chat)}
+    suites = {fn.__name__: fn for fn in (controls, navigation, trust, appearance, server_photo, sidebar, trim, hub, hub_switch, chat)}
     if sys.platform == "darwin":
         suites["dock"] = dock
     args = argparse.ArgumentParser(description=__doc__)

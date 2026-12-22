@@ -12,7 +12,7 @@ fn say(peer: &Node, text: &str) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let (owner, scope, started) = common::launch(Kind::Text)?;
+    let (owner, scope, started) = common::launch(Kind::Text, peer_rooms::Ephemeral)?;
     let witness = Device::join(
         Invitation::parse(&common::issue(&owner, scope)?)?,
         Profile {

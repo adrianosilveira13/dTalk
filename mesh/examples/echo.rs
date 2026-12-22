@@ -5,7 +5,7 @@ use peer_rooms::model::{Client, Kind, Packet, Server};
 use std::time::Duration;
 
 fn main() -> Result<()> {
-    let (host, scope, started) = common::launch(Kind::Text)?;
+    let (host, scope, started) = common::launch(Kind::Text, peer_rooms::Ephemeral)?;
     let mut answered = false;
     let mut ack = false;
     while started.elapsed() < common::TIMEOUT {

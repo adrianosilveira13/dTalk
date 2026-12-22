@@ -25,7 +25,7 @@ An envelope has exactly two properties, `{"data":b64,"sig":b64}`. Decode `data` 
 
 ```text
 prefix = "p2p-room/2/" for invite, route, noise-xx
-prefix = "p2p-room/1/" for permit, charter, history, profile-photo, wall-gallery, soundboard, video
+prefix = "p2p-room/1/" for permit, charter, history, profile-photo, wall-gallery, soundboard, hub-file, video
 input(label, raw) = ASCII(prefix) || ASCII(label) || 0x00 || raw
 sig = Ed25519.Sign(private_key, input(label, raw))
 ```
@@ -42,6 +42,7 @@ Do not reserialize the JSON before verification. A receiver MUST apply the encod
 | `profile-photo` | Author device | PhotoUpdate JSON | 384 |
 | `server-image` | Server owner | [ServerPicture](sessions.md#optional-server-image) JSON | 13,312 |
 | `wall-gallery` | Server owner | [WallGallery](wall.md) JSON | 8,192 |
+| `hub-file` | Publishing device | [HubListing](hub.md#signed-catalog) JSON | 2,048 |
 | `soundboard` | Uploader, category creator or server owner | [SoundUpdate](sessions.md#optional-soundboard) JSON | 1,024 or 23,552 with a photo |
 | `noise-xx` | Either endpoint | Its fresh Noise static public key for this connection | 32 |
 | `video` | Streaming device | SHA-256 of the server key and protected packet | 32 |

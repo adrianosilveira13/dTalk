@@ -252,6 +252,7 @@ impl App {
 
     pub(super) fn chat_visible(&self) -> bool {
         !self.fullscreen
+            && !self.hub.open
             && (self.inbox.open.is_some()
                 || self.chat_ui.expanded == Some(self.focus)
                 || self.chat_open
@@ -381,6 +382,7 @@ impl App {
         self.open_private(next);
     }
     pub(super) fn open_private(&mut self, next: Thread) {
+        self.hub.open = false;
         if next != Thread::Direct(0) && self.inbox.contact(next).is_none() {
             return;
         }

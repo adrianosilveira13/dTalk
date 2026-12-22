@@ -2,6 +2,7 @@
 pub use room_model as model;
 pub mod attachment;
 pub mod flv;
+pub mod hub;
 mod identity;
 mod photo;
 pub mod wall;

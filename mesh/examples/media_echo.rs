@@ -15,7 +15,7 @@ fn send(node: &Node, command: impl Into<Packet<Client>>) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let (host, room, started) = common::launch(Kind::Voice)?;
+    let (host, room, started) = common::launch(Kind::Voice, peer_rooms::Ephemeral)?;
     send(&host, Client::Join { room })?;
     send(
         &host,

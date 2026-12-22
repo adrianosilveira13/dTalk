@@ -6,6 +6,7 @@ use std::io::Write;
 mod background;
 mod conversations;
 mod desktop_v2;
+mod files;
 pub(super) mod gallery;
 mod invitation;
 mod navigation;
@@ -57,6 +58,7 @@ enum Await {
     Helper,
     Import,
     Party,
+    Hub(&'static str),
     Chat(usize),
     RoomUnread(u32),
     Due(u32),
@@ -116,6 +118,7 @@ enum Step {
     EndGuest,
     OpenGroup(usize, usize),
     ShareGuest,
+    HubOnline,
     GuestChat(usize),
     GuestFile(bool),
     LongChat,
@@ -186,7 +189,7 @@ impl Checks {
     pub(super) fn synthetic_mic(&self) -> bool {
         matches!(
             self.test.as_str(),
-            "p2p-quick" | "p2p-voice" | "p2p-filters" | "p2p-nav"
+            "p2p-quick" | "p2p-voice" | "p2p-filters" | "p2p-nav" | "p2p-hub-switch"
         )
     }
 
@@ -260,6 +263,8 @@ impl Checks {
             "p2p-chat-find" => conversations::find(),
             "p2p-reopen-chat" => conversations::restored(),
             "p2p-erased-chat" => conversations::erased(),
+            "p2p-hub" => files::exercise(),
+            "p2p-hub-switch" => files::switch_servers(),
             "p2p-chat-preview" => conversations::preview(),
             "p2p-chat-review" => conversations::review(),
             "p2p-chat-welcome" => preview::exercise(),
@@ -894,6 +899,7 @@ impl App {
             let mut timeout = Duration::from_secs(15);
             let ok = match condition {
                 Await::Ready => !self.rooms.is_empty(),
+                Await::Hub(stage) => files::ready(self, stage),
                 Await::CropReady => self.crop.as_ref().is_some_and(|e| e.ready()),
                 Await::CropError => self.crop.as_ref().is_some_and(|e| e.failed()),
                 Await::ServerDraft => {
@@ -1122,6 +1128,7 @@ impl App {
                     }
                 }
             }
+            HubOnline => files::sample_online(self),
             GuestChat(n) => conversations::guest_chat(self, n),
             RememberLink => self.checks.sample_link = self.messages[0].text.clone(),
             LongChat => self.qa_long_history(),

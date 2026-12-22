@@ -24,6 +24,7 @@ CHAPTERS = {
     "sessions": "Discovery and sessions",
     "wall": "Server backgrounds",
     "chat": "Chat replication",
+    "hub": "Server file hub",
     "media": "Real-time media",
     "conformance": "Implementation and tests",
 }

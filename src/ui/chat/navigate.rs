@@ -120,6 +120,7 @@ impl App {
     }
 
     pub(in crate::ui) fn browse_chat(&mut self, thread: Thread, jump: Option<u64>) {
+        self.hub.open = false;
         self.chat_ui.browse = None;
         match thread {
             Thread::Direct(_) | Thread::Group(_) => {

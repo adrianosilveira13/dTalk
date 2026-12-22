@@ -20,8 +20,8 @@ impl App {
                 .channel(self.focus)
                 .is_some_and(|r| r.kind == Kind::Text);
         let direct = self.inbox.open.is_some();
-        let show_right = !direct && !is_text && self.chat_open;
-        let right_progress = if direct || is_text {
+        let show_right = !self.hub.open && !direct && !is_text && self.chat_open;
+        let right_progress = if self.hub.open || direct || is_text {
             0.
         } else {
             transition(ui.ctx(), self.scope.with("right-panel"), show_right, 0.19)
@@ -34,6 +34,11 @@ impl App {
             self.sidebar(&mut side, panel);
         }
         let main = layout.main;
+        if self.hub.open {
+            self.glass(ui, main, 20);
+            self.hub_page(ui, main);
+            return;
+        }
         let bar = if direct || is_text { 53. } else { 44. };
         let head = main.with_max_y(main.top() + bar);
         let body = main.with_min_y(head.bottom());
@@ -464,10 +469,21 @@ impl App {
         if self.members_open {
             self.members(ui, list);
         } else {
+            let list = if self.mesh.is_some() {
+                let height = if small { 32. } else { 38. };
+                let entry = list.with_max_y(list.top() + height);
+                self.hub_entry(ui, entry);
+                list.with_min_y(entry.bottom() + if small { 4. } else { 10. })
+            } else {
+                list
+            };
             // Keep a channel in view when joining voice reduces the available
             // space. Manual scrolling after the join must remain independent.
             let key = ui.scope_id().with("last-channel");
-            let selection = (self.focus, self.voice, small);
+            // At 930 × 610 keep the hub, the two default voice rooms, three
+            // callers and the first text channel accessible together.
+            let dense = small && list.height() < 278.;
+            let selection = (self.focus, self.voice, small, dense);
             let reveal = ui.data_mut(|data| {
                 if data.get_temp(key) == Some(selection) {
                     false
@@ -497,8 +513,9 @@ impl App {
                         {
                             continue;
                         }
-                        let h = rect(x, y, w, 30.);
-                        let a = action(ui, rect(x, y, w - 35., 30.), ("section", idx));
+                        let height = if dense { 25. } else { 30. };
+                        let h = rect(x, y, w, height);
+                        let a = action(ui, rect(x, y, w - 35., height), ("section", idx));
                         glyph(
                             ui,
                             pos2(x + 9., h.center().y),
@@ -538,7 +555,7 @@ impl App {
                         {
                             self.edit_channel(None, kind);
                         }
-                        y += if small { 30. } else { 35. };
+                        y += if small { height } else { 35. };
                         for (index, room) in self
                             .rooms
                             .iter()
@@ -549,7 +566,7 @@ impl App {
                             .enumerate()
                         {
                             let focused = self.focus == room.id;
-                            let current = focused && self.inbox.open.is_none();
+                            let current = focused && self.inbox.open.is_none() && !self.hub.open;
                             if self.collapsed[idx] && !focused && room.id != self.voice {
                                 continue;
                             }
@@ -557,7 +574,9 @@ impl App {
                                 x,
                                 y,
                                 w,
-                                if small {
+                                if dense {
+                                    27.
+                                } else if small {
                                     30.
                                 } else if cfg!(target_os = "macos") {
                                     33.
@@ -571,7 +590,12 @@ impl App {
                             let a = action(ui, row, ("channel", room.id));
                             tab_state(&a, &room.name, current);
                             #[cfg(debug_assertions)]
-                            qa::target(format!("channel-{kind:?}-{index}"), row.center());
+                            if ui.is_rect_visible(row) {
+                                qa::target(
+                                    format!("channel-{kind:?}-{index}"),
+                                    row.intersect(ui.clip_rect()).center(),
+                                );
+                            }
                             #[cfg(not(debug_assertions))]
                             let _ = index;
                             let unread = self.unread.get(&room.id).copied().unwrap_or(0);
@@ -706,9 +730,15 @@ impl App {
                             } else if a.clicked() {
                                 self.choose(room.id);
                             }
-                            y += row.height() + 3.;
+                            y += row.height() + if dense { 1. } else { 3. };
                             for person in &room.members {
-                                let row_h = if small { 34. } else { 42. };
+                                let row_h = if dense {
+                                    27.
+                                } else if small {
+                                    34.
+                                } else {
+                                    42.
+                                };
                                 let c = pos2(x + 39., y + row_h / 2.);
                                 let a = action(
                                     ui,
@@ -774,10 +804,16 @@ impl App {
                                 y += row_h;
                             }
                             if !room.members.is_empty() {
-                                y += 5.;
+                                y += if dense { 2. } else { 5. };
                             }
                         }
-                        y += if small { 8. } else { 15. };
+                        y += if dense {
+                            3.
+                        } else if small {
+                            8.
+                        } else {
+                            15.
+                        };
                     }
                     ui.set_min_height((y - ui.max_rect().top()).max(10.));
                 });
@@ -1309,6 +1345,9 @@ impl App {
         }
         if ctx.input(|i| i.key_pressed(Key::F11)) && self.live().is_some() {
             self.fullscreen(ctx, !self.fullscreen);
+        }
+        if self.hub.open && !self.fullscreen && self.hub.hotkeys(ctx) {
+            return;
         }
         if self.travel_keys(ctx) || self.message_keys(ctx) {
             return;

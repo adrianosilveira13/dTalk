@@ -10,9 +10,10 @@ use std::{fs, io::Read, path::PathBuf};
 pub mod chat;
 pub mod files;
 mod folder;
+mod hub;
 pub use folder::{
     choose_attachment, choose_backgrounds, choose_backup_destination, choose_backup_source,
-    choose_download_directory, choose_parent, choose_photo, choose_sound,
+    choose_download_directory, choose_hub_file, choose_parent, choose_photo, choose_sound,
 };
 mod media;
 mod profile;
@@ -220,12 +221,16 @@ impl LocalVault {
         self.remove_media_options(server)?;
         self.forget_files(server)?;
         self.forget_chat(server)?;
+        self.forget_hub(server)?;
         remove_snapshot(&path)?;
         Ok(())
     }
 }
 
 impl Vault for LocalVault {
+    fn hub_store(&self) -> Option<Box<dyn peer_rooms::hub::Store>> {
+        Some(Box::new(self.clone()))
+    }
     fn wall_store(&self) -> Option<Box<dyn peer_rooms::wall::Store>> {
         Some(self.gallery_store())
     }
@@ -277,6 +282,9 @@ impl Drop for SessionVault {
 }
 
 impl Vault for SessionVault {
+    fn hub_store(&self) -> Option<Box<dyn peer_rooms::hub::Store>> {
+        Some(Box::new(self.local.clone()))
+    }
     fn wall_store(&self) -> Option<Box<dyn peer_rooms::wall::Store>> {
         Some(self.local.gallery_store())
     }

@@ -61,6 +61,31 @@ class SchemaTests(unittest.TestCase):
                         dict(frame, group="A"*42), dict(frame, group="!"*43)):
             self.assertFalse(self.validator.is_valid(dict(t="attachment", frame=invalid)))
 
+    def test_hub(self):
+        frames = [item["frame"] for item in self.fixtures["control"] if item["t"] == "hub"]
+        self.assertEqual({item["kind"] for item in frames},
+                         {"announce", "have", "get", "data", "cancel", "reject"})
+        listing = decode(frames[0]["update"]["data"])
+        self.document("HubListing", listing)
+        self.document("HubListing", decode(frames[-1]["update"]["data"]))
+        file = listing["file"]
+        self.document("HubListing", dict(listing, file=dict(file, size=2**64 - 1)))
+        self.document("HubListing", dict(listing, file=dict(file, size=0)))
+        for bad in [dict(file, size=-1), dict(file, size=2**64), dict(file, path="/tmp/file"),
+                    dict(file, root="short"), dict(file, name="x" * 256)]:
+            with self.assertRaises(ValidationError):
+                self.document("HubListing", dict(listing, file=bad))
+        get = next(f for f in frames if f["kind"] == "get")
+        data = next(f for f in frames if f["kind"] == "data")
+        self.document("HubFrame", dict(data, data="", proof=""))
+        self.document("HubFrame", dict(data, offset=65536, proof=None))
+        for bad in [dict(get, request=0), dict(get, piece=2**45), dict(get, path="/tmp/file"),
+                    dict(get, id=dict(get["id"], slot=256)), dict(data, offset=1, proof=None),
+                    dict(data, offset=65536), dict(data, proof=None), dict(data, data="*" * 2),
+                    dict(data, data="A" * 87383), dict(data, proof="A" * 1921)]:
+            with self.assertRaises(ValidationError):
+                self.document("HubFrame", bad)
+
     def test_attachments(self):
         frames = [op["frame"] for op in self.fixtures["control"] if op["t"] == "attachment"]
         self.assertEqual([f["kind"] for f in frames], ["get", "data", "get", "missing", "cancel", "get"])

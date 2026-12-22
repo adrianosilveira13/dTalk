@@ -171,6 +171,10 @@ After receiving both earlier soundboard offers, send a `ping` with nonce `722953
 3. **Recovery.** Continue using `sound_get`, `sound_cache_get` and `sound_chunk`. If the requested revision cannot be served, return `sound_miss` with that nonzero request ID. A matching miss, invalid data, timeout, withdrawal or disconnect permits a retry from another eligible source with a fresh ID and empty buffer. Ignore stale messages and other sources. A `sound_cancel` stops only the sender's matching queued or active upload. A restored original may send its existing signed update again to indicate renewed availability.
 4. **Scheduling.** Manga verifies indexed files before offering them and checks the bytes again on use. It advertises received audio after storage succeeds. It prioritizes explicit requests, rotates uploads between readers, defers chunks under queue pressure and budgets two chunks per 100 ms across links, reduced to one during voice calls. A download alone never plays a sound.
 
+## Optional file hub
+
+Offer [server file sharing](hub.md) with a `ping` nonce of `7229518155204276273` (ASCII `dThub001`, big-endian). Both devices must send the offer on the current authenticated link before using `hub`. A client that only supports chat attachments can continue to use them independently.
+
 ## Optional server backgrounds
 
 Negotiate [the server gallery](wall.md) separately using the `dTwal002` ping on each authenticated link. Only the owner and submitter exchange private proposals. Any eligible member can relay the current owner-signed presentation and verified approved photos on this server.

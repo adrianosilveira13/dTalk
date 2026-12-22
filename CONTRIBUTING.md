@@ -21,10 +21,11 @@ python3 -m venv .venv
 python -m pip install -r examples/python/requirements.txt "jsonschema>=4,<5"
 python scripts/test_protocol_schema.py
 python examples/python/vectors.py
-cargo build --locked -p peer-rooms --example echo --example media_echo --example handover
+cargo build --locked -p peer-rooms --example echo --example media_echo --example handover --example hub
 python examples/python/interop.py
 python examples/python/media.py
 python examples/python/handover.py
+python examples/python/hub.py
 ```
 
 On Windows, activate the virtual environment with `.\.venv\Scripts\Activate.ps1`. For changes to the desktop, follow the [Windows test instructions](docs/windows.md). For updater changes, [run the local signing and handoff tests](docs/updates.md#test-without-publishing) with disposable keys. The relay operator and network lab have their own Cargo manifests and test requirements.

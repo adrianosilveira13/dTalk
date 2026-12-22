@@ -57,6 +57,14 @@ For live troubleshooting, `View.links` gives the observed path and latest round-
 
 Use `control.decoded_frames()` to obtain a thread-safe observer. At decoder creation bind it to the current broadcast with `for_stream(room, publisher, stream)`. Call `completed()` for each decoded remote image, even when a window is minimized. Exclude local previews. Supply process-level observations with `Command::Observe` and leave `displayed_delta` at zero when using the counter. A decoder restart does not reset the session total. The engine subtracts the baseline taken on opt-in. While recording, it measures the maximum time to first completion after a new viewing subscription and the longest interval between consecutive decoded images from the same source. Only elapsed milliseconds enter the report. A wait without a completion has no observation.
 
+### Optional server file hub
+
+Implement `Vault::hub_store` to opt in to the [file hub](../docs/protocol/hub.md). Give each server and device its own private directory for hash indexes and an atomic protected checkpoint. The checkpoint contains local paths and user decisions. Exclude these files from recovery exports. The default vault has no hub. Files are streamed from user-approved paths independently of chat attachments and ordinary membership snapshots.
+
+Use `hub::Selection::inspect` after local selection. Send `hub::Request` with `Controller::hub` and handle the reply asynchronously. The initial reply accepts or rejects the command. Observe `View::hub` for publication progress, transfer status, live providers and completion. A signed withdrawal belongs to the publisher. Other participants can stop seeding or forget their download while retaining their own copy. Set `seed: false` unless the user explicitly chooses to offer a completed download. Show that verified pieces are shared while downloading. Call `hub::discard_partials` only on an authenticated, stopped local checkpoint when permanently removing a membership.
+
+The two-way fixture in `examples/hub.rs` uses synthetic files and an ephemeral vault. Run `cargo test --locked -p peer-rooms --test hub` for multi-member cases and [Python conformance](../examples/python/README.md) for a second implementation.
+
 ### Optional rate adaptation
 
 At the publisher read `control.video_pressure()` or `View.video_pressure`. This is a local hint for the current stream. No new wire message is required. `admitted_kbps` estimates the rate the application could queue for a single copy between failed enqueue attempts. It excludes transport overhead. The estimate can differ substantially from available bandwidth. The engine requires sustained pressure on a strict majority of immediate recipients and recent contact with those peers.

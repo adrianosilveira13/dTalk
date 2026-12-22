@@ -53,6 +53,10 @@ pub trait Vault: Send + 'static {
     fn sound_store(&self) -> Option<Box<dyn crate::soundboard::Store>> {
         None
     }
+    /// Opt in to the file hub for this membership. No store means no offer.
+    fn hub_store(&self) -> Option<Box<dyn crate::hub::Store>> {
+        None
+    }
     fn record(&mut self, _report: &Report) -> Result<()> {
         Ok(())
     }
@@ -167,6 +171,7 @@ pub enum Command {
     DownloadPhotos(bool),
     /// Serve other members’ verified thumbnails within their original scope.
     ShareCachedPhotos(bool),
+    Hub(crate::hub::Request, Sender<Result<()>>),
     Wall(crate::wall::Request, Sender<Result<()>>),
     Attachment(
         crate::attachment::Request,
@@ -271,6 +276,7 @@ pub struct View {
     pub(crate) card: Option<Arc<crate::contacts::Card>>,
     pub members: Arc<[Member]>,
     pub roster: Arc<[RosterMember]>,
+    pub hub: Arc<crate::hub::View>,
     pub gallery: Arc<crate::wall::View>,
     pub soundboard: Arc<crate::soundboard::Library>,
     pub sound_status:
@@ -358,6 +364,12 @@ impl Controller {
     ) -> Result<Receiver<Result<Option<crate::soundboard::Clip>>>> {
         let (send, reply) = bounded(1);
         self.request(Command::Soundboard(request, send))?;
+        Ok(reply)
+    }
+    /// Accept a local file operation. Progress and results live in View::hub.
+    pub fn hub(&self, action: crate::hub::Request) -> Result<Receiver<Result<()>>> {
+        let (send, reply) = bounded(1);
+        self.request(Command::Hub(action, send))?;
         Ok(reply)
     }
     /// Wait for the local checkpoint before confirming a gallery change.
@@ -451,6 +463,7 @@ impl App {
             tickets: Vec::new(),
             members: Arc::from([]),
             roster: Arc::from([]),
+            hub: Default::default(),
             gallery: Arc::default(),
             soundboard: Arc::default(),
             sound_status: Arc::default(),

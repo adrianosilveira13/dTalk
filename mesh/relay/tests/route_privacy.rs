@@ -3,6 +3,8 @@
 //! hosts, so a fail-open reconnect is observable even without a firewall.
 #[path = "route_privacy/chat.rs"]
 mod chat;
+#[path = "route_privacy/hub.rs"]
+mod hub;
 
 use anyhow::{Context, Result, ensure};
 use peer_rooms::{
@@ -34,7 +36,11 @@ impl Memory {
         network.restore(&self.0.lock().unwrap())
     }
 }
+// Each relay has its own TCP port, but the UDP discovery listener binds
+// port 7842. Reserve it across restarts, including the simulated outage.
+static RELAY_PORT: Mutex<()> = Mutex::new(());
 struct Relay {
+    _port: std::sync::MutexGuard<'static, ()>,
     directory: PathBuf,
     ip: IpAddr,
     child: Option<Child>,
@@ -74,6 +80,7 @@ impl Relay {
             "Relay init"
         );
         let mut relay = Self {
+            _port: RELAY_PORT.lock().unwrap_or_else(|e| e.into_inner()),
             directory,
             ip,
             child: None,
@@ -123,7 +130,7 @@ fn profile(n: u8) -> Profile {
     }
 }
 
-fn start(device: Device, vault: &Memory) -> Result<Node> {
+fn start(device: Device, vault: &(impl Vault + Clone)) -> Result<Node> {
     let profile = device.summary().profile.clone();
     device
         .configure(

@@ -1,4 +1,4 @@
-# Privacidade local e recuperação no Manga 2.2
+# Privacidade local e recuperação no Manga 2.3
 
 O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar de PC, prepare uma cópia de recuperação enquanto você ainda consegue abrir os servidores. Sem a chave do sistema e sem uma cópia válida com senha, não há uma conta central para recuperar a identidade ou o histórico.
 
@@ -11,6 +11,14 @@ O Manga usa a conta do sistema para abrir os dados deste computador. Para trocar
 A foto do servidor é escolhida pelo proprietário. Depois de salvar, o Manga compartilha com os membros uma miniatura de 48 × 48 pixels e a assinatura vinculada à revisão do servidor. O caminho, a foto original e os metadados ficam fora desse envio. Os membros podem repassar a miniatura enquanto o proprietário estiver offline. Escolher e salvar um símbolo substitui a foto na próxima sincronização. Cópias de recuperação anteriores ainda podem conter a miniatura.
 
 Se o cofre falhar, feche o Manga e confira se entrou com a conta correta. Preserve a referência, a chave e a pasta de dados. Se a chave se perdeu, use a cópia com senha em um perfil separado. Quem não tem uma cópia pode solicitar um novo convite, que cria outra identidade e não recupera os dados locais antigos.
+
+## Hub de arquivos
+
+Cada servidor mantém seu catálogo e suas transferências neste computador. O Manga protege o registro que contém os caminhos dos arquivos, o progresso e a opção de continuar enviando. O perfil também mantém índices de verificação. A cópia de recuperação exclui esses dados. Os arquivos de origem e os concluídos ficam nas pastas escolhidas, como arquivos comuns do sistema.
+
+Durante o download, outros membros com acesso podem receber as partes verificadas. A opção de continuar enviando depois de baixar começa desligada. **Pausar** conserva as partes. Ao confirmar o cancelamento, o Manga tenta excluir o temporário `.manga-….part` criado na pasta escolhida. Se for esquecer o servidor, conecte os discos usados para downloads para que o Manga também possa remover os temporários pendentes.
+
+**Parar de enviar** interrompe sua participação. **Retirar do hub** remove o anúncio de quem publicou conforme os dispositivos se conectam. As cópias já concluídas continuam com cada pessoa. Confira a origem de arquivos antes de abri-los.
 
 ## Conversas privadas na 2.2.0
 

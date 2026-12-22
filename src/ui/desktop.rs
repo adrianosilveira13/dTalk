@@ -184,6 +184,7 @@ impl Desktop {
             return;
         }
         let previous = self.current_mut();
+        let follow_hub = previous.hub.open && target.is_some();
         previous.fullscreen(ctx, false);
         previous.foreground = false;
         previous.finish_preferences();
@@ -217,7 +218,11 @@ impl Desktop {
         }
         page.foreground = true;
         page.last_motion = Instant::now();
-        if let Some(peer) = page.inbox.open {
+        // Switching servers inside the hub follows the user's current
+        // task. The destination keeps its own queue, filter and tab.
+        if follow_hub && !page.hub.open && !page.recording_note() {
+            page.enter_hub();
+        } else if let Some(peer) = page.inbox.open {
             page.open_private(peer);
         } else if page.chat_open
             || page

@@ -1,5 +1,15 @@
 # Manga 2.3.0 para avaliação
 
+## Experimentar o hub de arquivos
+
+Abra **Experimentar-Manga** e aguarde **Demonstração local** no Orbit Club. Nina e Caio são convidados de teste. Os arquivos são gerados neste computador e passam por conexões P2P locais. Escolha arquivos de exemplo e uma pasta de testes. As cópias concluídas continuam nessa pasta quando você fecha a prévia.
+
+1. Abra **Hub de arquivos** na barra lateral. Busque **Ícone** e clique no número de seeds para conferir as duas cópias completas. Apague a busca.
+2. Clique em **Disponibilizar arquivo**. Escolha uma amostra, confira o servidor, troque o arquivo se quiser e publique. Abra **Meus envios**. **Último seed** indica que só você oferece uma cópia completa. Pare de enviar, volte a enviar e depois retire o anúncio. O original continua no disco.
+3. Em **Arquivos**, baixe **Trilha da campanha.wav**. Use **Trocar pasta** para escolher o destino. Observe a opção **Continuar enviando depois de baixar**. Em **Transferências**, clique nas fontes, pause e retome. Para testar o cancelamento, confirme antes de terminar.
+4. Procure **Sinais da partida.wav**, abra os detalhes e entre na fila. Caio volta a enviar alguns segundos depois. Conclua com a opção de envio desligada. Clique em **Ser seed** para oferecer a cópia e depois pare o envio.
+5. Volte ao canal de texto ou pressione **Esc**. Ao fechar a prévia pelo **X**, o perfil temporário e os downloads incompletos são descartados. No Manga normal, fechar o servidor preserva as partes para retomada.
+
 ## Experimentar o corte de áudio
 
 1. Abra **Experimentar-Manga** e aguarde **Demonstração local**. A chamada é local, com convidados simulados e microfone de teste.

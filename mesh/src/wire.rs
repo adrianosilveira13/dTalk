@@ -19,6 +19,7 @@ pub(crate) const PHOTO_OFFER: u64 = u64::from_be_bytes(*b"dTpic001");
 /// These offers apply to a single authenticated connection.
 pub(crate) const GROUP_OFFER: u64 = u64::from_be_bytes(*b"dTgrp001");
 pub(crate) const FEEDBACK_OFFER: u64 = u64::from_be_bytes(*b"dTfdb001");
+pub(crate) const HUB_OFFER: u64 = u64::from_be_bytes(*b"dThub001");
 pub(crate) const ATTACHMENT_OFFER: u64 = u64::from_be_bytes(*b"dTatt001");
 
 /// Server gallery and owner-only submissions. A pong is never an offer.
@@ -282,6 +283,9 @@ pub(crate) enum Op {
     },
     PhotoUpdate {
         update: Signed,
+    },
+    Hub {
+        frame: crate::hub::Frame,
     },
     Attachment {
         frame: crate::attachment::Frame,

@@ -1,0 +1,146 @@
+# pt-BR	en	es	fr	zh-Hans	ja
+Com seeds	With seeds	Con seeds	Avec seeds	有做种者	シードあり
+Sem seeds	Without seeds	Sin seeds	Sans seed	无做种者	シードなし
+Meus arquivos	My files	Mis archivos	Mes fichiers	我的文件	自分のファイル
+Hub de arquivos	File hub	Centro de archivos	Espace de fichiers	文件中心	ファイルハブ
+Termine a gravação antes de abrir o hub.	Finish recording before opening the file hub.	Termina de grabar antes de abrir el centro de archivos.	Terminez l’enregistrement avant d’ouvrir l’espace de fichiers.	请先结束录音，再打开文件中心。	録音を終了してからファイルハブを開いてください。
+Publicado no hub. Você é o primeiro seed.	Published. You are the first seed.	Publicado. Eres el primer seed.	Fichier publié. Vous êtes le premier seed.	已发布。你是第一个做种者。	公開しました。あなたが最初のシードです。
+Disponibilizar arquivo	Share a file	Compartir archivo	Partager un fichier	分享文件	ファイルを共有
+Só para membros deste servidor	Only members of this server	Solo para miembros de este servidor	Réservé aux membres de ce serveur	仅限本服务器成员	このサーバーのメンバーのみ
+Transferências	Transfers	Transferencias	Transferts	传输	転送
+P2P · Sem limite de tamanho	P2P · No file size limit	P2P · Sin límite de tamaño	P2P · Sans limite de taille	P2P · 文件大小不限	P2P · サイズ制限なし
+Preparando arquivo	Preparing file	Preparando archivo	Préparation du fichier	正在准备文件	ファイルを準備中
+Aguardando o hub de arquivos…	Waiting for the file hub…	Esperando al centro de archivos…	Ouverture de l’espace de fichiers…	正在等待文件中心…	ファイルハブを開いています…
+Não foi possível concluir a ação no hub. Confira o arquivo e a pasta.	The action failed. Check the file and folder.	No se pudo completar la acción. Revisa el archivo y la carpeta.	Impossible de terminer l’action. Vérifiez le fichier et le dossier.	操作失败。请检查文件和文件夹。	操作を完了できませんでした。ファイルとフォルダーを確認してください。
+Baixando	Downloading	Descargando	En cours	正在下载	ダウンロード中
+Aguardando fonte	Waiting for source	Esperando fuente	En attente	等待来源	転送元を待機中
+Concluído	Complete	Completado	Terminé	已完成	完了
+Interrompido	Interrupted	Interrumpido	Interrompu	已中断	中断
+Verificando	Verifying	Verificando	Vérification	正在验证	検証中
+Detalhes do arquivo	File details	Detalles del archivo	Détails du fichier	文件详情	ファイルの詳細
+Este hub ainda está vazio	This file hub is empty	Este centro de archivos está vacío	Cet espace est encore vide	这里还没有文件	まだファイルがありません
+Disponibilize o primeiro arquivo para os membros de {}. O conteúdo fica no computador de quem compartilha.	Share the first file with members of {}. Files stay on the computers of the people sharing them.	Comparte el primer archivo con los miembros de {}. El contenido se guarda en el equipo de quien lo comparte.	Partagez le premier fichier avec les membres de {}. Il reste sur l’ordinateur de la personne qui le partage.	向 {} 的成员分享第一个文件。文件保留在分享者的设备上。	{} のメンバーに最初のファイルを共有しましょう。ファイルは共有者の端末に保存されます。
+Escolher arquivo	Choose file	Elegir archivo	Choisir un fichier	选择文件	ファイルを選択
+Buscar arquivo ou membro	Search files or members	Buscar archivo o miembro	Rechercher un fichier ou un membre	搜索文件或成员	ファイルやメンバーを検索
+{} arquivo	{} file	{} archivo	{} fichier	{} 个文件	{} 件
+{} arquivos	{} files	{} archivos	{} fichiers	{} 个文件	{} 件
+Arquivo	File	Archivo	Fichier	文件	ファイル
+Tamanho	Size	Tamaño	Taille	大小	サイズ
+Situação	Status	Estado	État	状态	状態
+Nenhum arquivo encontrado.	No files found.	No se encontraron archivos.	Aucun fichier trouvé.	未找到文件。	ファイルが見つかりません。
+Limpar filtros	Clear filters	Limpiar filtros	Effacer les filtres	清除筛选	フィルターを解除
+Seeds têm o arquivo completo. Peers baixam e podem enviar as partes que já têm.	Seeds have the complete file. Peers download it and can share parts they already have.	Los seeds tienen el archivo completo. Los peers descargan y pueden enviar las partes que ya tienen.	Les seeds ont le fichier entier. Les peers le téléchargent et peuvent partager les parties reçues.	Seeds 拥有完整文件。Peers 正在下载，也可以分享已收到的部分。	Seeds は完全なファイルを持っています。Peers はダウンロードしながら取得済みの部分を共有できます。
+Baixado	Downloaded	Descargado	Téléchargé	已下载	取得済み
+Enviando	Seeding	Enviando	En partage	做种中	提供中
+Disponível	Available	Disponible	Disponible	可用	利用可能
+Via peers	Via peers	Vía peers	Via les peers	通过下载者	ピアから取得可
+Sem seed	No seed	Sin seed	Sans seed	无做种者	シードなし
+Gerenciar	Manage	Gestionar	Gérer	管理	管理
+Ver na fila	View queue	Ver en cola	Voir la file	查看队列	キューを表示
+Baixar	Download	Descargar	Télécharger	下载	ダウンロード
+Detalhes	Details	Detalles	Détails	详情	詳細
+Calculando…	Calculating…	Calculando…	Calcul en cours…	正在计算…	計算中…
+Sua cópia completa está disponível aos membros deste servidor.	Your complete copy is available to members of this server.	Los miembros de este servidor pueden descargar tu copia completa.	Les membres de ce serveur peuvent télécharger votre copie complète.	本服务器成员可以下载你的完整副本。	このサーバーのメンバーに完全なコピーを共有しています。
+Só você tem acesso à sua cópia local. Você pode se tornar seed quando quiser.	Your local copy is private. You can start seeding at any time.	Solo tú tienes acceso a tu copia local. Puedes ser seed cuando quieras.	Votre copie locale est privée. Vous pouvez devenir seed à tout moment.	仅你能访问本地副本。你可以随时开始做种。	ローカルのコピーは非公開です。いつでもシードになれます。
+Ainda faltam partes. O download será retomado quando uma fonte voltar a oferecê-las.	Some parts are missing. The download will resume when a source offers them again.	Faltan partes. La descarga se reanudará cuando una fuente vuelva a ofrecerlas.	Il manque des parties. Le téléchargement reprendra quand une source les proposera à nouveau.	部分数据缺失。当来源再次提供这些数据时，下载会自动继续。	一部のデータが不足しています。提供元が見つかるとダウンロードを再開します。
+As partes recebidas ficam neste computador. Retome quando quiser.	Received parts stay on this computer. Resume whenever you want.	Las partes recibidas se quedan en este equipo. Reanuda cuando quieras.	Les parties reçues restent sur cet ordinateur. Reprenez quand vous voulez.	已收到的部分保存在此设备上。你可以随时继续。	取得した部分はこの端末に保存されます。いつでも再開できます。
+Verificando o arquivo completo antes de salvá-lo na pasta escolhida.	Verifying the complete file before saving it to your folder.	Verificando el archivo completo antes de guardarlo en la carpeta elegida.	Vérification du fichier complet avant enregistrement dans le dossier choisi.	正在验证完整文件，随后将保存到所选文件夹。	選択したフォルダーに保存する前に、ファイル全体を検証しています。
+Uma fonte voltou. O download foi retomado sem perder as partes que você já tinha.	A source is back. The download resumed with your saved progress.	Ha vuelto una fuente. La descarga se reanudó sin perder las partes recibidas.	Une source est de retour. La reprise conserve les parties déjà reçues.	来源已恢复。下载已从上次的进度继续。	転送元が戻りました。保存した位置からダウンロードを再開しました。
+Você pode voltar à conversa. O download continua enquanto o servidor estiver aberto.	You can return to chat. Downloads continue while the server is open.	Puedes volver al chat. La descarga continúa mientras el servidor esté abierto.	Vous pouvez revenir au chat. Le téléchargement continue tant que le serveur est ouvert.	你可以返回聊天。保持服务器打开即可继续下载。	チャットに戻っても、このサーバーが開いている間はダウンロードが続きます。
+Ver arquivos	View files	Ver archivos	Voir les fichiers	查看文件	ファイルを見る
+Nenhuma transferência	No transfers	Sin transferencias	Aucun transfert	暂无传输	転送はありません
+Escolha um arquivo do servidor para começar.	Choose a file from the server to get started.	Elige un archivo del servidor para empezar.	Choisissez un fichier du serveur pour commencer.	从服务器选择文件即可开始。	サーバーのファイルを選択してください。
+Downloads	Downloads	Descargas	Téléchargements	下载	ダウンロード
+{} de {}	{} of {}	{} de {}	{} sur {}	{} / {}	{} / {}
+Arquivo verificado	File verified	Archivo verificado	Fichier vérifié	文件已验证	検証済み
+Cerca de {}	About {}	Aprox. {}	Environ {}	约 {}	約 {}
+Remover da lista	Remove from list	Quitar de la lista	Retirer de la liste	从列表移除	一覧から削除
+Abrir pasta	Open folder	Abrir carpeta	Ouvrir le dossier	打开文件夹	フォルダーを開く
+Não foi possível abrir a pasta.	Could not open the folder.	No se pudo abrir la carpeta.	Impossible d’ouvrir le dossier.	无法打开文件夹。	フォルダーを開けませんでした。
+Gerenciar envio	Manage seeding	Gestionar envío	Gérer le partage	管理做种	共有を管理
+Ser seed	Start seeding	Ser seed	Devenir seed	开始做种	シードになる
+Retomar	Resume	Reanudar	Reprendre	继续	再開
+Você ainda não está enviando	You are not sharing any files yet	Aún no compartes archivos	Vous ne partagez encore aucun fichier	你还没有分享文件	まだファイルを共有していません
+Seus arquivos publicados e suas cópias baixadas aparecerão aqui.	Your published files and downloaded copies will appear here.	Tus archivos publicados y las copias descargadas aparecerán aquí.	Vos fichiers publiés et vos copies téléchargées apparaîtront ici.	你发布的文件和下载的副本将显示在这里。	公開したファイルとダウンロードしたコピーがここに表示されます。
+Minhas cópias	My copies	Mis copias	Mes copies	我的副本	自分のコピー
+Publicado por você	Published by you	Publicado por ti	Publié par vous	由你发布	自分が公開
+Baixado de {}	Downloaded from {}	Descargado de {}	Téléchargé depuis {}	下载自 {}	{} から取得
+Você é seed	You are a seed	Eres seed	Vous êtes seed	你正在做种	シード中
+Envio parado	Seeding stopped	Envío detenido	Partage arrêté	已停止做种	提供停止中
+Parar de enviar	Stop seeding	Dejar de enviar	Arrêter le partage	停止做种	提供を停止
+Voltar a enviar	Resume seeding	Volver a enviar	Reprendre l’envoi	恢复做种	提供を再開
+Parar o envio mantém o arquivo neste computador. Só quem publicou pode retirar o anúncio do hub.	Stopping keeps the file on this computer. Only the publisher can remove the listing.	Al dejar de enviar, el archivo sigue en tu equipo. Solo quien publicó el anuncio puede retirarlo.	L’arrêt du partage conserve le fichier sur cet ordinateur. Seul l’auteur peut retirer l’annonce.	停止分享不会删除本机文件。只有发布者能撤下该条目。	提供を停止してもファイルはこの端末に残ります。公開を取り消せるのは公開者のみです。
+Não foi possível conferir o espaço livre.	Could not check free disk space.	No se pudo comprobar el espacio disponible.	Impossible de vérifier l’espace libre.	无法检查可用空间。	空き容量を確認できませんでした。
+Disponibilizar no hub	Share in the file hub	Compartir en el centro de archivos	Partager dans l’espace de fichiers	分享到文件中心	ファイルハブで共有
+Entrar na fila	Join queue	Entrar en la cola	Rejoindre la file	加入队列	キューに追加
+Baixar arquivo	Download file	Descargar archivo	Télécharger le fichier	下载文件	ファイルをダウンロード
+Cancelar download?	Cancel download?	¿Cancelar descarga?	Annuler le téléchargement ?	取消下载？	ダウンロードを中止しますか？
+Parar de enviar?	Stop seeding?	¿Dejar de enviar?	Arrêter le partage ?	停止做种？	提供を停止しますか？
+Retirar do hub?	Remove from file hub?	¿Retirar del centro de archivos?	Retirer de l’espace de fichiers ?	从文件中心撤下？	公開を取り消しますか？
+Remover da lista?	Remove from list?	¿Quitar de la lista?	Retirer de la liste ?	从列表移除？	一覧から削除しますか？
+Este anúncio já não está disponível.	This listing is no longer available.	Este anuncio ya no está disponible.	Cette annonce n’est plus disponible.	此条目已不可用。	このファイルはもう公開されていません。
+As partes recebidas deste arquivo serão descartadas.	Received parts of this file will be discarded.	Se descartarán las partes recibidas de este archivo.	Les parties reçues de ce fichier seront supprimées.	已收到的文件部分将被丢弃。	このファイルの取得済みの部分は削除されます。
+Escolha Voltar para continuar na fila.	Choose Back to stay in the queue.	Elige Volver para permanecer en la cola.	Choisissez Retour pour rester dans la file.	选择“返回”可继续排队。	キューに残るには「戻る」を選択してください。
+Se quiser manter o progresso, deixe o download pausado.	To keep your progress, leave the download paused.	Para conservar el progreso, deja la descarga en pausa.	Pour garder votre progression, laissez le téléchargement en pause.	如要保留进度，请让下载保持暂停。	進捗を残すには、ダウンロードを一時停止したままにしてください。
+Sua cópia permanece neste computador.	Your copy stays on this computer.	Tu copia se queda en este equipo.	Votre copie reste sur cet ordinateur.	你的副本仍保留在此设备上。	コピーはこの端末に残ります。
+Você é o último seed. Quem precisar de partes que faltam terá de esperar outra fonte. O anúncio ficará no hub.	You are the last seed. Anyone missing parts will have to wait for another source. The listing will stay in the hub.	Eres el último seed. Quienes necesiten partes tendrán que esperar otra fuente. El anuncio seguirá disponible.	Vous êtes le dernier seed. Les membres à qui il manque des parties devront attendre une autre source. L’annonce restera visible.	你是最后一个做种者。缺少部分数据的人需要等待另一个来源。该条目仍会显示在文件中心。	あなたが最後のシードです。不足部分がある人は別の転送元を待つ必要があります。掲載は続きます。
+Os outros seeds continuarão oferecendo o arquivo aos membros.	Other seeds will continue sharing the file with members.	Los demás seeds seguirán compartiendo el archivo con los miembros.	Les autres seeds continueront à partager le fichier avec les membres.	其他做种者将继续向成员分享该文件。	ほかのシードがメンバーへの共有を続けます。
+Continuar enviando	Keep seeding	Seguir enviando	Continuer le partage	继续做种	提供を続ける
+Os membros deste servidor deixarão de ver o anúncio.	Members of this server will no longer see the listing.	Los miembros de este servidor dejarán de ver el anuncio.	Les membres de ce serveur ne verront plus l’annonce.	本服务器成员将无法再看到该条目。	このサーバーのメンバーから掲載が見えなくなります。
+Esta ação encerra o envio. As cópias que você e outras pessoas já salvaram continuam nos respectivos dispositivos.	This stops sharing. Copies you and others have saved will stay on your devices.	Se detendrá el envío. Las copias que tú y los demás hayan guardado seguirán en sus dispositivos.	Le partage prendra fin. Les copies déjà enregistrées resteront sur les appareils de chacun.	此操作会停止分享。你和其他人已保存的副本会保留在各自的设备上。	共有を停止します。自分や他の人が保存したコピーは各端末に残ります。
+Retirar do hub	Remove from hub	Retirar del centro	Retirer l’annonce	从中心撤下	公開を取り消す
+O arquivo baixado continuará na pasta escolhida.	The downloaded file will remain in the selected folder.	El archivo descargado se quedará en la carpeta elegida.	Le fichier téléchargé restera dans le dossier choisi.	下载的文件将保留在所选文件夹中。	ダウンロードしたファイルは選択したフォルダーに残ります。
+O Manga deixará de enviar esta cópia e removerá o download da lista. O anúncio continua no servidor.	Manga will stop sharing this copy and remove it from your list. The server listing stays visible.	Manga dejará de compartir esta copia y la quitará de tu lista. El anuncio seguirá en el servidor.	Manga arrêtera le partage de cette copie et la retirera de votre liste. L’annonce restera sur le serveur.	Manga 将停止分享此副本并从列表中移除该下载。服务器上的条目仍然保留。	Manga はこのコピーの提供を停止し、一覧から削除します。サーバーへの掲載は続きます。
+Confira o arquivo e o servidor antes de publicar.	Check the file and server before publishing.	Comprueba el archivo y el servidor antes de publicar.	Vérifiez le fichier et le serveur avant de publier.	发布前请确认文件和服务器。	公開前にファイルとサーバーを確認してください。
+Escolhendo arquivo…	Choosing file…	Eligiendo archivo…	Sélection du fichier…	正在选择文件…	ファイルを選択中…
+Membros com acesso poderão ver o nome e baixar o arquivo.	Members with access can see the name and download the file.	Los miembros con acceso podrán ver el nombre y descargar el archivo.	Les membres autorisés pourront voir le nom et télécharger le fichier.	有访问权限的成员可以查看名称并下载文件。	アクセス権のあるメンバーは名前を確認し、ファイルをダウンロードできます。
+Você será o primeiro seed. Mantenha o Manga aberto e o arquivo no mesmo lugar até alguém concluir o download.	You will be the first seed. Keep Manga open and the file in place until someone finishes downloading it.	Serás el primer seed. Mantén Manga abierto y el archivo en su sitio hasta que alguien complete la descarga.	Vous serez le premier seed. Laissez Manga ouvert et le fichier en place jusqu’à la fin du premier téléchargement.	你将成为第一个做种者。在有人完成下载之前，请保持 Manga 开启，不要移动文件。	あなたが最初のシードになります。誰かがダウンロードを完了するまで、Manga を開いたままファイルを移動しないでください。
+Disponibilizar	Publish	Publicar	Publier	发布	公開
+Compartilhado por {}	Shared by {}	Compartido por {}	Partagé par {}	由 {} 分享	{} が共有
+Salvar em	Save to	Guardar en	Enregistrer dans	保存到	保存先
+{} livres	{} free	{} libres	{} libres	可用 {}	空き容量 {}
+Escolha uma pasta	Choose a folder	Elige una carpeta	Choisissez un dossier	选择文件夹	フォルダーを選択
+Trocar pasta	Change folder	Cambiar carpeta	Changer de dossier	更改文件夹	保存先を変更
+O arquivo de {} não cabe neste disco. Troque a pasta para continuar.	The {} file will not fit on this disk. Choose another folder.	El archivo de {} no cabe en este disco. Elige otra carpeta.	Ce disque ne peut pas contenir ce fichier de {}. Changez de dossier.	此磁盘空间不足以保存 {} 的文件。请更换文件夹。	{} のファイルを保存する空き容量がありません。保存先を変更してください。
+O Manga tentará baixar as partes que faltam assim que surgir uma fonte.	Manga will try to download the missing parts as soon as a source appears.	Manga intentará descargar las partes que falten en cuanto aparezca una fuente.	Manga tentera de récupérer les parties manquantes dès qu’une source sera disponible.	来源出现后，Manga 会尝试下载缺失的部分。	転送元が見つかると、Manga は不足部分のダウンロードを試みます。
+Continuar enviando depois de baixar	Keep seeding after download	Seguir enviando al terminar la descarga	Continuer à partager après le téléchargement	下载完成后继续做种	ダウンロード後も提供を続ける
+Como seed, você oferece a cópia completa aos membros deste servidor.	As a seed, you share the complete copy with members of this server.	Como seed, ofreces la copia completa a los miembros del servidor.	Comme seed, vous proposez la copie complète aux membres du serveur.	成为做种者后，你将向本服务器成员分享完整副本。	シードになると、このサーバーのメンバーに完全なコピーを提供します。
+Durante o download, você pode enviar as partes já recebidas.	While downloading, you can share parts you have already received.	Durante la descarga puedes enviar las partes ya recibidas.	Pendant le téléchargement, vous pouvez partager les parties déjà reçues.	下载期间，你可以分享已收到的部分。	ダウンロード中は取得済みの部分を共有できます。
+Iniciar download	Start download	Iniciar descarga	Lancer le téléchargement	开始下载	ダウンロード開始
+Publicado por {} em {}	Published by {} in {}	Publicado por {} en {}	Publié par {} dans {}	由 {} 发布于 {}	{} が {} で公開
+Cópias completas	Complete copies	Copias completas	Copies complètes	完整副本	完全なコピー
+Cópias parciais	Partial copies	Copias parciales	Copies partielles	部分副本	部分的なコピー
+Nenhuma cópia completa online.	No complete copy online.	No hay copias completas en línea.	Aucune copie complète en ligne.	当前没有在线的完整副本。	オンラインの完全なコピーはありません。
+Ninguém baixando agora.	Nobody is downloading right now.	Nadie está descargando ahora.	Aucun téléchargement en cours.	当前无人下载。	現在ダウンロード中の人はいません。
+Membro	Member	Miembro	Membre	成员	メンバー
+você	you	tú	vous	你	あなた
+O download pode continuar com outros membros se quem publicou sair.	Downloads can continue with other members if the publisher goes offline.	La descarga puede continuar con otros miembros si quien publicó se desconecta.	Les autres membres peuvent prendre le relais si l’auteur se déconnecte.	如果发布者离线，下载可以通过其他成员继续。	公開者が退出しても、ほかのメンバーからダウンロードを続けられます。
+Juntos, os peers online oferecem todas as partes deste arquivo.	Together, the online peers have all parts of this file.	Entre todos los peers conectados tienen todas las partes del archivo.	Ensemble, les peers en ligne proposent toutes les parties du fichier.	所有在线下载者合起来拥有此文件的全部数据。	オンラインのピアを合わせると、ファイル全体を取得できます。
+Para voltar a disponibilizar sua cópia, abra Meus envios.	To share your copy again, open My uploads.	Para volver a ofrecer tu copia, abre Mis envíos.	Pour partager à nouveau votre copie, ouvrez Mes envois.	要再次分享副本，请打开“我的上传”。	再び提供するには「自分の投稿」を開いてください。
+Ainda faltam partes. O Manga aguarda o retorno de uma fonte.	Some parts are still missing. Manga is waiting for a source to return.	Aún faltan partes. Manga espera que vuelva una fuente.	Il manque encore des parties. Manga attend le retour d’une source.	仍有数据缺失。Manga 正在等待来源恢复。	まだ一部のデータがありません。Manga は転送元の復帰を待っています。
+Faltam partes do arquivo entre os peers online. Entre na fila para continuar quando uma fonte voltar.	The online peers are missing parts. Join the queue to continue when a source returns.	Faltan partes entre los peers conectados. Entra en la cola para continuar cuando vuelva una fuente.	Il manque des parties aux peers en ligne. Rejoignez la file pour continuer au retour d’une source.	在线下载者缺少部分数据。加入队列后，来源恢复时即可继续。	オンラインのピアだけでは不足している部分があります。キューに追加すると転送元の復帰時に再開します。
+Ver transferência	View transfer	Ver transferencia	Voir le transfert	查看传输	転送を見る
+Arquivo inválido ou alterado. Confira a cópia local.	File invalid or changed. Check the local copy.	El archivo no es válido o ha cambiado. Revisa la copia local.	Fichier invalide ou modifié. Vérifiez la copie locale.	文件无效或已更改。请检查本地副本。	ファイルが無効または変更されています。ローカルのコピーを確認してください。
+O arquivo foi movido, removido ou alterado.	The file was moved, removed or changed.	El archivo se movió, se eliminó o se modificó.	Le fichier a été déplacé, supprimé ou modifié.	文件已移动、删除或更改。	ファイルが移動、削除または変更されました。
+Não foi possível salvar o estado do hub neste dispositivo.	Could not save the file hub on this device.	No se pudo guardar el estado del centro de archivos en este equipo.	Impossible d’enregistrer l’état de l’espace de fichiers sur cet appareil.	无法在此设备上保存文件中心状态。	この端末にファイルハブの状態を保存できませんでした。
+O hub está ocupado. Tente novamente.	The file hub is busy. Try again.	El centro de archivos está ocupado. Vuelve a intentarlo.	L’espace de fichiers est occupé. Réessayez.	文件中心正忙。请重试。	ファイルハブは使用中です。再試行してください。
+Espaço insuficiente. Troque a pasta para continuar.	Not enough space. Choose another folder to continue.	No hay suficiente espacio. Cambia de carpeta para continuar.	Espace insuffisant. Changez de dossier pour continuer.	空间不足。请更换文件夹以继续。	空き容量が足りません。別のフォルダーを選択してください。
+Já existe um arquivo com esse nome. Outra cópia não será sobrescrita.	A file with this name already exists. The existing copy will be kept.	Ya hay un archivo con este nombre. Se conservará la copia existente.	Un fichier de ce nom existe déjà. La copie existante sera conservée.	已存在同名文件。将保留已有的副本。	同名のファイルがあります。既存のコピーは上書きされません。
+Confira a pasta de destino.	Check the destination folder.	Comprueba la carpeta de destino.	Vérifiez le dossier de destination.	请检查目标文件夹。	保存先のフォルダーを確認してください。
+Escolha uma pasta com nome válido.	Choose a folder with a valid name.	Elige una carpeta con un nombre válido.	Choisissez un dossier au nom valide.	请选择名称有效的文件夹。	有効な名前のフォルダーを選択してください。
+Escolha um arquivo com nome válido, sem caminhos ou caracteres reservados.	Choose a valid file name without paths or reserved characters.	Elige un nombre de archivo válido sin rutas ni caracteres reservados.	Choisissez un nom de fichier valide, sans chemin ni caractères réservés.	请选择名称有效且不含路径或保留字符的文件。	パスや予約文字を含まない有効なファイル名を選択してください。
+Não foi possível gravar nesta pasta.	Could not write to this folder.	No se pudo escribir en esta carpeta.	Impossible d’écrire dans ce dossier.	无法写入此文件夹。	このフォルダーに書き込めませんでした。
+Não foi possível concluir o arquivo na pasta escolhida.	Could not finish saving the file in this folder.	No se pudo terminar de guardar el archivo en esta carpeta.	Impossible de terminer l’enregistrement dans ce dossier.	无法在所选文件夹中完成文件保存。	このフォルダーへのファイル保存を完了できませんでした。
+Operação cancelada.	Operation cancelled.	Operación cancelada.	Opération annulée.	操作已取消。	操作をキャンセルしました。
+Aguarde a preparação do arquivo anterior.	Wait for the previous file to finish preparing.	Espera a que termine la preparación del archivo anterior.	Attendez la fin de la préparation du fichier précédent.	请等待上一个文件准备完成。	前のファイルの準備が完了するまでお待ちください。
+Este arquivo já está no hub.	This file is already in the hub.	Este archivo ya está en el centro de archivos.	Ce fichier est déjà dans l’espace de fichiers.	该文件已在文件中心。	このファイルはすでに公開されています。
+Este download já está na fila.	This download is already queued.	Esta descarga ya está en la cola.	Ce téléchargement est déjà dans la file.	此下载已在队列中。	このダウンロードはすでにキューにあります。
+Só quem publicou pode retirar o anúncio.	Only the publisher can remove this listing.	Solo quien publicó el anuncio puede retirarlo.	Seul l’auteur peut retirer l’annonce.	只有发布者能撤下此条目。	公開を取り消せるのは公開者だけです。
+Retire uma publicação antiga antes de publicar outro arquivo.	Remove an older listing before publishing another file.	Retira una publicación anterior antes de publicar otro archivo.	Retirez une ancienne annonce avant de publier un autre fichier.	发布新文件前，请先撤下一个旧条目。	ファイルを追加する前に、以前の公開を取り消してください。
+Não foi possível gravar o download. Confira a pasta e retome.	Could not write the download. Check the folder and resume.	No se pudo guardar la descarga. Revisa la carpeta y reanuda.	Impossible d’enregistrer le téléchargement. Vérifiez le dossier et reprenez.	无法写入下载内容。请检查文件夹后继续。	保存できませんでした。フォルダーを確認してから再開してください。
+Manga · Disponibilizar arquivo no hub	Manga · Share a file in the hub	Manga · Compartir en el centro de archivos	Manga · Partager dans l’espace de fichiers	Manga · 分享到文件中心	Manga · ファイルハブで共有
+{} seed	{} seed	{} seed	{} seed	{} 个做种者	シード {} 人
+{} seeds	{} seeds	{} seeds	{} seeds	{} 个做种者	シード {} 人
+{} peer	{} peer	{} peer	{} pair	{} 个下载者	ピア {} 人
+{} peers	{} peers	{} peers	{} pairs	{} 个下载者	ピア {} 人
+Último seed	Last seed	Último seed	Dernier seed	最后一个做种者	最後のシード
