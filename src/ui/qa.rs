@@ -667,13 +667,36 @@ impl Checks {
         {
             return;
         }
+        // A replacement dialog can spend another frame measuring its layout.
+        // Keep the action pending until a visible control supplies its hit point.
+        let step = match next {
+            Tap(target) | Secondary(target) | PointAt(target) | HoldOn(target) | DropOn(target) => {
+                let Some(p) = TARGETS.with_borrow(|all| all.get(*target).copied()) else {
+                    if late < 2. {
+                        return;
+                    }
+                    panic!(
+                        "QA control {target} is not visible at step {}",
+                        self.step + 1
+                    );
+                };
+                match next {
+                    Secondary(_) => RightClick(p.x, p.y),
+                    PointAt(_) => Hover(p.x, p.y),
+                    HoldOn(_) => Press(p.x, p.y),
+                    DropOn(_) => Release(p.x, p.y),
+                    _ => Click(p.x, p.y),
+                }
+            }
+            ClickSoundboard => Click(self.sound_button.x, self.sound_button.y),
+            _ => std::mem::replace(&mut self.plan[self.step].1, Hide),
+        };
         // Avoid compressing subsequent actions into consecutive frames
         // when rendering a large capture or loading a profile took longer.
         if late > 0.05 {
             self.start += Duration::from_secs_f32(late - 0.05);
         }
         self.settle_pointer = true;
-        let (_, step) = std::mem::replace(&mut self.plan[self.step], (0., Hide));
         self.step += 1;
         #[cfg(target_os = "macos")]
         let step = if let DockClick(target) = step {
@@ -686,24 +709,6 @@ impl Checks {
             DockClick(target)
         } else {
             step
-        };
-        let step = match step {
-            Tap(target) | Secondary(target) | PointAt(target) | HoldOn(target) | DropOn(target) => {
-                let p = TARGETS
-                    .with_borrow(|all| all.get(target).copied())
-                    .unwrap_or_else(|| {
-                        panic!("QA control {target} is not visible at step {}", self.step)
-                    });
-                match step {
-                    Secondary(_) => RightClick(p.x, p.y),
-                    PointAt(_) => Hover(p.x, p.y),
-                    HoldOn(_) => Press(p.x, p.y),
-                    DropOn(_) => Release(p.x, p.y),
-                    _ => Click(p.x, p.y),
-                }
-            }
-            ClickSoundboard => Click(self.sound_button.x, self.sound_button.y),
-            other => other,
         };
         match step {
             Wheel(delta) | Scroll(delta) => raw.events.push(Event::MouseWheel {
@@ -1329,5 +1334,46 @@ impl App {
             )
             .unwrap();
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dialog_sizing_pass_keeps_the_click_until_the_control_is_visible() {
+        let mut checks = Checks::new();
+        checks.plan = vec![(0., Tap("choose-sound"))];
+        let mut input = RawInput::default();
+        frame();
+        checks.events(&mut input);
+        assert_eq!(checks.step, 0);
+        assert!(input.events.is_empty());
+
+        frame();
+        let point = pos2(80., 56.);
+        target("choose-sound", point);
+        checks.events(&mut input);
+        assert_eq!(checks.step, 1);
+        assert!(matches!(
+            input.events.as_slice(),
+            [
+                Event::PointerMoved(pos),
+                Event::PointerButton { pressed: true, .. },
+                Event::PointerButton { pressed: false, .. }
+            ] if *pos == point
+        ));
+        checks.events(&mut input);
+        assert!(input.events.is_empty());
+    }
+
+    #[test]
+    #[should_panic(expected = "QA control choose-sound is not visible at step 1")]
+    fn a_missing_dialog_control_still_fails_the_scenario() {
+        let mut checks = Checks::new();
+        checks.plan = vec![(-3., Tap("choose-sound"))];
+        frame();
+        checks.events(&mut RawInput::default());
     }
 }
